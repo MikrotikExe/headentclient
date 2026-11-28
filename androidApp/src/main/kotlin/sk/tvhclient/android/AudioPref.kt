@@ -82,10 +82,10 @@ object AudioPref {
         for (c in s.lowercase()) {
             sb.append(
                 when (c) {
-                    'á','ä','à','â' -> 'a'; 'č','ç' -> 'c'; 'ď' -> 'd'
+                    'á','ä','à','â','ă','ã' -> 'a'; 'č','ç','ć' -> 'c'; 'ď','đ' -> 'd'
                     'é','ě','è','ê' -> 'e'; 'í','ì','î' -> 'i'; 'ľ','ĺ' -> 'l'
-                    'ň' -> 'n'; 'ó','ô','ö' -> 'o'; 'ŕ','ř' -> 'r'
-                    'š','ś' -> 's'; 'ť' -> 't'; 'ú','ů','ü' -> 'u'
+                    'ň','ñ' -> 'n'; 'ó','ô','ö','õ' -> 'o'; 'ŕ','ř' -> 'r'
+                    'š','ś','ș' -> 's'; 'ť','ț' -> 't'; 'ú','ů','ü' -> 'u'
                     'ý' -> 'y'; 'ž','ź' -> 'z'
                     else -> c
                 }
@@ -96,20 +96,20 @@ object AudioPref {
 
     private fun tokens(code: String): List<String> = when (code) {
         "sk" -> listOf("slovak", "sloven", "slk", "slo")
-        "cs" -> listOf("czech", "cesk", "cze", "ces")
+        "cs" -> listOf("czech", "cesk", "cestin", "cze", "ces")
         "en" -> listOf("english", "anglick", "eng")
         "pl" -> listOf("polish", "polsk", "pol")
         "de" -> listOf("german", "deutsch", "nemeck", "ger", "deu")
         "hu" -> listOf("hungar", "magyar", "madar", "hun")
         "es" -> listOf("spanish", "espan", "spa")
-        "fr" -> listOf("french", "francais", "franc", "fra", "fre")
+        "fr" -> listOf("french", "francais", "francuz", "francouz", "fra", "fre")
         "it" -> listOf("italian", "italiano", "ita")
         "nl" -> listOf("dutch", "neder", "holland", "nld", "dut")
         "pt" -> listOf("portug", "por")
-        "ro" -> listOf("romanian", "roman", "ron", "rum")
+        "ro" -> listOf("romanian", "romana", "romane", "rumun", "ron", "rum")
         "uk" -> listOf("ukrain", "ukr")
         "ru" -> listOf("russian", "russk", "rus")
-        "tr" -> listOf("turkish", "turk", "tur")
+        "tr" -> listOf("turkish", "turkce", "tureck", "tur")
         "vi" -> listOf("vietnam", "vie")
         "id" -> listOf("indones", "bahasa", "ind")
         "ar" -> listOf("arabic", "arab", "ara")
@@ -123,16 +123,41 @@ object AudioPref {
         "sr" -> listOf("serbian", "srpski", "srpsk", "srp", "scc")
         "hr" -> listOf("croatian", "hrvatsk", "hrv", "scr")
         "bg" -> listOf("bulgarian", "bulgar", "bul")
-        "sl" -> listOf("slovenian", "slovensc", "slovene", "slv")
+        "sl" -> listOf("slovenian", "sloveni", "slovensc", "slovene", "slv")
         "ur" -> listOf("urdu", "urd")
         "th" -> listOf("thai", "tha")
         else -> emptyList()
     }
 
     /** Does the track name match the given language? */
+    /**
+     * M773: by whole WORDS, and a word belongs to the language whose mark fits it best. Until now any
+     * mark found anywhere in the name counted, so one language was taken for another: Slovak's
+     * "sloven" sits inside "Slovenian", Indonesian's "ind" inside "Hindi", and so on — the priority
+     * list then picked the wrong subtitles or audio. Now a three-letter code must be the whole word,
+     * a longer mark must start the word, and when the marks of several languages fit one word, only
+     * the longest wins ("slovenian": Slovenian's "slovenian" beats Slovak's "sloven").
+     */
     fun matches(trackName: String, code: String): Boolean {
-        val n = stripAccents(trackName)
-        return tokens(code).any { n.contains(it) }
+        if (code.isBlank()) return false
+        val words = stripAccents(trackName).split(nonLetters).filter { it.isNotEmpty() }
+        return words.any { w ->
+            val mine = wordScore(w, code)
+            mine > 0 && allCodes.none { it != code && wordScore(w, it) > mine }
+        }
+    }
+
+    private val nonLetters = Regex("[^a-z]+")
+    private val allCodes: List<String> by lazy { options.map { it.first }.filter { it.isNotEmpty() } }
+
+    /** The length of the longest mark of [code] that fits [word]; 0 = none. */
+    private fun wordScore(word: String, code: String): Int {
+        var best = 0
+        for (t in tokens(code)) {
+            val hit = if (t.length <= 3) word == t else word.startsWith(t)
+            if (hit && t.length > best) best = t.length
+        }
+        return best
     }
 
     // M378: heuristic for tracks with audio description for the blind

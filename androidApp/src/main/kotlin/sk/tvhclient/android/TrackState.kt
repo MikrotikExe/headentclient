@@ -126,7 +126,11 @@ internal class TrackState(
     fun decideSubtitles(tracks: List<sk.tvhclient.shared.subs.SubtitleChoice.Track>): sk.tvhclient.shared.subs.SubtitleChoice.Decision =
         sk.tvhclient.shared.subs.SubtitleChoice.decide(
             rememberedValue(), SubtitlePref.autoOn(ctx), SubtitlePref.langs(ctx), tracks
-        ) { t, code -> t.lang == code || AudioPref.matches(t.name, code) }
+        ) { t, code ->
+            // M773: a known language decides alone; the track name is only a fallback for a track without one
+            val lang = t.lang
+            if (lang != null && lang.length == 2) lang == code else AudioPref.matches(t.name, code)
+        }
 
     /**
      * M772: a choice made by hand (D-pad or touch menu, HTSP or HTTP) — it holds for this programme and,
