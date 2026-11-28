@@ -207,7 +207,7 @@ internal fun PhoneChannelListOverlay(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            if (ch.number > 0) ch.number.toString() else "",
+                            ch.numberLabel,   // M771
                             color = if (selected) playerFg() else Color(0xFF6699FF),
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.width(34.dp)

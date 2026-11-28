@@ -108,7 +108,7 @@ fun ModernPhoneHomeScreen(
             LivePlaylist.setFlat(hidden = hidden, list = st.allRows.map { r ->   // M740 (audit B13)
                 LivePlaylist.LiveChannel(
                     uuid = r.channel.uuid, name = r.channel.name,
-                    number = r.channel.number ?: 0, piconUrl = r.piconUrl,
+                    number = r.channel.number ?: 0, numberMinor = r.channel.numberMinor, piconUrl = r.piconUrl,
                     nowTitle = r.nowTitle ?: "", nowStart = r.nowStart, nowStop = r.nowStop
                 )
             })

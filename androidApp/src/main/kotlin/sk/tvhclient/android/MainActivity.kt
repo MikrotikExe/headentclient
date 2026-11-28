@@ -453,7 +453,7 @@ private fun TvHomeHost() {
                 val full = st.allRows.filter { it.channel.uuid !in hidden }.map { r ->
                     LivePlaylist.LiveChannel(
                         uuid = r.channel.uuid, name = r.channel.name,
-                        number = r.channel.number ?: 0, piconUrl = r.piconUrl,
+                        number = r.channel.number ?: 0, numberMinor = r.channel.numberMinor, piconUrl = r.piconUrl,
                         nowTitle = r.nowTitle ?: "", nowStart = r.nowStart, nowStop = r.nowStop
                     )
                 }
@@ -466,7 +466,7 @@ private fun TvHomeHost() {
                 val hiddenList = st.allRows.filter { it.channel.uuid in hidden }.map { r ->
                     LivePlaylist.LiveChannel(
                         uuid = r.channel.uuid, name = r.channel.name,
-                        number = r.channel.number ?: 0, piconUrl = r.piconUrl,
+                        number = r.channel.number ?: 0, numberMinor = r.channel.numberMinor, piconUrl = r.piconUrl,
                         nowTitle = r.nowTitle ?: "", nowStart = r.nowStart, nowStop = r.nowStop
                     )
                 }
@@ -524,7 +524,7 @@ private fun TvHomeHost() {
                     val ev = epgMap[r.channel.uuid]?.firstOrNull { it.isCurrentAt(nowSecR) }   /* M715 */
                     return LivePlaylist.LiveChannel(
                         uuid = r.channel.uuid, name = r.channel.name,
-                        number = r.channel.number ?: 0, piconUrl = r.piconUrl,
+                        number = r.channel.number ?: 0, numberMinor = r.channel.numberMinor, piconUrl = r.piconUrl,
                         nowTitle = ev?.title ?: r.nowTitle ?: "",
                         nowStart = ev?.start ?: r.nowStart, nowStop = ev?.stop ?: r.nowStop
                     )
@@ -706,7 +706,7 @@ private fun TvHomeHost() {
                                 val full = st.allRows.filter { it.channel.uuid !in hidden }.map { r ->
                                     LivePlaylist.LiveChannel(
                                         uuid = r.channel.uuid, name = r.channel.name,
-                                        number = r.channel.number ?: 0, piconUrl = r.piconUrl,
+                                        number = r.channel.number ?: 0, numberMinor = r.channel.numberMinor, piconUrl = r.piconUrl,
                                         nowTitle = r.nowTitle ?: "", nowStart = r.nowStart, nowStop = r.nowStop
                                     )
                                 }
@@ -722,7 +722,7 @@ private fun TvHomeHost() {
                                 val hiddenList2 = st.allRows.filter { it.channel.uuid in hidden }.map { r ->
                                     LivePlaylist.LiveChannel(
                                         uuid = r.channel.uuid, name = r.channel.name,
-                                        number = r.channel.number ?: 0, piconUrl = r.piconUrl,
+                                        number = r.channel.number ?: 0, numberMinor = r.channel.numberMinor, piconUrl = r.piconUrl,
                                         nowTitle = r.nowTitle ?: "", nowStart = r.nowStart, nowStop = r.nowStop
                                     )
                                 }
@@ -1031,7 +1031,7 @@ fun AppMain(initialTab: Int = 0, onExitToHome: (() -> Unit)? = null) {
                 val full = st.allRows.filter { it.channel.uuid !in hidden }.map { r ->
                     LivePlaylist.LiveChannel(
                         uuid = r.channel.uuid, name = r.channel.name,
-                        number = r.channel.number ?: 0, piconUrl = r.piconUrl,
+                        number = r.channel.number ?: 0, numberMinor = r.channel.numberMinor, piconUrl = r.piconUrl,
                         nowTitle = r.nowTitle ?: "", nowStart = r.nowStart, nowStop = r.nowStop
                     )
                 }

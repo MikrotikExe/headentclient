@@ -257,7 +257,7 @@ private fun ModernSurfCard(
             }
             Spacer(Modifier.width(8.dp))
             Text(
-                (if (ch.number > 0) "${ch.number} · " else "") + ch.name,
+                (if (ch.number > 0) "${ch.numberLabel} · " else "") + ch.name,   // M771
                 color = playerFgDim(), fontSize = 12.sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis
             )

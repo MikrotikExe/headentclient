@@ -49,6 +49,7 @@ import coil.request.ImageRequest
 internal fun ModernChannelTabRow(
     name: String,
     number: Int?,
+    numberMinor: Int = 0,   // M771 (issue #42)
     piconUrl: String?,
     nowTitle: String?,
     nowStart: Long,
@@ -147,7 +148,7 @@ internal fun ModernChannelTabRow(
         Spacer(Modifier.width(12.dp))
         Column(horizontalAlignment = Alignment.End) {
             if (number != null && number > 0) {
-                Text(number.toString(), color = cs.primary,
+                Text(if (numberMinor > 0) "$number.$numberMinor" else number.toString(), color = cs.primary,
                     fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             }
             val left = if (nowStop > nowSec && nowStart > 0) ((nowStop - nowSec) / 60).toInt() else null

@@ -182,7 +182,7 @@ internal fun PlayerControlsOverlay(
                     ) {
                         if ((curCh?.number ?: 0) > 0) {
                             Text(
-                                "${curCh?.number}",
+                                curCh?.numberLabel ?: "",   // M771
                                 color = playerFg(),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = (24 * k).sp

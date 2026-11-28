@@ -73,7 +73,7 @@ class ZapBar(
     fun show(ch: LivePlaylist.LiveChannel?) {
         if (suppressed()) return
         ch ?: return
-        number.value = if (ch.number > 0) ch.number.toString() else ""
+        number.value = ch.numberLabel   // M771 (issue #42): "2.1"
         picon.value = ch.piconUrl
         channel.value = ch.name
         title.value = ch.nowTitle

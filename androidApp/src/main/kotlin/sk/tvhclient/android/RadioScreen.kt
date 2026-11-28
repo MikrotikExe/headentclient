@@ -536,6 +536,7 @@ private fun RadioRow(
         ModernChannelTabRow(
             name = row.channel.name,
             number = row.channel.number,
+            numberMinor = row.channel.numberMinor,
             piconUrl = row.piconUrl,
             nowTitle = nt,
             nowStart = ns,
@@ -712,7 +713,7 @@ internal fun playRadio(
         LivePlaylist.LiveChannel(
             uuid = it.channel.uuid,
             name = it.channel.name,
-            number = it.channel.number ?: 0,
+            number = it.channel.number ?: 0, numberMinor = it.channel.numberMinor,
             piconUrl = it.piconUrl,
             nowTitle = it.nowTitle ?: "",
             nowStart = it.nowStart,

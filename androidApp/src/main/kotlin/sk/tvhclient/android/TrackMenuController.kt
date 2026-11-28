@@ -31,8 +31,14 @@ internal class TrackMenuController(
 
     /** HTSP subtitle selection: remember the wanted language and try to set it in libVLC straight away; if the
      *  track is not there yet (the language has not spoken), it is applied on ESAdded. id < 0 = Off. */
-    fun pickHtspSpu(esIndex: Int) {
+    fun pickHtspSpu(esIndex: Int, remember: Boolean = true) {
         tracks.selectedSubEs.value = esIndex
+        // M771 (issue #41): the channel remembers a DVB subtitle language; off or closed captions clear it
+        if (remember) tracks.liveKey()?.let { (sid, uuid) ->
+            val lang = if (esIndex in 0 until CC_ID_BASE)
+                stream.htspFeeder?.subtitleStreams?.firstOrNull { it.esIndex == esIndex }?.language?.ifBlank { null } else null
+            ChannelPrefs.setLastSub(ctx, sid, uuid, lang?.let { "lang:$it" } ?: "")
+        }
         // We decode and render DVB subtitles ourselves; they do not go into libVLC. Selection = which ES to decode.
         hooks.subtitleReset()
         if (esIndex >= CC_ID_BASE) {

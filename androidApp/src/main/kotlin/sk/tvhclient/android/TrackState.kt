@@ -21,7 +21,9 @@ import org.videolan.libvlc.MediaPlayer
 internal class TrackState(
     private val ctx: Context,
     private val player: () -> MediaPlayer?,
-    private val htspFeeder: () -> HtspTsFeeder?
+    private val htspFeeder: () -> HtspTsFeeder?,
+    /** M771 (issue #41): server id + uuid of the live channel PLAYING now; null = not live (a recording). */
+    val liveKey: () -> Pair<String, String>? = { null }
 ) {
     // HTSP subtitles: we take the complete language list from the metadata (feeder.subtitleStreams),
     // not from libVLC (which only has the languages that have already "spoken"). We map the selection to the real
@@ -102,6 +104,28 @@ internal class TrackState(
     fun httpSpuUserPick(id: Int) {
         httpSpuWantOff = id < 0
         httpSpuWantName = if (id >= 0) player()?.spuTrackItems()?.firstOrNull { it.id == id }?.name else null
+        // M771 (issue #41): the channel remembers the choice (off clears it)
+        liveKey()?.let { (sid, uuid) ->
+            ChannelPrefs.setLastSub(ctx, sid, uuid, httpSpuWantName?.let { "name:$it" } ?: "")
+        }
+    }
+
+    /** M771 (issue #41): an HTTP live channel opens with its remembered subtitle track (or off). */
+    fun loadHttpSpuForChannel() {
+        val (sid, uuid) = liveKey() ?: return
+        val saved = ChannelPrefs.getLastSub(ctx, sid, uuid)
+        val name = if (saved.startsWith("name:")) saved.removePrefix("name:").ifBlank { null } else null
+        httpSpuWantName = name
+        httpSpuWantOff = name == null
+    }
+
+    /** M771 (issue #41): the remembered HTSP subtitle stream of the channel among [subs]; null = none. */
+    fun rememberedHtspSub(subs: List<sk.tvhclient.shared.htsp.TsMuxer.SubtitleInfo>): Int? {
+        val (sid, uuid) = liveKey() ?: return null
+        val saved = ChannelPrefs.getLastSub(ctx, sid, uuid)
+        if (!saved.startsWith("lang:")) return null
+        val lang = saved.removePrefix("lang:")
+        return subs.firstOrNull { it.language.equals(lang, ignoreCase = true) }?.esIndex
     }
 
     /** M392: reconcile the wanted state with the actual state (before the stream restart on a profile change). */

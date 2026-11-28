@@ -16,8 +16,14 @@ object LivePlaylist {
         val nextTitle: String = "",
         val nextStart: Long = 0,
         val nextStop: Long = 0,
-        val recording: Boolean = false
-    )
+        val recording: Boolean = false,
+        /** M771 (issue #42): the minor part of the channel number (ATSC 2.1 -> 1, 0 = none). */
+        val numberMinor: Int = 0
+    ) {
+        /** M771 (issue #42): the number as Tvheadend shows it ("2", "2.1"); "" = no number. */
+        val numberLabel: String get() =
+            if (number <= 0) "" else if (numberMinor > 0) "$number.$numberMinor" else "$number"
+    }
 
     @Volatile
     var channels: List<LiveChannel> = emptyList()
@@ -43,7 +49,7 @@ object LivePlaylist {
     /** M541: favourites in the saved order, renumbered 1..n. */
     fun favChannels(): List<LiveChannel> {
         val byUuid = allChannels.associateBy { it.uuid }
-        return favOrder.mapNotNull { byUuid[it] }.mapIndexed { i, ch -> ch.copy(number = i + 1) }
+        return favOrder.mapNotNull { byUuid[it] }.mapIndexed { i, ch -> ch.copy(number = i + 1, numberMinor = 0) }
     }
 
     @Volatile

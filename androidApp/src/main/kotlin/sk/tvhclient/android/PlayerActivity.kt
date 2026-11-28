@@ -99,7 +99,12 @@ class PlayerActivity : ComponentActivity() {
     private val tracks: TrackState by lazy {
         TrackState(this,
             player = { if (!engine.quiet) engine.player else null },   // M759 (audit S1): not during a stop() elsewhere
-            htspFeeder = { stream.htspFeeder })
+            htspFeeder = { stream.htspFeeder },
+            // M771 (issue #41): the live channel actually playing (not the fast-zap preview), none for a recording
+            liveKey = {
+                if (seekablePlayback) null
+                else live.server?.id?.let { sid -> live.uuids.getOrNull(live.index)?.let { sid to it } }
+            })
     }
     // M392: the subtitle state from before the stream restart on a profile change (HTTP live) —
     // a new container (e.g. matroska) may have a default subtitle track that
@@ -352,6 +357,14 @@ class PlayerActivity : ComponentActivity() {
                     runOnUiThread { streamSource.value = info; if (info == null) streamSignal.value = null }
                 }
                 override fun onSignal(sig: sk.tvhclient.shared.htsp.HtspSignal) { runOnUiThread { streamSignal.value = sig } }   // M724
+                // M771 (issue #41): only while nothing is chosen yet on this start (a reconnect keeps the user's pick)
+                override fun restoreHtspSub(subs: List<sk.tvhclient.shared.htsp.TsMuxer.SubtitleInfo>) {
+                    runOnUiThread {
+                        if (tracks.selectedSubEs.value >= 0) return@runOnUiThread
+                        val es = tracks.rememberedHtspSub(subs) ?: return@runOnUiThread
+                        trackMenu.pickHtspSpu(es, remember = false)
+                    }
+                }
             })
     }
 

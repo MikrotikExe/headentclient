@@ -402,7 +402,7 @@ internal fun ModernPlayerChannelRow(
         Spacer(Modifier.width(10.dp))
         Column(horizontalAlignment = Alignment.End) {
             if (ch.number > 0) {
-                Text(ch.number.toString(), color = playerAccent(),
+                Text(ch.numberLabel, color = playerAccent(),   // M771
                     fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
             val left = if (ch.nowStop > nowSec && ch.nowStart > 0) ((ch.nowStop - nowSec) / 60).toInt() else null

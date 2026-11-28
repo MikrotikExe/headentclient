@@ -59,6 +59,8 @@ internal class StreamOpener(
         /** M724: the HTSP stream source / signal for the info window — any thread; null = a new stream starts. */
         fun onSourceInfo(info: sk.tvhclient.shared.htsp.HtspSourceInfo?)
         fun onSignal(sig: sk.tvhclient.shared.htsp.HtspSignal)
+        /** M771 (issue #41): turn on the channel's remembered HTSP subtitles once the list is known. */
+        fun restoreHtspSub(subs: List<sk.tvhclient.shared.htsp.TsMuxer.SubtitleInfo>)
     }
 
     /** M747: the latest medium handed to [setMediaAndPlay]; an older deferred one is dropped. */
@@ -153,6 +155,7 @@ internal class StreamOpener(
     /** Live HTTP with auth auto-detection: digest-only -> feeder, otherwise the direct path. */
     fun playLiveAuto(server: TvhServer, url: String) {
         if (hooks.tornDown()) return   // M737: closing — no stream on a torn-down player
+        tracks.loadHttpSpuForChannel()   // M771 (issue #41): the channel's remembered subtitles (HTTP)
         if (server.connectionMode != "htsp" && healStaleLiveId(server, url)) return
         // M713: without an account only if teletext has not already switched this session to the feeder
         if (server.username.isEmpty() && stream.liveNeedsFeeder != true) { playHttp(url); return }
@@ -240,6 +243,7 @@ internal class StreamOpener(
             feeder.onVideoCodec = { c, h, f -> hooks.onVideoCodec(c, h, f) }  // M722 / M730 / M758
             feeder.onSourceInfo = { si -> hooks.onSourceInfo(si) }      // M724
             feeder.onSignal = { sg -> hooks.onSignal(sg) }              // M724
+            feeder.onSubtitleStreams = { subs -> hooks.restoreHtspSub(subs) }   // M771
             feeder.onServerDrops = { msg -> CrashLogger.report(ctx, "HTSP.drops", msg) }   // M757
             if (VlcVerbosePref.get(ctx)) feeder.onDiag = { msg -> CrashLogger.report(ctx, "HtspTsFeeder", msg) }   // M732
             hooks.onSourceInfo(null)

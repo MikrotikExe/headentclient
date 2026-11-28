@@ -290,6 +290,7 @@ internal class ChannelSwitcher(
         // channel reset it to off (like HTSP: desiredSubName = null). M739 (audit B2): compared with
         // the channel actually PLAYING — fast zapping (ZapDebounce.preview) already sets uuidState to
         // the target, so the choice of the previous channel used to carry over.
+        // M771 (issue #41): the stream opening then loads the new channel's remembered choice
         if (restart.not() && uuid != live.uuids.getOrNull(live.index)) {
             tracks.httpSpuWantOff = true
             tracks.httpSpuWantName = null

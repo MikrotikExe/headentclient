@@ -325,7 +325,7 @@ fun EpgGridScreen(
             LivePlaylist.LiveChannel(
                 uuid = r.channel.uuid,
                 name = r.channel.name,
-                number = r.channel.number ?: 0,
+                number = r.channel.number ?: 0, numberMinor = r.channel.numberMinor,
                 piconUrl = r.piconUrl,
                 nowTitle = nt,
                 nowStart = ns,

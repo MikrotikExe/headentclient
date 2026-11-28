@@ -3,8 +3,9 @@ package sk.tvhclient.android
 import android.content.Context
 
 /**
- * Per-channel settings: playback profile (overriding the server) and the remembered
- * last audio track (by name, so it survives a restart). Keyed by serverId+uuid.
+ * Per-channel settings: playback profile (overriding the server), the remembered
+ * last audio track (by name, so it survives a restart) and, since M771, the last subtitle choice.
+ * Keyed by serverId+uuid.
  */
 object ChannelPrefs {
     private const val PREFS = "channel_prefs"
@@ -17,6 +18,23 @@ object ChannelPrefs {
     fun setLastAudio(context: Context, serverId: String, uuid: String, trackName: String) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().putString(audKey(serverId, uuid), trackName).apply()
+    }
+
+    /**
+     * M771 (issue #41): the remembered subtitle choice of a channel, so that coming back to it turns
+     * the same subtitles on again. "lang:<code>" = an HTSP DVB subtitle stream by its language,
+     * "name:<track>" = an HTTP subtitle track by its libVLC name, "" = none (off, the default).
+     */
+    private fun subKey(sid: String, uuid: String) = "sub:$sid:$uuid"
+
+    fun getLastSub(context: Context, serverId: String, uuid: String): String =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(subKey(serverId, uuid), "") ?: ""
+
+    fun setLastSub(context: Context, serverId: String, uuid: String, value: String) {
+        val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+        if (value.isBlank()) p.remove(subKey(serverId, uuid)) else p.putString(subKey(serverId, uuid), value)
+        p.apply()
     }
 
     /**

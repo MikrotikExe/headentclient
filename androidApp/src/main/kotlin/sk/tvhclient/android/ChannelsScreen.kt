@@ -182,7 +182,7 @@ fun ChannelsScreen(vm: ChannelsViewModel = viewModel(), resetSignal: Int = 0, on
                 LivePlaylist.LiveChannel(
                     uuid = r.channel.uuid,
                     name = r.channel.name,
-                    number = r.channel.number ?: 0,
+                    number = r.channel.number ?: 0, numberMinor = r.channel.numberMinor,
                     piconUrl = r.piconUrl,
                     nowTitle = nt ?: "",
                     nowStart = ns,
@@ -201,7 +201,7 @@ fun ChannelsScreen(vm: ChannelsViewModel = viewModel(), resetSignal: Int = 0, on
             val hiddenList = st.allRows.filter { it.channel.uuid in hidden }.map { r ->
                 LivePlaylist.LiveChannel(
                     uuid = r.channel.uuid, name = r.channel.name,
-                    number = r.channel.number ?: 0, piconUrl = r.piconUrl,
+                    number = r.channel.number ?: 0, numberMinor = r.channel.numberMinor, piconUrl = r.piconUrl,
                     nowTitle = "", nowStart = 0, nowStop = 0
                 )
             }
@@ -1113,6 +1113,7 @@ private fun ChannelItem(
         ModernChannelTabRow(
             name = row.channel.name,
             number = row.channel.number,
+            numberMinor = row.channel.numberMinor,
             piconUrl = row.piconUrl,
             nowTitle = curTitle,
             nowStart = curStart,

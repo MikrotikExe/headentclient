@@ -301,7 +301,7 @@ internal fun TvChannelListOverlay(
                                     )
                                     Spacer(Modifier.width(6.dp))
                                 }
-                                Text(if (ch.number > 0) ch.number.toString() else "", color = accentC,
+                                Text(ch.numberLabel, color = accentC,
                                     fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                             }
                         }
@@ -374,7 +374,7 @@ internal fun TvChannelListOverlay(
                             )
                             Spacer(Modifier.width(6.dp))
                         }
-                        Text(if (ch.number > 0) ch.number.toString() else "", color = accentC,
+                        Text(ch.numberLabel, color = accentC,
                             fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                     }
                 }

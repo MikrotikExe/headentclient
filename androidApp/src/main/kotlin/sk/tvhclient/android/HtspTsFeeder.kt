@@ -97,6 +97,8 @@ class HtspTsFeeder(
     /** M724: the stream source (subscriptionStart) and the signal (signalStatus) for the info window. */
     @Volatile var onSourceInfo: ((sk.tvhclient.shared.htsp.HtspSourceInfo) -> Unit)? = null
     @Volatile var onSignal: ((sk.tvhclient.shared.htsp.HtspSignal) -> Unit)? = null
+    /** M771 (issue #41): the channel's subtitle list arrived (subscriptionStart) — feeder thread. */
+    @Volatile var onSubtitleStreams: ((List<sk.tvhclient.shared.htsp.TsMuxer.SubtitleInfo>) -> Unit)? = null
     /**
      * M757 (audit H2): the server dropped frames for this stream (its subscription queue was full —
      * the client did not read fast enough). Called with a ready diagnostic line, at most once per
@@ -228,7 +230,7 @@ class HtspTsFeeder(
                     onStatus = { _, _, startPts, endPts ->
                         if (endPts > startPts) bufferTicks = endPts - startPts
                     },
-                    onSubtitles = { subs -> subtitleStreams = subs },
+                    onSubtitles = { subs -> subtitleStreams = subs; onSubtitleStreams?.invoke(subs) },   // M771
                     onSubtitlePage = { page, targetMs -> onSubtitlePage?.invoke(page, targetMs) },
                     onTeletextAvailable = { a -> hasTeletext = a; onTeletextAvailable?.invoke(a) },   // M552
                     onVideoCodec = { c, h, f -> onVideoCodec?.invoke(c, h, f) },   // M722 / M730 / M758
@@ -300,7 +302,7 @@ class HtspTsFeeder(
         if (streamMarked) { streamMarked = false; sk.tvhclient.shared.htsp.HtspData.streamStopped() }   // M595
         // M732 (audit R17): no callbacks from a stopped feeder — a late subscriptionStart of the old
         // subscription could otherwise write the codec memo / source info of the NEXT channel
-        onVideoCodec = null; onSourceInfo = null; onSignal = null; onDiag = null; onServerDrops = null
+        onVideoCodec = null; onSourceInfo = null; onSignal = null; onSubtitleStreams = null; onDiag = null; onServerDrops = null
         onTeletextAvailable = null; onTeletext = null; onSubtitlePage = null; onWaitingForTuner = null
         job?.cancel()
         job = null

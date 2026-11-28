@@ -129,7 +129,7 @@ internal class ChannelContextMenu(
         LivePlaylist.hiddenChannels = LivePlaylist.hiddenChannels.filter { it.uuid != ch.uuid }
         if (LivePlaylist.allChannels.none { it.uuid == ch.uuid }) {
             LivePlaylist.allChannels = (LivePlaylist.allChannels + ch)
-                .sortedWith(compareBy({ if (it.number > 0) it.number else Int.MAX_VALUE }, { it.name.lowercase() }))
+                .sortedWith(compareBy({ if (it.number > 0) it.number else Int.MAX_VALUE }, { it.numberMinor }, { it.name.lowercase() }))   // M771
         }
         if (LivePlaylist.activeGroupKey == LivePlaylist.GROUP_HIDDEN) {
             if (LivePlaylist.hiddenChannels.isEmpty()) groups.apply(LivePlaylist.GROUP_ALL)

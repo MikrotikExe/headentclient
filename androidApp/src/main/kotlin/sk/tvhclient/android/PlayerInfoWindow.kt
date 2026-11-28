@@ -159,7 +159,7 @@ internal fun PlayerInfoWindow(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (infoCh.number > 0) {
                                 Text(
-                                    "${infoCh.number}",
+                                    infoCh.numberLabel,   // M771
                                     color = MaterialTheme.colorScheme.primary,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 18.sp
