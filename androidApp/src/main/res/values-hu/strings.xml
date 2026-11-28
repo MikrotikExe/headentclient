@@ -558,7 +558,7 @@
     <string name="htsp_bridge_title">HTSP stream helyi HTTP-szerveren át</string>
     <string name="htsp_bridge_note">A lejátszó az HTSP adást hálózati streamként kapja, és a hálózati puffert használja, mint HTTP-nél – jobban bírja a hálózat ingadozását és az akadásokat. Kísérleti; ha a lejátszás jobban akadozik, kapcsold ki. A következő csatornaindításkor lép életbe.</string>
     <string name="disp_rate_title">A kijelző képfrissítési gyakorisága</string>
-    <string name="disp_rate_note">Az 50 Hz a 25/50 képkockás adásokhoz, a 60 Hz a 30/60 képkockásokhoz, a 24 Hz a filmekhez illik. A rögzített érték egyszer, az alkalmazás indításakor áll be, így csatornaváltáskor a kép nem villan. Az automatikus mód a csatornához igazítja a kijelzőt.</string>
+    <string name="disp_rate_note">Az 50 Hz a 25/50 képkockás adásokhoz, a 60 Hz a 30/60 képkockásokhoz, a 24 Hz a filmekhez illik. A rögzített érték a lejátszó megnyitásakor áll be, és csatornaváltáskor nem változik. Az automatikus mód a csatornához igazítja a kijelzőt.</string>
     <string name="disp_rate_auto">Automatikus (csatorna szerint)</string>
     <string name="disp_rate_off">Ne változzon</string>
 </resources>

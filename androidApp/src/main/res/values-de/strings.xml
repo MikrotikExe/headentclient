@@ -558,7 +558,7 @@
     <string name="htsp_bridge_title">HTSP-Stream über lokalen HTTP-Server</string>
     <string name="htsp_bridge_note">Der Player erhält die HTSP-Übertragung als Netzwerkstream und nutzt den Netzwerkpuffer wie bei HTTP – Schwankungen und Aussetzer im Netz werden besser abgefangen. Experimentell; ruckelt die Wiedergabe stärker, ausschalten. Gilt ab dem nächsten Senderstart.</string>
     <string name="disp_rate_title">Bildwiederholrate des Displays</string>
-    <string name="disp_rate_note">50 Hz passt zu Sendungen mit 25/50 Bildern, 60 Hz zu 30/60 Bildern, 24 Hz zu Filmen. Eine feste Rate wird einmal beim Start der App eingestellt, das Bild flackert beim Kanalwechsel also nicht. Automatisch schaltet das Display je nach Kanal um.</string>
+    <string name="disp_rate_note">50 Hz passt zu Sendungen mit 25/50 Bildern, 60 Hz zu 30/60 Bildern, 24 Hz zu Filmen. Eine feste Rate wird beim Öffnen des Players eingestellt und ändert sich beim Kanalwechsel nicht. Automatisch schaltet das Display je nach Kanal um.</string>
     <string name="disp_rate_auto">Automatisch (je nach Kanal)</string>
     <string name="disp_rate_off">Nicht ändern</string>
 </resources>

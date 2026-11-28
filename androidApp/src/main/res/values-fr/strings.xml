@@ -558,7 +558,7 @@
     <string name="htsp_bridge_title">Flux HTSP via un serveur HTTP local</string>
     <string name="htsp_bridge_note">Le lecteur reçoit la diffusion HTSP comme un flux réseau et utilise le tampon réseau comme en HTTP : il supporte mieux les fluctuations et les à-coups du réseau. Expérimental ; si la lecture saccade davantage, désactivez. Prend effet au prochain démarrage de chaîne.</string>
     <string name="disp_rate_title">Fréquence de rafraîchissement de l’écran</string>
-    <string name="disp_rate_note">50 Hz convient aux émissions à 25/50 images, 60 Hz à celles à 30/60 images, 24 Hz aux films. Une fréquence fixe est réglée une seule fois au démarrage de l’application, l’image ne clignote donc pas au changement de chaîne. Automatique adapte l’écran à la chaîne.</string>
+    <string name="disp_rate_note">50 Hz convient aux émissions à 25/50 images, 60 Hz à celles à 30/60 images, 24 Hz aux films. Une fréquence fixe est réglée à l’ouverture du lecteur et ne change pas au changement de chaîne. Automatique adapte l’écran à la chaîne.</string>
     <string name="disp_rate_auto">Automatique (selon la chaîne)</string>
     <string name="disp_rate_off">Ne pas modifier</string>
 </resources>

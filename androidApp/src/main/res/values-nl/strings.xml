@@ -558,7 +558,7 @@
     <string name="htsp_bridge_title">HTSP-stream via lokale HTTP-server</string>
     <string name="htsp_bridge_note">De speler ontvangt de HTSP-uitzending als netwerkstream en gebruikt de netwerkbuffer zoals bij HTTP – schommelingen en haperingen van het netwerk worden beter opgevangen. Experimenteel; hapert het afspelen meer, zet het uit. Geldt vanaf de volgende zenderstart.</string>
     <string name="disp_rate_title">Verversingssnelheid van het scherm</string>
-    <string name="disp_rate_note">50 Hz past bij uitzendingen met 25/50 beelden, 60 Hz bij 30/60 beelden, 24 Hz bij films. Een vaste snelheid wordt één keer ingesteld bij het starten van de app, zodat het beeld niet knippert bij het wisselen van zender. Automatisch schakelt het scherm per zender om.</string>
+    <string name="disp_rate_note">50 Hz past bij uitzendingen met 25/50 beelden, 60 Hz bij 30/60 beelden, 24 Hz bij films. Een vaste snelheid wordt ingesteld bij het openen van de speler en verandert niet bij het wisselen van zender. Automatisch schakelt het scherm per zender om.</string>
     <string name="disp_rate_auto">Automatisch (per zender)</string>
     <string name="disp_rate_off">Niet wijzigen</string>
 </resources>

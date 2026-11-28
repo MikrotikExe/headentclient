@@ -797,16 +797,11 @@ internal fun PlaybackSettings(ctx: android.content.Context) {
             }
         )
     }
-    // M777: TV boxes choose the display refresh rate (50 Hz by default; "automatic" is the former AFR).
+    // M777: TV boxes choose the display refresh rate ("automatic", the former AFR, by default — M778).
     // Phones keep the AFR switch (M348: Surface.setFrameRate, the system switches smoothly).
     run {
         if (isTvDev) {
             var rate by remember { mutableStateOf(DisplayRatePref.get(ctx)) }
-            val activity = remember(ctx) {
-                var c: android.content.Context? = ctx
-                while (c != null && c !is android.app.Activity) c = (c as? android.content.ContextWrapper)?.baseContext
-                c as? android.app.Activity
-            }
             DropdownField(
                 label = stringResource(R.string.disp_rate_title),
                 value = rate,
@@ -821,7 +816,6 @@ internal fun PlaybackSettings(ctx: android.content.Context) {
                 onSelect = { v ->
                     rate = v
                     DisplayRatePref.set(ctx, v)
-                    activity?.let { DisplayRatePref.apply(it) }
                     TabController.settingsDirty.value = true
                 }
             )

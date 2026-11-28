@@ -558,7 +558,7 @@
     <string name="htsp_bridge_title">Yerel HTTP sunucusu üzerinden HTSP akışı</string>
     <string name="htsp_bridge_note">Oynatıcı HTSP yayınını ağ akışı olarak alır ve HTTP\'deki gibi ağ arabelleğini kullanır; ağ dalgalanmalarına ve takılmalara daha iyi dayanır. Deneysel; oynatma daha çok takılırsa kapatın. Bir sonraki kanal başlangıcında geçerli olur.</string>
     <string name="disp_rate_title">Ekran yenileme hızı</string>
-    <string name="disp_rate_note">50 Hz, 25/50 kareli yayınlara; 60 Hz, 30/60 kareli yayınlara; 24 Hz filmlere uygundur. Sabit hız, uygulama açılırken bir kez ayarlanır; böylece kanal değiştirirken görüntü kararmaz. Otomatik, ekranı kanala göre değiştirir.</string>
+    <string name="disp_rate_note">50 Hz, 25/50 kareli yayınlara; 60 Hz, 30/60 kareli yayınlara; 24 Hz filmlere uygundur. Sabit hız, oynatıcı açılırken ayarlanır ve kanal değiştirirken değişmez. Otomatik, ekranı kanala göre değiştirir.</string>
     <string name="disp_rate_auto">Otomatik (kanala göre)</string>
     <string name="disp_rate_off">Değiştirme</string>
 </resources>

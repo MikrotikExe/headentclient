@@ -7,10 +7,15 @@ import android.os.Build
 /**
  * M777: the refresh rate of the display on TV boxes and TVs.
  *
- * A fixed choice (50 / 60 / 24 Hz) is asked for by EVERY window of the app, so the display
- * switches once when the app starts and then stays — nothing blinks on entering the player or on
- * zapping, and no frame rate has to be measured. AUTO is the former AFR (the player follows the
- * stream, see AfrController), OFF leaves the display alone.
+ * A fixed choice (50 / 60 / 24 Hz) is asked for by the player window as soon as it opens, so the
+ * display switches once on entering the player and then stays — nothing blinks on zapping and no
+ * frame rate has to be measured. AUTO is the former AFR (the player follows the stream, see
+ * AfrController), OFF leaves the display alone.
+ *
+ * M778: the player only, not the menu. Android ignores a window's display mode wish for the whole
+ * of every transition between activities (RefreshRatePolicy.getPreferredModeId returns 0 while
+ * the window is in a transition), so with the menu at the same rate the display went
+ * 50 -> 60 -> 50 Hz on every entry into the player and back: two HDMI resyncs instead of one.
  *
  * Phones and tablets have no such modes; there the AFR switch (AfrPref) stays as it was.
  */
@@ -30,15 +35,17 @@ object DisplayRatePref {
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val v = p.getString(KEY, null)
         if (v != null && v in options) return v
-        // not chosen yet: who had turned AFR off wants the display left alone, everybody else 50 Hz
-        return if (!p.getBoolean(KEY_OLD_AFR, true)) OFF else HZ50
+        // Not chosen yet: who had turned AFR off wants the display left alone, everybody else gets
+        // the automatic mode (M778). A fixed 50 Hz as the default would have made 30/60 fps
+        // broadcasts judder for users who had a smooth picture until then.
+        return if (!p.getBoolean(KEY_OLD_AFR, true)) OFF else AUTO
     }
 
     fun set(context: Context, value: String) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, value).apply()
     }
 
-    /** Asks for the chosen mode on this activity's window; a mode the display lacks changes nothing. */
+    /** Asks for the chosen mode on the player's window; a mode the display lacks changes nothing. */
     fun apply(activity: Activity) {
         if (!isTvUiMode(activity)) return
         runCatching {
@@ -53,7 +60,7 @@ object DisplayRatePref {
             }
             if (wanted == null) {
                 // AUTO: in the player the AfrController decides; elsewhere, and with OFF, nothing is asked for
-                if ((choice == OFF || activity !is PlayerActivity) && lp.preferredDisplayModeId != 0) {
+                if (choice == OFF && lp.preferredDisplayModeId != 0) {
                     lp.preferredDisplayModeId = 0
                     activity.window.attributes = lp
                 }

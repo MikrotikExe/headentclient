@@ -558,7 +558,7 @@
     <string name="htsp_bridge_title">Stream HTSP lewat server HTTP lokal</string>
     <string name="htsp_bridge_note">Pemutar menerima siaran HTSP sebagai stream jaringan dan memakai buffer jaringan seperti pada HTTP – lebih tahan terhadap fluktuasi dan tersendatnya jaringan. Eksperimental; jika pemutaran lebih tersendat, matikan. Berlaku saat saluran dimulai berikutnya.</string>
     <string name="disp_rate_title">Kecepatan refresh layar</string>
-    <string name="disp_rate_note">50 Hz cocok untuk siaran 25/50 frame, 60 Hz untuk 30/60 frame, 24 Hz untuk film. Kecepatan tetap diatur sekali saat aplikasi dimulai, sehingga gambar tidak berkedip saat berganti saluran. Otomatis menyesuaikan layar dengan saluran.</string>
+    <string name="disp_rate_note">50 Hz cocok untuk siaran 25/50 frame, 60 Hz untuk 30/60 frame, 24 Hz untuk film. Kecepatan tetap diatur saat pemutar dibuka dan tidak berubah saat berganti saluran. Otomatis menyesuaikan layar dengan saluran.</string>
     <string name="disp_rate_auto">Otomatis (sesuai saluran)</string>
     <string name="disp_rate_off">Jangan ubah</string>
 </resources>

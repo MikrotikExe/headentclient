@@ -159,7 +159,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        DisplayRatePref.apply(this)   // M777: the chosen refresh rate for the whole app
         // Draw under the system bars (edge-to-edge), so that the app background fills the whole screen
         // including the navigation bar area / around the keyboard (otherwise a black strip appeared there).
         // The bars are transparent -> the window background (surface) shows through them, so they look the colour of the surface.

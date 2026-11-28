@@ -558,7 +558,7 @@
     <string name="htsp_bridge_title">HTSP stream cez lokálny HTTP server</string>
     <string name="htsp_bridge_note">Prehrávač dostane HTSP vysielanie ako sieťový stream a použije sieťovú vyrovnávaciu pamäť ako pri HTTP – lepšie zvláda kolísanie siete a zádrhy. Experimentálne; ak by prehrávanie trhalo viac, vypni. Prejaví sa pri ďalšom spustení kanála.</string>
     <string name="disp_rate_title">Obnovovacia frekvencia displeja</string>
-    <string name="disp_rate_note">50 Hz sa hodí pre vysielanie s 25/50 snímkami, 60 Hz pre 30/60 snímok, 24 Hz pre filmy. Pevná frekvencia sa nastaví raz pri spustení aplikácie, takže obraz pri prepínaní kanálov nepreblikáva. Automaticky prepína displej podľa kanála.</string>
+    <string name="disp_rate_note">50 Hz sa hodí pre vysielanie s 25/50 snímkami, 60 Hz pre 30/60 snímok, 24 Hz pre filmy. Pevná frekvencia sa nastaví pri otvorení prehrávača a pri prepínaní kanálov sa už nemení. Automaticky prepína displej podľa kanála.</string>
     <string name="disp_rate_auto">Automaticky (podľa kanála)</string>
     <string name="disp_rate_off">Nemeniť</string>
 </resources>
