@@ -158,6 +158,18 @@
     <string name="audio_pref_1">1-ша аудіодоріжка</string>
     <string name="audio_pref_2">2-га аудіодоріжка</string>
     <string name="audio_pref_3">3-тя аудіодоріжка</string>
+    <!-- M772: subtitles — priority, automatic switch-on, remembered per programme -->
+    <string name="sub_pref_title">Бажані субтитри (пріоритет)</string>
+    <string name="sub_auto_title">Вмикати субтитри автоматично</string>
+    <string name="sub_auto_note">Під час запуску каналу вмикаються субтитри першою доступною мовою зі списку. Вимкнено = субтитри лишаються вимкненими, доки ви їх не ввімкнете (або передача їх не запам’ятає).</string>
+    <string name="sub_pref_1">1-і субтитри</string>
+    <string name="sub_pref_2">2-і субтитри</string>
+    <string name="sub_pref_3">3-і субтитри</string>
+    <string name="sub_remember_title">Запам’ятовувати субтитри для передачі</string>
+    <string name="sub_remember_note">Якщо вручну ввімкнути чи вимкнути субтитри в серіалі, наступні серії почнуться так само (на будь-якому каналі). Без передачі в телегіді вибір запам’ятовує канал.</string>
+    <string name="sub_forget">Забути запам’ятані субтитри (%1$d)</string>
+    <string name="sub_saved_on">Субтитри запам’ятано для «%1$s»</string>
+    <string name="sub_saved_off">Субтитри вимкнено для «%1$s»</string>
     <string name="yes">Так</string>
     <string name="no">Ні</string>
     <string name="resume_question">Продовжити з останньої позиції?</string>
@@ -300,7 +312,7 @@
     <string name="reload_data_done">Перезавантаження…</string>
     <string name="epg_recorded_badge">Записано</string>
     <string name="set_sub_general">Мова, тема, стиль інтерфейсу</string>
-    <string name="set_sub_playback">Якість MPEG-2, частота кадрів, звук, поведінка</string>
+    <string name="set_sub_playback">Звук, субтитри, якість MPEG-2, частота кадрів, поведінка</string>
     <string name="set_sub_plock">PIN, заблоковані канали та архів</string>
     <string name="set_sub_servers">Підключення Tvheadend, активний сервер</string>
     <string name="set_sub_remote">Керування ТБ-додатком з телефона</string>

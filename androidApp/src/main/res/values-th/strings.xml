@@ -158,6 +158,18 @@
     <string name="audio_pref_1">แทร็กเสียงที่ 1</string>
     <string name="audio_pref_2">แทร็กเสียงที่ 2</string>
     <string name="audio_pref_3">แทร็กเสียงที่ 3</string>
+    <!-- M772: subtitles — priority, automatic switch-on, remembered per programme -->
+    <string name="sub_pref_title">คำบรรยายที่ต้องการ (ลำดับความสำคัญ)</string>
+    <string name="sub_auto_title">เปิดคำบรรยายอัตโนมัติ</string>
+    <string name="sub_auto_note">เมื่อเริ่มช่อง จะเปิดคำบรรยายในภาษาแรกที่มีจากรายการ ปิด = คำบรรยายจะปิดอยู่จนกว่าคุณจะเปิด (หรือรายการจดจำไว้)</string>
+    <string name="sub_pref_1">คำบรรยายที่ 1</string>
+    <string name="sub_pref_2">คำบรรยายที่ 2</string>
+    <string name="sub_pref_3">คำบรรยายที่ 3</string>
+    <string name="sub_remember_title">จดจำคำบรรยายตามรายการ</string>
+    <string name="sub_remember_note">เมื่อคุณเปิดหรือปิดคำบรรยายของซีรีส์ด้วยตัวเอง ตอนถัดไปจะเริ่มแบบเดียวกัน (ในทุกช่อง) หากไม่มีรายการใน EPG ช่องจะจดจำตัวเลือกไว้</string>
+    <string name="sub_forget">ล้างคำบรรยายที่จดจำไว้ (%1$d)</string>
+    <string name="sub_saved_on">จดจำคำบรรยายสำหรับ “%1$s” แล้ว</string>
+    <string name="sub_saved_off">ปิดคำบรรยายสำหรับ “%1$s” แล้ว</string>
     <string name="yes">ใช่</string>
     <string name="no">ไม่</string>
     <string name="resume_question">เล่นต่อจากตำแหน่งล่าสุดไหม?</string>
@@ -300,7 +312,7 @@
     <string name="reload_data_done">กำลังโหลดใหม่…</string>
     <string name="epg_recorded_badge">บันทึกแล้ว</string>
     <string name="set_sub_general">ภาษา ธีม สไตล์อินเทอร์เฟซ</string>
-    <string name="set_sub_playback">คุณภาพ MPEG-2 อัตราเฟรม เสียง พฤติกรรม</string>
+    <string name="set_sub_playback">เสียง คำบรรยาย คุณภาพ MPEG-2 อัตราเฟรม พฤติกรรม</string>
     <string name="set_sub_plock">PIN ช่องที่ล็อกและคลังบันทึก</string>
     <string name="set_sub_servers">การเชื่อมต่อ Tvheadend เซิร์ฟเวอร์ที่ใช้งาน</string>
     <string name="set_sub_remote">ควบคุมแอปทีวีจากโทรศัพท์</string>

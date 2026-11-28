@@ -158,6 +158,18 @@
     <string name="audio_pref_1">1ο κανάλι ήχου</string>
     <string name="audio_pref_2">2ο κανάλι ήχου</string>
     <string name="audio_pref_3">3ο κανάλι ήχου</string>
+    <!-- M772: subtitles — priority, automatic switch-on, remembered per programme -->
+    <string name="sub_pref_title">Προτιμώμενοι υπότιτλοι (προτεραιότητα)</string>
+    <string name="sub_auto_title">Αυτόματη ενεργοποίηση υποτίτλων</string>
+    <string name="sub_auto_note">Όταν ξεκινά ένα κανάλι, ενεργοποιούνται υπότιτλοι στην πρώτη διαθέσιμη γλώσσα της λίστας. Ανενεργό = οι υπότιτλοι μένουν κλειστοί μέχρι να τους ανοίξεις (ή να τους θυμηθεί η εκπομπή).</string>
+    <string name="sub_pref_1">Υπότιτλοι 1</string>
+    <string name="sub_pref_2">Υπότιτλοι 2</string>
+    <string name="sub_pref_3">Υπότιτλοι 3</string>
+    <string name="sub_remember_title">Απομνημόνευση υποτίτλων ανά εκπομπή</string>
+    <string name="sub_remember_note">Όταν ανοίγεις ή κλείνεις χειροκίνητα τους υπότιτλους σε μια σειρά, τα επόμενα επεισόδια ξεκινούν το ίδιο (σε οποιοδήποτε κανάλι). Χωρίς εκπομπή στον οδηγό τη επιλογή τη θυμάται το κανάλι.</string>
+    <string name="sub_forget">Διαγραφή αποθηκευμένων υποτίτλων (%1$d)</string>
+    <string name="sub_saved_on">Οι υπότιτλοι αποθηκεύτηκαν για «%1$s»</string>
+    <string name="sub_saved_off">Υπότιτλοι κλειστοί για «%1$s»</string>
     <string name="yes">Ναι</string>
     <string name="no">Όχι</string>
     <string name="resume_question">Συνέχεια από την τελευταία θέση;</string>
@@ -300,7 +312,7 @@
     <string name="reload_data_done">Επαναφόρτωση…</string>
     <string name="epg_recorded_badge">Εγγεγραμμένο</string>
     <string name="set_sub_general">Γλώσσα, θέμα, στυλ διεπαφής</string>
-    <string name="set_sub_playback">Ποιότητα MPEG-2, ρυθμός καρέ, ήχος, συμπεριφορά</string>
+    <string name="set_sub_playback">Ήχος, υπότιτλοι, ποιότητα MPEG-2, ρυθμός καρέ, συμπεριφορά</string>
     <string name="set_sub_plock">PIN, κλειδωμένα κανάλια και αρχείο</string>
     <string name="set_sub_servers">Συνδέσεις Tvheadend, ενεργός διακομιστής</string>
     <string name="set_sub_remote">Έλεγχος της εφαρμογής TV από το τηλέφωνο</string>

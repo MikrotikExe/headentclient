@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -719,6 +720,64 @@ internal fun PlaybackSettings(ctx: android.content.Context) {
     DropdownField(stringResource(R.string.audio_pref_2), audio[1], audioOptions, audioLabels) { setSlot(1, it) }
     SettingsGroupDivider()
     DropdownField(stringResource(R.string.audio_pref_3), audio[2], audioOptions, audioLabels) { setSlot(2, it) }
+    }
+
+    // M772: subtitles — automatic switch-on with a language priority, remembered per programme
+    SettingsGroup(stringResource(R.string.sub_pref_title), classicTitle = true) {
+        var subAuto by remember { mutableStateOf(SubtitlePref.autoOn(ctx)) }
+        var subLangs by remember {
+            mutableStateOf(SubtitlePref.langs(ctx).let { l -> List(3) { l.getOrNull(it) ?: "" } })
+        }
+        var subRemember by remember { mutableStateOf(SubtitlePref.remember(ctx)) }
+        var remembered by remember { mutableStateOf(SubtitleMemory.count(ctx)) }
+        val subLabels: @Composable (String) -> String = { code ->
+            AudioPref.options.firstOrNull { it.first == code }?.second ?: "—"
+        }
+        val subOptions = AudioPref.options.map { it.first }
+        fun setSubSlot(i: Int, code: String) {
+            val list = subLangs.toMutableList()
+            list[i] = code
+            subLangs = list
+            SubtitlePref.setLangs(ctx, list)
+            TabController.settingsDirty.value = true
+        }
+        SettingsSwitchRow(
+            label = stringResource(R.string.sub_auto_title),
+            note = stringResource(R.string.sub_auto_note),
+            checked = subAuto,
+            onChange = { on ->
+                subAuto = on
+                SubtitlePref.setAutoOn(ctx, on)
+                TabController.settingsDirty.value = true
+            }
+        )
+        // the language rows stay usable while the switch is off, only dimmed (they do nothing then)
+        val dim = if (subAuto) 1f else 0.45f
+        val slotLabels = listOf(R.string.sub_pref_1, R.string.sub_pref_2, R.string.sub_pref_3)
+        for (i in 0 until 3) {
+            SettingsGroupDivider()
+            androidx.compose.foundation.layout.Box(Modifier.alpha(dim)) {
+                DropdownField(stringResource(slotLabels[i]), subLangs[i], subOptions, subLabels) { setSubSlot(i, it) }
+            }
+        }
+        SettingsGroupDivider()
+        SettingsSwitchRow(
+            label = stringResource(R.string.sub_remember_title),
+            note = stringResource(R.string.sub_remember_note),
+            checked = subRemember,
+            onChange = { on ->
+                subRemember = on
+                SubtitlePref.setRemember(ctx, on)
+                TabController.settingsDirty.value = true
+            }
+        )
+        OutlinedButton(
+            onClick = { SubtitleMemory.clear(ctx); remembered = 0 },
+            enabled = remembered > 0,
+            modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
+        ) {
+            Text(stringResource(R.string.sub_forget, remembered))
+        }
     }
 
     // Default screen rotation in the player — makes no sense on TV/STB, hide it

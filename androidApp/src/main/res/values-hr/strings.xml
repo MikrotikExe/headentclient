@@ -158,6 +158,18 @@
     <string name="audio_pref_1">1. zvučni zapis</string>
     <string name="audio_pref_2">2. zvučni zapis</string>
     <string name="audio_pref_3">3. zvučni zapis</string>
+    <!-- M772: subtitles — priority, automatic switch-on, remembered per programme -->
+    <string name="sub_pref_title">Željeni titlovi (prioritet)</string>
+    <string name="sub_auto_title">Automatski uključi titlove</string>
+    <string name="sub_auto_note">Pri pokretanju kanala uključuju se titlovi na prvom dostupnom jeziku s popisa. Isključeno = titlovi ostaju isključeni dok ih ne uključiš (ili ih emisija ne zapamti).</string>
+    <string name="sub_pref_1">1. titlovi</string>
+    <string name="sub_pref_2">2. titlovi</string>
+    <string name="sub_pref_3">3. titlovi</string>
+    <string name="sub_remember_title">Zapamti titlove za emisiju</string>
+    <string name="sub_remember_note">Kad seriji ručno uključiš ili isključiš titlove, sljedeće epizode počinju jednako (na bilo kojem kanalu). Bez emisije u EPG-u izbor pamti kanal.</string>
+    <string name="sub_forget">Zaboravi zapamćene titlove (%1$d)</string>
+    <string name="sub_saved_on">Titlovi zapamćeni za „%1$s”</string>
+    <string name="sub_saved_off">Titlovi isključeni za „%1$s”</string>
     <string name="yes">Da</string>
     <string name="no">Ne</string>
     <string name="resume_question">Nastaviti od zadnjeg položaja?</string>
@@ -300,7 +312,7 @@
     <string name="reload_data_done">Ponovno učitavanje…</string>
     <string name="epg_recorded_badge">Snimljeno</string>
     <string name="set_sub_general">Jezik, tema, izgled sučelja</string>
-    <string name="set_sub_playback">Kvaliteta MPEG-2, broj sličica, zvuk, ponašanje</string>
+    <string name="set_sub_playback">Zvuk, titlovi, kvaliteta MPEG-2, broj sličica, ponašanje</string>
     <string name="set_sub_plock">PIN, zaključani kanali i arhiva</string>
     <string name="set_sub_servers">Tvheadend veze, aktivni poslužitelj</string>
     <string name="set_sub_remote">Upravljanje TV aplikacijom s telefona</string>

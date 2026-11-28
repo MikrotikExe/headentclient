@@ -158,6 +158,18 @@
     <string name="audio_pref_1">1. audio</string>
     <string name="audio_pref_2">2. audio</string>
     <string name="audio_pref_3">3. audio</string>
+    <!-- M772: subtitles — priority, automatic switch-on, remembered per programme -->
+    <string name="sub_pref_title">Preferred subtitles (priority)</string>
+    <string name="sub_auto_title">Turn subtitles on automatically</string>
+    <string name="sub_auto_note">When a channel starts, subtitles in the first available language from the list are turned on. Off = subtitles stay off until you turn them on (or a programme remembers them).</string>
+    <string name="sub_pref_1">1. subtitles</string>
+    <string name="sub_pref_2">2. subtitles</string>
+    <string name="sub_pref_3">3. subtitles</string>
+    <string name="sub_remember_title">Remember subtitles per programme</string>
+    <string name="sub_remember_note">When you turn subtitles on or off for a series by hand, its next episodes start the same way (on any channel). Without a programme in the EPG the channel remembers the choice.</string>
+    <string name="sub_forget">Forget remembered subtitles (%1$d)</string>
+    <string name="sub_saved_on">Subtitles remembered for “%1$s”</string>
+    <string name="sub_saved_off">Subtitles off for “%1$s”</string>
     <string name="yes">Yes</string>
     <string name="no">No</string>
     <string name="resume_question">Resume from last position?</string>
@@ -323,7 +335,7 @@
     <string name="reload_data_done">Reloading…</string>
     <string name="epg_recorded_badge">Recorded</string>
     <string name="set_sub_general">Language, theme, interface style</string>
-    <string name="set_sub_playback">MPEG-2 quality, frame rate, audio, behaviour</string>
+    <string name="set_sub_playback">Audio, subtitles, MPEG-2 quality, frame rate, behaviour</string>
     <string name="set_sub_plock">PIN, locked channels and archive</string>
     <string name="set_sub_servers">Tvheadend connections, active server</string>
     <string name="set_sub_remote">Control the TV app from your phone</string>

@@ -33,12 +33,10 @@ internal class TrackMenuController(
      *  track is not there yet (the language has not spoken), it is applied on ESAdded. id < 0 = Off. */
     fun pickHtspSpu(esIndex: Int, remember: Boolean = true) {
         tracks.selectedSubEs.value = esIndex
-        // M771 (issue #41): the channel remembers a DVB subtitle language; off or closed captions clear it
-        if (remember) tracks.liveKey()?.let { (sid, uuid) ->
-            val lang = if (esIndex in 0 until CC_ID_BASE)
-                stream.htspFeeder?.subtitleStreams?.firstOrNull { it.esIndex == esIndex }?.language?.ifBlank { null } else null
-            ChannelPrefs.setLastSub(ctx, sid, uuid, lang?.let { "lang:$it" } ?: "")
-        }
+        // M771 / M772: a choice made by hand holds for the programme and is remembered (series / channel)
+        if (remember) tracks.rememberUserPick(
+            sk.tvhclient.shared.subs.SubtitleChoice.valueFor(htspSubTracks().firstOrNull { it.id == esIndex })
+        )
         // We decode and render DVB subtitles ourselves; they do not go into libVLC. Selection = which ES to decode.
         hooks.subtitleReset()
         if (esIndex >= CC_ID_BASE) {
@@ -50,6 +48,35 @@ internal class TrackMenuController(
         // a DVB stream or Off: libVLC's own caption track (if one was on) goes off
         runCatching { player()?.let { if (it.spuTrack >= 0) it.spuTrack = -1 } }
         stream.htspFeeder?.selectSubtitle(esIndex)
+    }
+
+    /** M772: the HTSP subtitle choices — the server's DVB streams plus libVLC's closed captions (ids above [CC_ID_BASE]). */
+    private fun htspSubTracks(): List<sk.tvhclient.shared.subs.SubtitleChoice.Track> {
+        val dvb = (stream.htspFeeder?.subtitleStreams ?: emptyList()).map {
+            sk.tvhclient.shared.subs.SubtitleChoice.Track(
+                it.esIndex, iso639to1(it.language) ?: it.language.lowercase().ifBlank { null }, it.language
+            )
+        }
+        val cc = runCatching { player()?.ccTrackItems() }.getOrNull().orEmpty().map {
+            sk.tvhclient.shared.subs.SubtitleChoice.Track(it.id, null, it.name, cc = true)
+        }
+        return dvb + cc
+    }
+
+    /**
+     * M772: HTSP live — turn on what the programme should show (remembered choice / priority languages)
+     * or switch off. Called when the subtitle list arrives, when libVLC adds a track (closed captions)
+     * and when the programme changes; changes nothing when the wanted state is already on.
+     */
+    fun applyAutoHtsp() {
+        if (!stream.htspStream) return
+        when (val d = tracks.decideSubtitles(htspSubTracks())) {
+            is sk.tvhclient.shared.subs.SubtitleChoice.Decision.Pick ->
+                if (tracks.selectedSubEs.value != d.id) pickHtspSpu(d.id, remember = false)
+            sk.tvhclient.shared.subs.SubtitleChoice.Decision.Off ->
+                if (tracks.selectedSubEs.value != -1) pickHtspSpu(-1, remember = false)
+            sk.tvhclient.shared.subs.SubtitleChoice.Decision.Keep -> {}
+        }
     }
 
     fun openProfileMenu() {

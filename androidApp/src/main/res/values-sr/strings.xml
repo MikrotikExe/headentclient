@@ -158,6 +158,18 @@
     <string name="audio_pref_1">1. звучна нумера</string>
     <string name="audio_pref_2">2. звучна нумера</string>
     <string name="audio_pref_3">3. звучна нумера</string>
+    <!-- M772: subtitles — priority, automatic switch-on, remembered per programme -->
+    <string name="sub_pref_title">Жељени титлови (приоритет)</string>
+    <string name="sub_auto_title">Аутоматски укључи титлове</string>
+    <string name="sub_auto_note">При покретању канала укључују се титлови на првом доступном језику са листе. Искључено = титлови остају искључени док их не укључиш (или их емисија не запамти).</string>
+    <string name="sub_pref_1">1. титлови</string>
+    <string name="sub_pref_2">2. титлови</string>
+    <string name="sub_pref_3">3. титлови</string>
+    <string name="sub_remember_title">Запамти титлове за емисију</string>
+    <string name="sub_remember_note">Кад серији ручно укључиш или искључиш титлове, следеће епизоде почињу исто (на било ком каналу). Без емисије у EPG-у избор памти канал.</string>
+    <string name="sub_forget">Заборави запамћене титлове (%1$d)</string>
+    <string name="sub_saved_on">Титлови запамћени за „%1$s”</string>
+    <string name="sub_saved_off">Титлови искључени за „%1$s”</string>
     <string name="yes">Да</string>
     <string name="no">Не</string>
     <string name="resume_question">Наставити од последње позиције?</string>
@@ -300,7 +312,7 @@
     <string name="reload_data_done">Поновно учитавање…</string>
     <string name="epg_recorded_badge">Снимљено</string>
     <string name="set_sub_general">Језик, тема, стил интерфејса</string>
-    <string name="set_sub_playback">Квалитет MPEG-2, број сличица, звук, понашање</string>
+    <string name="set_sub_playback">Звук, титлови, квалитет MPEG-2, број сличица, понашање</string>
     <string name="set_sub_plock">PIN, закључани канали и архива</string>
     <string name="set_sub_servers">Tvheadend везе, активни сервер</string>
     <string name="set_sub_remote">Управљање ТВ апликацијом са телефона</string>

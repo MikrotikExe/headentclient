@@ -292,8 +292,7 @@ internal class ChannelSwitcher(
         // the target, so the choice of the previous channel used to carry over.
         // M771 (issue #41): the stream opening then loads the new channel's remembered choice
         if (restart.not() && uuid != live.uuids.getOrNull(live.index)) {
-            tracks.httpSpuWantOff = true
-            tracks.httpSpuWantName = null
+            tracks.resetSubSession()   // M772
         }
         live.index = i
         live.indexState.value = i

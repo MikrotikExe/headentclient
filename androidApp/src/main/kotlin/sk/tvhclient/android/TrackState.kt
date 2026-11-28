@@ -10,8 +10,8 @@ import org.videolan.libvlc.MediaPlayer
  * M637: track state (audio / subtitles / profile) in the player, extracted from PlayerActivity.
  *
  * Holds the compose states for the track menu (open signals, navigation, list version),
- * the HTSP subtitle selection (our own DVB decoder — [selectedSubEs]), the persistent HTTP
- * subtitle selection (M392-fix: [httpSpuWantOff]/[httpSpuWantName], enforced on every ESAdded),
+ * the HTSP subtitle selection (our own DVB decoder — [selectedSubEs]), the automatic subtitle choice
+ * (M772: remembered per programme / channel, priority languages; enforced on every ESAdded),
  * the profile switcher state (M383) and two timers: repeated refresh of the track list after start
  * (ESAdded does not arrive reliably) and a one-off re-parse when the audio tracks have no language.
  *
@@ -23,16 +23,15 @@ internal class TrackState(
     private val player: () -> MediaPlayer?,
     private val htspFeeder: () -> HtspTsFeeder?,
     /** M771 (issue #41): server id + uuid of the live channel PLAYING now; null = not live (a recording). */
-    val liveKey: () -> Pair<String, String>? = { null }
+    val liveKey: () -> Pair<String, String>? = { null },
+    /** M772: the title of the programme playing now (live: the channel's EPG; a recording: its title). */
+    val programmeTitle: () -> String? = { null }
 ) {
     // HTSP subtitles: we take the complete language list from the metadata (feeder.subtitleStreams),
     // not from libVLC (which only has the languages that have already "spoken"). We map the selection to the real
     // libVLC track by the English language name (libVLC does not tag DVB subtitles with a code).
     val selectedSubEs = mutableStateOf(-1)  // -1 = Off
     var desiredSubName: String? = null   // English name of the selected language (null = off)
-    // M392-fix: the user's persistent choice for HTTP live subtitles. Default OFF (same as HTSP).
-    var httpSpuWantOff = true
-    var httpSpuWantName: String? = null
 
     // signals for PlayerUi (increment = open)
     val openAudioSignal = mutableStateOf(0)
@@ -87,53 +86,111 @@ internal class TrackState(
         if (mp.spuTrack != m.id) mp.spuTrack = m.id
     }
 
-    /** M392-fix: enforce the user's subtitle choice on the HTTP live stream (on every ESAdded). */
-    fun applyPendingSpuRestore(htspStream: Boolean, seekable: Boolean) {
-        val mp = player() ?: return
-        if (htspStream || seekable) return
-        val want = httpSpuWantName
-        if (want != null) {
-            val tr = mp.spuTracks?.firstOrNull { it.id >= 0 && (it.name?.contains(want, ignoreCase = true) == true) } ?: return
-            if (mp.spuTrack != tr.id) mp.spuTrack = tr.id
+    // ---- M772: automatic subtitle choice (shared logic: sk.tvhclient.shared.subs.SubtitleChoice) ----
+    // The choice made by hand in this programme on this channel (the value format of SubtitleChoice);
+    // it wins over everything until the channel or the programme changes. It replaces M392's
+    // httpSpuWantOff / httpSpuWantName and also covers the stream restart after a profile change.
+    private var sessionPick: String? = null
+    private var sessionFor: String? = null
+
+    /** The channel + programme the current session pick belongs to. */
+    private fun contextKey(): String =
+        (liveKey()?.second ?: "rec") + "|" + (sk.tvhclient.shared.subs.SubtitleChoice.titleKey(programmeTitle()) ?: "")
+
+    private fun ensureSession() {
+        val k = contextKey()
+        if (k == sessionFor) return
+        // the EPG title only arrived now (same channel, no programme before) — the pick made meanwhile stays
+        val old = sessionFor
+        val titleArrived = old != null && old.endsWith("|") && k.startsWith(old)
+        sessionFor = k
+        if (!titleArrived) sessionPick = null
+    }
+
+    /** M772: a different channel — the previous channel's hand-made choice does not carry over. */
+    fun resetSubSession() { sessionPick = null; sessionFor = null }
+
+    /** The remembered value: this programme's hand-made choice, then the series, then the channel. */
+    private fun rememberedValue(): String? {
+        ensureSession()
+        sessionPick?.let { return it }
+        if (!SubtitlePref.remember(ctx)) return null
+        sk.tvhclient.shared.subs.SubtitleChoice.titleKey(programmeTitle())?.let { k ->
+            SubtitleMemory.get(ctx, k)?.let { return it }
+        }
+        val (sid, uuid) = liveKey() ?: return null
+        return sk.tvhclient.shared.subs.SubtitleChoice.normalizeValue(ChannelPrefs.getLastSub(ctx, sid, uuid)) { iso639to1(it) }
+    }
+
+    /** M772: what the current programme should show among [tracks]. */
+    fun decideSubtitles(tracks: List<sk.tvhclient.shared.subs.SubtitleChoice.Track>): sk.tvhclient.shared.subs.SubtitleChoice.Decision =
+        sk.tvhclient.shared.subs.SubtitleChoice.decide(
+            rememberedValue(), SubtitlePref.autoOn(ctx), SubtitlePref.langs(ctx), tracks
+        ) { t, code -> t.lang == code || AudioPref.matches(t.name, code) }
+
+    /**
+     * M772: a choice made by hand (D-pad or touch menu, HTSP or HTTP) — it holds for this programme and,
+     * with "Remember subtitles per programme", it is stored for the series (or for the channel when the
+     * EPG has no programme). A short toast says what was remembered.
+     */
+    fun rememberUserPick(value: String) {
+        ensureSession()
+        sessionPick = value
+        if (!SubtitlePref.remember(ctx)) return
+        val title = programmeTitle()?.trim().orEmpty()
+        val key = sk.tvhclient.shared.subs.SubtitleChoice.titleKey(title)
+        if (key != null) {
+            SubtitleMemory.set(ctx, key, value)
+            val msg = if (value == sk.tvhclient.shared.subs.SubtitleChoice.OFF) R.string.sub_saved_off else R.string.sub_saved_on
+            runCatching { android.widget.Toast.makeText(ctx, ctx.getString(msg, title), android.widget.Toast.LENGTH_SHORT).show() }
             return
         }
-        if (httpSpuWantOff && mp.spuTrack != -1) mp.spuTrack = -1
+        liveKey()?.let { (sid, uuid) -> ChannelPrefs.setLastSub(ctx, sid, uuid, value) }
     }
 
-    /** M392-fix: manual subtitle selection on HTTP live (both D-pad and touch menu). */
-    fun httpSpuUserPick(id: Int) {
-        httpSpuWantOff = id < 0
-        httpSpuWantName = if (id >= 0) player()?.spuTrackItems()?.firstOrNull { it.id == id }?.name else null
-        // M771 (issue #41): the channel remembers the choice (off clears it)
-        liveKey()?.let { (sid, uuid) ->
-            ChannelPrefs.setLastSub(ctx, sid, uuid, httpSpuWantName?.let { "name:$it" } ?: "")
+    /** The libVLC subtitle tracks of the stream as SubtitleChoice tracks (raw names, ISO 639-1 languages). */
+    private fun vlcSubTracks(mp: MediaPlayer): List<sk.tvhclient.shared.subs.SubtitleChoice.Track> {
+        val descs = runCatching { mp.spuTracks }.getOrNull() ?: return emptyList()
+        val langs = mp.trackLanguages()
+        return descs.filter { it.id >= 0 }.map { d ->
+            val name = d.name ?: ""
+            sk.tvhclient.shared.subs.SubtitleChoice.Track(
+                d.id, iso639to1(langs[d.id]) ?: langs[d.id]?.lowercase()?.ifBlank { null }, name,
+                cc = name.contains("caption", ignoreCase = true)
+            )
         }
     }
 
-    /** M771 (issue #41): an HTTP live channel opens with its remembered subtitle track (or off). */
-    fun loadHttpSpuForChannel() {
-        val (sid, uuid) = liveKey() ?: return
-        val saved = ChannelPrefs.getLastSub(ctx, sid, uuid)
-        val name = if (saved.startsWith("name:")) saved.removePrefix("name:").ifBlank { null } else null
-        httpSpuWantName = name
-        httpSpuWantOff = name == null
+    /**
+     * M392-fix / M772: subtitles of a stream played by libVLC itself (HTTP live and recordings) — called on
+     * Playing, ESAdded, ESSelected and when the programme changes. HTSP live has its own decoder
+     * ([TrackMenuController.applyAutoHtsp]).
+     */
+    fun applyPendingSpuRestore(htspStream: Boolean, @Suppress("UNUSED_PARAMETER") seekable: Boolean) {
+        if (htspStream) return
+        val mp = player() ?: return
+        when (val d = decideSubtitles(vlcSubTracks(mp))) {
+            is sk.tvhclient.shared.subs.SubtitleChoice.Decision.Pick -> if (mp.spuTrack != d.id) mp.spuTrack = d.id
+            sk.tvhclient.shared.subs.SubtitleChoice.Decision.Off -> if (mp.spuTrack != -1) mp.spuTrack = -1
+            sk.tvhclient.shared.subs.SubtitleChoice.Decision.Keep -> {}
+        }
     }
 
-    /** M771 (issue #41): the remembered HTSP subtitle stream of the channel among [subs]; null = none. */
-    fun rememberedHtspSub(subs: List<sk.tvhclient.shared.htsp.TsMuxer.SubtitleInfo>): Int? {
-        val (sid, uuid) = liveKey() ?: return null
-        val saved = ChannelPrefs.getLastSub(ctx, sid, uuid)
-        if (!saved.startsWith("lang:")) return null
-        val lang = saved.removePrefix("lang:")
-        return subs.firstOrNull { it.language.equals(lang, ignoreCase = true) }?.esIndex
+    /** M392-fix / M772: manual subtitle selection of a libVLC stream (both D-pad and touch menu). */
+    fun httpSpuUserPick(id: Int) {
+        val mp = player()
+        val track = if (id >= 0 && mp != null) vlcSubTracks(mp).firstOrNull { it.id == id } else null
+        rememberUserPick(sk.tvhclient.shared.subs.SubtitleChoice.valueFor(track))
     }
 
-    /** M392: reconcile the wanted state with the actual state (before the stream restart on a profile change). */
+    /** M392: keep the current choice over the stream restart on a profile change (not stored, this programme only). */
     fun captureHttpSpuFromPlayer() {
         val mp = player() ?: return
         val cur = runCatching { mp.spuTrack }.getOrDefault(-1)
-        httpSpuWantOff = cur < 0
-        httpSpuWantName = if (cur >= 0) mp.spuTrackItems().firstOrNull { it.id == cur }?.name else null
+        ensureSession()
+        sessionPick = sk.tvhclient.shared.subs.SubtitleChoice.valueFor(
+            if (cur >= 0) vlcSubTracks(mp).firstOrNull { it.id == cur } else null
+        )
     }
 
     // ---- track list refresh after start ----

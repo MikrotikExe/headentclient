@@ -22,8 +22,9 @@ object ChannelPrefs {
 
     /**
      * M771 (issue #41): the remembered subtitle choice of a channel, so that coming back to it turns
-     * the same subtitles on again. "lang:<code>" = an HTSP DVB subtitle stream by its language,
-     * "name:<track>" = an HTTP subtitle track by its libVLC name, "" = none (off, the default).
+     * the same subtitles on again. M772: the value format of [sk.tvhclient.shared.subs.SubtitleChoice]
+     * ("off", "l:<language>", "n:<track>", "cc:<name>"); M771's "lang:" / "name:" are still read
+     * (SubtitleChoice.normalizeValue). "" = nothing remembered.
      */
     private fun subKey(sid: String, uuid: String) = "sub:$sid:$uuid"
 
@@ -35,6 +36,18 @@ object ChannelPrefs {
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
         if (value.isBlank()) p.remove(subKey(serverId, uuid)) else p.putString(subKey(serverId, uuid), value)
         p.apply()
+    }
+
+    /** M772: how many channels have a remembered subtitle choice. */
+    fun subCount(context: Context): Int =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).all.keys.count { it.startsWith("sub:") }
+
+    /** M772: forget every channel's subtitle choice (the audio and the rest stay). */
+    fun clearSubs(context: Context) {
+        val sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val e = sp.edit()
+        sp.all.keys.filter { it.startsWith("sub:") }.forEach { e.remove(it) }
+        e.apply()
     }
 
     /**

@@ -158,6 +158,18 @@
     <string name="audio_pref_1">1. Tonspur</string>
     <string name="audio_pref_2">2. Tonspur</string>
     <string name="audio_pref_3">3. Tonspur</string>
+    <!-- M772: subtitles — priority, automatic switch-on, remembered per programme -->
+    <string name="sub_pref_title">Bevorzugte Untertitel (Priorität)</string>
+    <string name="sub_auto_title">Untertitel automatisch einschalten</string>
+    <string name="sub_auto_note">Beim Start eines Senders werden Untertitel in der ersten verfügbaren Sprache der Liste eingeschaltet. Aus = Untertitel bleiben aus, bis du sie einschaltest (oder eine Sendung sie sich merkt).</string>
+    <string name="sub_pref_1">1. Untertitel</string>
+    <string name="sub_pref_2">2. Untertitel</string>
+    <string name="sub_pref_3">3. Untertitel</string>
+    <string name="sub_remember_title">Untertitel pro Sendung merken</string>
+    <string name="sub_remember_note">Wenn du bei einer Serie Untertitel von Hand ein- oder ausschaltest, starten die nächsten Folgen genauso (auf jedem Sender). Ohne Sendung im EPG merkt sich der Sender die Wahl.</string>
+    <string name="sub_forget">Gemerkte Untertitel vergessen (%1$d)</string>
+    <string name="sub_saved_on">Untertitel gemerkt für „%1$s“</string>
+    <string name="sub_saved_off">Untertitel aus für „%1$s“</string>
     <string name="yes">Ja</string>
     <string name="no">Nein</string>
     <string name="resume_question">An der letzten Position fortsetzen?</string>
@@ -300,7 +312,7 @@
     <string name="reload_data_done">Wird neu geladen…</string>
     <string name="epg_recorded_badge">Aufgenommen</string>
     <string name="set_sub_general">Sprache, Design, Oberflächenstil</string>
-    <string name="set_sub_playback">MPEG-2-Qualität, Bildrate, Ton, Verhalten</string>
+    <string name="set_sub_playback">Ton, Untertitel, MPEG-2-Qualität, Bildrate, Verhalten</string>
     <string name="set_sub_plock">PIN, gesperrte Kanäle und Archiv</string>
     <string name="set_sub_servers">Tvheadend-Verbindungen, aktiver Server</string>
     <string name="set_sub_remote">TV-App vom Handy aus steuern</string>

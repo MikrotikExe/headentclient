@@ -158,6 +158,18 @@
     <string name="audio_pref_1">1. ses parçası</string>
     <string name="audio_pref_2">2. ses parçası</string>
     <string name="audio_pref_3">3. ses parçası</string>
+    <!-- M772: subtitles — priority, automatic switch-on, remembered per programme -->
+    <string name="sub_pref_title">Tercih edilen altyazı (öncelik)</string>
+    <string name="sub_auto_title">Altyazıyı otomatik aç</string>
+    <string name="sub_auto_note">Bir kanal başladığında listedeki ilk kullanılabilir dilde altyazı açılır. Kapalı = siz açana kadar (veya bir program hatırlayana kadar) altyazı kapalı kalır.</string>
+    <string name="sub_pref_1">1. altyazı</string>
+    <string name="sub_pref_2">2. altyazı</string>
+    <string name="sub_pref_3">3. altyazı</string>
+    <string name="sub_remember_title">Altyazıyı programa göre hatırla</string>
+    <string name="sub_remember_note">Bir dizide altyazıyı elle açtığınızda veya kapattığınızda sonraki bölümler de aynı şekilde başlar (herhangi bir kanalda). EPG\'de program yoksa seçimi kanal hatırlar.</string>
+    <string name="sub_forget">Hatırlanan altyazıları unut (%1$d)</string>
+    <string name="sub_saved_on">“%1$s” için altyazı hatırlandı</string>
+    <string name="sub_saved_off">“%1$s” için altyazı kapalı</string>
     <string name="yes">Evet</string>
     <string name="no">Hayır</string>
     <string name="resume_question">Son konumdan devam edilsin mi?</string>
@@ -300,7 +312,7 @@
     <string name="reload_data_done">Yeniden yükleniyor…</string>
     <string name="epg_recorded_badge">Kaydedildi</string>
     <string name="set_sub_general">Dil, tema, arayüz stili</string>
-    <string name="set_sub_playback">MPEG-2 kalitesi, kare hızı, ses, davranış</string>
+    <string name="set_sub_playback">Ses, altyazı, MPEG-2 kalitesi, kare hızı, davranış</string>
     <string name="set_sub_plock">PIN, kilitli kanallar ve arşiv</string>
     <string name="set_sub_servers">Tvheadend bağlantıları, etkin sunucu</string>
     <string name="set_sub_remote">TV uygulamasını telefondan kontrol edin</string>

@@ -158,6 +158,18 @@
     <string name="audio_pref_1">قطعه صوتی ۱</string>
     <string name="audio_pref_2">قطعه صوتی ۲</string>
     <string name="audio_pref_3">قطعه صوتی ۳</string>
+    <!-- M772: subtitles — priority, automatic switch-on, remembered per programme -->
+    <string name="sub_pref_title">زیرنویس ترجیحی (اولویت)</string>
+    <string name="sub_auto_title">روشن کردن خودکار زیرنویس</string>
+    <string name="sub_auto_note">هنگام شروع کانال، زیرنویس به اولین زبان موجود در فهرست روشن می‌شود. خاموش = زیرنویس خاموش می‌ماند تا آن را روشن کنید (یا برنامه آن را به خاطر بسپارد).</string>
+    <string name="sub_pref_1">زیرنویس 1</string>
+    <string name="sub_pref_2">زیرنویس 2</string>
+    <string name="sub_pref_3">زیرنویس 3</string>
+    <string name="sub_remember_title">به خاطر سپردن زیرنویس برای هر برنامه</string>
+    <string name="sub_remember_note">وقتی زیرنویس یک سریال را دستی روشن یا خاموش می‌کنید، قسمت‌های بعدی هم همان‌طور شروع می‌شوند (در هر کانالی). اگر برنامه در راهنما نباشد، کانال انتخاب را به خاطر می‌سپارد.</string>
+    <string name="sub_forget">فراموش کردن زیرنویس‌های ذخیره‌شده (%1$d)</string>
+    <string name="sub_saved_on">زیرنویس برای «%1$s» ذخیره شد</string>
+    <string name="sub_saved_off">زیرنویس برای «%1$s» خاموش است</string>
     <string name="yes">بله</string>
     <string name="no">خیر</string>
     <string name="resume_question">از آخرین موقعیت ادامه یابد؟</string>
@@ -300,7 +312,7 @@
     <string name="reload_data_done">در حال بارگذاری مجدد…</string>
     <string name="epg_recorded_badge">ضبط‌شده</string>
     <string name="set_sub_general">زبان، پوسته، سبک رابط</string>
-    <string name="set_sub_playback">کیفیت MPEG-2، نرخ فریم، صدا، رفتار</string>
+    <string name="set_sub_playback">صدا، زیرنویس، کیفیت MPEG-2، نرخ فریم، رفتار</string>
     <string name="set_sub_plock">پین، کانال‌های قفل‌شده و آرشیو</string>
     <string name="set_sub_servers">اتصال‌های Tvheadend، سرور فعال</string>
     <string name="set_sub_remote">کنترل برنامه تلویزیون از گوشی</string>

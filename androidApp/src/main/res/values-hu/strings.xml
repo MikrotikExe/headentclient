@@ -158,6 +158,18 @@
     <string name="audio_pref_1">1. hangsáv</string>
     <string name="audio_pref_2">2. hangsáv</string>
     <string name="audio_pref_3">3. hangsáv</string>
+    <!-- M772: subtitles — priority, automatic switch-on, remembered per programme -->
+    <string name="sub_pref_title">Előnyben részesített feliratok (prioritás)</string>
+    <string name="sub_auto_title">Feliratok automatikus bekapcsolása</string>
+    <string name="sub_auto_note">Csatorna indításakor a lista első elérhető nyelvén kapcsolja be a feliratot. Ki = a felirat kikapcsolva marad, amíg be nem kapcsolod (vagy egy műsor meg nem jegyzi).</string>
+    <string name="sub_pref_1">1. felirat</string>
+    <string name="sub_pref_2">2. felirat</string>
+    <string name="sub_pref_3">3. felirat</string>
+    <string name="sub_remember_title">Felirat megjegyzése műsoronként</string>
+    <string name="sub_remember_note">Ha egy sorozatnál kézzel be- vagy kikapcsolod a feliratot, a következő részek ugyanígy indulnak (bármelyik csatornán). Ha a műsor nincs az EPG-ben, a csatorna jegyzi meg a választást.</string>
+    <string name="sub_forget">Megjegyzett feliratok törlése (%1$d)</string>
+    <string name="sub_saved_on">Felirat megjegyezve: „%1$s”</string>
+    <string name="sub_saved_off">Felirat kikapcsolva: „%1$s”</string>
     <string name="yes">Igen</string>
     <string name="no">Nem</string>
     <string name="resume_question">Folytatás az utolsó pozíciótól?</string>
@@ -300,7 +312,7 @@
     <string name="reload_data_done">Újratöltés…</string>
     <string name="epg_recorded_badge">Felvéve</string>
     <string name="set_sub_general">Nyelv, téma, felület stílusa</string>
-    <string name="set_sub_playback">MPEG-2 minőség, képkockasebesség, hang, viselkedés</string>
+    <string name="set_sub_playback">Hang, feliratok, MPEG-2 minőség, képkockasebesség, viselkedés</string>
     <string name="set_sub_plock">PIN, zárolt csatornák és archívum</string>
     <string name="set_sub_servers">Tvheadend kapcsolatok, aktív szerver</string>
     <string name="set_sub_remote">A TV-alkalmazás vezérlése telefonról</string>

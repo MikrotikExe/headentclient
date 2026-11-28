@@ -158,6 +158,18 @@
     <string name="audio_pref_1">1re piste audio</string>
     <string name="audio_pref_2">2e piste audio</string>
     <string name="audio_pref_3">3e piste audio</string>
+    <!-- M772: subtitles — priority, automatic switch-on, remembered per programme -->
+    <string name="sub_pref_title">Sous-titres préférés (priorité)</string>
+    <string name="sub_auto_title">Activer les sous-titres automatiquement</string>
+    <string name="sub_auto_note">Au démarrage d\'une chaîne, les sous-titres dans la première langue disponible de la liste sont activés. Désactivé = les sous-titres restent désactivés jusqu\'à ce que vous les activiez (ou qu\'un programme s\'en souvienne).</string>
+    <string name="sub_pref_1">Sous-titres 1</string>
+    <string name="sub_pref_2">Sous-titres 2</string>
+    <string name="sub_pref_3">Sous-titres 3</string>
+    <string name="sub_remember_title">Mémoriser les sous-titres par programme</string>
+    <string name="sub_remember_note">Quand vous activez ou désactivez les sous-titres d\'une série à la main, les épisodes suivants démarrent de la même façon (sur n\'importe quelle chaîne). Sans programme dans le guide, la chaîne mémorise le choix.</string>
+    <string name="sub_forget">Oublier les sous-titres mémorisés (%1$d)</string>
+    <string name="sub_saved_on">Sous-titres mémorisés pour « %1$s »</string>
+    <string name="sub_saved_off">Sous-titres désactivés pour « %1$s »</string>
     <string name="yes">Oui</string>
     <string name="no">Non</string>
     <string name="resume_question">Reprendre à la dernière position ?</string>
@@ -300,7 +312,7 @@
     <string name="reload_data_done">Rechargement…</string>
     <string name="epg_recorded_badge">Enregistré</string>
     <string name="set_sub_general">Langue, thème, style de l\'interface</string>
-    <string name="set_sub_playback">Qualité MPEG-2, fréquence d\'images, audio, comportement</string>
+    <string name="set_sub_playback">Audio, sous-titres, qualité MPEG-2, fréquence d\'images, comportement</string>
     <string name="set_sub_plock">PIN, chaînes verrouillées et archives</string>
     <string name="set_sub_servers">Connexions Tvheadend, serveur actif</string>
     <string name="set_sub_remote">Contrôler l\'app TV depuis le téléphone</string>

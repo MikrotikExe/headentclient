@@ -158,6 +158,18 @@
     <string name="audio_pref_1">1. audio</string>
     <string name="audio_pref_2">2. audio</string>
     <string name="audio_pref_3">3. audio</string>
+    <!-- M772: subtitles — priority, automatic switch-on, remembered per programme -->
+    <string name="sub_pref_title">Predvolené titulky (priorita)</string>
+    <string name="sub_auto_title">Zapínať titulky automaticky</string>
+    <string name="sub_auto_note">Pri spustení kanála sa zapnú titulky v prvom dostupnom jazyku zo zoznamu. Vypnuté = titulky ostávajú vypnuté, kým ich nezapneš (alebo si ich nezapamätá relácia).</string>
+    <string name="sub_pref_1">1. titulky</string>
+    <string name="sub_pref_2">2. titulky</string>
+    <string name="sub_pref_3">3. titulky</string>
+    <string name="sub_remember_title">Pamätať titulky pre reláciu</string>
+    <string name="sub_remember_note">Keď na seriáli titulky ručne zapneš alebo vypneš, ďalšie diely sa spustia rovnako (na ktoromkoľvek kanáli). Bez programu v EPG si voľbu zapamätá kanál.</string>
+    <string name="sub_forget">Zabudnúť zapamätané titulky (%1$d)</string>
+    <string name="sub_saved_on">Titulky zapamätané pre „%1$s“</string>
+    <string name="sub_saved_off">Titulky vypnuté pre „%1$s“</string>
     <string name="yes">Áno</string>
     <string name="no">Nie</string>
     <string name="resume_question">Obnoviť prehrávanie od poslednej pozície?</string>
@@ -323,7 +335,7 @@
     <string name="reload_data_done">Obnovujem…</string>
     <string name="epg_recorded_badge">Nahraté</string>
     <string name="set_sub_general">Jazyk, téma, vzhľad rozhrania</string>
-    <string name="set_sub_playback">Kvalita MPEG-2, snímková frekvencia, zvuk, správanie</string>
+    <string name="set_sub_playback">Zvuk, titulky, kvalita MPEG-2, snímková frekvencia, správanie</string>
     <string name="set_sub_plock">PIN, zamknuté kanály a archív</string>
     <string name="set_sub_servers">Pripojenia k Tvheadendu, aktívny server</string>
     <string name="set_sub_remote">Ovládanie TV aplikácie z telefónu</string>

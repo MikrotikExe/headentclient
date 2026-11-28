@@ -158,6 +158,18 @@
     <string name="audio_pref_1">1. audio</string>
     <string name="audio_pref_2">2. audio</string>
     <string name="audio_pref_3">3. audio</string>
+    <!-- M772: subtitles — priority, automatic switch-on, remembered per programme -->
+    <string name="sub_pref_title">Předvolené titulky (priorita)</string>
+    <string name="sub_auto_title">Zapínat titulky automaticky</string>
+    <string name="sub_auto_note">Při spuštění kanálu se zapnou titulky v prvním dostupném jazyce ze seznamu. Vypnuto = titulky zůstávají vypnuté, dokud je nezapneš (nebo si je nezapamatuje pořad).</string>
+    <string name="sub_pref_1">1. titulky</string>
+    <string name="sub_pref_2">2. titulky</string>
+    <string name="sub_pref_3">3. titulky</string>
+    <string name="sub_remember_title">Pamatovat titulky pro pořad</string>
+    <string name="sub_remember_note">Když u seriálu titulky ručně zapneš nebo vypneš, další díly se spustí stejně (na kterémkoli kanálu). Bez pořadu v EPG si volbu zapamatuje kanál.</string>
+    <string name="sub_forget">Zapomenout zapamatované titulky (%1$d)</string>
+    <string name="sub_saved_on">Titulky zapamatovány pro „%1$s“</string>
+    <string name="sub_saved_off">Titulky vypnuty pro „%1$s“</string>
     <string name="yes">Ano</string>
     <string name="no">Ne</string>
     <string name="resume_question">Obnovit přehrávání od poslední pozice?</string>
@@ -300,7 +312,7 @@
     <string name="reload_data_done">Obnovuji…</string>
     <string name="epg_recorded_badge">Nahráno</string>
     <string name="set_sub_general">Jazyk, motiv, vzhled rozhraní</string>
-    <string name="set_sub_playback">Kvalita MPEG-2, snímková frekvence, zvuk, chování</string>
+    <string name="set_sub_playback">Zvuk, titulky, kvalita MPEG-2, snímková frekvence, chování</string>
     <string name="set_sub_plock">PIN, zamčené kanály a archiv</string>
     <string name="set_sub_servers">Připojení k Tvheadendu, aktivní server</string>
     <string name="set_sub_remote">Ovládání TV aplikace z telefonu</string>

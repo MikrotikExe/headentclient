@@ -158,6 +158,18 @@
     <string name="audio_pref_1">1-я аудиодорожка</string>
     <string name="audio_pref_2">2-я аудиодорожка</string>
     <string name="audio_pref_3">3-я аудиодорожка</string>
+    <!-- M772: subtitles — priority, automatic switch-on, remembered per programme -->
+    <string name="sub_pref_title">Предпочитаемые субтитры (приоритет)</string>
+    <string name="sub_auto_title">Включать субтитры автоматически</string>
+    <string name="sub_auto_note">При запуске канала включаются субтитры на первом доступном языке из списка. Выключено = субтитры остаются выключенными, пока вы их не включите (или передача их не запомнит).</string>
+    <string name="sub_pref_1">1-е субтитры</string>
+    <string name="sub_pref_2">2-е субтитры</string>
+    <string name="sub_pref_3">3-е субтитры</string>
+    <string name="sub_remember_title">Запоминать субтитры для передачи</string>
+    <string name="sub_remember_note">Если вручную включить или выключить субтитры у сериала, следующие серии начнутся так же (на любом канале). Без передачи в телегиде выбор запоминает канал.</string>
+    <string name="sub_forget">Забыть запомненные субтитры (%1$d)</string>
+    <string name="sub_saved_on">Субтитры запомнены для «%1$s»</string>
+    <string name="sub_saved_off">Субтитры выключены для «%1$s»</string>
     <string name="yes">Да</string>
     <string name="no">Нет</string>
     <string name="resume_question">Продолжить с последней позиции?</string>
@@ -300,7 +312,7 @@
     <string name="reload_data_done">Перезагрузка…</string>
     <string name="epg_recorded_badge">Записано</string>
     <string name="set_sub_general">Язык, тема, стиль интерфейса</string>
-    <string name="set_sub_playback">Качество MPEG-2, частота кадров, звук, поведение</string>
+    <string name="set_sub_playback">Звук, субтитры, качество MPEG-2, частота кадров, поведение</string>
     <string name="set_sub_plock">PIN, заблокированные каналы и архив</string>
     <string name="set_sub_servers">Подключения Tvheadend, активный сервер</string>
     <string name="set_sub_remote">Управление ТВ-приложением с телефона</string>

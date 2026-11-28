@@ -158,6 +158,18 @@
     <string name="audio_pref_1">অডিও ট্র্যাক ১</string>
     <string name="audio_pref_2">অডিও ট্র্যাক ২</string>
     <string name="audio_pref_3">অডিও ট্র্যাক ৩</string>
+    <!-- M772: subtitles — priority, automatic switch-on, remembered per programme -->
+    <string name="sub_pref_title">পছন্দের সাবটাইটেল (অগ্রাধিকার)</string>
+    <string name="sub_auto_title">সাবটাইটেল স্বয়ংক্রিয়ভাবে চালু করুন</string>
+    <string name="sub_auto_note">চ্যানেল শুরু হলে তালিকার প্রথম উপলব্ধ ভাষার সাবটাইটেল চালু হয়। বন্ধ = আপনি চালু না করা পর্যন্ত (বা অনুষ্ঠান মনে না রাখা পর্যন্ত) সাবটাইটেল বন্ধ থাকে।</string>
+    <string name="sub_pref_1">সাবটাইটেল 1</string>
+    <string name="sub_pref_2">সাবটাইটেল 2</string>
+    <string name="sub_pref_3">সাবটাইটেল 3</string>
+    <string name="sub_remember_title">প্রতি অনুষ্ঠানে সাবটাইটেল মনে রাখুন</string>
+    <string name="sub_remember_note">কোনো সিরিজে হাতে সাবটাইটেল চালু বা বন্ধ করলে পরের পর্বগুলো একইভাবে শুরু হয় (যেকোনো চ্যানেলে)। EPG-তে অনুষ্ঠান না থাকলে চ্যানেল পছন্দটি মনে রাখে।</string>
+    <string name="sub_forget">মনে রাখা সাবটাইটেল ভুলে যান (%1$d)</string>
+    <string name="sub_saved_on">“%1$s”-এর জন্য সাবটাইটেল মনে রাখা হয়েছে</string>
+    <string name="sub_saved_off">“%1$s”-এর জন্য সাবটাইটেল বন্ধ</string>
     <string name="yes">হ্যাঁ</string>
     <string name="no">না</string>
     <string name="resume_question">শেষ অবস্থান থেকে চালিয়ে যাবেন?</string>
@@ -300,7 +312,7 @@
     <string name="reload_data_done">পুনরায় লোড হচ্ছে…</string>
     <string name="epg_recorded_badge">রেকর্ড করা</string>
     <string name="set_sub_general">ভাষা, থিম, ইন্টারফেস শৈলী</string>
-    <string name="set_sub_playback">MPEG-2 মান, ফ্রেম রেট, অডিও, আচরণ</string>
+    <string name="set_sub_playback">অডিও, সাবটাইটেল, MPEG-2 মান, ফ্রেম রেট, আচরণ</string>
     <string name="set_sub_plock">PIN, লক করা চ্যানেল ও আর্কাইভ</string>
     <string name="set_sub_servers">Tvheadend সংযোগ, সক্রিয় সার্ভার</string>
     <string name="set_sub_remote">ফোন থেকে TV অ্যাপ নিয়ন্ত্রণ করুন</string>

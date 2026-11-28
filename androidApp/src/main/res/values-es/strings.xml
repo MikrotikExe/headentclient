@@ -158,6 +158,18 @@
     <string name="audio_pref_1">1.ª pista de audio</string>
     <string name="audio_pref_2">2.ª pista de audio</string>
     <string name="audio_pref_3">3.ª pista de audio</string>
+    <!-- M772: subtitles — priority, automatic switch-on, remembered per programme -->
+    <string name="sub_pref_title">Subtítulos preferidos (prioridad)</string>
+    <string name="sub_auto_title">Activar subtítulos automáticamente</string>
+    <string name="sub_auto_note">Al iniciar un canal se activan los subtítulos en el primer idioma disponible de la lista. Desactivado = los subtítulos siguen desactivados hasta que los actives (o un programa los recuerde).</string>
+    <string name="sub_pref_1">Subtítulos 1</string>
+    <string name="sub_pref_2">Subtítulos 2</string>
+    <string name="sub_pref_3">Subtítulos 3</string>
+    <string name="sub_remember_title">Recordar subtítulos por programa</string>
+    <string name="sub_remember_note">Cuando activas o desactivas a mano los subtítulos de una serie, sus siguientes episodios empiezan igual (en cualquier canal). Sin programa en la guía, el canal recuerda la elección.</string>
+    <string name="sub_forget">Olvidar subtítulos recordados (%1$d)</string>
+    <string name="sub_saved_on">Subtítulos recordados para «%1$s»</string>
+    <string name="sub_saved_off">Subtítulos desactivados para «%1$s»</string>
     <string name="yes">Sí</string>
     <string name="no">No</string>
     <string name="resume_question">¿Reanudar desde la última posición?</string>
@@ -300,7 +312,7 @@
     <string name="reload_data_done">Recargando…</string>
     <string name="epg_recorded_badge">Grabado</string>
     <string name="set_sub_general">Idioma, tema, estilo de la interfaz</string>
-    <string name="set_sub_playback">Calidad MPEG-2, frecuencia de imagen, audio, comportamiento</string>
+    <string name="set_sub_playback">Audio, subtítulos, calidad MPEG-2, frecuencia de imagen, comportamiento</string>
     <string name="set_sub_plock">PIN, canales bloqueados y archivo</string>
     <string name="set_sub_servers">Conexiones Tvheadend, servidor activo</string>
     <string name="set_sub_remote">Controla la app de TV desde el móvil</string>

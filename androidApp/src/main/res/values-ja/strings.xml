@@ -158,6 +158,18 @@
     <string name="audio_pref_1">音声トラック 1</string>
     <string name="audio_pref_2">音声トラック 2</string>
     <string name="audio_pref_3">音声トラック 3</string>
+    <!-- M772: subtitles — priority, automatic switch-on, remembered per programme -->
+    <string name="sub_pref_title">優先する字幕（優先度）</string>
+    <string name="sub_auto_title">字幕を自動でオン</string>
+    <string name="sub_auto_note">チャンネル開始時に、リストで最初に利用できる言語の字幕をオンにします。オフ＝自分でオンにする（または番組が記憶する）まで字幕はオフのままです。</string>
+    <string name="sub_pref_1">字幕 1</string>
+    <string name="sub_pref_2">字幕 2</string>
+    <string name="sub_pref_3">字幕 3</string>
+    <string name="sub_remember_title">番組ごとに字幕を記憶</string>
+    <string name="sub_remember_note">シリーズで字幕を手動でオン／オフすると、次の回も同じ状態で始まります（どのチャンネルでも）。EPGに番組がない場合はチャンネルが選択を記憶します。</string>
+    <string name="sub_forget">記憶した字幕を消去（%1$d）</string>
+    <string name="sub_saved_on">「%1$s」の字幕を記憶しました</string>
+    <string name="sub_saved_off">「%1$s」の字幕をオフにしました</string>
     <string name="yes">はい</string>
     <string name="no">いいえ</string>
     <string name="resume_question">前回の位置から再開しますか？</string>
@@ -300,7 +312,7 @@
     <string name="reload_data_done">再読み込み中…</string>
     <string name="epg_recorded_badge">録画済み</string>
     <string name="set_sub_general">言語、テーマ、インターフェースのスタイル</string>
-    <string name="set_sub_playback">MPEG-2 画質、フレームレート、音声、動作</string>
+    <string name="set_sub_playback">音声、字幕、MPEG-2 画質、フレームレート、動作</string>
     <string name="set_sub_plock">PIN、ロックされたチャンネルとアーカイブ</string>
     <string name="set_sub_servers">Tvheadend接続、アクティブなサーバー</string>
     <string name="set_sub_remote">スマートフォンからTVアプリを操作</string>

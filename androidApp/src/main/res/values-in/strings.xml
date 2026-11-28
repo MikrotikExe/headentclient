@@ -158,6 +158,18 @@
     <string name="audio_pref_1">Trek audio 1</string>
     <string name="audio_pref_2">Trek audio 2</string>
     <string name="audio_pref_3">Trek audio 3</string>
+    <!-- M772: subtitles — priority, automatic switch-on, remembered per programme -->
+    <string name="sub_pref_title">Subtitel pilihan (prioritas)</string>
+    <string name="sub_auto_title">Nyalakan subtitel otomatis</string>
+    <string name="sub_auto_note">Saat saluran dimulai, subtitel dalam bahasa pertama yang tersedia dari daftar dinyalakan. Mati = subtitel tetap mati sampai kamu menyalakannya (atau acara mengingatnya).</string>
+    <string name="sub_pref_1">Subtitel 1</string>
+    <string name="sub_pref_2">Subtitel 2</string>
+    <string name="sub_pref_3">Subtitel 3</string>
+    <string name="sub_remember_title">Ingat subtitel per acara</string>
+    <string name="sub_remember_note">Saat kamu menyalakan atau mematikan subtitel serial secara manual, episode berikutnya dimulai dengan cara yang sama (di saluran mana pun). Tanpa acara di EPG, saluran yang mengingat pilihan.</string>
+    <string name="sub_forget">Lupakan subtitel yang diingat (%1$d)</string>
+    <string name="sub_saved_on">Subtitel diingat untuk “%1$s”</string>
+    <string name="sub_saved_off">Subtitel mati untuk “%1$s”</string>
     <string name="yes">Ya</string>
     <string name="no">Tidak</string>
     <string name="resume_question">Lanjutkan dari posisi terakhir?</string>
@@ -300,7 +312,7 @@
     <string name="reload_data_done">Memuat ulang…</string>
     <string name="epg_recorded_badge">Direkam</string>
     <string name="set_sub_general">Bahasa, tema, gaya antarmuka</string>
-    <string name="set_sub_playback">Kualitas MPEG-2, laju bingkai, audio, perilaku</string>
+    <string name="set_sub_playback">Audio, subtitel, kualitas MPEG-2, laju bingkai, perilaku</string>
     <string name="set_sub_plock">PIN, saluran terkunci, dan arsip</string>
     <string name="set_sub_servers">Koneksi Tvheadend, server aktif</string>
     <string name="set_sub_remote">Kendalikan aplikasi TV dari ponsel</string>

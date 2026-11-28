@@ -158,6 +158,18 @@
     <string name="audio_pref_1">第 1 音轨</string>
     <string name="audio_pref_2">第 2 音轨</string>
     <string name="audio_pref_3">第 3 音轨</string>
+    <!-- M772: subtitles — priority, automatic switch-on, remembered per programme -->
+    <string name="sub_pref_title">首选字幕（优先级）</string>
+    <string name="sub_auto_title">自动开启字幕</string>
+    <string name="sub_auto_note">频道开始播放时，会开启列表中第一个可用语言的字幕。关闭 = 在你手动开启（或节目记住）之前字幕保持关闭。</string>
+    <string name="sub_pref_1">第 1 字幕</string>
+    <string name="sub_pref_2">第 2 字幕</string>
+    <string name="sub_pref_3">第 3 字幕</string>
+    <string name="sub_remember_title">按节目记住字幕</string>
+    <string name="sub_remember_note">当你手动为某部剧集开启或关闭字幕时，后续剧集也会以同样方式开始（在任何频道）。如果节目指南中没有节目，则由频道记住选择。</string>
+    <string name="sub_forget">清除已记住的字幕（%1$d）</string>
+    <string name="sub_saved_on">已为“%1$s”记住字幕</string>
+    <string name="sub_saved_off">已为“%1$s”关闭字幕</string>
     <string name="yes">是</string>
     <string name="no">否</string>
     <string name="resume_question">从上次位置继续播放？</string>
@@ -300,7 +312,7 @@
     <string name="reload_data_done">正在重新加载…</string>
     <string name="epg_recorded_badge">已录制</string>
     <string name="set_sub_general">语言、主题、界面风格</string>
-    <string name="set_sub_playback">MPEG-2 画质、帧率、音频、行为</string>
+    <string name="set_sub_playback">音频、字幕、MPEG-2 画质、帧率、行为</string>
     <string name="set_sub_plock">PIN、锁定的频道和存档</string>
     <string name="set_sub_servers">Tvheadend 连接、当前服务器</string>
     <string name="set_sub_remote">用手机控制电视应用</string>

@@ -158,6 +158,18 @@
     <string name="audio_pref_1">पहला ऑडियो ट्रैक</string>
     <string name="audio_pref_2">दूसरा ऑडियो ट्रैक</string>
     <string name="audio_pref_3">तीसरा ऑडियो ट्रैक</string>
+    <!-- M772: subtitles — priority, automatic switch-on, remembered per programme -->
+    <string name="sub_pref_title">पसंदीदा उपशीर्षक (प्राथमिकता)</string>
+    <string name="sub_auto_title">उपशीर्षक अपने-आप चालू करें</string>
+    <string name="sub_auto_note">चैनल शुरू होने पर सूची की पहली उपलब्ध भाषा के उपशीर्षक चालू हो जाते हैं। बंद = जब तक आप चालू न करें (या कार्यक्रम याद न रखे), उपशीर्षक बंद रहते हैं।</string>
+    <string name="sub_pref_1">उपशीर्षक 1</string>
+    <string name="sub_pref_2">उपशीर्षक 2</string>
+    <string name="sub_pref_3">उपशीर्षक 3</string>
+    <string name="sub_remember_title">हर कार्यक्रम के लिए उपशीर्षक याद रखें</string>
+    <string name="sub_remember_note">किसी सीरीज़ पर उपशीर्षक हाथ से चालू या बंद करने पर उसके अगले एपिसोड भी वैसे ही शुरू होते हैं (किसी भी चैनल पर)। EPG में कार्यक्रम न हो तो चैनल पसंद याद रखता है।</string>
+    <string name="sub_forget">याद रखे गए उपशीर्षक भूलें (%1$d)</string>
+    <string name="sub_saved_on">“%1$s” के लिए उपशीर्षक याद रखे गए</string>
+    <string name="sub_saved_off">“%1$s” के लिए उपशीर्षक बंद</string>
     <string name="yes">हाँ</string>
     <string name="no">नहीं</string>
     <string name="resume_question">अंतिम स्थिति से फिर से शुरू करें?</string>
@@ -300,7 +312,7 @@
     <string name="reload_data_done">फिर से लोड हो रहा है…</string>
     <string name="epg_recorded_badge">रिकॉर्ड किया गया</string>
     <string name="set_sub_general">भाषा, थीम, इंटरफ़ेस शैली</string>
-    <string name="set_sub_playback">MPEG-2 गुणवत्ता, फ़्रेम दर, ऑडियो, व्यवहार</string>
+    <string name="set_sub_playback">ऑडियो, उपशीर्षक, MPEG-2 गुणवत्ता, फ़्रेम दर, व्यवहार</string>
     <string name="set_sub_plock">PIN, लॉक किए गए चैनल और संग्रह</string>
     <string name="set_sub_servers">Tvheadend कनेक्शन, सक्रिय सर्वर</string>
     <string name="set_sub_remote">फ़ोन से TV ऐप नियंत्रित करें</string>

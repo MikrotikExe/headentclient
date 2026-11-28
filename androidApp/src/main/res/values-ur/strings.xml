@@ -158,6 +158,18 @@
     <string name="audio_pref_1">پہلا آڈیو ٹریک</string>
     <string name="audio_pref_2">دوسرا آڈیو ٹریک</string>
     <string name="audio_pref_3">تیسرا آڈیو ٹریک</string>
+    <!-- M772: subtitles — priority, automatic switch-on, remembered per programme -->
+    <string name="sub_pref_title">ترجیحی ذیلی عنوانات (ترجیح)</string>
+    <string name="sub_auto_title">ذیلی عنوانات خود بخود آن کریں</string>
+    <string name="sub_auto_note">چینل شروع ہونے پر فہرست کی پہلی دستیاب زبان کے ذیلی عنوانات آن ہو جاتے ہیں۔ بند = جب تک آپ آن نہ کریں (یا پروگرام یاد نہ رکھے) ذیلی عنوانات بند رہتے ہیں۔</string>
+    <string name="sub_pref_1">ذیلی عنوانات 1</string>
+    <string name="sub_pref_2">ذیلی عنوانات 2</string>
+    <string name="sub_pref_3">ذیلی عنوانات 3</string>
+    <string name="sub_remember_title">ہر پروگرام کے لیے ذیلی عنوانات یاد رکھیں</string>
+    <string name="sub_remember_note">جب آپ کسی سیریز کے ذیلی عنوانات ہاتھ سے آن یا بند کرتے ہیں تو اگلی اقساط بھی اسی طرح شروع ہوتی ہیں (کسی بھی چینل پر)۔ EPG میں پروگرام نہ ہو تو چینل انتخاب یاد رکھتا ہے۔</string>
+    <string name="sub_forget">یاد رکھے گئے ذیلی عنوانات بھول جائیں (%1$d)</string>
+    <string name="sub_saved_on">“%1$s” کے لیے ذیلی عنوانات یاد رکھے گئے</string>
+    <string name="sub_saved_off">“%1$s” کے لیے ذیلی عنوانات بند</string>
     <string name="yes">ہاں</string>
     <string name="no">نہیں</string>
     <string name="resume_question">آخری مقام سے جاری رکھیں؟</string>
@@ -300,7 +312,7 @@
     <string name="reload_data_done">دوبارہ لوڈ ہو رہا ہے…</string>
     <string name="epg_recorded_badge">ریکارڈ شدہ</string>
     <string name="set_sub_general">زبان، تھیم، انٹرفیس کا انداز</string>
-    <string name="set_sub_playback">MPEG-2 معیار، فریم ریٹ، آڈیو، رویہ</string>
+    <string name="set_sub_playback">آڈیو، ذیلی عنوانات، MPEG-2 معیار، فریم ریٹ، رویہ</string>
     <string name="set_sub_plock">PIN، مقفل چینلز اور آرکائیو</string>
     <string name="set_sub_servers">Tvheadend کنکشنز، فعال سرور</string>
     <string name="set_sub_remote">فون سے TV ایپ کو کنٹرول کریں</string>

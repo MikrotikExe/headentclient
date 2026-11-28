@@ -158,6 +158,18 @@
     <string name="audio_pref_1">1e audiospoor</string>
     <string name="audio_pref_2">2e audiospoor</string>
     <string name="audio_pref_3">3e audiospoor</string>
+    <!-- M772: subtitles — priority, automatic switch-on, remembered per programme -->
+    <string name="sub_pref_title">Voorkeursondertiteling (prioriteit)</string>
+    <string name="sub_auto_title">Ondertiteling automatisch inschakelen</string>
+    <string name="sub_auto_note">Bij het starten van een zender wordt ondertiteling ingeschakeld in de eerste beschikbare taal van de lijst. Uit = ondertiteling blijft uit tot je die inschakelt (of een programma het onthoudt).</string>
+    <string name="sub_pref_1">1e ondertiteling</string>
+    <string name="sub_pref_2">2e ondertiteling</string>
+    <string name="sub_pref_3">3e ondertiteling</string>
+    <string name="sub_remember_title">Ondertiteling per programma onthouden</string>
+    <string name="sub_remember_note">Als je bij een serie de ondertiteling met de hand in- of uitschakelt, starten de volgende afleveringen hetzelfde (op elke zender). Zonder programma in de gids onthoudt de zender de keuze.</string>
+    <string name="sub_forget">Onthouden ondertiteling vergeten (%1$d)</string>
+    <string name="sub_saved_on">Ondertiteling onthouden voor ‘%1$s’</string>
+    <string name="sub_saved_off">Ondertiteling uit voor ‘%1$s’</string>
     <string name="yes">Ja</string>
     <string name="no">Nee</string>
     <string name="resume_question">Hervatten vanaf laatste positie?</string>
@@ -300,7 +312,7 @@
     <string name="reload_data_done">Opnieuw laden…</string>
     <string name="epg_recorded_badge">Opgenomen</string>
     <string name="set_sub_general">Taal, thema, interfacestijl</string>
-    <string name="set_sub_playback">MPEG-2-kwaliteit, beeldfrequentie, audio, gedrag</string>
+    <string name="set_sub_playback">Audio, ondertiteling, MPEG-2-kwaliteit, beeldfrequentie, gedrag</string>
     <string name="set_sub_plock">PIN, vergrendelde kanalen en archief</string>
     <string name="set_sub_servers">Tvheadend-verbindingen, actieve server</string>
     <string name="set_sub_remote">Bedien de tv-app vanaf je telefoon</string>

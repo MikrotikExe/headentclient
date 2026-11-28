@@ -158,6 +158,18 @@
     <string name="audio_pref_1">1. zvočni posnetek</string>
     <string name="audio_pref_2">2. zvočni posnetek</string>
     <string name="audio_pref_3">3. zvočni posnetek</string>
+    <!-- M772: subtitles — priority, automatic switch-on, remembered per programme -->
+    <string name="sub_pref_title">Prednostni podnapisi (prioriteta)</string>
+    <string name="sub_auto_title">Samodejno vklopi podnapise</string>
+    <string name="sub_auto_note">Ob zagonu kanala se vklopijo podnapisi v prvem razpoložljivem jeziku s seznama. Izklopljeno = podnapisi ostanejo izklopljeni, dokler jih ne vklopiš (ali si jih oddaja ne zapomni).</string>
+    <string name="sub_pref_1">1. podnapisi</string>
+    <string name="sub_pref_2">2. podnapisi</string>
+    <string name="sub_pref_3">3. podnapisi</string>
+    <string name="sub_remember_title">Zapomni si podnapise za oddajo</string>
+    <string name="sub_remember_note">Ko pri seriji podnapise ročno vklopiš ali izklopiš, se naslednje epizode začnejo enako (na katerem koli kanalu). Brez oddaje v EPG si izbiro zapomni kanal.</string>
+    <string name="sub_forget">Pozabi zapomnjene podnapise (%1$d)</string>
+    <string name="sub_saved_on">Podnapisi zapomnjeni za »%1$s«</string>
+    <string name="sub_saved_off">Podnapisi izklopljeni za »%1$s«</string>
     <string name="yes">Da</string>
     <string name="no">Ne</string>
     <string name="resume_question">Nadaljujem od zadnjega položaja?</string>
@@ -300,7 +312,7 @@
     <string name="reload_data_done">Ponovno nalaganje…</string>
     <string name="epg_recorded_badge">Posneto</string>
     <string name="set_sub_general">Jezik, tema, slog vmesnika</string>
-    <string name="set_sub_playback">Kakovost MPEG-2, hitrost sličic, zvok, vedenje</string>
+    <string name="set_sub_playback">Zvok, podnapisi, kakovost MPEG-2, hitrost sličic, vedenje</string>
     <string name="set_sub_plock">PIN, zaklenjeni kanali in arhiv</string>
     <string name="set_sub_servers">Povezave Tvheadend, aktivni strežnik</string>
     <string name="set_sub_remote">Upravljanje TV-aplikacije s telefonom</string>

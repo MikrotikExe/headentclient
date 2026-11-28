@@ -158,6 +158,18 @@
     <string name="audio_pref_1">المسار الصوتي 1</string>
     <string name="audio_pref_2">المسار الصوتي 2</string>
     <string name="audio_pref_3">المسار الصوتي 3</string>
+    <!-- M772: subtitles — priority, automatic switch-on, remembered per programme -->
+    <string name="sub_pref_title">الترجمة المفضلة (الأولوية)</string>
+    <string name="sub_auto_title">تشغيل الترجمة تلقائيًا</string>
+    <string name="sub_auto_note">عند بدء قناة تُشغَّل الترجمة بأول لغة متاحة من القائمة. إيقاف = تبقى الترجمة متوقفة حتى تشغّلها (أو يتذكرها البرنامج).</string>
+    <string name="sub_pref_1">الترجمة 1</string>
+    <string name="sub_pref_2">الترجمة 2</string>
+    <string name="sub_pref_3">الترجمة 3</string>
+    <string name="sub_remember_title">تذكّر الترجمة لكل برنامج</string>
+    <string name="sub_remember_note">عندما تشغّل الترجمة أو توقفها يدويًا لمسلسل، تبدأ حلقاته التالية بالطريقة نفسها (على أي قناة). إذا لم يكن البرنامج في دليل البرامج تتذكر القناة الاختيار.</string>
+    <string name="sub_forget">نسيان الترجمات المحفوظة (%1$d)</string>
+    <string name="sub_saved_on">تم حفظ الترجمة لـ «%1$s»</string>
+    <string name="sub_saved_off">الترجمة متوقفة لـ «%1$s»</string>
     <string name="yes">نعم</string>
     <string name="no">لا</string>
     <string name="resume_question">المتابعة من آخر موضع؟</string>
@@ -300,7 +312,7 @@
     <string name="reload_data_done">جارٍ إعادة التحميل…</string>
     <string name="epg_recorded_badge">مسجّل</string>
     <string name="set_sub_general">اللغة، السمة، نمط الواجهة</string>
-    <string name="set_sub_playback">جودة MPEG-2، معدل الإطارات، الصوت، السلوك</string>
+    <string name="set_sub_playback">الصوت، الترجمة، جودة MPEG-2، معدل الإطارات، السلوك</string>
     <string name="set_sub_plock">رمز PIN والقنوات المقفلة والأرشيف</string>
     <string name="set_sub_servers">اتصالات Tvheadend، الخادم النشط</string>
     <string name="set_sub_remote">التحكم في تطبيق التلفاز من الهاتف</string>

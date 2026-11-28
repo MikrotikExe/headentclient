@@ -158,6 +158,18 @@
     <string name="audio_pref_1">1.ª faixa de áudio</string>
     <string name="audio_pref_2">2.ª faixa de áudio</string>
     <string name="audio_pref_3">3.ª faixa de áudio</string>
+    <!-- M772: subtitles — priority, automatic switch-on, remembered per programme -->
+    <string name="sub_pref_title">Legendas preferidas (prioridade)</string>
+    <string name="sub_auto_title">Ativar legendas automaticamente</string>
+    <string name="sub_auto_note">Ao iniciar um canal, são ativadas as legendas no primeiro idioma disponível da lista. Desativado = as legendas ficam desligadas até as ativar (ou um programa se lembrar delas).</string>
+    <string name="sub_pref_1">1.ª legenda</string>
+    <string name="sub_pref_2">2.ª legenda</string>
+    <string name="sub_pref_3">3.ª legenda</string>
+    <string name="sub_remember_title">Lembrar legendas por programa</string>
+    <string name="sub_remember_note">Quando ativa ou desativa manualmente as legendas de uma série, os episódios seguintes começam da mesma forma (em qualquer canal). Sem programa no guia, o canal lembra a escolha.</string>
+    <string name="sub_forget">Esquecer legendas memorizadas (%1$d)</string>
+    <string name="sub_saved_on">Legendas memorizadas para «%1$s»</string>
+    <string name="sub_saved_off">Legendas desligadas para «%1$s»</string>
     <string name="yes">Sim</string>
     <string name="no">Não</string>
     <string name="resume_question">Retomar a partir da última posição?</string>
@@ -300,7 +312,7 @@
     <string name="reload_data_done">A recarregar…</string>
     <string name="epg_recorded_badge">Gravado</string>
     <string name="set_sub_general">Idioma, tema, estilo da interface</string>
-    <string name="set_sub_playback">Qualidade MPEG-2, taxa de fotogramas, áudio, comportamento</string>
+    <string name="set_sub_playback">Áudio, legendas, qualidade MPEG-2, taxa de fotogramas, comportamento</string>
     <string name="set_sub_plock">PIN, canais bloqueados e arquivo</string>
     <string name="set_sub_servers">Ligações Tvheadend, servidor ativo</string>
     <string name="set_sub_remote">Controlar a app de TV pelo telemóvel</string>

@@ -158,6 +158,18 @@
     <string name="audio_pref_1">1. ścieżka audio</string>
     <string name="audio_pref_2">2. ścieżka audio</string>
     <string name="audio_pref_3">3. ścieżka audio</string>
+    <!-- M772: subtitles — priority, automatic switch-on, remembered per programme -->
+    <string name="sub_pref_title">Preferowane napisy (priorytet)</string>
+    <string name="sub_auto_title">Włączaj napisy automatycznie</string>
+    <string name="sub_auto_note">Po uruchomieniu kanału włączane są napisy w pierwszym dostępnym języku z listy. Wyłączone = napisy pozostają wyłączone, dopóki ich nie włączysz (lub program ich nie zapamięta).</string>
+    <string name="sub_pref_1">1. napisy</string>
+    <string name="sub_pref_2">2. napisy</string>
+    <string name="sub_pref_3">3. napisy</string>
+    <string name="sub_remember_title">Zapamiętuj napisy dla programu</string>
+    <string name="sub_remember_note">Gdy ręcznie włączysz lub wyłączysz napisy w serialu, kolejne odcinki zaczną się tak samo (na dowolnym kanale). Bez programu w EPG wybór zapamiętuje kanał.</string>
+    <string name="sub_forget">Zapomnij zapamiętane napisy (%1$d)</string>
+    <string name="sub_saved_on">Napisy zapamiętane dla „%1$s”</string>
+    <string name="sub_saved_off">Napisy wyłączone dla „%1$s”</string>
     <string name="yes">Tak</string>
     <string name="no">Nie</string>
     <string name="resume_question">Wznowić od ostatniej pozycji?</string>
@@ -300,7 +312,7 @@
     <string name="reload_data_done">Przeładowywanie…</string>
     <string name="epg_recorded_badge">Nagrane</string>
     <string name="set_sub_general">Język, motyw, styl interfejsu</string>
-    <string name="set_sub_playback">Jakość MPEG-2, liczba klatek, dźwięk, zachowanie</string>
+    <string name="set_sub_playback">Dźwięk, napisy, jakość MPEG-2, liczba klatek, zachowanie</string>
     <string name="set_sub_plock">PIN, zablokowane kanały i archiwum</string>
     <string name="set_sub_servers">Połączenia Tvheadend, aktywny serwer</string>
     <string name="set_sub_remote">Sterowanie aplikacją TV z telefonu</string>

@@ -155,7 +155,6 @@ internal class StreamOpener(
     /** Live HTTP with auth auto-detection: digest-only -> feeder, otherwise the direct path. */
     fun playLiveAuto(server: TvhServer, url: String) {
         if (hooks.tornDown()) return   // M737: closing — no stream on a torn-down player
-        tracks.loadHttpSpuForChannel()   // M771 (issue #41): the channel's remembered subtitles (HTTP)
         if (server.connectionMode != "htsp" && healStaleLiveId(server, url)) return
         // M713: without an account only if teletext has not already switched this session to the feeder
         if (server.username.isEmpty() && stream.liveNeedsFeeder != true) { playHttp(url); return }

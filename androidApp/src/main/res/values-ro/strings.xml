@@ -158,6 +158,18 @@
     <string name="audio_pref_1">Pista audio 1</string>
     <string name="audio_pref_2">Pista audio 2</string>
     <string name="audio_pref_3">Pista audio 3</string>
+    <!-- M772: subtitles — priority, automatic switch-on, remembered per programme -->
+    <string name="sub_pref_title">Subtitrări preferate (prioritate)</string>
+    <string name="sub_auto_title">Pornește subtitrările automat</string>
+    <string name="sub_auto_note">La pornirea unui canal se activează subtitrările în prima limbă disponibilă din listă. Oprit = subtitrările rămân oprite până le pornești (sau până când o emisiune le reține).</string>
+    <string name="sub_pref_1">Subtitrarea 1</string>
+    <string name="sub_pref_2">Subtitrarea 2</string>
+    <string name="sub_pref_3">Subtitrarea 3</string>
+    <string name="sub_remember_title">Reține subtitrările pentru emisiune</string>
+    <string name="sub_remember_note">Când pornești sau oprești manual subtitrările unui serial, episoadele următoare încep la fel (pe orice canal). Fără emisiune în ghid, canalul reține alegerea.</string>
+    <string name="sub_forget">Uită subtitrările reținute (%1$d)</string>
+    <string name="sub_saved_on">Subtitrări reținute pentru „%1$s”</string>
+    <string name="sub_saved_off">Subtitrări oprite pentru „%1$s”</string>
     <string name="yes">Da</string>
     <string name="no">Nu</string>
     <string name="resume_question">Reiei din ultima poziție?</string>
@@ -300,7 +312,7 @@
     <string name="reload_data_done">Se reîncarcă…</string>
     <string name="epg_recorded_badge">Înregistrat</string>
     <string name="set_sub_general">Limbă, temă, stil interfață</string>
-    <string name="set_sub_playback">Calitate MPEG-2, rată de cadre, audio, comportament</string>
+    <string name="set_sub_playback">Audio, subtitrări, calitate MPEG-2, rată de cadre, comportament</string>
     <string name="set_sub_plock">PIN, canale blocate și arhivă</string>
     <string name="set_sub_servers">Conexiuni Tvheadend, server activ</string>
     <string name="set_sub_remote">Controlează aplicația TV de pe telefon</string>

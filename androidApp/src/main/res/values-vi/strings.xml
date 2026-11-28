@@ -158,6 +158,18 @@
     <string name="audio_pref_1">Bản âm thanh 1</string>
     <string name="audio_pref_2">Bản âm thanh 2</string>
     <string name="audio_pref_3">Bản âm thanh 3</string>
+    <!-- M772: subtitles — priority, automatic switch-on, remembered per programme -->
+    <string name="sub_pref_title">Phụ đề ưu tiên (thứ tự)</string>
+    <string name="sub_auto_title">Tự động bật phụ đề</string>
+    <string name="sub_auto_note">Khi kênh bắt đầu, phụ đề bằng ngôn ngữ đầu tiên có sẵn trong danh sách sẽ được bật. Tắt = phụ đề vẫn tắt cho đến khi bạn bật (hoặc chương trình ghi nhớ).</string>
+    <string name="sub_pref_1">Phụ đề 1</string>
+    <string name="sub_pref_2">Phụ đề 2</string>
+    <string name="sub_pref_3">Phụ đề 3</string>
+    <string name="sub_remember_title">Ghi nhớ phụ đề theo chương trình</string>
+    <string name="sub_remember_note">Khi bạn bật hoặc tắt phụ đề của một bộ phim bằng tay, các tập sau sẽ bắt đầu giống vậy (trên bất kỳ kênh nào). Nếu EPG không có chương trình, kênh sẽ ghi nhớ lựa chọn.</string>
+    <string name="sub_forget">Quên phụ đề đã ghi nhớ (%1$d)</string>
+    <string name="sub_saved_on">Đã ghi nhớ phụ đề cho “%1$s”</string>
+    <string name="sub_saved_off">Đã tắt phụ đề cho “%1$s”</string>
     <string name="yes">Có</string>
     <string name="no">Không</string>
     <string name="resume_question">Tiếp tục từ vị trí cuối?</string>
@@ -300,7 +312,7 @@
     <string name="reload_data_done">Đang tải lại…</string>
     <string name="epg_recorded_badge">Đã ghi</string>
     <string name="set_sub_general">Ngôn ngữ, chủ đề, kiểu giao diện</string>
-    <string name="set_sub_playback">Chất lượng MPEG-2, tốc độ khung hình, âm thanh, hành vi</string>
+    <string name="set_sub_playback">Âm thanh, phụ đề, chất lượng MPEG-2, tốc độ khung hình, hành vi</string>
     <string name="set_sub_plock">Mã PIN, kênh bị khóa và kho lưu trữ</string>
     <string name="set_sub_servers">Kết nối Tvheadend, máy chủ đang hoạt động</string>
     <string name="set_sub_remote">Điều khiển ứng dụng TV từ điện thoại</string>

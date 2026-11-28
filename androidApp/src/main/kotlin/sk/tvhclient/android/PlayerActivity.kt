@@ -104,7 +104,8 @@ class PlayerActivity : ComponentActivity() {
             liveKey = {
                 if (seekablePlayback) null
                 else live.server?.id?.let { sid -> live.uuids.getOrNull(live.index)?.let { sid to it } }
-            })
+            },
+            programmeTitle = { subtitleProgrammeTitle() })
     }
     // M392: the subtitle state from before the stream restart on a profile change (HTTP live) —
     // a new container (e.g. matroska) may have a default subtitle track that
@@ -357,13 +358,9 @@ class PlayerActivity : ComponentActivity() {
                     runOnUiThread { streamSource.value = info; if (info == null) streamSignal.value = null }
                 }
                 override fun onSignal(sig: sk.tvhclient.shared.htsp.HtspSignal) { runOnUiThread { streamSignal.value = sig } }   // M724
-                // M771 (issue #41): only while nothing is chosen yet on this start (a reconnect keeps the user's pick)
+                // M771 / M772: the subtitle list is known — remembered choice / priority languages / off
                 override fun restoreHtspSub(subs: List<sk.tvhclient.shared.htsp.TsMuxer.SubtitleInfo>) {
-                    runOnUiThread {
-                        if (tracks.selectedSubEs.value >= 0) return@runOnUiThread
-                        val es = tracks.rememberedHtspSub(subs) ?: return@runOnUiThread
-                        trackMenu.pickHtspSpu(es, remember = false)
-                    }
+                    runOnUiThread { if (!engine.quiet) trackMenu.applyAutoHtsp() }
                 }
             })
     }
@@ -1357,6 +1354,32 @@ class PlayerActivity : ComponentActivity() {
         stream.currentStreamUrl = streamUrl
     }
 
+    /**
+     * M772: the programme the subtitle choice belongs to — live: the EPG title of the channel actually
+     * PLAYING (fast zapping already shows the target's programme on screen), a recording: its title.
+     */
+    private fun subtitleProgrammeTitle(): String? {
+        if (seekablePlayback) return live.progTitleState.value.ifBlank { null }
+        val playing = live.uuids.getOrNull(live.index) ?: return null
+        if (live.uuidState.value == playing) return live.progTitleState.value.ifBlank { null }
+        return LivePlaylist.channels.firstOrNull { it.uuid == playing }?.nowTitle?.ifBlank { null }
+    }
+
+    /** M772: a new programme (an episode ends, the next show starts) gets its own subtitle choice. */
+    private fun watchProgrammeForSubtitles() {
+        lifecycleScope.launch {
+            var last: String? = null
+            androidx.compose.runtime.snapshotFlow { live.progTitleState.value to live.uuidState.value }
+                .collect {
+                    val key = sk.tvhclient.shared.subs.SubtitleChoice.titleKey(subtitleProgrammeTitle())
+                    if (key == last) return@collect
+                    last = key
+                    if (engine.quiet) return@collect
+                    if (stream.htspStream) trackMenu.applyAutoHtsp() else applyPendingSpuRestore()
+                }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // The mini radio (M340) must not play alongside the full player
@@ -1466,6 +1489,7 @@ class PlayerActivity : ComponentActivity() {
         }
         setupLiveState(args, server, channelUuid, channelTitle, directUrl, streamUrl, progStart, progStop, progTitle)
         val canZap = directUrl == null && live.uuids.size > 1
+        watchProgrammeForSubtitles()   // M772
 
         setContent {
             val pThemeMode = PlayerThemePref.stateOf(this).value
@@ -2316,7 +2340,7 @@ class PlayerActivity : ComponentActivity() {
                 override fun onPlayingForSeek() { dvrSeek.onPlaying() }
                 override fun onPlayingForStall() { stall.onPlaying() }
                 override fun applyPendingSpuRestore() { lifecycleScope.launch { this@PlayerActivity.applyPendingSpuRestore() } }
-                override fun applyDesiredSpu() { lifecycleScope.launch { tracks.applyDesiredSpu() } }
+                override fun applyDesiredSpu() { lifecycleScope.launch { tracks.applyDesiredSpu(); trackMenu.applyAutoHtsp() } }   // M772: + closed captions
                 override fun maybeApplyAfr() { afr.apply(); probeVideoCodec() }   // M722: the codec too
                 override fun keepScreenOn(on: Boolean) { this@PlayerActivity.keepScreenOn(on) }
                 override fun hideSeekSpinner() { this@PlayerActivity.hideSeekSpinner() }
@@ -2616,6 +2640,13 @@ private val ISO639_2to1 = mapOf(
     "zho" to "zh", "chi" to "zh", "mkd" to "mk", "mac" to "mk",
     "slv" to "sl", "bul" to "bg", "scc" to "sr", "scr" to "hr"
 )
+
+/** M772: ISO 639 code (2 or 3 letters) -> ISO 639-1 ("slo" -> "sk", "sk" -> "sk"); null = unknown. */
+internal fun iso639to1(code: String?): String? {
+    val c = code?.lowercase()?.trim() ?: return null
+    if (c.isEmpty() || c == "und" || c == "unknown" || c == "qaa") return null
+    return ISO639_2to1[c] ?: if (c.length == 2) c else null
+}
 
 /** ISO-639 language code (e.g. "slo","eng") -> a readable name in the device's language.
  *  Returns null if the code is empty / unknown ("und"), so that the fallback is used. */

@@ -158,6 +158,18 @@
     <string name="audio_pref_1">1-ва аудио пътека</string>
     <string name="audio_pref_2">2-ра аудио пътека</string>
     <string name="audio_pref_3">3-та аудио пътека</string>
+    <!-- M772: subtitles — priority, automatic switch-on, remembered per programme -->
+    <string name="sub_pref_title">Предпочитани субтитри (приоритет)</string>
+    <string name="sub_auto_title">Включвай субтитрите автоматично</string>
+    <string name="sub_auto_note">При пускане на канал се включват субтитри на първия наличен език от списъка. Изключено = субтитрите остават изключени, докато не ги включиш (или предаването не ги запомни).</string>
+    <string name="sub_pref_1">1. субтитри</string>
+    <string name="sub_pref_2">2. субтитри</string>
+    <string name="sub_pref_3">3. субтитри</string>
+    <string name="sub_remember_title">Запомняй субтитрите за предаването</string>
+    <string name="sub_remember_note">Когато ръчно включиш или изключиш субтитрите на сериал, следващите епизоди започват по същия начин (на всеки канал). Без предаване в EPG изборът се запомня за канала.</string>
+    <string name="sub_forget">Забрави запомнените субтитри (%1$d)</string>
+    <string name="sub_saved_on">Субтитрите са запомнени за „%1$s“</string>
+    <string name="sub_saved_off">Субтитрите са изключени за „%1$s“</string>
     <string name="yes">Да</string>
     <string name="no">Не</string>
     <string name="resume_question">Да се продължи от последната позиция?</string>
@@ -300,7 +312,7 @@
     <string name="reload_data_done">Презареждане…</string>
     <string name="epg_recorded_badge">Записано</string>
     <string name="set_sub_general">Език, тема, стил на интерфейса</string>
-    <string name="set_sub_playback">Качество MPEG-2, кадрова честота, звук, поведение</string>
+    <string name="set_sub_playback">Звук, субтитри, качество MPEG-2, кадрова честота, поведение</string>
     <string name="set_sub_plock">PIN, заключени канали и архив</string>
     <string name="set_sub_servers">Tvheadend връзки, активен сървър</string>
     <string name="set_sub_remote">Управление на TV приложението от телефона</string>
