@@ -557,4 +557,8 @@
     <string name="stutter_help_msg">Se a imagem soluçar ou congelar (dispositivo mais fraco), mude %1$s para “%2$s” nas definições do servidor – é menos exigente.</string>
     <string name="htsp_bridge_title">Stream HTSP via servidor HTTP local</string>
     <string name="htsp_bridge_note">O leitor recebe a emissão HTSP como stream de rede e usa o buffer de rede como no HTTP – lida melhor com oscilações e soluços da rede. Experimental; se a reprodução soluçar mais, desative. Aplica-se no próximo arranque do canal.</string>
+    <string name="disp_rate_title">Taxa de atualização do ecrã</string>
+    <string name="disp_rate_note">50 Hz é adequado para emissões com 25/50 fotogramas, 60 Hz para 30/60 fotogramas e 24 Hz para filmes. Uma taxa fixa é definida uma única vez ao iniciar a aplicação, pelo que a imagem não pisca ao mudar de canal. Automático ajusta o ecrã ao canal.</string>
+    <string name="disp_rate_auto">Automático (conforme o canal)</string>
+    <string name="disp_rate_off">Não alterar</string>
 </resources>

@@ -11,8 +11,9 @@ object AfrPref {
     private const val KEY = "afr_enabled"
 
     fun get(context: Context): Boolean =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getBoolean(KEY, true)
+        // M777: on TV boxes the "display refresh rate" choice decides; AFR is its "automatic" value
+        if (isTvUiMode(context)) DisplayRatePref.get(context) == DisplayRatePref.AUTO
+        else context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY, true)
 
     fun set(context: Context, enabled: Boolean) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

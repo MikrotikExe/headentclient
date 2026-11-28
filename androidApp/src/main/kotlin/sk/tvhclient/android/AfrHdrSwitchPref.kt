@@ -24,9 +24,11 @@ object AfrHdrSwitchPref {
     private const val PREFS = "app_prefs"
     private const val KEY = "afr_hdr_switch"
 
-    fun get(context: Context): Boolean =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getBoolean(KEY, true)   // M775: on by default (was off since M500)
+    // M777: always on. The switch left Settings together with the AFR switch (TV boxes now choose
+    // the display refresh rate, "automatic" being AFR with the hard switch); a value stored earlier
+    // must not keep the automatic mode from working with no way to turn it back on.
+    @Suppress("UNUSED_PARAMETER")
+    fun get(context: Context): Boolean = true
 
     fun set(context: Context, on: Boolean) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

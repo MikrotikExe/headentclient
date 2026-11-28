@@ -557,4 +557,8 @@
     <string name="stutter_help_msg">Dacă imaginea sacadează sau se blochează (dispozitiv mai slab), comută %1$s la „%2$s” în setările serverului – necesită mai puțină putere.</string>
     <string name="htsp_bridge_title">Stream HTSP prin server HTTP local</string>
     <string name="htsp_bridge_note">Playerul primește emisia HTSP ca stream de rețea și folosește bufferul de rețea ca la HTTP – face față mai bine oscilațiilor și sacadărilor rețelei. Experimental; dacă redarea sacadează mai mult, dezactivează. Se aplică la următoarea pornire a canalului.</string>
+    <string name="disp_rate_title">Rata de reîmprospătare a ecranului</string>
+    <string name="disp_rate_note">50 Hz se potrivește emisiilor cu 25/50 de cadre, 60 Hz celor cu 30/60 de cadre, 24 Hz filmelor. O rată fixă se setează o singură dată la pornirea aplicației, așa că imaginea nu clipește la schimbarea canalului. Automat comută ecranul în funcție de canal.</string>
+    <string name="disp_rate_auto">Automat (în funcție de canal)</string>
+    <string name="disp_rate_off">Nu modifica</string>
 </resources>

@@ -1382,6 +1382,7 @@ class PlayerActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        DisplayRatePref.apply(this)   // M777: the same refresh rate as the rest of the app -> no switch here
         // The mini radio (M340) must not play alongside the full player
         RadioPlayerService.stop(this)
         // Close the previous player instance (e.g. one hanging in PiP with the old channel),

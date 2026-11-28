@@ -557,4 +557,8 @@
     <string name="stutter_help_msg">Če slika poskakuje ali zastaja (šibkejša naprava), v nastavitvah strežnika preklopi %1$s na »%2$s« – je manj zahtevno.</string>
     <string name="htsp_bridge_title">HTSP tok prek lokalnega strežnika HTTP</string>
     <string name="htsp_bridge_note">Predvajalnik prejme oddajo HTSP kot omrežni tok in uporabi omrežni medpomnilnik kot pri HTTP – bolje prenaša nihanja omrežja in zatikanje. Poskusno; če predvajanje bolj zatika, izklopi. Velja od naslednjega zagona kanala.</string>
+    <string name="disp_rate_title">Frekvenca osveževanja zaslona</string>
+    <string name="disp_rate_note">50 Hz ustreza oddajanju s 25/50 sličicami, 60 Hz tistemu s 30/60 sličicami, 24 Hz filmom. Stalna frekvenca se nastavi enkrat ob zagonu aplikacije, zato slika ob menjavi kanala ne utripne. Samodejno preklaplja zaslon glede na kanal.</string>
+    <string name="disp_rate_auto">Samodejno (glede na kanal)</string>
+    <string name="disp_rate_off">Ne spreminjaj</string>
 </resources>

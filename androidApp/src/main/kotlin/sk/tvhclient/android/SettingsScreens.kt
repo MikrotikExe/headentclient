@@ -797,31 +797,49 @@ internal fun PlaybackSettings(ctx: android.content.Context) {
             }
         )
     }
-    // AFR — automatic frame rate (M346; M348 phones too
-    // via Surface.setFrameRate — no pause there, the system switches smoothly)
+    // M777: TV boxes choose the display refresh rate (50 Hz by default; "automatic" is the former AFR).
+    // Phones keep the AFR switch (M348: Surface.setFrameRate, the system switches smoothly).
     run {
-        var afr by remember { mutableStateOf(AfrPref.get(ctx)) }
-        SettingsSwitchRow(
-            label = stringResource(R.string.afr_title),
-            note = stringResource(R.string.afr_note),
-            checked = afr,
-            onChange = { on ->
-                afr = on
-                AfrPref.set(ctx, on)
-                TabController.settingsDirty.value = true
+        if (isTvDev) {
+            var rate by remember { mutableStateOf(DisplayRatePref.get(ctx)) }
+            val activity = remember(ctx) {
+                var c: android.content.Context? = ctx
+                while (c != null && c !is android.app.Activity) c = (c as? android.content.ContextWrapper)?.baseContext
+                c as? android.app.Activity
             }
-        )
-        if (afr && isTvDev) {
-            // Switching into HDR: turning it off limits AFR to a smooth frame rate
-            // change (without an HDMI re-sync), so the box does not flip into HDR.
-            var hdrSwitch by remember { mutableStateOf(AfrHdrSwitchPref.get(ctx)) }
+            DropdownField(
+                label = stringResource(R.string.disp_rate_title),
+                value = rate,
+                options = DisplayRatePref.options,
+                optionLabel = { v ->
+                    when (v) {
+                        DisplayRatePref.AUTO -> stringResource(R.string.disp_rate_auto)
+                        DisplayRatePref.OFF -> stringResource(R.string.disp_rate_off)
+                        else -> "$v Hz"
+                    }
+                },
+                onSelect = { v ->
+                    rate = v
+                    DisplayRatePref.set(ctx, v)
+                    activity?.let { DisplayRatePref.apply(it) }
+                    TabController.settingsDirty.value = true
+                }
+            )
+            Text(
+                stringResource(R.string.disp_rate_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
+            )
+        } else {
+            var afr by remember { mutableStateOf(AfrPref.get(ctx)) }
             SettingsSwitchRow(
-                label = stringResource(R.string.afr_hdr_switch),
-                note = stringResource(R.string.afr_hdr_switch_desc),
-                checked = hdrSwitch,
+                label = stringResource(R.string.afr_title),
+                note = stringResource(R.string.afr_note),
+                checked = afr,
                 onChange = { on ->
-                    hdrSwitch = on
-                    AfrHdrSwitchPref.set(ctx, on)
+                    afr = on
+                    AfrPref.set(ctx, on)
                     TabController.settingsDirty.value = true
                 }
             )
@@ -1399,7 +1417,7 @@ internal fun AdvancedSettings(ctx: android.content.Context) {
     }
     CombsHelpCard()
 
-    if (isTvDev) {
+    if (isTvDev && DisplayRatePref.get(ctx) == DisplayRatePref.AUTO) {   // M777: only the automatic mode switches during playback
         SettingsGroupDivider()
         run {
             var afrDelay by remember { mutableStateOf(AfrDelayPref.get(ctx)) }

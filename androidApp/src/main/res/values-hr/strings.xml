@@ -557,4 +557,8 @@
     <string name="stutter_help_msg">Ako slika trza ili zastaje (slabiji uređaj), u postavkama poslužitelja prebaci %1$s na „%2$s” – manje je zahtjevno.</string>
     <string name="htsp_bridge_title">HTSP stream preko lokalnog HTTP poslužitelja</string>
     <string name="htsp_bridge_note">Player prima HTSP emitiranje kao mrežni stream i koristi mrežni međuspremnik kao kod HTTP-a – bolje podnosi kolebanja mreže i zastoje. Eksperimentalno; ako reprodukcija više trza, isključi. Vrijedi od sljedećeg pokretanja kanala.</string>
+    <string name="disp_rate_title">Frekvencija osvježavanja zaslona</string>
+    <string name="disp_rate_note">50 Hz odgovara emitiranju s 25/50 sličica, 60 Hz onom s 30/60 sličica, 24 Hz filmovima. Fiksna frekvencija postavlja se jednom pri pokretanju aplikacije pa slika ne treperi pri promjeni kanala. Automatski prebacuje zaslon prema kanalu.</string>
+    <string name="disp_rate_auto">Automatski (prema kanalu)</string>
+    <string name="disp_rate_off">Ne mijenjaj</string>
 </resources>

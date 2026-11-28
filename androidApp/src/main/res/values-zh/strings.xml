@@ -557,4 +557,8 @@
     <string name="stutter_help_msg">如果画面卡顿或停顿（性能较弱的设备），请在服务器设置中将%1$s切换为“%2$s”——对性能要求更低。</string>
     <string name="htsp_bridge_title">通过本地 HTTP 服务器传输 HTSP 流</string>
     <string name="htsp_bridge_note">播放器将 HTSP 广播作为网络流接收，并像 HTTP 一样使用网络缓冲，更能应对网络波动和卡顿。实验性功能；若播放更卡顿请关闭。下次启动频道时生效。</string>
+    <string name="disp_rate_title">屏幕刷新率</string>
+    <string name="disp_rate_note">50 Hz 适合 25/50 帧的广播，60 Hz 适合 30/60 帧的广播，24 Hz 适合电影。固定刷新率只在应用启动时设置一次，因此换台时画面不会闪黑。自动模式会根据频道切换屏幕。</string>
+    <string name="disp_rate_auto">自动（按频道）</string>
+    <string name="disp_rate_off">不更改</string>
 </resources>
