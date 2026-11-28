@@ -327,6 +327,27 @@ internal class VlcEngine(
             }
         }
 
+        /**
+         * M775: how many pictures the video output has shown so far (libVLC statistics), read OFF the
+         * main thread like [videoInfoAsync]; null = not readable. Two readings give the real frame rate
+         * when the track itself does not state one.
+         */
+        fun displayedPicturesAsync(mp: MediaPlayer, onResult: (Int?) -> Unit) {
+            runCatching {
+                queryExec.execute {
+                    val rl = nativeCallLock.readLock()
+                    rl.lock()
+                    val n = try {
+                        runCatching {
+                            val m = mp.media ?: return@runCatching null
+                            try { m.stats?.displayedPictures } finally { runCatching { m.release() } }
+                        }.getOrNull()
+                    } finally { rl.unlock() }
+                    mainHandler.post { onResult(n) }
+                }
+            }
+        }
+
         /** M724: the current audio track and the demux bitrate for the info window. */
         data class AudioInfo(val codec: String?, val channels: Int, val rate: Int, val bitrateKbps: Int)
 

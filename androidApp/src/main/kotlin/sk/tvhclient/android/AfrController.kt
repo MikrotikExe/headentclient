@@ -40,7 +40,15 @@ class AfrController(
         resumeRunnable = null
     }
 
+    /** A stream started playing: find its frame rate and fit the display to it. */
     fun apply() {
+        // M775: a new start — whatever was found out for the previous stream no longer holds
+        unknownTries = 0
+        resolved = false
+        query()
+    }
+
+    private fun query() {
         if (!AfrPref.get(activity)) return
         val mp = player() ?: return
         // M708: the track is read off the main thread (the input lock of libVLC -> ANR)
@@ -49,19 +57,58 @@ class AfrController(
         }
     }
 
+    /** M775: attempts without a frame rate from the track, and a running measurement, per player. */
+    private var unknownTries = 0
+    private var measuring = false
+    /** The frame rate of the current stream was measured and applied — the polling stops. */
+    private var resolved = false
+
     private fun applyWith(mp: MediaPlayer, info: VlcEngine.Companion.VideoInfo?) {
         val num = info?.fpsNum ?: 0
         val den = info?.fpsDen ?: 0
         if (num <= 0 || den <= 0) {
-            // the track is not ready yet — one deferred attempt
+            // the track is not ready yet — a deferred attempt
+            if (resolved) return
+            unknownTries++
+            // M775: on many channels the track never states a frame rate (measured over ADB on
+            // 28 Nov 2026: none after 16 s, so the display stayed at 60 Hz with 50 fps video and every
+            // sixth frame was shown twice). After a few attempts the rate is measured from the
+            // pictures actually shown.
+            if (unknownTries >= 3 && unknownTries % 3 == 0) measureFps(mp)
             if (!retryPosted) {
                 retryPosted = true
-                activity.window.decorView.postDelayed({ retryPosted = false; apply() }, 900L)
+                activity.window.decorView.postDelayed({ retryPosted = false; query() }, 900L)
             }
             return
         }
         val fps = num.toFloat() / den
         if (fps < 10f) return
+        applyFps(mp, fps)
+    }
+
+    /** M775: two readings of the shown-picture counter two seconds apart -> the nearest usual frame rate. */
+    private fun measureFps(mp: MediaPlayer) {
+        if (measuring) return
+        measuring = true
+        VlcEngine.displayedPicturesAsync(mp) { first ->
+            if (first == null || player() !== mp) { measuring = false; return@displayedPicturesAsync }
+            activity.window.decorView.postDelayed({
+                if (player() !== mp) { measuring = false; return@postDelayed }
+                VlcEngine.displayedPicturesAsync(mp) { second ->
+                    measuring = false
+                    if (second == null || player() !== mp || !mp.isPlaying) return@displayedPicturesAsync
+                    val raw = (second - first) / (MEASURE_MS / 1000f)
+                    val fps = USUAL_FPS.minByOrNull { kotlin.math.abs(it - raw) } ?: return@displayedPicturesAsync
+                    // only a clear result counts (a stalling stream measures anything)
+                    if (kotlin.math.abs(fps - raw) > 0.08f * fps) return@displayedPicturesAsync
+                    resolved = true
+                    applyFps(mp, fps)
+                }
+            }, MEASURE_MS)
+        }
+    }
+
+    private fun applyFps(mp: MediaPlayer, fps: Float) {
         if (!isTvBox) {
             if (Build.VERSION.SDK_INT >= 30) {
                 findVideoSurface()?.let { surf ->
@@ -124,6 +171,11 @@ class AfrController(
                 activity.window.decorView.postDelayed(r, delaySec * 1000L)
             }
         }
+    }
+
+    private companion object {
+        const val MEASURE_MS = 2000L
+        val USUAL_FPS = floatArrayOf(23.976f, 24f, 25f, 29.97f, 30f, 50f, 59.94f, 60f)
     }
 
     /** Finds the video SurfaceView inside VLCVideoLayout (recursively) — for setFrameRate. */

@@ -13,8 +13,12 @@ import android.content.Context
  *
  * M500: default OFF. A hard mode switch is unpredictable on various boxes
  * (black screen on every frame-rate change, a flip to HDR even with
- * SDR content) and the app cannot see into the firmware's HDR policy. Whoever wants it
- * turns it on themselves in Settings next to AFR.
+ * SDR content) and the app cannot see into the firmware's HDR policy.
+ *
+ * M775: default ON again. With it off a box whose display cannot change the rate smoothly — the
+ * usual case over HDMI — stays at 60 Hz, and 25/50 fps broadcasts judder (measured: every sixth
+ * frame shown twice). The switch happens only when the current rate does not fit the video and a
+ * fitting mode exists; whoever gets an unwanted HDR flip turns it off in Settings next to AFR.
  */
 object AfrHdrSwitchPref {
     private const val PREFS = "app_prefs"
@@ -22,7 +26,7 @@ object AfrHdrSwitchPref {
 
     fun get(context: Context): Boolean =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getBoolean(KEY, false)   // M500: off by default
+            .getBoolean(KEY, true)   // M775: on by default (was off since M500)
 
     fun set(context: Context, on: Boolean) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
