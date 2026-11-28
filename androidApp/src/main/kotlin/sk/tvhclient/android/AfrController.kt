@@ -45,6 +45,12 @@ class AfrController(
         // M775: a new start — whatever was found out for the previous stream no longer holds
         unknownTries = 0
         resolved = false
+        // M776: until this stream's own rate is known, the rate that fitted last time is assumed —
+        // the channels of one provider nearly always share it, and the switch then happens at the
+        // very start instead of ten seconds into the programme. A later reading corrects it.
+        val mp = player()
+        val last = activity.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).getFloat(KEY_LAST_FPS, 0f)
+        if (mp != null && last >= 10f && AfrPref.get(activity)) applyFps(mp, last, remember = false)
         query()
     }
 
@@ -74,7 +80,7 @@ class AfrController(
             // 28 Nov 2026: none after 16 s, so the display stayed at 60 Hz with 50 fps video and every
             // sixth frame was shown twice). After a few attempts the rate is measured from the
             // pictures actually shown.
-            if (unknownTries >= 3 && unknownTries % 3 == 0) measureFps(mp)
+            if (unknownTries % 3 == 1 && resumeRunnable == null) measureFps(mp)
             if (!retryPosted) {
                 retryPosted = true
                 activity.window.decorView.postDelayed({ retryPosted = false; query() }, 900L)
@@ -86,29 +92,45 @@ class AfrController(
         applyFps(mp, fps)
     }
 
-    /** M775: two readings of the shown-picture counter two seconds apart -> the nearest usual frame rate. */
+    /**
+     * M775 / M776: three readings of the shown-picture counter two seconds apart -> the nearest usual
+     * frame rate. Both intervals must give the same rate: right after the start fewer pictures are
+     * shown, and one interval alone once read 50 fps as 24 (the display went to 24 Hz and then to 50).
+     */
     private fun measureFps(mp: MediaPlayer) {
         if (measuring) return
         measuring = true
-        VlcEngine.displayedPicturesAsync(mp) { first ->
-            if (first == null || player() !== mp) { measuring = false; return@displayedPicturesAsync }
+        fun usual(count: Int): Float? {
+            val raw = count / (MEASURE_MS / 1000f)
+            val fps = USUAL_FPS.minByOrNull { kotlin.math.abs(it - raw) } ?: return null
+            return if (kotlin.math.abs(fps - raw) > 0.08f * fps) null else fps
+        }
+        fun read(after: Long, then: (Int?) -> Unit) {
             activity.window.decorView.postDelayed({
-                if (player() !== mp) { measuring = false; return@postDelayed }
-                VlcEngine.displayedPicturesAsync(mp) { second ->
+                if (player() !== mp) then(null) else VlcEngine.displayedPicturesAsync(mp) { then(if (player() === mp) it else null) }
+            }, after)
+        }
+        read(0L) { a ->
+            if (a == null) { measuring = false; return@read }
+            read(MEASURE_MS) { b ->
+                if (b == null) { measuring = false; return@read }
+                read(MEASURE_MS) { c ->
                     measuring = false
-                    if (second == null || player() !== mp || !mp.isPlaying) return@displayedPicturesAsync
-                    val raw = (second - first) / (MEASURE_MS / 1000f)
-                    val fps = USUAL_FPS.minByOrNull { kotlin.math.abs(it - raw) } ?: return@displayedPicturesAsync
-                    // only a clear result counts (a stalling stream measures anything)
-                    if (kotlin.math.abs(fps - raw) > 0.08f * fps) return@displayedPicturesAsync
+                    if (c == null || !mp.isPlaying) return@read
+                    val first = usual(b - a)
+                    val second = usual(c - b)
+                    if (first == null || first != second) return@read
                     resolved = true
-                    applyFps(mp, fps)
+                    applyFps(mp, first)
                 }
-            }, MEASURE_MS)
+            }
         }
     }
 
-    private fun applyFps(mp: MediaPlayer, fps: Float) {
+    private fun applyFps(mp: MediaPlayer, fps: Float, remember: Boolean = true) {
+        if (remember && isTvBox) {
+            activity.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).edit().putFloat(KEY_LAST_FPS, fps).apply()
+        }
         if (!isTvBox) {
             if (Build.VERSION.SDK_INT >= 30) {
                 findVideoSurface()?.let { surf ->
@@ -151,6 +173,9 @@ class AfrController(
         }
         runCatching {
             val lp = activity.window.attributes
+            // M776: this mode was already asked for and the display did not take it — do not
+            // pause the stream for it again
+            if (lp.preferredDisplayModeId == best.modeId) return
             lp.preferredDisplayModeId = best.modeId
             activity.window.attributes = lp
             // Pause after a mode change (M347, like Kodi): during the HDMI resync the TV
@@ -175,6 +200,8 @@ class AfrController(
 
     private companion object {
         const val MEASURE_MS = 2000L
+        const val PREFS = "app_prefs"
+        const val KEY_LAST_FPS = "afr_last_fps"
         val USUAL_FPS = floatArrayOf(23.976f, 24f, 25f, 29.97f, 30f, 50f, 59.94f, 60f)
     }
 
