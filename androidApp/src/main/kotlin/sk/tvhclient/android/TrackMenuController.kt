@@ -121,6 +121,7 @@ internal class TrackMenuController(
             }
             tracks.menuKind == "audio" -> {
                 mp.audioTrack = id
+                AudioSessionPick.set(mp, id)   // M782: kept over a seek / reconnect
                 // M378: remember the manual selection for the channel from the TV menu too (D-pad);
                 // previously it was stored only from the touch menu, so on TV the
                 // choice was "forgotten" after switching channel

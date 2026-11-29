@@ -1128,7 +1128,10 @@ class PlayerActivity : ComponentActivity() {
             })
     }
 
-    private fun applyPendingSpuRestore() { tracks.applyPendingSpuRestore(stream.htspStream, seekablePlayback) }
+    private fun applyPendingSpuRestore() {
+        tracks.restoreSessionAudio()   // M782
+        tracks.applyPendingSpuRestore(stream.htspStream, seekablePlayback)
+    }
 
     /** M383: the profile switcher only makes sense on HTTP live (not HTSP, not DVR,
      *  not an external URL — there the profile does not exist or cannot be changed). */

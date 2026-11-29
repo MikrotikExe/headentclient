@@ -27,6 +27,7 @@ internal class TrackState(
     /** M772: the title of the programme playing now (live: the channel's EPG; a recording: its title). */
     val programmeTitle: () -> String? = { null }
 ) {
+    init { AudioSessionPick.name = null }   // M782: a new player starts without the previous one's pick
     // HTSP subtitles: we take the complete language list from the metadata (feeder.subtitleStreams),
     // not from libVLC (which only has the languages that have already "spoken"). We map the selection to the real
     // libVLC track by the English language name (libVLC does not tag DVB subtitles with a code).
@@ -108,7 +109,33 @@ internal class TrackState(
     }
 
     /** M772: a different channel — the previous channel's hand-made choice does not carry over. */
-    fun resetSubSession() { sessionPick = null; sessionFor = null }
+    fun resetSubSession() { sessionPick = null; sessionFor = null; AudioSessionPick.name = null; audioFor = null }
+
+    // ---- M782: the audio track chosen by hand survives a rebuilt stream ----
+    // A seek in a recording (and a reconnect) opens the stream afresh and libVLC starts with its
+    // default audio track again; reported on the forum as "scrubbing resets the audio track".
+    private var audioFor: String? = null
+
+    /** Called together with the subtitle restore (Playing, ESAdded, ESSelected) for streams libVLC plays itself. */
+    fun restoreSessionAudio() {
+        val k = contextKey()
+        if (k != audioFor) {
+            // another channel or programme; the EPG title merely arriving keeps the pick (as with subtitles)
+            val old = audioFor
+            val titleArrived = old != null && old.endsWith("|") && k.startsWith(old)
+            audioFor = k
+            if (!titleArrived) AudioSessionPick.name = null
+        }
+        val want = AudioSessionPick.name ?: return
+        val mp = player() ?: return
+        runCatching {
+            val real = mp.audioTracks?.filter { it.id >= 0 } ?: return
+            val cur = real.firstOrNull { it.id == mp.audioTrack }?.name
+            if (cur == want) return
+            val m = real.firstOrNull { it.name == want } ?: return
+            mp.audioTrack = m.id
+        }
+    }
 
     /** The remembered value: this programme's hand-made choice, then the series, then the channel. */
     private fun rememberedValue(): String? {
@@ -237,5 +264,16 @@ internal class TrackState(
     fun destroy() {
         refreshHandler.removeCallbacksAndMessages(null)
         reparseHandler.removeCallbacksAndMessages(null)
+    }
+}
+
+/**
+ * M782: the name of the audio track the user picked by hand for what is playing now (libVLC's own
+ * track name). Written by both track menus (touch and D-pad), read by [TrackState.restoreSessionAudio].
+ */
+internal object AudioSessionPick {
+    @Volatile var name: String? = null
+    fun set(player: org.videolan.libvlc.MediaPlayer, id: Int) {
+        name = runCatching { player.audioTracks?.firstOrNull { it.id == id }?.name }.getOrNull()?.ifBlank { null }
     }
 }

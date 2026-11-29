@@ -63,6 +63,7 @@ internal fun PlayerTrackMenu(
                     profileItems.getOrNull(id)?.let { onPickProfile(it) }
                 } else if (menu == "audio") {
                     player.audioTrack = id
+                    AudioSessionPick.set(player, id)   // M782: kept over a seek / reconnect
                     // remember the selection for the channel (live)
                     if (liveChannelUuid != null && serverId != null) {
                         val name = items.firstOrNull { it.id == id }?.name
