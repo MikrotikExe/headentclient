@@ -311,7 +311,7 @@
     <string name="reload_data_note">Leert den Cache und lädt Senderliste, EPG und Picons erneut. Verwende es, wenn etwas veraltet wirkt.</string>
     <string name="reload_data_done">Wird neu geladen…</string>
     <string name="epg_recorded_badge">Aufgenommen</string>
-    <string name="set_sub_general">Sprache, Design, Oberflächenstil</string>
+    <string name="set_sub_general">Sprache, EPG, Aufnahmen, Rückfragen</string>
     <string name="set_sub_playback">Ton, Untertitel, MPEG-2-Qualität, Bildrate, Verhalten</string>
     <string name="set_sub_plock">PIN, gesperrte Kanäle und Archiv</string>
     <string name="set_sub_servers">Tvheadend-Verbindungen, aktiver Server</string>
@@ -561,4 +561,7 @@
     <string name="disp_rate_note">50 Hz passt zu Sendungen mit 25/50 Bildern, 60 Hz zu 30/60 Bildern, 24 Hz zu Filmen. Eine feste Rate wird beim Öffnen des Players eingestellt und ändert sich beim Kanalwechsel nicht. Automatisch schaltet das Display je nach Kanal um.</string>
     <string name="disp_rate_auto">Automatisch (je nach Kanal)</string>
     <string name="disp_rate_off">Nicht ändern</string>
+    <string name="afr_note_phone">Teilt dem System die Bildrate des Videos mit. Das Display passt sich an, wenn das Gerät es unterstützt.</string>
+    <string name="audio_module_title">Audiomodul</string>
+    <string name="audio_module_note">Probiere OpenSL ES, wenn der Ton nach und nach hinter dem Bild zurückbleibt.</string>
 </resources>

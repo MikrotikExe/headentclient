@@ -334,7 +334,7 @@
     <string name="reload_data_note">Clears the cache and downloads the channel list, EPG and picons again. Use it if something looks outdated.</string>
     <string name="reload_data_done">Reloading…</string>
     <string name="epg_recorded_badge">Recorded</string>
-    <string name="set_sub_general">Language, theme, interface style</string>
+    <string name="set_sub_general">Language, EPG, recordings, confirmations</string>
     <string name="set_sub_playback">Audio, subtitles, MPEG-2 quality, frame rate, behaviour</string>
     <string name="set_sub_plock">PIN, locked channels and archive</string>
     <string name="set_sub_servers">Tvheadend connections, active server</string>
@@ -561,4 +561,7 @@
     <string name="disp_rate_note">50 Hz suits broadcasts with 25/50 frames, 60 Hz those with 30/60 frames, 24 Hz films. A fixed rate is set when the player opens and does not change when changing channels. Automatic switches the display according to the channel.</string>
     <string name="disp_rate_auto">Automatic (by channel)</string>
     <string name="disp_rate_off">Do not change</string>
+    <string name="afr_note_phone">Tells the system the frame rate of the video. The display adapts to it if the device supports that.</string>
+    <string name="audio_module_title">Audio module</string>
+    <string name="audio_module_note">Try OpenSL ES when the sound gradually falls behind the picture.</string>
 </resources>

@@ -311,7 +311,7 @@
     <string name="reload_data_note">يمسح ذاكرة التخزين المؤقت ويعيد تنزيل قائمة القنوات وEPG والـ picons. استخدمه إذا بدا شيء قديمًا.</string>
     <string name="reload_data_done">جارٍ إعادة التحميل…</string>
     <string name="epg_recorded_badge">مسجّل</string>
-    <string name="set_sub_general">اللغة، السمة، نمط الواجهة</string>
+    <string name="set_sub_general">اللغة، دليل البرامج، التسجيلات، التأكيدات</string>
     <string name="set_sub_playback">الصوت، الترجمة، جودة MPEG-2، معدل الإطارات، السلوك</string>
     <string name="set_sub_plock">رمز PIN والقنوات المقفلة والأرشيف</string>
     <string name="set_sub_servers">اتصالات Tvheadend، الخادم النشط</string>
@@ -561,4 +561,7 @@
     <string name="disp_rate_note">50 هرتز مناسب للبث بمعدل 25/50 إطارًا، و60 هرتز للبث بمعدل 30/60 إطارًا، و24 هرتز للأفلام. يُضبط المعدل الثابت عند فتح المشغّل ولا يتغير عند تغيير القناة. الوضع التلقائي يبدّل الشاشة حسب القناة.</string>
     <string name="disp_rate_auto">تلقائي (حسب القناة)</string>
     <string name="disp_rate_off">بدون تغيير</string>
+    <string name="afr_note_phone">يُبلغ النظام بمعدل إطارات الفيديو. تتكيف الشاشة معه إذا كان الجهاز يدعم ذلك.</string>
+    <string name="audio_module_title">وحدة الصوت</string>
+    <string name="audio_module_note">جرّب OpenSL ES إذا كان الصوت يتأخر تدريجيًا عن الصورة.</string>
 </resources>

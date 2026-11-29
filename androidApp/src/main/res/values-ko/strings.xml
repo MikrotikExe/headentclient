@@ -311,7 +311,7 @@
     <string name="reload_data_note">캐시를 지우고 채널 목록, EPG, picon을 다시 다운로드합니다. 무언가 오래된 것처럼 보이면 사용하세요.</string>
     <string name="reload_data_done">다시 로드하는 중…</string>
     <string name="epg_recorded_badge">녹화됨</string>
-    <string name="set_sub_general">언어, 테마, 인터페이스 스타일</string>
+    <string name="set_sub_general">언어, EPG, 녹화, 확인</string>
     <string name="set_sub_playback">오디오, 자막, MPEG-2 화질, 프레임 속도, 동작</string>
     <string name="set_sub_plock">PIN, 잠긴 채널 및 보관함</string>
     <string name="set_sub_servers">Tvheadend 연결, 활성 서버</string>
@@ -561,4 +561,7 @@
     <string name="disp_rate_note">50Hz는 25/50프레임 방송, 60Hz는 30/60프레임 방송, 24Hz는 영화에 적합합니다. 고정 주사율은 플레이어를 열 때 설정되며 채널을 바꿔도 변하지 않습니다. 자동은 채널에 맞춰 화면을 전환합니다.</string>
     <string name="disp_rate_auto">자동(채널에 맞춤)</string>
     <string name="disp_rate_off">변경 안 함</string>
+    <string name="afr_note_phone">동영상의 프레임 속도를 시스템에 알립니다. 기기가 지원하면 화면이 그에 맞춰집니다.</string>
+    <string name="audio_module_title">오디오 모듈</string>
+    <string name="audio_module_note">소리가 점점 화면보다 늦어지면 OpenSL ES를 사용해 보세요.</string>
 </resources>

@@ -311,7 +311,7 @@
     <string name="reload_data_note">Počisti predpomnilnik in znova prenese seznam kanalov, EPG in picone. Uporabite, če je videti kaj zastarelo.</string>
     <string name="reload_data_done">Ponovno nalaganje…</string>
     <string name="epg_recorded_badge">Posneto</string>
-    <string name="set_sub_general">Jezik, tema, slog vmesnika</string>
+    <string name="set_sub_general">Jezik, EPG, posnetki, potrditve</string>
     <string name="set_sub_playback">Zvok, podnapisi, kakovost MPEG-2, hitrost sličic, vedenje</string>
     <string name="set_sub_plock">PIN, zaklenjeni kanali in arhiv</string>
     <string name="set_sub_servers">Povezave Tvheadend, aktivni strežnik</string>
@@ -561,4 +561,7 @@
     <string name="disp_rate_note">50 Hz ustreza oddajanju s 25/50 sličicami, 60 Hz tistemu s 30/60 sličicami, 24 Hz filmom. Stalna frekvenca se nastavi ob odprtju predvajalnika in se ob menjavi kanala ne spreminja. Samodejno preklaplja zaslon glede na kanal.</string>
     <string name="disp_rate_auto">Samodejno (glede na kanal)</string>
     <string name="disp_rate_off">Ne spreminjaj</string>
+    <string name="afr_note_phone">Sistemu sporoči število sličic videa. Zaslon se mu prilagodi, če naprava to podpira.</string>
+    <string name="audio_module_title">Zvočni modul</string>
+    <string name="audio_module_note">Poskusi OpenSL ES, če zvok postopoma zaostaja za sliko.</string>
 </resources>

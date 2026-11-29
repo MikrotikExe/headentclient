@@ -311,7 +311,7 @@
     <string name="reload_data_note">ล้างแคชและดาวน์โหลดรายการช่อง, EPG และ picon ใหม่ ใช้เมื่อมีบางอย่างดูเก่า</string>
     <string name="reload_data_done">กำลังโหลดใหม่…</string>
     <string name="epg_recorded_badge">บันทึกแล้ว</string>
-    <string name="set_sub_general">ภาษา ธีม สไตล์อินเทอร์เฟซ</string>
+    <string name="set_sub_general">ภาษา, EPG, รายการบันทึก, การยืนยัน</string>
     <string name="set_sub_playback">เสียง คำบรรยาย คุณภาพ MPEG-2 อัตราเฟรม พฤติกรรม</string>
     <string name="set_sub_plock">PIN ช่องที่ล็อกและคลังบันทึก</string>
     <string name="set_sub_servers">การเชื่อมต่อ Tvheadend เซิร์ฟเวอร์ที่ใช้งาน</string>
@@ -561,4 +561,7 @@
     <string name="disp_rate_note">50 Hz เหมาะกับการออกอากาศ 25/50 เฟรม, 60 Hz เหมาะกับ 30/60 เฟรม และ 24 Hz เหมาะกับภาพยนตร์ อัตราคงที่จะถูกตั้งเมื่อเปิดตัวเล่นและไม่เปลี่ยนเมื่อเปลี่ยนช่อง โหมดอัตโนมัติจะสลับหน้าจอตามช่อง</string>
     <string name="disp_rate_auto">อัตโนมัติ (ตามช่อง)</string>
     <string name="disp_rate_off">ไม่เปลี่ยน</string>
+    <string name="afr_note_phone">แจ้งอัตราเฟรมของวิดีโอให้ระบบทราบ หน้าจอจะปรับตามหากอุปกรณ์รองรับ</string>
+    <string name="audio_module_title">โมดูลเสียง</string>
+    <string name="audio_module_note">ลองใช้ OpenSL ES หากเสียงค่อย ๆ ช้ากว่าภาพ</string>
 </resources>

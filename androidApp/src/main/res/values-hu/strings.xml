@@ -311,7 +311,7 @@
     <string name="reload_data_note">Törli a gyorsítótárat, és újra letölti a csatornalistát, az EPG-t és a piconokat. Használd, ha valami elavultnak tűnik.</string>
     <string name="reload_data_done">Újratöltés…</string>
     <string name="epg_recorded_badge">Felvéve</string>
-    <string name="set_sub_general">Nyelv, téma, felület stílusa</string>
+    <string name="set_sub_general">Nyelv, EPG, felvételek, megerősítések</string>
     <string name="set_sub_playback">Hang, feliratok, MPEG-2 minőség, képkockasebesség, viselkedés</string>
     <string name="set_sub_plock">PIN, zárolt csatornák és archívum</string>
     <string name="set_sub_servers">Tvheadend kapcsolatok, aktív szerver</string>
@@ -561,4 +561,7 @@
     <string name="disp_rate_note">Az 50 Hz a 25/50 képkockás adásokhoz, a 60 Hz a 30/60 képkockásokhoz, a 24 Hz a filmekhez illik. A rögzített érték a lejátszó megnyitásakor áll be, és csatornaváltáskor nem változik. Az automatikus mód a csatornához igazítja a kijelzőt.</string>
     <string name="disp_rate_auto">Automatikus (csatorna szerint)</string>
     <string name="disp_rate_off">Ne változzon</string>
+    <string name="afr_note_phone">Közli a rendszerrel a videó képkockasebességét. A kijelző alkalmazkodik hozzá, ha a készülék támogatja.</string>
+    <string name="audio_module_title">Hangmodul</string>
+    <string name="audio_module_note">Próbáld az OpenSL ES-t, ha a hang fokozatosan lemarad a képtől.</string>
 </resources>

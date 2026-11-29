@@ -311,7 +311,7 @@
     <string name="reload_data_note">Menghapus cache dan mengunduh ulang daftar saluran, EPG, dan picon. Gunakan jika ada yang terlihat usang.</string>
     <string name="reload_data_done">Memuat ulang…</string>
     <string name="epg_recorded_badge">Direkam</string>
-    <string name="set_sub_general">Bahasa, tema, gaya antarmuka</string>
+    <string name="set_sub_general">Bahasa, EPG, rekaman, konfirmasi</string>
     <string name="set_sub_playback">Audio, subtitel, kualitas MPEG-2, laju bingkai, perilaku</string>
     <string name="set_sub_plock">PIN, saluran terkunci, dan arsip</string>
     <string name="set_sub_servers">Koneksi Tvheadend, server aktif</string>
@@ -561,4 +561,7 @@
     <string name="disp_rate_note">50 Hz cocok untuk siaran 25/50 frame, 60 Hz untuk 30/60 frame, 24 Hz untuk film. Kecepatan tetap diatur saat pemutar dibuka dan tidak berubah saat berganti saluran. Otomatis menyesuaikan layar dengan saluran.</string>
     <string name="disp_rate_auto">Otomatis (sesuai saluran)</string>
     <string name="disp_rate_off">Jangan ubah</string>
+    <string name="afr_note_phone">Memberi tahu sistem laju frame video. Layar menyesuaikan jika perangkat mendukungnya.</string>
+    <string name="audio_module_title">Modul audio</string>
+    <string name="audio_module_note">Coba OpenSL ES jika suara perlahan tertinggal dari gambar.</string>
 </resources>

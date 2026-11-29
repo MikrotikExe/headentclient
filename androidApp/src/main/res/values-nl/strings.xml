@@ -311,7 +311,7 @@
     <string name="reload_data_note">Wist de cache en downloadt de zenderlijst, EPG en picons opnieuw. Gebruik dit als iets verouderd lijkt.</string>
     <string name="reload_data_done">Opnieuw laden…</string>
     <string name="epg_recorded_badge">Opgenomen</string>
-    <string name="set_sub_general">Taal, thema, interfacestijl</string>
+    <string name="set_sub_general">Taal, EPG, opnamen, bevestigingen</string>
     <string name="set_sub_playback">Audio, ondertiteling, MPEG-2-kwaliteit, beeldfrequentie, gedrag</string>
     <string name="set_sub_plock">PIN, vergrendelde kanalen en archief</string>
     <string name="set_sub_servers">Tvheadend-verbindingen, actieve server</string>
@@ -561,4 +561,7 @@
     <string name="disp_rate_note">50 Hz past bij uitzendingen met 25/50 beelden, 60 Hz bij 30/60 beelden, 24 Hz bij films. Een vaste snelheid wordt ingesteld bij het openen van de speler en verandert niet bij het wisselen van zender. Automatisch schakelt het scherm per zender om.</string>
     <string name="disp_rate_auto">Automatisch (per zender)</string>
     <string name="disp_rate_off">Niet wijzigen</string>
+    <string name="afr_note_phone">Geeft de beeldsnelheid van de video door aan het systeem. Het scherm past zich aan als het apparaat dat ondersteunt.</string>
+    <string name="audio_module_title">Audiomodule</string>
+    <string name="audio_module_note">Probeer OpenSL ES als het geluid geleidelijk achter gaat lopen op het beeld.</string>
 </resources>

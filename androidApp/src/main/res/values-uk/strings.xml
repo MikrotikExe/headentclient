@@ -311,7 +311,7 @@
     <string name="reload_data_note">Очищає кеш і повторно завантажує список каналів, EPG і пікони. Скористайтеся, якщо щось виглядає застарілим.</string>
     <string name="reload_data_done">Перезавантаження…</string>
     <string name="epg_recorded_badge">Записано</string>
-    <string name="set_sub_general">Мова, тема, стиль інтерфейсу</string>
+    <string name="set_sub_general">Мова, EPG, записи, підтвердження</string>
     <string name="set_sub_playback">Звук, субтитри, якість MPEG-2, частота кадрів, поведінка</string>
     <string name="set_sub_plock">PIN, заблоковані канали та архів</string>
     <string name="set_sub_servers">Підключення Tvheadend, активний сервер</string>
@@ -561,4 +561,7 @@
     <string name="disp_rate_note">50 Гц підходить для мовлення з 25/50 кадрами, 60 Гц — для 30/60 кадрів, 24 Гц — для фільмів. Фіксована частота встановлюється під час відкриття програвача і не змінюється під час перемикання каналів. Автоматичний режим перемикає екран залежно від каналу.</string>
     <string name="disp_rate_auto">Автоматично (за каналом)</string>
     <string name="disp_rate_off">Не змінювати</string>
+    <string name="afr_note_phone">Повідомляє системі частоту кадрів відео. Екран підлаштується під неї, якщо пристрій це підтримує.</string>
+    <string name="audio_module_title">Звуковий модуль</string>
+    <string name="audio_module_note">Спробуйте OpenSL ES, якщо звук поступово відстає від зображення.</string>
 </resources>

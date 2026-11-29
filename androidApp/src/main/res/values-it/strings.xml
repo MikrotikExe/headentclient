@@ -311,7 +311,7 @@
     <string name="reload_data_note">Svuota la cache e riscarica l\'elenco dei canali, l\'EPG e i picon. Usalo se qualcosa sembra obsoleto.</string>
     <string name="reload_data_done">Ricaricamento…</string>
     <string name="epg_recorded_badge">Registrato</string>
-    <string name="set_sub_general">Lingua, tema, stile dell\'interfaccia</string>
+    <string name="set_sub_general">Lingua, EPG, registrazioni, conferme</string>
     <string name="set_sub_playback">Audio, sottotitoli, qualità MPEG-2, frequenza fotogrammi, comportamento</string>
     <string name="set_sub_plock">PIN, canali bloccati e archivio</string>
     <string name="set_sub_servers">Connessioni Tvheadend, server attivo</string>
@@ -561,4 +561,7 @@
     <string name="disp_rate_note">50 Hz è adatto alle trasmissioni a 25/50 fotogrammi, 60 Hz a quelle a 30/60 fotogrammi, 24 Hz ai film. Una frequenza fissa viene impostata all’apertura del lettore e non cambia al cambio canale. Automatico adatta lo schermo al canale.</string>
     <string name="disp_rate_auto">Automatico (in base al canale)</string>
     <string name="disp_rate_off">Non modificare</string>
+    <string name="afr_note_phone">Comunica al sistema la frequenza dei fotogrammi del video. Lo schermo si adatta se il dispositivo lo supporta.</string>
+    <string name="audio_module_title">Modulo audio</string>
+    <string name="audio_module_note">Prova OpenSL ES se l’audio resta via via indietro rispetto all’immagine.</string>
 </resources>

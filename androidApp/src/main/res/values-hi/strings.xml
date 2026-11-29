@@ -311,7 +311,7 @@
     <string name="reload_data_note">कैश साफ़ करता है और चैनल सूची, EPG और picon फिर से डाउनलोड करता है। यदि कुछ पुराना लगे तो इसका उपयोग करें।</string>
     <string name="reload_data_done">फिर से लोड हो रहा है…</string>
     <string name="epg_recorded_badge">रिकॉर्ड किया गया</string>
-    <string name="set_sub_general">भाषा, थीम, इंटरफ़ेस शैली</string>
+    <string name="set_sub_general">भाषा, EPG, रिकॉर्डिंग, पुष्टियाँ</string>
     <string name="set_sub_playback">ऑडियो, उपशीर्षक, MPEG-2 गुणवत्ता, फ़्रेम दर, व्यवहार</string>
     <string name="set_sub_plock">PIN, लॉक किए गए चैनल और संग्रह</string>
     <string name="set_sub_servers">Tvheadend कनेक्शन, सक्रिय सर्वर</string>
@@ -561,4 +561,7 @@
     <string name="disp_rate_note">50 Hz 25/50 फ़्रेम वाले प्रसारण के लिए, 60 Hz 30/60 फ़्रेम वाले के लिए और 24 Hz फ़िल्मों के लिए उपयुक्त है। स्थिर रेट प्लेयर खुलने पर सेट होती है और चैनल बदलने पर नहीं बदलती। स्वचालित मोड चैनल के अनुसार डिस्प्ले बदलता है।</string>
     <string name="disp_rate_auto">स्वचालित (चैनल के अनुसार)</string>
     <string name="disp_rate_off">न बदलें</string>
+    <string name="afr_note_phone">सिस्टम को वीडियो की फ़्रेम रेट बताता है। डिवाइस समर्थन करे तो डिस्प्ले उसके अनुसार ढल जाता है।</string>
+    <string name="audio_module_title">ऑडियो मॉड्यूल</string>
+    <string name="audio_module_note">अगर आवाज़ धीरे-धीरे तस्वीर से पीछे रह जाए तो OpenSL ES आज़माएँ।</string>
 </resources>

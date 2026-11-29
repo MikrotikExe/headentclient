@@ -829,7 +829,7 @@ internal fun PlaybackSettings(ctx: android.content.Context) {
             var afr by remember { mutableStateOf(AfrPref.get(ctx)) }
             SettingsSwitchRow(
                 label = stringResource(R.string.afr_title),
-                note = stringResource(R.string.afr_note),
+                note = stringResource(R.string.afr_note_phone),   // M788: what the switch does on a phone
                 checked = afr,
                 onChange = { on ->
                     afr = on
@@ -838,9 +838,9 @@ internal fun PlaybackSettings(ctx: android.content.Context) {
                 }
             )
         }
-        SettingsGroupDivider()
     }
     if (!isTvDev) {
+        SettingsGroupDivider()   // M788: between the two rows only — it used to close the group with a line
         var orient by remember { mutableStateOf(OrientationPref.get(ctx)) }
         val orientLabel: @Composable (String) -> String = { v ->
             when (v) {
@@ -860,7 +860,6 @@ internal fun PlaybackSettings(ctx: android.content.Context) {
                 TabController.settingsDirty.value = true
             }
         )
-        SettingsGroupDivider()
     }
 
     // Audio output — deals with drifting / delayed audio. PASSTHROUGH
@@ -885,7 +884,10 @@ internal fun PlaybackSettings(ctx: android.content.Context) {
         DropdownField(
             label = stringResource(R.string.audio_out_title),
             value = aout,
-            options = AudioOutputPref.options,
+            // M788: direct transport is for a TV / AV receiver over HDMI — not offered on a phone
+            // (it stays in the list for whoever has it selected)
+            options = if (isTvDev) AudioOutputPref.options
+                else AudioOutputPref.options.filter { it != AudioOutputPref.PASSTHROUGH || aout == AudioOutputPref.PASSTHROUGH },
             optionLabel = aoutLabel,
             onSelect = { v ->
                 aout = v
@@ -906,7 +908,7 @@ internal fun PlaybackSettings(ctx: android.content.Context) {
             }
         }
         DropdownField(
-            label = stringResource(R.string.audio_out_title),
+            label = stringResource(R.string.audio_module_title),   // M788: both rows were called "Audio output"
             value = amod,
             options = AudioModulePref.options,
             optionLabel = amodLabel,
@@ -915,6 +917,12 @@ internal fun PlaybackSettings(ctx: android.content.Context) {
                 AudioModulePref.set(ctx, v)
                 TabController.settingsDirty.value = true
             }
+        )
+        Text(
+            stringResource(R.string.audio_module_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
         )
     }
 

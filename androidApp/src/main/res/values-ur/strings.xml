@@ -311,7 +311,7 @@
     <string name="reload_data_note">کیش صاف کرتا ہے اور چینل فہرست، EPG اور picon دوبارہ ڈاؤن لوڈ کرتا ہے۔ اگر کچھ پرانا لگے تو اسے استعمال کریں۔</string>
     <string name="reload_data_done">دوبارہ لوڈ ہو رہا ہے…</string>
     <string name="epg_recorded_badge">ریکارڈ شدہ</string>
-    <string name="set_sub_general">زبان، تھیم، انٹرفیس کا انداز</string>
+    <string name="set_sub_general">زبان، EPG، ریکارڈنگز، تصدیقات</string>
     <string name="set_sub_playback">آڈیو، ذیلی عنوانات، MPEG-2 معیار، فریم ریٹ، رویہ</string>
     <string name="set_sub_plock">PIN، مقفل چینلز اور آرکائیو</string>
     <string name="set_sub_servers">Tvheadend کنکشنز، فعال سرور</string>
@@ -561,4 +561,7 @@
     <string name="disp_rate_note">50 Hz ان نشریات کے لیے موزوں ہے جن میں 25/50 فریم ہوں، 60 Hz ان کے لیے جن میں 30/60 فریم ہوں، اور 24 Hz فلموں کے لیے۔ مقررہ ریٹ پلیئر کھلنے پر سیٹ ہوتا ہے اور چینل بدلنے پر نہیں بدلتا۔ خودکار موڈ چینل کے مطابق ڈسپلے بدلتا ہے۔</string>
     <string name="disp_rate_auto">خودکار (چینل کے مطابق)</string>
     <string name="disp_rate_off">تبدیل نہ کریں</string>
+    <string name="afr_note_phone">سسٹم کو ویڈیو کا فریم ریٹ بتاتا ہے۔ اگر ڈیوائس معاونت کرے تو ڈسپلے اس کے مطابق ہو جاتا ہے۔</string>
+    <string name="audio_module_title">آڈیو ماڈیول</string>
+    <string name="audio_module_note">اگر آواز آہستہ آہستہ تصویر سے پیچھے رہ جائے تو OpenSL ES آزمائیں۔</string>
 </resources>

@@ -311,7 +311,7 @@
     <string name="reload_data_note">Golește cache-ul și descarcă din nou lista de canale, EPG-ul și picon-urile. Folosește-l dacă ceva pare învechit.</string>
     <string name="reload_data_done">Se reîncarcă…</string>
     <string name="epg_recorded_badge">Înregistrat</string>
-    <string name="set_sub_general">Limbă, temă, stil interfață</string>
+    <string name="set_sub_general">Limbă, EPG, înregistrări, confirmări</string>
     <string name="set_sub_playback">Audio, subtitrări, calitate MPEG-2, rată de cadre, comportament</string>
     <string name="set_sub_plock">PIN, canale blocate și arhivă</string>
     <string name="set_sub_servers">Conexiuni Tvheadend, server activ</string>
@@ -561,4 +561,7 @@
     <string name="disp_rate_note">50 Hz se potrivește emisiilor cu 25/50 de cadre, 60 Hz celor cu 30/60 de cadre, 24 Hz filmelor. O rată fixă se setează la deschiderea playerului și nu se schimbă la schimbarea canalului. Automat comută ecranul în funcție de canal.</string>
     <string name="disp_rate_auto">Automat (în funcție de canal)</string>
     <string name="disp_rate_off">Nu modifica</string>
+    <string name="afr_note_phone">Comunică sistemului rata de cadre a videoclipului. Ecranul se adaptează dacă dispozitivul permite.</string>
+    <string name="audio_module_title">Modul audio</string>
+    <string name="audio_module_note">Încearcă OpenSL ES dacă sunetul rămâne treptat în urma imaginii.</string>
 </resources>

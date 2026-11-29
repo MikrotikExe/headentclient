@@ -311,7 +311,7 @@
     <string name="reload_data_note">Vide le cache et télécharge à nouveau la liste des chaînes, l\'EPG et les picons. À utiliser si quelque chose semble obsolète.</string>
     <string name="reload_data_done">Rechargement…</string>
     <string name="epg_recorded_badge">Enregistré</string>
-    <string name="set_sub_general">Langue, thème, style de l\'interface</string>
+    <string name="set_sub_general">Langue, EPG, enregistrements, confirmations</string>
     <string name="set_sub_playback">Audio, sous-titres, qualité MPEG-2, fréquence d\'images, comportement</string>
     <string name="set_sub_plock">PIN, chaînes verrouillées et archives</string>
     <string name="set_sub_servers">Connexions Tvheadend, serveur actif</string>
@@ -561,4 +561,7 @@
     <string name="disp_rate_note">50 Hz convient aux émissions à 25/50 images, 60 Hz à celles à 30/60 images, 24 Hz aux films. Une fréquence fixe est réglée à l’ouverture du lecteur et ne change pas au changement de chaîne. Automatique adapte l’écran à la chaîne.</string>
     <string name="disp_rate_auto">Automatique (selon la chaîne)</string>
     <string name="disp_rate_off">Ne pas modifier</string>
+    <string name="afr_note_phone">Indique au système la fréquence d’images de la vidéo. L’écran s’y adapte si l’appareil le permet.</string>
+    <string name="audio_module_title">Module audio</string>
+    <string name="audio_module_note">Essayez OpenSL ES si le son prend peu à peu du retard sur l’image.</string>
 </resources>

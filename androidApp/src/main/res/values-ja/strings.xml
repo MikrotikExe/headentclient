@@ -311,7 +311,7 @@
     <string name="reload_data_note">キャッシュを消去し、チャンネル一覧、EPG、picon を再ダウンロードします。内容が古いと感じたら使用してください。</string>
     <string name="reload_data_done">再読み込み中…</string>
     <string name="epg_recorded_badge">録画済み</string>
-    <string name="set_sub_general">言語、テーマ、インターフェースのスタイル</string>
+    <string name="set_sub_general">言語、EPG、録画、確認</string>
     <string name="set_sub_playback">音声、字幕、MPEG-2 画質、フレームレート、動作</string>
     <string name="set_sub_plock">PIN、ロックされたチャンネルとアーカイブ</string>
     <string name="set_sub_servers">Tvheadend接続、アクティブなサーバー</string>
@@ -561,4 +561,7 @@
     <string name="disp_rate_note">50Hz は 25/50 フレームの放送、60Hz は 30/60 フレームの放送、24Hz は映画に適しています。固定レートはプレーヤーを開いたときに設定され、チャンネル切替時には変わりません。自動はチャンネルに合わせて画面を切り替えます。</string>
     <string name="disp_rate_auto">自動（チャンネルに合わせる）</string>
     <string name="disp_rate_off">変更しない</string>
+    <string name="afr_note_phone">動画のフレームレートをシステムに伝えます。端末が対応していれば画面がそれに合わせます。</string>
+    <string name="audio_module_title">オーディオモジュール</string>
+    <string name="audio_module_note">音声が少しずつ映像より遅れる場合は OpenSL ES を試してください。</string>
 </resources>

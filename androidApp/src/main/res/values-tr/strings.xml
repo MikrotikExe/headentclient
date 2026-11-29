@@ -311,7 +311,7 @@
     <string name="reload_data_note">Önbelleği temizler ve kanal listesini, EPG ve picon\'ları yeniden indirir. Bir şey eski görünüyorsa kullan.</string>
     <string name="reload_data_done">Yeniden yükleniyor…</string>
     <string name="epg_recorded_badge">Kaydedildi</string>
-    <string name="set_sub_general">Dil, tema, arayüz stili</string>
+    <string name="set_sub_general">Dil, EPG, kayıtlar, onaylar</string>
     <string name="set_sub_playback">Ses, altyazı, MPEG-2 kalitesi, kare hızı, davranış</string>
     <string name="set_sub_plock">PIN, kilitli kanallar ve arşiv</string>
     <string name="set_sub_servers">Tvheadend bağlantıları, etkin sunucu</string>
@@ -561,4 +561,7 @@
     <string name="disp_rate_note">50 Hz, 25/50 kareli yayınlara; 60 Hz, 30/60 kareli yayınlara; 24 Hz filmlere uygundur. Sabit hız, oynatıcı açılırken ayarlanır ve kanal değiştirirken değişmez. Otomatik, ekranı kanala göre değiştirir.</string>
     <string name="disp_rate_auto">Otomatik (kanala göre)</string>
     <string name="disp_rate_off">Değiştirme</string>
+    <string name="afr_note_phone">Videonun kare hızını sisteme bildirir. Cihaz destekliyorsa ekran buna uyum sağlar.</string>
+    <string name="audio_module_title">Ses modülü</string>
+    <string name="audio_module_note">Ses giderek görüntünün gerisinde kalıyorsa OpenSL ES’yi deneyin.</string>
 </resources>

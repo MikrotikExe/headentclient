@@ -334,7 +334,7 @@
     <string name="reload_data_note">Vymaže cache a znova stiahne zoznam kanálov, EPG a picony. Použi, ak niečo vyzerá zastarané.</string>
     <string name="reload_data_done">Obnovujem…</string>
     <string name="epg_recorded_badge">Nahraté</string>
-    <string name="set_sub_general">Jazyk, téma, vzhľad rozhrania</string>
+    <string name="set_sub_general">Jazyk, EPG, nahrávky, potvrdzovacie otázky</string>
     <string name="set_sub_playback">Zvuk, titulky, kvalita MPEG-2, snímková frekvencia, správanie</string>
     <string name="set_sub_plock">PIN, zamknuté kanály a archív</string>
     <string name="set_sub_servers">Pripojenia k Tvheadendu, aktívny server</string>
@@ -561,4 +561,7 @@
     <string name="disp_rate_note">50 Hz sa hodí pre vysielanie s 25/50 snímkami, 60 Hz pre 30/60 snímok, 24 Hz pre filmy. Pevná frekvencia sa nastaví pri otvorení prehrávača a pri prepínaní kanálov sa už nemení. Automaticky prepína displej podľa kanála.</string>
     <string name="disp_rate_auto">Automaticky (podľa kanála)</string>
     <string name="disp_rate_off">Nemeniť</string>
+    <string name="afr_note_phone">Oznámi systému snímkovú frekvenciu videa. Displej sa jej prispôsobí, ak to zariadenie podporuje.</string>
+    <string name="audio_module_title">Zvukový modul</string>
+    <string name="audio_module_note">OpenSL ES skús, keď sa zvuk postupne oneskoruje za obrazom.</string>
 </resources>

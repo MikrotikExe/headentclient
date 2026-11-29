@@ -311,7 +311,7 @@
     <string name="reload_data_note">Изчиства кеша и изтегля отново списъка с канали, EPG и picon-ите. Използвайте, ако нещо изглежда остаряло.</string>
     <string name="reload_data_done">Презареждане…</string>
     <string name="epg_recorded_badge">Записано</string>
-    <string name="set_sub_general">Език, тема, стил на интерфейса</string>
+    <string name="set_sub_general">Език, EPG, записи, потвърждения</string>
     <string name="set_sub_playback">Звук, субтитри, качество MPEG-2, кадрова честота, поведение</string>
     <string name="set_sub_plock">PIN, заключени канали и архив</string>
     <string name="set_sub_servers">Tvheadend връзки, активен сървър</string>
@@ -561,4 +561,7 @@
     <string name="disp_rate_note">50 Hz е подходяща за излъчване с 25/50 кадъра, 60 Hz за 30/60 кадъра, 24 Hz за филми. Фиксираната честота се задава при отваряне на плейъра и не се променя при смяна на канала. Автоматично превключва екрана според канала.</string>
     <string name="disp_rate_auto">Автоматично (според канала)</string>
     <string name="disp_rate_off">Без промяна</string>
+    <string name="afr_note_phone">Съобщава на системата кадровата честота на видеото. Екранът се нагажда към нея, ако устройството го поддържа.</string>
+    <string name="audio_module_title">Звуков модул</string>
+    <string name="audio_module_note">Опитай OpenSL ES, ако звукът постепенно изостава от картината.</string>
 </resources>

@@ -311,7 +311,7 @@
     <string name="reload_data_note">Czyści pamięć podręczną i ponownie pobiera listę kanałów, EPG i picony. Użyj, jeśli coś wygląda na nieaktualne.</string>
     <string name="reload_data_done">Przeładowywanie…</string>
     <string name="epg_recorded_badge">Nagrane</string>
-    <string name="set_sub_general">Język, motyw, styl interfejsu</string>
+    <string name="set_sub_general">Język, EPG, nagrania, potwierdzenia</string>
     <string name="set_sub_playback">Dźwięk, napisy, jakość MPEG-2, liczba klatek, zachowanie</string>
     <string name="set_sub_plock">PIN, zablokowane kanały i archiwum</string>
     <string name="set_sub_servers">Połączenia Tvheadend, aktywny serwer</string>
@@ -561,4 +561,7 @@
     <string name="disp_rate_note">50 Hz pasuje do transmisji z 25/50 klatkami, 60 Hz do 30/60 klatek, 24 Hz do filmów. Stała częstotliwość jest ustawiana przy otwarciu odtwarzacza i nie zmienia się przy zmianie kanału. Automatycznie przełącza ekran zależnie od kanału.</string>
     <string name="disp_rate_auto">Automatycznie (według kanału)</string>
     <string name="disp_rate_off">Nie zmieniaj</string>
+    <string name="afr_note_phone">Przekazuje systemowi liczbę klatek wideo. Ekran dostosuje się do niej, jeśli urządzenie to obsługuje.</string>
+    <string name="audio_module_title">Moduł audio</string>
+    <string name="audio_module_note">Wypróbuj OpenSL ES, gdy dźwięk stopniowo opóźnia się względem obrazu.</string>
 </resources>

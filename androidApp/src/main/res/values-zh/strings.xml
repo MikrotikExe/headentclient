@@ -311,7 +311,7 @@
     <string name="reload_data_note">清除缓存并重新下载频道列表、EPG 和 picon。如果有内容看起来过时，可使用此项。</string>
     <string name="reload_data_done">正在重新加载…</string>
     <string name="epg_recorded_badge">已录制</string>
-    <string name="set_sub_general">语言、主题、界面风格</string>
+    <string name="set_sub_general">语言、EPG、录像、确认</string>
     <string name="set_sub_playback">音频、字幕、MPEG-2 画质、帧率、行为</string>
     <string name="set_sub_plock">PIN、锁定的频道和存档</string>
     <string name="set_sub_servers">Tvheadend 连接、当前服务器</string>
@@ -561,4 +561,7 @@
     <string name="disp_rate_note">50 Hz 适合 25/50 帧的广播，60 Hz 适合 30/60 帧的广播，24 Hz 适合电影。固定刷新率在打开播放器时设置，换台时不会改变。自动模式会根据频道切换屏幕。</string>
     <string name="disp_rate_auto">自动（按频道）</string>
     <string name="disp_rate_off">不更改</string>
+    <string name="afr_note_phone">将视频的帧率告知系统。如果设备支持，屏幕会随之调整。</string>
+    <string name="audio_module_title">音频模块</string>
+    <string name="audio_module_note">如果声音逐渐落后于画面，请尝试 OpenSL ES。</string>
 </resources>

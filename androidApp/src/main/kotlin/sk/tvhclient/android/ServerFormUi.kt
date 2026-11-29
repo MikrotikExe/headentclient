@@ -231,8 +231,12 @@ fun ServerForm(vm: ServersViewModel, existing: TvhServer?, onClose: () -> Unit) 
     }
 
     Scaffold(
+        // M788: the outer Scaffold (MainActivity) already insets the content by the system bars; a
+        // second inset here pushed the title down by the height of the status bar and ended the
+        // content early above the bottom bar (as M386 fixed for the guide grid).
+        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
         topBar = {
-            TopAppBar(title = {
+            TopAppBar(windowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0), title = {
                 Text(
                     stringResource(
                         if (existing == null) R.string.add_server else R.string.edit_server

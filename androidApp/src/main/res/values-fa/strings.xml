@@ -311,7 +311,7 @@
     <string name="reload_data_note">حافظه پنهان را پاک می‌کند و فهرست کانال‌ها، EPG و picon‌ها را دوباره دانلود می‌کند. اگر چیزی قدیمی به نظر می‌رسد از آن استفاده کنید.</string>
     <string name="reload_data_done">در حال بارگذاری مجدد…</string>
     <string name="epg_recorded_badge">ضبط‌شده</string>
-    <string name="set_sub_general">زبان، پوسته، سبک رابط</string>
+    <string name="set_sub_general">زبان، EPG، ضبط‌ها، تأییدها</string>
     <string name="set_sub_playback">صدا، زیرنویس، کیفیت MPEG-2، نرخ فریم، رفتار</string>
     <string name="set_sub_plock">پین، کانال‌های قفل‌شده و آرشیو</string>
     <string name="set_sub_servers">اتصال‌های Tvheadend، سرور فعال</string>
@@ -561,4 +561,7 @@
     <string name="disp_rate_note">۵۰ هرتز برای پخش با ۲۵/۵۰ فریم، ۶۰ هرتز برای ۳۰/۶۰ فریم و ۲۴ هرتز برای فیلم مناسب است. نرخ ثابت هنگام باز شدن پخش‌کننده تنظیم می‌شود و هنگام تغییر کانال عوض نمی‌شود. حالت خودکار نمایشگر را بر اساس کانال تغییر می‌دهد.</string>
     <string name="disp_rate_auto">خودکار (بر اساس کانال)</string>
     <string name="disp_rate_off">بدون تغییر</string>
+    <string name="afr_note_phone">نرخ فریم ویدیو را به سیستم اعلام می‌کند. اگر دستگاه پشتیبانی کند، نمایشگر با آن هماهنگ می‌شود.</string>
+    <string name="audio_module_title">ماژول صدا</string>
+    <string name="audio_module_note">اگر صدا کم‌کم از تصویر عقب می‌ماند، OpenSL ES را امتحان کنید.</string>
 </resources>

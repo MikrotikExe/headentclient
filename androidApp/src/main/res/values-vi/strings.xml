@@ -311,7 +311,7 @@
     <string name="reload_data_note">Xóa bộ nhớ đệm và tải lại danh sách kênh, EPG và picon. Dùng khi có nội dung trông đã cũ.</string>
     <string name="reload_data_done">Đang tải lại…</string>
     <string name="epg_recorded_badge">Đã ghi</string>
-    <string name="set_sub_general">Ngôn ngữ, chủ đề, kiểu giao diện</string>
+    <string name="set_sub_general">Ngôn ngữ, EPG, bản ghi, xác nhận</string>
     <string name="set_sub_playback">Âm thanh, phụ đề, chất lượng MPEG-2, tốc độ khung hình, hành vi</string>
     <string name="set_sub_plock">Mã PIN, kênh bị khóa và kho lưu trữ</string>
     <string name="set_sub_servers">Kết nối Tvheadend, máy chủ đang hoạt động</string>
@@ -561,4 +561,7 @@
     <string name="disp_rate_note">50 Hz phù hợp với chương trình phát 25/50 khung hình, 60 Hz với 30/60 khung hình, 24 Hz với phim. Tần số cố định được đặt khi mở trình phát và không đổi khi chuyển kênh. Tự động sẽ đổi màn hình theo kênh.</string>
     <string name="disp_rate_auto">Tự động (theo kênh)</string>
     <string name="disp_rate_off">Không thay đổi</string>
+    <string name="afr_note_phone">Báo cho hệ thống tốc độ khung hình của video. Màn hình sẽ điều chỉnh theo nếu thiết bị hỗ trợ.</string>
+    <string name="audio_module_title">Mô-đun âm thanh</string>
+    <string name="audio_module_note">Hãy thử OpenSL ES nếu âm thanh chậm dần so với hình ảnh.</string>
 </resources>

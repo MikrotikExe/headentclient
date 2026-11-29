@@ -311,7 +311,7 @@
     <string name="reload_data_note">Καθαρίζει την κρυφή μνήμη και κατεβάζει ξανά τη λίστα καναλιών, το EPG και τα picons. Χρησιμοποίησέ το αν κάτι φαίνεται παλιό.</string>
     <string name="reload_data_done">Επαναφόρτωση…</string>
     <string name="epg_recorded_badge">Εγγεγραμμένο</string>
-    <string name="set_sub_general">Γλώσσα, θέμα, στυλ διεπαφής</string>
+    <string name="set_sub_general">Γλώσσα, EPG, εγγραφές, επιβεβαιώσεις</string>
     <string name="set_sub_playback">Ήχος, υπότιτλοι, ποιότητα MPEG-2, ρυθμός καρέ, συμπεριφορά</string>
     <string name="set_sub_plock">PIN, κλειδωμένα κανάλια και αρχείο</string>
     <string name="set_sub_servers">Συνδέσεις Tvheadend, ενεργός διακομιστής</string>
@@ -561,4 +561,7 @@
     <string name="disp_rate_note">Τα 50 Hz ταιριάζουν σε εκπομπές με 25/50 καρέ, τα 60 Hz σε 30/60 καρέ, τα 24 Hz σε ταινίες. Ο σταθερός ρυθμός ορίζεται όταν ανοίγει το πρόγραμμα αναπαραγωγής και δεν αλλάζει στην αλλαγή καναλιού. Το Αυτόματα αλλάζει την οθόνη ανάλογα με το κανάλι.</string>
     <string name="disp_rate_auto">Αυτόματα (ανάλογα με το κανάλι)</string>
     <string name="disp_rate_off">Χωρίς αλλαγή</string>
+    <string name="afr_note_phone">Ενημερώνει το σύστημα για τον ρυθμό καρέ του βίντεο. Η οθόνη προσαρμόζεται, αν η συσκευή το υποστηρίζει.</string>
+    <string name="audio_module_title">Μονάδα ήχου</string>
+    <string name="audio_module_note">Δοκιμάστε το OpenSL ES αν ο ήχος μένει σταδιακά πίσω από την εικόνα.</string>
 </resources>

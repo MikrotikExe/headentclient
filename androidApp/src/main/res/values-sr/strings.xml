@@ -311,7 +311,7 @@
     <string name="reload_data_note">Брише кеш и поново преузима листу канала, EPG и picon-е. Користите ако нешто изгледа застарело.</string>
     <string name="reload_data_done">Поновно учитавање…</string>
     <string name="epg_recorded_badge">Снимљено</string>
-    <string name="set_sub_general">Језик, тема, стил интерфејса</string>
+    <string name="set_sub_general">Језик, EPG, снимци, потврде</string>
     <string name="set_sub_playback">Звук, титлови, квалитет MPEG-2, број сличица, понашање</string>
     <string name="set_sub_plock">PIN, закључани канали и архива</string>
     <string name="set_sub_servers">Tvheadend везе, активни сервер</string>
@@ -561,4 +561,7 @@
     <string name="disp_rate_note">50 Hz одговара емитовању са 25/50 сличица, 60 Hz оном са 30/60 сличица, 24 Hz филмовима. Фиксна учесталост се подешава при отварању плејера и не мења се при промени канала. Аутоматски пребацује екран према каналу.</string>
     <string name="disp_rate_auto">Аутоматски (према каналу)</string>
     <string name="disp_rate_off">Не мењај</string>
+    <string name="afr_note_phone">Јавља систему број сличица видеа. Екран му се прилагођава ако уређај то подржава.</string>
+    <string name="audio_module_title">Звучни модул</string>
+    <string name="audio_module_note">Пробај OpenSL ES ако звук постепено касни за сликом.</string>
 </resources>

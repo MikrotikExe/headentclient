@@ -311,7 +311,7 @@
     <string name="reload_data_note">ক্যাশ মুছে চ্যানেল তালিকা, EPG ও picon আবার ডাউনলোড করে। কিছু পুরোনো মনে হলে এটি ব্যবহার করুন।</string>
     <string name="reload_data_done">পুনরায় লোড হচ্ছে…</string>
     <string name="epg_recorded_badge">রেকর্ড করা</string>
-    <string name="set_sub_general">ভাষা, থিম, ইন্টারফেস শৈলী</string>
+    <string name="set_sub_general">ভাষা, EPG, রেকর্ডিং, নিশ্চিতকরণ</string>
     <string name="set_sub_playback">অডিও, সাবটাইটেল, MPEG-2 মান, ফ্রেম রেট, আচরণ</string>
     <string name="set_sub_plock">PIN, লক করা চ্যানেল ও আর্কাইভ</string>
     <string name="set_sub_servers">Tvheadend সংযোগ, সক্রিয় সার্ভার</string>
@@ -561,4 +561,7 @@
     <string name="disp_rate_note">50 Hz 25/50 ফ্রেমের সম্প্রচারের জন্য, 60 Hz 30/60 ফ্রেমের জন্য এবং 24 Hz চলচ্চিত্রের জন্য উপযুক্ত। নির্দিষ্ট রেট প্লেয়ার খোলার সময় সেট হয় এবং চ্যানেল বদলালে বদলায় না। স্বয়ংক্রিয় মোড চ্যানেল অনুযায়ী ডিসপ্লে বদলায়।</string>
     <string name="disp_rate_auto">স্বয়ংক্রিয় (চ্যানেল অনুযায়ী)</string>
     <string name="disp_rate_off">পরিবর্তন নয়</string>
+    <string name="afr_note_phone">সিস্টেমকে ভিডিওর ফ্রেম রেট জানায়। ডিভাইস সমর্থন করলে ডিসপ্লে সে অনুযায়ী মানিয়ে নেয়।</string>
+    <string name="audio_module_title">অডিও মডিউল</string>
+    <string name="audio_module_note">শব্দ ধীরে ধীরে ছবির পেছনে পড়ে গেলে OpenSL ES চেষ্টা করুন।</string>
 </resources>
