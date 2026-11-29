@@ -39,6 +39,7 @@ internal class VlcEvents(
         fun onPlayingForSeek()      // DvrSeek.onPlaying
         fun onPlayingForStall()     // StallWatchdog.onPlaying
         fun applyPendingSpuRestore()
+        fun restoreSessionAudio()   // M784: the hand-picked audio track, HTTP and HTSP alike
         fun applyDesiredSpu()
         fun maybeApplyAfr()
         fun keepScreenOn(on: Boolean)
@@ -91,6 +92,7 @@ internal class VlcEvents(
                 actions.onPlayingForSeek()   // M594
                 actions.onPlayingForStall()   // M539
                 if (!htspStream()) actions.applyPendingSpuRestore()  // M392-fix2
+                actions.restoreSessionAudio()   // M784
                 actions.maybeApplyAfr()  // AFR (M346): switch the display Hz according to the stream fps
                 actions.keepScreenOn(true)  // during playback do not allow the screensaver/ambient mode on boxes
                 actions.cancelReconnect()  // successful connection -> reset the attempts
@@ -128,6 +130,7 @@ internal class VlcEvents(
                 // M392-fix2: libVLC has just picked a track on its own (e.g. the default subtitles
                 // in a matroska) — enforce the user's wish (off / a specific language)
                 if (!htspStream()) actions.applyPendingSpuRestore()
+                actions.restoreSessionAudio()   // M784
             }
             MediaPlayer.Event.ESAdded,
             MediaPlayer.Event.ESDeleted -> {
@@ -139,6 +142,7 @@ internal class VlcEvents(
                 if (htspStream()) actions.applyDesiredSpu()
                 // M392: HTTP live after a profile change — restore the original subtitle choice
                 if (!htspStream()) actions.applyPendingSpuRestore()
+                actions.restoreSessionAudio()   // M784
             }
             MediaPlayer.Event.EndReached -> {
                 actions.setPlaying(false)

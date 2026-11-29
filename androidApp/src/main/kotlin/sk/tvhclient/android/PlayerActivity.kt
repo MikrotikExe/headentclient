@@ -1128,10 +1128,7 @@ class PlayerActivity : ComponentActivity() {
             })
     }
 
-    private fun applyPendingSpuRestore() {
-        tracks.restoreSessionAudio()   // M782
-        tracks.applyPendingSpuRestore(stream.htspStream, seekablePlayback)
-    }
+    private fun applyPendingSpuRestore() { tracks.applyPendingSpuRestore(stream.htspStream, seekablePlayback) }
 
     /** M383: the profile switcher only makes sense on HTTP live (not HTSP, not DVR,
      *  not an external URL — there the profile does not exist or cannot be changed). */
@@ -2344,6 +2341,7 @@ class PlayerActivity : ComponentActivity() {
                 override fun onPlayingForSeek() { dvrSeek.onPlaying() }
                 override fun onPlayingForStall() { stall.onPlaying() }
                 override fun applyPendingSpuRestore() { lifecycleScope.launch { this@PlayerActivity.applyPendingSpuRestore() } }
+                override fun restoreSessionAudio() { lifecycleScope.launch { tracks.restoreSessionAudio() } }   // M784
                 override fun applyDesiredSpu() { lifecycleScope.launch { tracks.applyDesiredSpu(); trackMenu.applyAutoHtsp() } }   // M772: + closed captions
                 override fun maybeApplyAfr() { afr.apply(); probeVideoCodec() }   // M722: the codec too
                 override fun keepScreenOn(on: Boolean) { this@PlayerActivity.keepScreenOn(on) }

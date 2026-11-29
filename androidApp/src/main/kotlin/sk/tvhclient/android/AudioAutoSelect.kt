@@ -35,6 +35,7 @@ internal fun AudioAutoSelectEffect(
                         ?: real.firstOrNull { (it.name ?: "").contains(remembered) }
                     if (m != null) {
                         if (player.audioTrack != m.id) player.audioTrack = m.id
+                        AudioSessionPick.name = m.name?.ifBlank { null }   // M784: re-applied when the stream is rebuilt
                         return@LaunchedEffect
                     }
                 }
@@ -47,6 +48,7 @@ internal fun AudioAutoSelectEffect(
                         ?: cands.firstOrNull()
                     if (m != null) {
                         if (player.audioTrack != m.id) player.audioTrack = m.id
+                        AudioSessionPick.name = m.name?.ifBlank { null }   // M784: re-applied when the stream is rebuilt
                         return@LaunchedEffect
                     }
                 }
@@ -56,7 +58,10 @@ internal fun AudioAutoSelectEffect(
                 val curName = real.firstOrNull { it.id == player.audioTrack }?.name ?: ""
                 if (AudioPref.isDescriptive(curName)) {
                     val plain = real.firstOrNull { !AudioPref.isDescriptive(it.name ?: "") }
-                    if (plain != null && player.audioTrack != plain.id) player.audioTrack = plain.id
+                    if (plain != null) {
+                        if (player.audioTrack != plain.id) player.audioTrack = plain.id
+                        AudioSessionPick.name = plain.name?.ifBlank { null }   // M784
+                    }
                 }
                 return@LaunchedEffect
             }

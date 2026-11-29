@@ -268,8 +268,9 @@ internal class TrackState(
 }
 
 /**
- * M782: the name of the audio track the user picked by hand for what is playing now (libVLC's own
- * track name). Written by both track menus (touch and D-pad), read by [TrackState.restoreSessionAudio].
+ * M782 / M784: the name of the audio track wanted for what is playing now (libVLC's own track
+ * name): picked by hand in a track menu (touch or D-pad), or chosen automatically at the start
+ * (remembered for the channel / preferred language). Read by [TrackState.restoreSessionAudio].
  */
 internal object AudioSessionPick {
     @Volatile var name: String? = null
