@@ -28,7 +28,9 @@ class AfrController(
     private val activity: Activity,
     private val isTvBox: Boolean,
     private val player: () -> MediaPlayer?,
-    private val videoLayout: () -> View?
+    private val videoLayout: () -> View?,
+    /** M785: a radio station — nothing to fit the display to. */
+    private val audioOnly: () -> Boolean = { false }
 ) {
     private var retryPosted = false
     /** M739 (audit B4): the pending "resume after the HDMI resync" — cancelled by the user or the background. */
@@ -50,12 +52,15 @@ class AfrController(
         // very start instead of ten seconds into the programme. A later reading corrects it.
         val mp = player()
         val last = activity.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).getFloat(KEY_LAST_FPS, 0f)
-        if (mp != null && last >= 10f && AfrPref.get(activity)) applyFps(mp, last, remember = false)
+        // M785: never for radio — the guess switched the display and paused the sound for the
+        // resync at the start of every station.
+        if (mp != null && last >= 10f && !audioOnly() && AfrPref.get(activity)) applyFps(mp, last, remember = false)
         query()
     }
 
     private fun query() {
         if (!AfrPref.get(activity)) return
+        if (audioOnly()) return   // M785: radio has no frame rate to look for
         val mp = player() ?: return
         // M708: the track is read off the main thread (the input lock of libVLC -> ANR)
         VlcEngine.videoInfoAsync(mp) { info ->
@@ -75,6 +80,10 @@ class AfrController(
         if (num <= 0 || den <= 0) {
             // the track is not ready yet — a deferred attempt
             if (resolved) return
+            // M785: give up after about 40 s. Without a limit a stream that never yields a rate
+            // (no video, a stalled or paused stream) was asked every 0.9 s for as long as the
+            // player lived, in the background too.
+            if (unknownTries >= MAX_UNKNOWN_TRIES) return
             unknownTries++
             // M775: on many channels the track never states a frame rate (measured over ADB on
             // 28 Nov 2026: none after 16 s, so the display stayed at 60 Hz with 50 fps video and every
@@ -200,6 +209,7 @@ class AfrController(
 
     private companion object {
         const val MEASURE_MS = 2000L
+        const val MAX_UNKNOWN_TRIES = 45
         const val PREFS = "app_prefs"
         const val KEY_LAST_FPS = "afr_last_fps"
         val USUAL_FPS = floatArrayOf(23.976f, 24f, 25f, 29.97f, 30f, 50f, 59.94f, 60f)

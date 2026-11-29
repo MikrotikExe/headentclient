@@ -1382,7 +1382,9 @@ class PlayerActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        DisplayRatePref.apply(this)   // M777 / M778: the chosen refresh rate for the player
+        // M777 / M778: the chosen refresh rate for the player. M785: not for radio — there is no
+        // picture to fit the display to, the switch would only black the screen out for a moment.
+        if (intent.getStringExtra(EXTRA_KIND) != "radio") DisplayRatePref.apply(this)
         // The mini radio (M340) must not play alongside the full player
         RadioPlayerService.stop(this)
         // Close the previous player instance (e.g. one hanging in PiP with the old channel),
@@ -2425,7 +2427,8 @@ class PlayerActivity : ComponentActivity() {
     private val afr: AfrController by lazy {
         AfrController(this, isTvBox,
             player = { if (!engine.quiet) engine.player else null },   // M759 (audit S1)
-            videoLayout = { videoLayout })
+            videoLayout = { videoLayout },
+            audioOnly = { live.playKind == "radio" })   // M785
     }
     private val streamLocks: StreamLocks by lazy { StreamLocks(this, "HeadentClient:stream") }
 
