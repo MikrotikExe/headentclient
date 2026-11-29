@@ -438,12 +438,10 @@ fun ChannelsScreen(vm: ChannelsViewModel = viewModel(), resetSignal: Int = 0, on
                         selectedTag == null ->
                             s.categories.flatMap { it.rows }
                                 .distinctBy { it.channel.uuid }
-                                .sortedWith(
-                                    compareBy(
-                                        { it.channel.number ?: Int.MAX_VALUE },
-                                        { it.channel.name.lowercase() }
-                                    )
-                                )
+                                // M786 (issue #42): the same order as everywhere else — major number,
+                                // subchannel, name. The subchannel was left out here, so 2.1, 2.2, 2.3
+                                // came in the order of their names.
+                                .sortedWith(compareBy(sk.tvhclient.shared.model.Channel.byNumber) { it.channel })
                         else ->
                             s.categories.firstOrNull { it.tag?.uuid == selectedTag }?.rows ?: emptyList()
                     }

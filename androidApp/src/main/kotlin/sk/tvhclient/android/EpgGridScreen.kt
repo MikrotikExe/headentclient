@@ -1093,10 +1093,11 @@ fun EpgGridScreen(
 }
 
 private sealed class GridDetail {
-    data class Epg(val row: ChannelRow, val ev: EpgEvent) : GridDetail()
-    data class Dvr(val row: ChannelRow, val rec: sk.tvhclient.shared.model.DvrEntry) : GridDetail()
+    abstract val row: ChannelRow   // M786: the channel of every kind of detail
+    data class Epg(override val row: ChannelRow, val ev: EpgEvent) : GridDetail()
+    data class Dvr(override val row: ChannelRow, val rec: sk.tvhclient.shared.model.DvrEntry) : GridDetail()
     // A recording in progress — it can be played live as well as from the start
-    data class InProgress(val row: ChannelRow, val rec: sk.tvhclient.shared.model.DvrEntry) : GridDetail()
+    data class InProgress(override val row: ChannelRow, val rec: sk.tvhclient.shared.model.DvrEntry) : GridDetail()
 }
 
 @Composable
@@ -1346,6 +1347,9 @@ private fun GridDetailContent(
             // The meta row: channel · date · time · length
             val durText = stringResource(R.string.dur_min, durationMin.toInt())   // M740: translated unit
             val meta = buildString {
+                // M786 (issue #42): with the channel number — two channels can share a name
+                val chNum = detail.row.channel.numberText
+                if (chNum.isNotBlank()) { append(chNum); append("  ") }
                 append(channelName)
                 append("  ·  ")
                 append(formatDayLabel(start))
@@ -1756,7 +1760,9 @@ private fun EpgGridRow(
             // a single "number · name" line (ellipsised); without a picon, a large number.
             val cs = MaterialTheme.colorScheme
             val num = row.channel.number
-            val label = if (num != null && num > 0) "${row.channel.numberText} · ${row.channel.name}" else row.channel.name   // M711
+            // M786 (issue #42): without a picon the number already stands in its place, in full — the line
+            // under it then carries the name alone, so less of it is cut off
+            val label = if (num != null && num > 0 && row.piconUrl != null) "${row.channel.numberText} · ${row.channel.name}" else row.channel.name   // M711
             Column(
                 Modifier.width(chanW.dp).height(rowH.dp)
                     .padding(horizontal = 4.dp, vertical = 3.dp)
@@ -1804,9 +1810,10 @@ private fun EpgGridRow(
                             modifier = Modifier.fillMaxSize().padding(if (epgCompact) 1.dp else 3.dp)
                         )
                     } else if (num != null && num > 0) {
+                        val full = row.channel.numberText   // M786 (issue #42): "2.1", not just "2"
                         Text(
-                            num.toString(),
-                            fontSize = ((if (epgCompact) 16 else 20) * k).sp,
+                            full,
+                            fontSize = ((if (epgCompact) 16 else 20) * (if (full.length > 4) 0.75f else 1f) * k).sp,
                             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                             color = cs.primary,
                             maxLines = 1
