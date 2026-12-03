@@ -585,4 +585,6 @@
     <string name="ts_flush_note">Discards what is still queued from the old position instead of playing it first. Turn off if jumps cause picture problems.</string>
     <string name="ts_log_title">Log jump timings</string>
     <string name="ts_log_note">Writes the timing of each jump (key, sent, server confirmation, first data, picture) into the diagnostic log.</string>
+    <string name="ts_clean_title">Clean jump (restart the player)</string>
+    <string name="ts_clean_note">Each jump starts the player afresh on the new position: nothing is carried over from the old one, so jumps stay reliable however many you make. Turn off only to try the continuous mode (no restart, experimental).</string>
 </resources>

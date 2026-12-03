@@ -26,6 +26,7 @@ object TimeshiftTuningPref {
     private const val KEY_BUF = "ts_player_buffer"
     private const val KEY_FLUSH = "ts_flush_on_seek"
     private const val KEY_LOG = "ts_seek_log"
+    private const val KEY_CLEAN = "ts_clean_jumps"
 
     val stepOptions = listOf("5", "10", "15", "30", "60")
     val delayOptions = listOf("300", "600", "1000")
@@ -55,6 +56,10 @@ object TimeshiftTuningPref {
         BUF_REDUCED -> 800
         else -> BufferPref.htspMs(c)
     }
+
+    /** Remote fork: the clean jump — a new libVLC medium for every jump (robust, the default). */
+    fun cleanJumps(c: Context): Boolean = p(c).getBoolean(KEY_CLEAN, true)
+    fun setCleanJumps(c: Context, v: Boolean) { p(c).edit().putBoolean(KEY_CLEAN, v).apply() }
 
     fun flushOnSeek(c: Context): Boolean = p(c).getBoolean(KEY_FLUSH, true)
     fun setFlushOnSeek(c: Context, v: Boolean) { p(c).edit().putBoolean(KEY_FLUSH, v).apply() }

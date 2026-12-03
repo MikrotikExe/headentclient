@@ -278,6 +278,19 @@ internal class StreamOpener(
         }
     }
 
+    /**
+     * Remote fork — the clean timeshift jump: a NEW libVLC medium on the new pipe of the running
+     * HTSP subscription (already moved to the new position). [closeOld] closes the old pipe; it runs
+     * once libVLC has stopped the old medium (closing earlier = an end of stream = a reconnect),
+     * with a fallback in case a newer jump superseded this one before it started.
+     */
+    fun openTimeshiftPipe(fd: java.io.FileDescriptor, closeOld: () -> Unit) {
+        if (hooks.tornDown()) { closeOld(); return }
+        val m = media.forFeeder(fd, "ts", TimeshiftTuningPref.htspLiveCachingMs(ctx), liveCodec())
+        setMediaAndPlay(m) { closeOld() }
+        scope.launch { kotlinx.coroutines.delay(10_000); closeOld() }
+    }
+
     // ---- M670: reconnect / reopen / seek (lambda bodies from the activity) ----
 
     /** A direct HTTP medium without resetting the feeders/teletext (reconnect, reopen, seek), optionally with :start-time. */

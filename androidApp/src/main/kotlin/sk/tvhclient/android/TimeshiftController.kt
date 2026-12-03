@@ -19,7 +19,9 @@ internal class TimeshiftController(
     private val scope: CoroutineScope,
     private val feeder: () -> HtspTsFeeder?,
     private val onResumePlayback: () -> Unit,
-    private val onSeekSpinner: () -> Unit
+    private val onSeekSpinner: () -> Unit,
+    /** Remote fork: performs the relative jump (seconds) — the clean jump or the feeder's skip. */
+    private val jump: ((Int) -> Unit)? = null
 ) {
     val offsetMs = mutableStateOf(0L)
     val engaged = mutableStateOf(false)
@@ -170,7 +172,8 @@ internal class TimeshiftController(
         val net = pendingSkipMs
         pendingSkipMs = 0L
         if (net != 0L) {
-            feeder()?.skip((-net / 1000L).toInt())   // backwards => negative, forwards => positive
+            val sec = (-net / 1000L).toInt()   // backwards => negative, forwards => positive
+            if (jump != null) jump.invoke(sec) else feeder()?.skip(sec)
             onSeekSpinner()
         }
     }

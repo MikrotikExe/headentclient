@@ -91,8 +91,34 @@ class HtspSubscription internal constructor(
     fun beginSkipDrop() {
         if (!dropOnSkip) return
         skipDropMark = kotlin.time.TimeSource.Monotonic.markNow()
+        skipsRequested++
         skipDropping = true
     }
+
+    /**
+     * Remote fork: jumps requested with dropping vs. confirmed by the server. With two jumps sent
+     * before the first confirmation, the first confirmation must not end the dropping (the data
+     * between the two would leak through). Each counter has a single writer: [skipsRequested] the
+     * caller (main thread), [skipsConfirmed] the [run] loop.
+     */
+    @kotlin.concurrent.Volatile private var skipsRequested = 0L
+    @kotlin.concurrent.Volatile private var skipsConfirmed = 0L
+
+    /**
+     * Remote fork — the "clean jump": the player opens a NEW libVLC medium for the new position, so
+     * the muxer starts afresh too (its own timeline from zero, PAT/PMT first). Everything of the old
+     * position is dropped, whatever [dropOnSkip] says, and the new medium starts on a video key frame.
+     * No timestamp rewriting across the jump at all — nothing can drift from one jump to the next.
+     */
+    fun beginCleanSkip() {
+        skipDropMark = kotlin.time.TimeSource.Monotonic.markNow()
+        cleanSkipPending = true
+        skipsRequested++
+        skipDropping = true
+    }
+    @kotlin.concurrent.Volatile private var cleanSkipPending = false
+    /** The stream list of the last subscriptionStart (to build a fresh muxer). */
+    private var lastStreams: List<TsMuxer.Stream> = emptyList()
 
     private var muxer: TsMuxer? = null
     private val subDecoder = DvbSubtitleDecoder()
@@ -218,6 +244,7 @@ class HtspSubscription internal constructor(
                             onVideoCodec(v.type, (vm?.get("height") as? Long)?.toInt() ?: 0, fps)
                         }
                         onSourceInfo(HtspSourceInfo.from(m, sl))   // M724
+                        lastStreams = streams
                         val existing = muxer
                         if (existing == null) {
                             val mx = TsMuxer(streams)
@@ -235,7 +262,7 @@ class HtspSubscription internal constructor(
                     }
                     "muxpkt" -> {
                         pktOut++   // M715: every dequeued media packet, before any early continue
-                        val mx = muxer ?: continue
+                        var mx = muxer ?: continue
                         val esBin = (m["payload"] as? Htsmsg.Bin) ?: continue   // M673: a slice without a copy
                         val streamIdx = (m["stream"] as? Long)?.toInt() ?: continue
                         val pts = m["pts"] as? Long
@@ -258,16 +285,25 @@ class HtspSubscription internal constructor(
                         if (skipDropping) {
                             val since = skipDropMark?.elapsedNow()?.inWholeMilliseconds ?: 0L
                             if (since < SKIP_CONFIRM_TIMEOUT_MS) continue
+                            skipsConfirmed = skipsRequested   // give up waiting for the confirmations
                             skipDropping = false
                             awaitKeyAfterSkip = hasVideo
                             reportFirstAfterSkip = true
-                            mx.markSkip(skipDropMark)
+                            if (!cleanSkipPending) mx.markSkip(skipDropMark)
                             onSkipEvent?.invoke("timeout")
                         }
                         if (awaitKeyAfterSkip) {
                             val waited = skipDropMark?.elapsedNow()?.inWholeMilliseconds ?: Long.MAX_VALUE
                             if ((streamIdx != videoEs || !rap) && waited < 2 * SKIP_CONFIRM_TIMEOUT_MS) continue
                             awaitKeyAfterSkip = false
+                        }
+                        if (cleanSkipPending) {
+                            // the new medium: a fresh muxer, PAT/PMT first, timeline from this packet
+                            cleanSkipPending = false
+                            val fresh = TsMuxer(lastStreams)
+                            muxer = fresh
+                            mx = fresh
+                            onTs(fresh.start())
                         }
                         if (reportFirstAfterSkip) { reportFirstAfterSkip = false; onSkipEvent?.invoke("first-data") }
                         val ts = mx.mux(streamIdx, esBin.data, esBin.offset, esBin.length, pts, dts, rap)
@@ -286,12 +322,20 @@ class HtspSubscription internal constructor(
                         // new position. It seeks to a key frame itself, the wait for one is a safety net.
                         val failed = ((m["error"] as? Long) ?: 0L) != 0L
                         val wasDropping = skipDropping
+                        if (skipsConfirmed < skipsRequested) skipsConfirmed++
+                        // still more jumps on the way -> keep dropping until the last one is confirmed
+                        if (skipDropping && skipsConfirmed < skipsRequested) {
+                            onSkipEvent?.invoke(if (failed) "error (more pending)" else "confirmed (more pending)")
+                            continue
+                        }
                         if (skipDropping) {
                             skipDropping = false
-                            awaitKeyAfterSkip = hasVideo && !failed
+                            // a clean jump starts a new decoder: it needs a key frame even if the jump failed
+                            awaitKeyAfterSkip = hasVideo && (!failed || cleanSkipPending)
                         }
                         // the gap since the jump was requested counts only when the old data was dropped
-                        if (!failed) muxer?.markSkip(if (wasDropping) skipDropMark else null)
+                        // (a clean jump gets a fresh muxer instead — no re-base)
+                        if (!failed && !cleanSkipPending) muxer?.markSkip(if (wasDropping) skipDropMark else null)
                         reportFirstAfterSkip = true
                         onSkipEvent?.invoke(if (failed) "error" else "confirmed")
                     }

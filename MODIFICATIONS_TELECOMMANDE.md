@@ -30,6 +30,17 @@ Haut/bas/gauche/droite ne changent **jamais** de chaîne directement. En mode «
   - **ne pas** cocher « On-demand », sinon le serveur ne remplit le buffer qu'après une pause ;
   - pour des sauts plus rapides, activer « Use RAM » avec une taille suffisante.
 
+## Saut propre (méthode par défaut)
+
+Chaque saut repart de zéro, pour que la navigation reste fiable quel que soit le nombre de sauts :
+
+1. L'application jette tout ce qui reste de l'ancienne position. S'il y a plusieurs sauts en attente, elle attend que le serveur les ait **tous** confirmés.
+2. Elle ouvre un **nouveau** flux vers le lecteur (libVLC), avec un multiplexeur neuf qui commence sur une image clé.
+3. Le lecteur charge ce nouveau média : horloge et décodeurs remis à zéro. Rien ne peut donc dériver d'un saut à l'autre.
+4. L'ancien flux n'est fermé qu'une fois le lecteur arrêté, pour éviter qu'il soit pris pour une fin de flux, ce qui déclencherait une reconnexion.
+
+L'ancienne méthode, qui garde le même média en réécrivant les horodatages, reste disponible : décochez « Saut propre » dans les paramètres. Elle est expérimentale et peut provoquer des gels d'image après plusieurs sauts.
+
 ## Réduction de l'attente lors des sauts
 
 1. **Curseur instantané** : un seul saut envoyé par série d'appuis.
@@ -45,7 +56,8 @@ Dans *Paramètres*, sous « Timeshift » (connexion HTSP uniquement) :
 - Pas de navigation : 5, 10 (par défaut), 15, 30 ou 60 s
 - Délai avant le saut : 300, 600 (par défaut) ou 1000 ms
 - Tampon du lecteur (timeshift) : comme le tampon réseau, réduit 0,8 s (par défaut), ou minimal 0,4 s
-- Vider les anciennes données au saut (activé par défaut ; à désactiver si les sauts provoquent des défauts d'image)
+- Saut propre (activé par défaut)
+- Vider les anciennes données au saut (mode continu uniquement) (activé par défaut ; à désactiver si les sauts provoquent des défauts d'image)
 - Journal des temps de saut (désactivé par défaut). Il écrit dans le journal de diagnostic (*Paramètres → À propos*) la durée de chaque étape d'un saut : touche, envoi, confirmation du serveur, premières données, image.
 
 ## Ce qui a été vérifié et ce qui reste à tester

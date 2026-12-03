@@ -585,4 +585,6 @@
     <string name="ts_flush_note">Jette ce qui reste en attente de l\'ancienne position au lieu de le jouer d\'abord. À désactiver si les sauts provoquent des défauts d\'image.</string>
     <string name="ts_log_title">Journal des temps de saut</string>
     <string name="ts_log_note">Écrit la durée de chaque étape d\'un saut (touche, envoi, confirmation du serveur, premières données, image) dans le journal de diagnostic.</string>
+    <string name="ts_clean_title">Saut propre (redémarre le lecteur)</string>
+    <string name="ts_clean_note">Chaque saut redémarre le lecteur sur la nouvelle position : rien n\'est conservé de l\'ancienne, les sauts restent fiables quel que soit leur nombre. À désactiver seulement pour essayer le mode continu (sans redémarrage, expérimental).</string>
 </resources>

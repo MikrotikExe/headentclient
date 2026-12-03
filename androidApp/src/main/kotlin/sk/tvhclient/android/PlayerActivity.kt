@@ -127,7 +127,20 @@ class PlayerActivity : ComponentActivity() {
                 isPlayingState.value = true
                 if (engine.ready && !engine.player.isPlaying) engine.player.play()
             },
-            onSeekSpinner = { showSeekSpinner() })
+            onSeekSpinner = { showSeekSpinner() },
+            jump = { sec -> timeshiftJump(sec) })
+    }
+
+    /**
+     * Remote fork: one jump in the timeshift buffer. The clean jump (default) gives libVLC a NEW
+     * medium for the new position (fresh clock and decoders, nothing carried over from the old
+     * position); the continuous mode keeps the medium and rewrites the timestamps (TsMuxer re-base).
+     */
+    private fun timeshiftJump(sec: Int) {
+        val f = stream.htspFeeder ?: return
+        if (TimeshiftTuningPref.cleanJumps(this) && f.canCleanJump() &&
+            f.skipClean(sec) { fd, closeOld -> opener.openTimeshiftPipe(fd, closeOld) }) return
+        f.skip(sec)
     }
     // timeshift "engaged" (after the first pause) -> only then do RW/FF and the double-tap make sense
 

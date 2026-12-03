@@ -138,17 +138,36 @@ class HtspTsFeeder(
         return url
     }
 
-    fun start(channelId: Long, scope: CoroutineScope, profile: String? = null): FileDescriptor {
-        this.scope = scope
-        if (!streamMarked) { streamMarked = true; sk.tvhclient.shared.htsp.HtspData.streamStarted() }   // M595
-        val pipe = ParcelFileDescriptor.createPipe()
-        val read = pipe[0]
-        val write = pipe[1]
-        readPfd = read
-        writePfd = write
-        val os = ParcelFileDescriptor.AutoCloseOutputStream(write)
-        out = os
+    /** Remote fork: one pipe into libVLC with its writer thread (a clean jump replaces it). */
+    private class PipeSet(
+        val read: ParcelFileDescriptor,
+        val write: ParcelFileDescriptor,
+        val os: OutputStream,
+        val queue: java.util.concurrent.LinkedBlockingQueue<ByteArray>,
+        val writer: Thread
+    ) {
+        private val closed = java.util.concurrent.atomic.AtomicBoolean(false)
+        /** Ends the writer and closes the write end (libVLC sees EOF) — only once libVLC no longer
+         *  reads it; the read end through LateFdClose (M759). Idempotent. */
+        fun close() {
+            if (!closed.compareAndSet(false, true)) return
+            queue.clear()
+            runCatching { queue.offer(ByteArray(0)) }   // M481
+            runCatching { writer.interrupt() }
+            try { os.close() } catch (_: Throwable) {}
+            try { write.close() } catch (_: Throwable) {}
+            LateFdClose.close(read)
+        }
+    }
+    @Volatile private var pipe: PipeSet? = null
+    /** Remote fork: pipes replaced by a clean jump, waiting for libVLC to stop reading them. */
+    private val retiring = java.util.concurrent.ConcurrentLinkedQueue<PipeSet>()
 
+    private fun openPipe(): PipeSet {
+        val p = ParcelFileDescriptor.createPipe()
+        val read = p[0]
+        val write = p[1]
+        val os = ParcelFileDescriptor.AutoCloseOutputStream(write)
         // M458: the write into the pipe runs on its OWN thread with a queue.
         //
         // A Linux pipe has a 64 kB buffer. A 10-bit HEVC key frame commonly has
@@ -160,7 +179,6 @@ class HtspTsFeeder(
         // (libVLC reads straight off the network there, no pipe). In `top` it did
         // not show up — a blocked write consumes no CPU.
         val queue = java.util.concurrent.LinkedBlockingQueue<ByteArray>(256)
-        tsQueue = queue
         val writer = Thread({
             try {
                 while (!Thread.currentThread().isInterrupted) {
@@ -175,16 +193,58 @@ class HtspTsFeeder(
         writer.isDaemon = true
         writer.priority = Thread.MAX_PRIORITY
         writer.start()
-        tsWriter = writer
+        return PipeSet(read, write, os, queue, writer)
+    }
+
+    private fun usePipe(ps: PipeSet) {
+        pipe = ps
+        readPfd = ps.read
+        writePfd = ps.write
+        out = ps.os
+        tsQueue = ps.queue
+        tsWriter = ps.writer
+    }
+
+    fun start(channelId: Long, scope: CoroutineScope, profile: String? = null): FileDescriptor {
+        this.scope = scope
+        if (!streamMarked) { streamMarked = true; sk.tvhclient.shared.htsp.HtspData.streamStarted() }   // M595
+        val first = openPipe()
+        usePipe(first)
         launchFeed(channelId, scope, profile,
-            sink = { bytes -> queue.offer(bytes, 10, java.util.concurrent.TimeUnit.SECONDS) },
-            finish = {
-                runCatching { queue.offer(ByteArray(0)) }   // M481
-                runCatching { writer.interrupt() }
-                runCatching { writer.join(500) }
-                try { os.close() } catch (_: Throwable) {}
-            })
-        return read.fileDescriptor
+            // Remote fork: always the CURRENT pipe — a clean jump swaps it under the running subscription
+            sink = { bytes ->
+                val q = pipe?.queue
+                q == null || q.offer(bytes, 10, java.util.concurrent.TimeUnit.SECONDS)
+            },
+            finish = { pipe?.close() })
+        return first.read.fileDescriptor
+    }
+
+    /**
+     * Remote fork: the clean jump is possible (pipe path with a running subscription; the HTTP
+     * bridge keeps the continuous mode).
+     */
+    fun canCleanJump(): Boolean = sub != null && pipe != null && bridge == null
+
+    /**
+     * Remote fork — the clean jump: drop the old position, swap in a NEW pipe (the subscription
+     * muxes the new position into it with a fresh muxer, starting on a key frame) and hand its read
+     * end to [onNewPipe], which opens a new libVLC medium on it. [onNewPipe] receives a closer for
+     * the OLD pipe, to be called once libVLC has stopped reading it (closing it earlier would look
+     * like the end of the stream). Returns false when a clean jump is not possible (nothing done).
+     */
+    fun skipClean(seconds: Int, onNewPipe: (FileDescriptor, closeOld: () -> Unit) -> Unit): Boolean {
+        val c = sub ?: return false
+        val old = pipe ?: return false
+        if (bridge != null) return false
+        c.beginCleanSkip()
+        val fresh = openPipe()
+        usePipe(fresh)
+        onSkipEvent?.invoke("clean jump sent ${seconds}s")
+        scope?.launch { runCatching { c.skip(seconds) } }
+        retiring.add(old)
+        onNewPipe(fresh.read.fileDescriptor) { retiring.remove(old); old.close() }
+        return true
     }
 
     /** The subscription loop shared by the pipe and the HTTP bridge: [sink] takes a TS block (false = the
@@ -328,14 +388,13 @@ class HtspTsFeeder(
         // a recording, end of playback), so when the queue was full and the writer
         // thread hung on a full pipe, the main thread got stuck there and the app stopped
         // responding. offer() does not wait for room; the wake-up is handled by the interrupt.
-        runCatching { tsQueue?.offer(ByteArray(0)) }
-        runCatching { tsWriter?.interrupt() }
+        // Remote fork: the pipe (and any pipe a clean jump retired but libVLC has not released yet)
+        // closes through PipeSet.close — idempotent, the feed's finish() may call it too
+        pipe?.close(); pipe = null
+        while (true) { val r = retiring.poll() ?: break; r.close() }
         runCatching { bridge?.close() }; bridge = null   // M754
         tsQueue = null
         tsWriter = null
-        try { out?.close() } catch (_: Throwable) {}
-        readPfd?.let { LateFdClose.close(it) }   // M759 (audit H5)
-        try { writePfd?.close() } catch (_: Throwable) {}
         out = null
         readPfd = null
         writePfd = null

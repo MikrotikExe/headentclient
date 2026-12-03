@@ -1712,6 +1712,21 @@ private fun TimeshiftTuningSettings(ctx: android.content.Context) {
     note(R.string.ts_buf_note)
 
     SettingsGroupDivider()
+    var clean by remember { mutableStateOf(TimeshiftTuningPref.cleanJumps(ctx)) }
+    SettingsSwitchRow(
+        label = stringResource(R.string.ts_clean_title),
+        note = stringResource(R.string.ts_clean_note),
+        checked = clean,
+        onChange = { on ->
+            clean = on
+            TimeshiftTuningPref.setCleanJumps(ctx, on)
+            TabController.settingsDirty.value = true
+        }
+    )
+
+    // dropping the old data only matters for the continuous mode (a clean jump always does it)
+    if (!clean) {
+    SettingsGroupDivider()
     var flush by remember { mutableStateOf(TimeshiftTuningPref.flushOnSeek(ctx)) }
     SettingsSwitchRow(
         label = stringResource(R.string.ts_flush_title),
@@ -1723,6 +1738,7 @@ private fun TimeshiftTuningSettings(ctx: android.content.Context) {
             TabController.settingsDirty.value = true
         }
     )
+    }
 
     SettingsGroupDivider()
     var log by remember { mutableStateOf(TimeshiftTuningPref.seekLog(ctx)) }
