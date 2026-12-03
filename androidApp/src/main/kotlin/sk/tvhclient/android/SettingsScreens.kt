@@ -1005,6 +1005,8 @@ internal fun PlaybackSettings(ctx: android.content.Context) {
                 TabController.settingsDirty.value = true
             }
         )
+        // Remote fork: timeshift navigation settings (only meaningful with timeshift on)
+        if (timeshift) TimeshiftTuningSettings(ctx)
     }
 
     }
@@ -1627,4 +1629,110 @@ private fun CombsHelpCard() {
             color = cs.onSurfaceVariant
         )
     }
+}
+
+
+/**
+ * Remote fork: settings of the timeshift navigation — engaged from the start, the step of the seek
+ * cursor, the delay before the jump is sent, libVLC's buffer on the timeshift path, dropping the old
+ * position on a jump and the timing log. See TimeshiftTuningPref.
+ */
+@Composable
+private fun TimeshiftTuningSettings(ctx: android.content.Context) {
+    val note: @Composable (Int) -> Unit = { res ->
+        Text(
+            stringResource(res),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.dpadReadable().padding(horizontal = 8.dp, vertical = 4.dp)
+        )
+    }
+    SettingsGroupDivider()
+    var auto by remember { mutableStateOf(TimeshiftTuningPref.autoStart(ctx)) }
+    SettingsSwitchRow(
+        label = stringResource(R.string.ts_auto_title),
+        note = stringResource(R.string.ts_auto_note),
+        checked = auto,
+        onChange = { on ->
+            auto = on
+            TimeshiftTuningPref.setAutoStart(ctx, on)
+            TabController.settingsDirty.value = true
+        }
+    )
+
+    SettingsGroupDivider()
+    var step by remember { mutableStateOf(TimeshiftTuningPref.stepSec(ctx).toString()) }
+    DropdownField(
+        label = stringResource(R.string.ts_step_title),
+        value = step,
+        options = TimeshiftTuningPref.stepOptions,
+        optionLabel = { v -> stringResource(R.string.ts_seconds_fmt, v.toIntOrNull() ?: 0) },
+        onSelect = { v ->
+            step = v
+            TimeshiftTuningPref.setStepSec(ctx, v)
+            TabController.settingsDirty.value = true
+        }
+    )
+    note(R.string.ts_step_note)
+
+    SettingsGroupDivider()
+    var delayMs by remember { mutableStateOf(TimeshiftTuningPref.commitDelayMs(ctx).toString()) }
+    DropdownField(
+        label = stringResource(R.string.ts_delay_title),
+        value = delayMs,
+        options = TimeshiftTuningPref.delayOptions,
+        optionLabel = { v -> stringResource(R.string.ts_ms_fmt, v.toIntOrNull() ?: 0) },
+        onSelect = { v ->
+            delayMs = v
+            TimeshiftTuningPref.setCommitDelayMs(ctx, v)
+            TabController.settingsDirty.value = true
+        }
+    )
+    note(R.string.ts_delay_note)
+
+    SettingsGroupDivider()
+    var buf by remember { mutableStateOf(TimeshiftTuningPref.playerBuffer(ctx)) }
+    DropdownField(
+        label = stringResource(R.string.ts_buf_title),
+        value = buf,
+        options = TimeshiftTuningPref.bufferOptions,
+        optionLabel = { v ->
+            when (v) {
+                TimeshiftTuningPref.BUF_MINIMAL -> stringResource(R.string.ts_buf_minimal)
+                TimeshiftTuningPref.BUF_REDUCED -> stringResource(R.string.ts_buf_reduced)
+                else -> stringResource(R.string.ts_buf_auto)
+            }
+        },
+        onSelect = { v ->
+            buf = v
+            TimeshiftTuningPref.setPlayerBuffer(ctx, v)
+            TabController.settingsDirty.value = true
+        }
+    )
+    note(R.string.ts_buf_note)
+
+    SettingsGroupDivider()
+    var flush by remember { mutableStateOf(TimeshiftTuningPref.flushOnSeek(ctx)) }
+    SettingsSwitchRow(
+        label = stringResource(R.string.ts_flush_title),
+        note = stringResource(R.string.ts_flush_note),
+        checked = flush,
+        onChange = { on ->
+            flush = on
+            TimeshiftTuningPref.setFlushOnSeek(ctx, on)
+            TabController.settingsDirty.value = true
+        }
+    )
+
+    SettingsGroupDivider()
+    var log by remember { mutableStateOf(TimeshiftTuningPref.seekLog(ctx)) }
+    SettingsSwitchRow(
+        label = stringResource(R.string.ts_log_title),
+        note = stringResource(R.string.ts_log_note),
+        checked = log,
+        onChange = { on ->
+            log = on
+            TimeshiftTuningPref.setSeekLog(ctx, on)
+        }
+    )
 }

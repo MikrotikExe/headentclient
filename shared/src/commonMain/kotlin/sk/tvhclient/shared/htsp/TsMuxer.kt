@@ -462,12 +462,21 @@ class TsMuxer(streams: List<Stream>) {
         return Pair(outPts, outDts)
     }
 
+    /**
+     * Remote fork: the server confirmed a jump (subscriptionSkip) — the next packet re-bases the
+     * timeline even when the jump is shorter than [discontTicks] (the seek cursor allows small jumps).
+     */
+    fun markSkip() { rebasePending = true }
+    private var rebasePending = false
+
     /** Remap the input pts/dts onto a continuous rising output timeline. */
     private fun remap(pts: Long?, dts: Long?): Pair<Long?, Long?> {
         val ref = pts ?: dts ?: return Pair(pts, dts)
         if (!hasOffset) { hasOffset = true; tsOffset = ref - START_BASE; lastOut = START_BASE }   // M659
         var out = ref - tsOffset
-        if (out < lastOut - discontTicks || out > lastOut + discontTicks) {
+        val forced = rebasePending
+        rebasePending = false
+        if (forced || out < lastOut - discontTicks || out > lastOut + discontTicks) {
             tsOffset = ref - (lastOut + frameGapTicks)   // re-base after a seek
             out = ref - tsOffset
         }

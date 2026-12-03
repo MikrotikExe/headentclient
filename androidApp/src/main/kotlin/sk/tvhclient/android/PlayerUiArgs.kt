@@ -20,6 +20,10 @@ internal data class ModernOverlayArgs(
     val execId: String = "",
     val recNames: Set<String> = emptySet(),
     val stripIds: List<String> = emptyList(),
+    /** Remote fork: target of the timeshift seek cursor (ms behind live), null = not navigating. */
+    val seekCursorMs: Long? = null,
+    /** Remote fork: the timeshift seek bar is available (live HTSP with timeshift). */
+    val seekRow: Boolean = false,
     val moreVisible: Boolean = false,
     val moreIndex: Int = 0,
     val onMorePick: (Int) -> Unit = {},

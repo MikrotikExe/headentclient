@@ -564,4 +564,25 @@
     <string name="afr_note_phone">Indique au système la fréquence d’images de la vidéo. L’écran s’y adapte si l’appareil le permet.</string>
     <string name="audio_module_title">Module audio</string>
     <string name="audio_module_note">Essayez OpenSL ES si le son prend peu à peu du retard sur l’image.</string>
+    <!-- Remote fork: timeshift navigation -->
+    <string name="mtv_hint_seek">&#9664;&#9654; Se déplacer dans le temps &#183; OK Sauter &#183; &#9650; Chaînes</string>
+    <string name="mtv_hint_bar">&#9650; Chaînes</string>
+    <string name="mtv_hint_bar_seek">&#9650; Barre de temps &#183; &#9664;&#9654; Reculer / avancer</string>
+    <string name="ts_auto_title">Timeshift dès le lancement de la chaîne</string>
+    <string name="ts_auto_note">Le buffer est disponible dès le démarrage d\'une chaîne : on peut revenir en arrière sans mettre en pause d\'abord. Sur le serveur, le timeshift ne doit pas être réglé sur « On-demand ».</string>
+    <string name="ts_step_title">Pas de navigation</string>
+    <string name="ts_step_note">Durée parcourue par un appui sur gauche/droite. En maintenant la touche, le déplacement s\'accélère.</string>
+    <string name="ts_seconds_fmt">%1$d s</string>
+    <string name="ts_ms_fmt">%1$d ms</string>
+    <string name="ts_delay_title">Délai avant le saut</string>
+    <string name="ts_delay_note">Le curseur se déplace immédiatement ; le saut n\'est envoyé au serveur qu\'après cette pause dans les appuis, en une seule fois. OK sur la barre de temps saute tout de suite.</string>
+    <string name="ts_buf_title">Tampon du lecteur (timeshift)</string>
+    <string name="ts_buf_note">Ce qui est dans le tampon du lecteur est encore joué après un saut. Un tampon plus petit rend les sauts plus rapides, avec moins de marge si le réseau est faible. Pris en compte au prochain lancement de chaîne.</string>
+    <string name="ts_buf_auto">Comme le tampon réseau</string>
+    <string name="ts_buf_reduced">Réduit (0,8 s)</string>
+    <string name="ts_buf_minimal">Minimal (0,4 s)</string>
+    <string name="ts_flush_title">Vider les anciennes données au saut</string>
+    <string name="ts_flush_note">Jette ce qui reste en attente de l\'ancienne position au lieu de le jouer d\'abord. À désactiver si les sauts provoquent des défauts d\'image.</string>
+    <string name="ts_log_title">Journal des temps de saut</string>
+    <string name="ts_log_note">Écrit la durée de chaque étape d\'un saut (touche, envoi, confirmation du serveur, premières données, image) dans le journal de diagnostic.</string>
 </resources>

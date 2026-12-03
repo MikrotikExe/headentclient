@@ -202,6 +202,8 @@ class HtspTsFeeder(
                     profile = profile?.takeIf { it.isNotBlank() }
                 )
                 sub = subscription
+                subscription.dropOnSkip = flushOnSeek
+                subscription.onSkipEvent = { e -> onSkipEvent?.invoke(e) }
                 if (pendingSubEs >= 0) subscription.selectSubtitle(pendingSubEs)
                 subscription.run(
                     onTs = { bytes ->
@@ -295,14 +297,27 @@ class HtspTsFeeder(
     /** Relative seek within the buffer (seconds; negative = backwards). */
     fun skip(seconds: Int) {
         val c = sub ?: return
+        if (flushOnSeek) {
+            // Remote fork: the old position still queued here would play out before the new one —
+            // drop it (whole TS blocks; the muxer re-bases the timeline on the jump anyway)
+            c.dropOnSkip = true
+            c.beginSkipDrop()
+            tsQueue?.clear()
+        }
+        onSkipEvent?.invoke("sent ${seconds}s")
         scope?.launch { runCatching { c.skip(seconds) } }
     }
+
+    /** Remote fork: drop the queued data of the old position on a jump (TimeshiftTuningPref.flushOnSeek). */
+    @Volatile var flushOnSeek: Boolean = true
+    /** Remote fork: timing events of a jump for the diagnostic log (null = no logging). */
+    var onSkipEvent: ((String) -> Unit)? = null
 
     fun stop() {
         if (streamMarked) { streamMarked = false; sk.tvhclient.shared.htsp.HtspData.streamStopped() }   // M595
         // M732 (audit R17): no callbacks from a stopped feeder — a late subscriptionStart of the old
         // subscription could otherwise write the codec memo / source info of the NEXT channel
-        onVideoCodec = null; onSourceInfo = null; onSignal = null; onSubtitleStreams = null; onDiag = null; onServerDrops = null
+        onVideoCodec = null; onSourceInfo = null; onSignal = null; onSubtitleStreams = null; onDiag = null; onServerDrops = null; onSkipEvent = null
         onTeletextAvailable = null; onTeletext = null; onSubtitlePage = null; onWaitingForTuner = null
         job?.cancel()
         job = null

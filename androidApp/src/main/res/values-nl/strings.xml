@@ -564,4 +564,25 @@
     <string name="afr_note_phone">Geeft de beeldsnelheid van de video door aan het systeem. Het scherm past zich aan als het apparaat dat ondersteunt.</string>
     <string name="audio_module_title">Audiomodule</string>
     <string name="audio_module_note">Probeer OpenSL ES als het geluid geleidelijk achter gaat lopen op het beeld.</string>
+    <!-- Remote fork: timeshift navigation -->
+    <string name="mtv_hint_seek">&#9664;&#9654; Move in time &#183; OK Jump &#183; &#9650; Channels</string>
+    <string name="mtv_hint_bar">&#9650; Channels</string>
+    <string name="mtv_hint_bar_seek">&#9650; Time bar &#183; &#9664;&#9654; Rewind / forward</string>
+    <string name="ts_auto_title">Timeshift from channel start</string>
+    <string name="ts_auto_note">The buffer is available as soon as a channel starts, so you can go back without pausing first. On the server, timeshift must not be set to \"On-demand\".</string>
+    <string name="ts_step_title">Seek step</string>
+    <string name="ts_step_note">How far one press of left/right moves in the buffer. Holding the key moves faster and faster.</string>
+    <string name="ts_seconds_fmt">%1$d s</string>
+    <string name="ts_ms_fmt">%1$d ms</string>
+    <string name="ts_delay_title">Delay before the jump</string>
+    <string name="ts_delay_note">The cursor moves at once; the jump is sent to the server only after this pause in the key presses, as a single jump. OK on the time bar jumps immediately.</string>
+    <string name="ts_buf_title">Player buffer (timeshift)</string>
+    <string name="ts_buf_note">What is in the player's buffer still plays after a jump. A smaller buffer gives faster jumps but less margin for a weak network. Takes effect on the next channel start.</string>
+    <string name="ts_buf_auto">Like the network buffer</string>
+    <string name="ts_buf_reduced">Reduced (0.8 s)</string>
+    <string name="ts_buf_minimal">Minimal (0.4 s)</string>
+    <string name="ts_flush_title">Drop old data on a jump</string>
+    <string name="ts_flush_note">Discards what is still queued from the old position instead of playing it first. Turn off if jumps cause picture problems.</string>
+    <string name="ts_log_title">Log jump timings</string>
+    <string name="ts_log_note">Writes the timing of each jump (key, sent, server confirmation, first data, picture) into the diagnostic log.</string>
 </resources>

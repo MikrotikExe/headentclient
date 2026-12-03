@@ -23,6 +23,10 @@ internal class TimeshiftController(
 ) {
     val offsetMs = mutableStateOf(0L)
     val engaged = mutableStateOf(false)
+    /** Remote fork: buffer depth as Compose state (refreshed every second while engaged) — the
+     *  seek bar of the overlay follows the growing buffer without waiting for another recomposition. */
+    val bufferMs = mutableStateOf(0L)
+    private var bufferJob: Job? = null
 
     private var accumMs = 0L
     private var pauseStartedAt = 0L
@@ -39,7 +43,29 @@ internal class TimeshiftController(
         engaged.value = true
         pauseStartedAt = System.currentTimeMillis()
         startTicker()
+        startBufferTicker()
         return first
+    }
+
+    /**
+     * Remote fork: timeshift engaged right from the start of a live channel (TimeshiftAutoPref), so
+     * one can go back without pausing first. The depth comes from the server's timeshiftStatus only:
+     * with "On-demand" set on the server the buffer does not exist before a pause, and a wall-clock
+     * estimate would let the user seek into the void (M508-fix2) — so [startedAt] stays unset here.
+     */
+    fun engageAtStart() {
+        engaged.value = true
+        startBufferTicker()
+    }
+
+    private fun startBufferTicker() {
+        if (bufferJob?.isActive == true) return
+        bufferJob = scope.launch {
+            while (true) {
+                bufferMs.value = maxRewindMs()
+                delay(1000)
+            }
+        }
     }
 
     fun onResumed() {
@@ -71,6 +97,8 @@ internal class TimeshiftController(
     /** A new live start (a fresh subscription = live) -> reset timeshift. */
     fun reset() {
         stopTicker()
+        bufferJob?.cancel(); bufferJob = null
+        bufferMs.value = 0L
         skipFlushJob?.cancel(); skipFlushJob = null
         pendingSkipMs = 0L
         accumMs = 0L
@@ -116,6 +144,28 @@ internal class TimeshiftController(
         }
     }
 
+    /**
+     * Remote fork: jump to an absolute position behind live ([targetMs], 0 = live) chosen with the
+     * seek cursor of the overlay. The overlay already waited for the user to stop pressing, so the
+     * jump is sent at once (no extra 350 ms debounce).
+     */
+    fun seekToOffset(targetMs: Long) {
+        if (pauseStartedAt > 0L) {
+            accumMs += System.currentTimeMillis() - pauseStartedAt
+            pauseStartedAt = 0L
+            stopTicker()
+            onResumePlayback()
+        }
+        val target = targetMs.coerceIn(0L, maxRewindMs().coerceAtLeast(0L))
+        val deltaMs = target - accumMs
+        if (deltaMs == 0L) { offsetMs.value = accumMs; return }
+        accumMs = target
+        offsetMs.value = accumMs
+        pendingSkipMs += deltaMs
+        skipFlushJob?.cancel(); skipFlushJob = null
+        flushSkip()
+    }
+
     private fun flushSkip() {
         val net = pendingSkipMs
         pendingSkipMs = 0L
@@ -125,5 +175,5 @@ internal class TimeshiftController(
         }
     }
 
-    fun destroy() { stopTicker(); skipFlushJob?.cancel() }
+    fun destroy() { stopTicker(); skipFlushJob?.cancel(); bufferJob?.cancel() }
 }

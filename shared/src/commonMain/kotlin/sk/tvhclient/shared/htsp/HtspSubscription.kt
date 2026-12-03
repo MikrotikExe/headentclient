@@ -69,6 +69,31 @@ class HtspSubscription internal constructor(
         inbox.trySend(m)   // unlimited: fails only once the subscription has ended
     }
 
+    /**
+     * Remote fork: drop the packets of the old position after [skip] (set by the player from the
+     * "flush on seek" setting). [onSkipEvent] receives "confirmed", "timeout", "error" and
+     * "first-data" (for the timing log); called on the [run] coroutine.
+     */
+    @kotlin.concurrent.Volatile var dropOnSkip = false
+    var onSkipEvent: ((String) -> Unit)? = null
+    @kotlin.concurrent.Volatile private var skipDropping = false
+    @kotlin.concurrent.Volatile private var skipDropMark: kotlin.time.TimeMark? = null
+    private var awaitKeyAfterSkip = false
+    private var reportFirstAfterSkip = false
+    private var videoEs = -1
+
+    /**
+     * Remote fork: called right before [skip] (synchronously, so nothing of the old position slips
+     * through): everything still waiting in the inbox belongs to the old position — it is dropped
+     * until the server confirms the jump (its subscriptionSkip notification comes in order with the
+     * packets, right before the data of the new position). No-op unless [dropOnSkip].
+     */
+    fun beginSkipDrop() {
+        if (!dropOnSkip) return
+        skipDropMark = kotlin.time.TimeSource.Monotonic.markNow()
+        skipDropping = true
+    }
+
     private var muxer: TsMuxer? = null
     private val subDecoder = DvbSubtitleDecoder()
     @kotlin.concurrent.Volatile private var subDecodeEs = -1   // which ES is decoded into subtitles (-1 = none)
@@ -87,6 +112,8 @@ class HtspSubscription internal constructor(
         /** M715: ~5 s of packets of an HD channel; more is dropped (see [fromReader]). */
         const val MAX_PENDING = 512L
         const val RESYNC_MAX_SEC = 3L
+        /** Remote fork: how long the old position is dropped at most when no confirmation comes. */
+        const val SKIP_CONFIRM_TIMEOUT_MS = 2000L
         val VIDEO_TYPES = setOf("MPEG2VIDEO", "H264", "HEVC", "VP8", "VP9", "AV1", "MPEG4VIDEO", "THEORA")
         val TUNER_LOST = setOf("subscriptionOverridden", "noFreeAdapter")
     }
@@ -180,6 +207,7 @@ class HtspSubscription internal constructor(
                         // M552: teletext — the first track of type TELETEXT
                         teletextEs = streams.firstOrNull { it.type == "TELETEXT" }?.index ?: -1
                         hasVideo = streams.any { it.type in VIDEO_TYPES }   // M715
+                        videoEs = streams.firstOrNull { it.type in VIDEO_TYPES }?.index ?: -1
                         onTeletextAvailable(teletextEs >= 0)
                         streams.firstOrNull { it.type in VIDEO_TYPES }?.let { v ->   // M722 / M730
                             val vm = sl.firstOrNull { (it as? Map<*, *>)?.get("index") == v.index.toLong() } as? Map<*, *>
@@ -225,6 +253,23 @@ class HtspSubscription internal constructor(
                             continue
                         }
                         val rap = ((m["frametype"] as? Long)?.toInt() ?: 0) == 'I'.code
+                        // Remote fork: after a jump, drop the old position until the server confirms
+                        // (fallback: after SKIP_CONFIRM_TIMEOUT_MS), then wait for a video key frame
+                        if (skipDropping) {
+                            val since = skipDropMark?.elapsedNow()?.inWholeMilliseconds ?: 0L
+                            if (since < SKIP_CONFIRM_TIMEOUT_MS) continue
+                            skipDropping = false
+                            awaitKeyAfterSkip = hasVideo
+                            reportFirstAfterSkip = true
+                            mx.markSkip()
+                            onSkipEvent?.invoke("timeout")
+                        }
+                        if (awaitKeyAfterSkip) {
+                            val waited = skipDropMark?.elapsedNow()?.inWholeMilliseconds ?: Long.MAX_VALUE
+                            if ((streamIdx != videoEs || !rap) && waited < 2 * SKIP_CONFIRM_TIMEOUT_MS) continue
+                            awaitKeyAfterSkip = false
+                        }
+                        if (reportFirstAfterSkip) { reportFirstAfterSkip = false; onSkipEvent?.invoke("first-data") }
                         val ts = mx.mux(streamIdx, esBin.data, esBin.offset, esBin.length, pts, dts, rap)
                         if (ts.isNotEmpty()) onTs(ts)
                     }
@@ -235,6 +280,18 @@ class HtspSubscription internal constructor(
                         val st = (m["start"] as? Long) ?: 0L
                         val en = (m["end"] as? Long) ?: 0L
                         onStatus(shift, full, st, en)
+                    }
+                    "subscriptionSkip" -> {
+                        // Remote fork: the server performed (or refused) the jump; what follows is the
+                        // new position. It seeks to a key frame itself, the wait for one is a safety net.
+                        val failed = ((m["error"] as? Long) ?: 0L) != 0L
+                        if (skipDropping) {
+                            skipDropping = false
+                            awaitKeyAfterSkip = hasVideo && !failed
+                        }
+                        if (!failed) muxer?.markSkip()
+                        reportFirstAfterSkip = true
+                        onSkipEvent?.invoke(if (failed) "error" else "confirmed")
                     }
                     "queueStatus" -> {   // M757
                         onQueueStatus(
