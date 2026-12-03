@@ -477,6 +477,9 @@ class PlayerActivity : ComponentActivity() {
         zapBar.hide()  // M446
         // Modern mode on TV with live: the old control panel is not shown (M325/M327)
         if (modernTvActive()) return
+        // M789 (issue #43): the bar opens with the cursor on the playhead — it used to show where the
+        // last seek had ended when the "seek" item still had the focus
+        if (!controlsShown && seekablePlayback) scrub.resyncIfIdle()
         controlsPokeState.value = controlsPokeState.value + 1
     }
     // INFO key / button -> a window with the current programme's details
@@ -1624,7 +1627,16 @@ class PlayerActivity : ComponentActivity() {
                     },
                     onOptionsSelect = { idx -> selectOption(idx) },
                     onOptionsChange = { optionsOpen = it },
-                    onControlsVisibleChange = { controlsShown = it },
+                    onControlsVisibleChange = { shown ->
+                        controlsShown = shown
+                        // M789 (issue #43): once the panel of a recording is gone, the focus returns to
+                        // play/pause. Left on "seek", the bar showed the seek cursor instead of the
+                        // running position the next time PLAY/PAUSE brought the panel back.
+                        if (!shown && seekablePlayback && !scrub.busy) {
+                            val order = playerControlOrder(false, true, pipButtonVisible(), timeshift.engaged.value, profileSwitchAvailable(), dvrRecordVisible(), teletextVisible())
+                            controlNavState.value = order.indexOf("play").coerceAtLeast(0)
+                        }
+                    },
                     onOrientationLockChange = { locked ->
                         runCatching {
                             requestedOrientation =

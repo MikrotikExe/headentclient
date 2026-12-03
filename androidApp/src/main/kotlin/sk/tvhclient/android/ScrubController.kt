@@ -50,6 +50,12 @@ internal class ScrubController(
         fraction.value = if (bar > 0) (playheadMs().toFloat() / bar).coerceIn(0f, 1f) else 0f
     }
 
+    /** true = the user is moving the cursor right now (a tap waiting to be confirmed, or a held arrow). */
+    val busy: Boolean get() = autoJob?.isActive == true || holdJob?.isActive == true
+
+    /** M789 (issue #43): cursor back to the playhead, unless the user is moving it at this moment. */
+    fun resyncIfIdle() { if (!busy) init() }
+
     /** Performs the seek to the cursor position. M597-fix: if the cursor ended up practically
      *  where playback already is (moved there and back), it does NOT seek — a rebuild would stutter the picture for nothing. */
     fun commit(minDeltaMs: Long = 0L) {
