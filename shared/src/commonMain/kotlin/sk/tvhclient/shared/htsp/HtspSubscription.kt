@@ -261,7 +261,7 @@ class HtspSubscription internal constructor(
                             skipDropping = false
                             awaitKeyAfterSkip = hasVideo
                             reportFirstAfterSkip = true
-                            mx.markSkip()
+                            mx.markSkip(skipDropMark)
                             onSkipEvent?.invoke("timeout")
                         }
                         if (awaitKeyAfterSkip) {
@@ -285,11 +285,13 @@ class HtspSubscription internal constructor(
                         // Remote fork: the server performed (or refused) the jump; what follows is the
                         // new position. It seeks to a key frame itself, the wait for one is a safety net.
                         val failed = ((m["error"] as? Long) ?: 0L) != 0L
+                        val wasDropping = skipDropping
                         if (skipDropping) {
                             skipDropping = false
                             awaitKeyAfterSkip = hasVideo && !failed
                         }
-                        if (!failed) muxer?.markSkip()
+                        // the gap since the jump was requested counts only when the old data was dropped
+                        if (!failed) muxer?.markSkip(if (wasDropping) skipDropMark else null)
                         reportFirstAfterSkip = true
                         onSkipEvent?.invoke(if (failed) "error" else "confirmed")
                     }

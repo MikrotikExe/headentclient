@@ -298,11 +298,11 @@ class HtspTsFeeder(
     fun skip(seconds: Int) {
         val c = sub ?: return
         if (flushOnSeek) {
-            // Remote fork: the old position still queued here would play out before the new one —
-            // drop it (whole TS blocks; the muxer re-bases the timeline on the jump anyway)
+            // Remote fork: the packets of the old position still waiting in the subscription are
+            // dropped BEFORE they are muxed. What is already muxed (this queue, the pipe) is left
+            // to play: dropping it would leave a hole in the timeline libVLC sees.
             c.dropOnSkip = true
             c.beginSkipDrop()
-            tsQueue?.clear()
         }
         onSkipEvent?.invoke("sent ${seconds}s")
         scope?.launch { runCatching { c.skip(seconds) } }
