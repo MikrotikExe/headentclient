@@ -577,7 +577,7 @@
     <string name="ts_delay_title">Delay before the jump</string>
     <string name="ts_delay_note">The cursor moves at once; the jump is sent to the server only after this pause in the key presses, as a single jump. OK on the time bar jumps immediately.</string>
     <string name="ts_buf_title">Player buffer (timeshift)</string>
-    <string name="ts_buf_note">What is in the player's buffer still plays after a jump. A smaller buffer gives faster jumps but less margin for a weak network. Takes effect on the next channel start.</string>
+    <string name="ts_buf_note">What is in the player\'s buffer still plays after a jump. A smaller buffer gives faster jumps but less margin for a weak network. Takes effect on the next channel start.</string>
     <string name="ts_buf_auto">Like the network buffer</string>
     <string name="ts_buf_reduced">Reduced (0.8 s)</string>
     <string name="ts_buf_minimal">Minimal (0.4 s)</string>
