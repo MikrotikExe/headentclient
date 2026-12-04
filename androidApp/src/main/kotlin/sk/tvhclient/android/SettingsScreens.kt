@@ -1005,6 +1005,8 @@ internal fun PlaybackSettings(ctx: android.content.Context) {
                 TabController.settingsDirty.value = true
             }
         )
+        // timeshift jump settings (only meaningful with timeshift on)
+        if (timeshift) TimeshiftTuningSettings(ctx)
     }
 
     }
@@ -1627,4 +1629,96 @@ private fun CombsHelpCard() {
             color = cs.onSurfaceVariant
         )
     }
+}
+
+
+/**
+ * Settings of the timeshift jumps: engaged from the start, libVLC's buffer on the timeshift path,
+ * the clean jump, dropping the old position on a jump (continuous mode) and the timing log.
+ * See TimeshiftTuningPref.
+ */
+@Composable
+private fun TimeshiftTuningSettings(ctx: android.content.Context) {
+    val note: @Composable (Int) -> Unit = { res ->
+        Text(
+            stringResource(res),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+        )
+    }
+    SettingsGroupDivider()
+    var auto by remember { mutableStateOf(TimeshiftTuningPref.autoStart(ctx)) }
+    SettingsSwitchRow(
+        label = stringResource(R.string.ts_auto_title),
+        note = stringResource(R.string.ts_auto_note),
+        checked = auto,
+        onChange = { on ->
+            auto = on
+            TimeshiftTuningPref.setAutoStart(ctx, on)
+            TabController.settingsDirty.value = true
+        }
+    )
+
+    SettingsGroupDivider()
+    var buf by remember { mutableStateOf(TimeshiftTuningPref.playerBuffer(ctx)) }
+    DropdownField(
+        label = stringResource(R.string.ts_buf_title),
+        value = buf,
+        options = TimeshiftTuningPref.bufferOptions,
+        optionLabel = { v ->
+            when (v) {
+                TimeshiftTuningPref.BUF_MINIMAL -> stringResource(R.string.ts_buf_minimal)
+                TimeshiftTuningPref.BUF_REDUCED -> stringResource(R.string.ts_buf_reduced)
+                else -> stringResource(R.string.ts_buf_auto)
+            }
+        },
+        onSelect = { v ->
+            buf = v
+            TimeshiftTuningPref.setPlayerBuffer(ctx, v)
+            TabController.settingsDirty.value = true
+        }
+    )
+    note(R.string.ts_buf_note)
+
+    SettingsGroupDivider()
+    var clean by remember { mutableStateOf(TimeshiftTuningPref.cleanJumps(ctx)) }
+    SettingsSwitchRow(
+        label = stringResource(R.string.ts_clean_title),
+        note = stringResource(R.string.ts_clean_note),
+        checked = clean,
+        onChange = { on ->
+            clean = on
+            TimeshiftTuningPref.setCleanJumps(ctx, on)
+            TabController.settingsDirty.value = true
+        }
+    )
+
+    // dropping the old data only matters for the continuous mode (a clean jump always does it)
+    if (!clean) {
+    SettingsGroupDivider()
+    var flush by remember { mutableStateOf(TimeshiftTuningPref.flushOnSeek(ctx)) }
+    SettingsSwitchRow(
+        label = stringResource(R.string.ts_flush_title),
+        note = stringResource(R.string.ts_flush_note),
+        checked = flush,
+        onChange = { on ->
+            flush = on
+            TimeshiftTuningPref.setFlushOnSeek(ctx, on)
+            TabController.settingsDirty.value = true
+        }
+    )
+    }
+
+    SettingsGroupDivider()
+    var log by remember { mutableStateOf(TimeshiftTuningPref.seekLog(ctx)) }
+    SettingsSwitchRow(
+        label = stringResource(R.string.ts_log_title),
+        note = stringResource(R.string.ts_log_note),
+        checked = log,
+        onChange = { on ->
+            log = on
+            TimeshiftTuningPref.setSeekLog(ctx, on)
+        }
+    )
 }

@@ -564,4 +564,18 @@
     <string name="afr_note_phone">Indique au système la fréquence d’images de la vidéo. L’écran s’y adapte si l’appareil le permet.</string>
     <string name="audio_module_title">Module audio</string>
     <string name="audio_module_note">Essayez OpenSL ES si le son prend peu à peu du retard sur l’image.</string>
+    <!-- Timeshift jumps -->
+    <string name="ts_auto_title">Timeshift dès le lancement de la chaîne</string>
+    <string name="ts_auto_note">Le buffer est disponible dès le démarrage d\'une chaîne : on peut revenir en arrière sans mettre en pause d\'abord. Sur le serveur, le timeshift ne doit pas être réglé sur « On-demand ».</string>
+    <string name="ts_buf_title">Tampon du lecteur (timeshift)</string>
+    <string name="ts_buf_note">Ce qui est dans le tampon du lecteur est encore joué après un saut. Un tampon plus petit rend les sauts plus rapides, avec moins de marge si le réseau est faible. Pris en compte au prochain lancement de chaîne.</string>
+    <string name="ts_buf_auto">Comme le tampon réseau</string>
+    <string name="ts_buf_reduced">Réduit (0,8 s)</string>
+    <string name="ts_buf_minimal">Minimal (0,4 s)</string>
+    <string name="ts_clean_title">Saut propre (redémarre le lecteur)</string>
+    <string name="ts_clean_note">Chaque saut redémarre le lecteur sur la nouvelle position : rien n\'est conservé de l\'ancienne, les sauts restent fiables quel que soit leur nombre. À désactiver seulement pour utiliser le mode continu (sans redémarrage ; l\'image peut geler après quelques sauts).</string>
+    <string name="ts_flush_title">Vider les anciennes données au saut</string>
+    <string name="ts_flush_note">Jette ce qui reste en attente de l\'ancienne position au lieu de le jouer d\'abord. À désactiver si les sauts provoquent des défauts d\'image.</string>
+    <string name="ts_log_title">Journal des temps de saut</string>
+    <string name="ts_log_note">Écrit la durée de chaque étape d\'un saut (touche, envoi, confirmation du serveur, premières données, image) dans le journal de diagnostic.</string>
 </resources>

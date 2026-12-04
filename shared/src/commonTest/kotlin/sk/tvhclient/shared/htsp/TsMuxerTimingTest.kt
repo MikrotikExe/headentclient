@@ -131,6 +131,43 @@ class TsMuxerTimingTest {
         assertTrue(after > before && after - before < 90_000L, "the timeline must continue smoothly after a jump: $before -> $after")
     }
 
+    /** A short jump back (2 s, below the 4 s discontinuity threshold) after markSkip()
+     *  must re-base too — the output must not go backwards. */
+    @Test
+    fun shortJumpBackAfterMarkSkipStaysContinuous() {
+        val m = muxer()
+        var all = m.start()
+        var dts = 5_000_000L
+        for (i in 0 until 5) { all += m.mux(1, es, pts = dts + 3_600L, dts = dts, randomAccess = i == 0); dts += 3_600L }
+        val before = parse(all).pes.last { it.pid == 0x1001 }.dts!!
+        m.markSkip()
+        val back = dts - 180_000L   // 2 s back
+        val jumped = m.mux(1, es, pts = back + 3_600L, dts = back, randomAccess = true)
+        val after = parse(jumped).pes.first { it.pid == 0x1001 }.dts!!
+        assertTrue(after > before && after - before < 90_000L, "a short jump must continue the timeline: $before -> $after")
+    }
+
+    /** The old position was dropped and nothing was sent for 1.5 s while the jump was
+     *  performed — the new data must land 1.5 s later on the timeline, not right after the old
+     *  data (libVLC's clock kept running; otherwise the video arrives late and is dropped). */
+    @Test
+    fun jumpAfterDataGapAddsTheWaitToTheTimeline() {
+        val m = muxer()
+        var all = m.start()
+        var dts = 5_000_000L
+        for (i in 0 until 5) { all += m.mux(1, es, pts = dts + 3_600L, dts = dts, randomAccess = i == 0); dts += 3_600L }
+        val before = parse(all).pes.last { it.pid == 0x1001 }.dts!!
+        val clock = kotlin.time.TestTimeSource()
+        val mark = clock.markNow()
+        clock += kotlin.time.Duration.parse("1.5s")
+        m.markSkip(mark)
+        val back = dts - 2_700_000L   // 30 s back
+        val jumped = m.mux(1, es, pts = back + 3_600L, dts = back, randomAccess = true)
+        val after = parse(jumped).pes.first { it.pid == 0x1001 }.dts!!
+        val gap = after - before
+        assertTrue(gap in 135_000L..135_000L + 90_000L, "the 1.5 s without data must be added: gap $gap ticks")
+    }
+
     /** M674: video is silent for > 250 ms, audio keeps running -> PCR-only packets on the video PID, the PCR keeps growing. */
     @Test
     fun pcrKeepsRunningWhenVideoStalls() {

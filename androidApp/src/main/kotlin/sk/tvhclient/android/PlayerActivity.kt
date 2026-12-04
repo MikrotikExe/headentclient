@@ -127,7 +127,21 @@ class PlayerActivity : ComponentActivity() {
                 isPlayingState.value = true
                 if (engine.ready && !engine.player.isPlaying) engine.player.play()
             },
-            onSeekSpinner = { showSeekSpinner() })
+            onSeekSpinner = { showSeekSpinner() },
+            jump = { sec -> timeshiftJump(sec) })
+    }
+
+    /**
+     * One jump in the timeshift buffer. The clean jump (TimeshiftTuningPref.cleanJumps, default)
+     * gives libVLC a NEW medium for the new position (fresh clock and decoders, nothing carried over
+     * from the old position); the continuous mode keeps the medium and rewrites the timestamps
+     * (TsMuxer re-base). The HTTP bridge path (M754) always uses the continuous mode.
+     */
+    private fun timeshiftJump(sec: Int) {
+        val f = stream.htspFeeder ?: return
+        if (TimeshiftTuningPref.cleanJumps(this) && f.canCleanJump() &&
+            f.skipClean(sec) { fd, closeOld -> opener.openTimeshiftPipe(fd, closeOld) }) return
+        f.skip(sec)
     }
     // timeshift "engaged" (after the first pause) -> only then do RW/FF and the double-tap make sense
 
@@ -335,6 +349,7 @@ class PlayerActivity : ComponentActivity() {
                 override fun ensureHealthyPlayer() { this@PlayerActivity.ensureHealthyPlayer() }
                 override fun startPlayback() { clearHttpPauseDrop(); engine.startPlayback() }   // a new medium ends a paused HTTP live (issue #32)
                 override fun resetTimeshift() { this@PlayerActivity.resetTimeshift() }
+                override fun engageTimeshiftAtStart() { timeshift.engageAtStart() }
                 override fun resetTeletext() { closeTeletext(); teletext.reset() }   // M552/M553
                 override fun teletextSetHtspAvailable(available: Boolean) { teletext.setHtspAvailable(available) }
                 override fun teletextFeedHtsp(es: ByteArray) { teletext.feedHtsp(es) }
@@ -590,7 +605,11 @@ class PlayerActivity : ComponentActivity() {
     }
 
     /** Relative skip within timeshift (seconds; negative = backwards). */
-    private fun timeshiftSkip(seconds: Int) { if (stream.htspLive) timeshift.skip(seconds) }
+    private fun timeshiftSkip(seconds: Int) {
+        if (!stream.htspLive) return
+        TsSeekLog.keyPressed(this, "skip ${seconds}s")   // timeshift jump timing log
+        timeshift.skip(seconds)
+    }
 
     // Issue #32: a paused HTTP live stream. libVLC only pauses the decoding: the server keeps the
     // subscription (and the tuner) until the blocked socket times out, and on Play the stale buffer
@@ -657,7 +676,10 @@ class PlayerActivity : ComponentActivity() {
     }
 
     /** Turns off the seek spinner (Playing/Buffering reached 100 %, or a new live start). */
-    private fun hideSeekSpinner() { seekSpinnerJob?.cancel(); seekingState.value = false; uncoverVideoAfterPlaying() }   // M756, M756-fix
+    private fun hideSeekSpinner() {
+        if (seekingState.value) TsSeekLog.event(this, "libVLC playing again")   // timeshift jump timing log
+        seekSpinnerJob?.cancel(); seekingState.value = false; uncoverVideoAfterPlaying()   // M756, M756-fix
+    }
 
     /** The spinner in the middle during a resync; a Playing/Buffering event turns it off, fallback after 4 s. */
     private fun showSeekSpinner() {

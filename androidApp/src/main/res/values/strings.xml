@@ -564,4 +564,18 @@
     <string name="afr_note_phone">Tells the system the frame rate of the video. The display adapts to it if the device supports that.</string>
     <string name="audio_module_title">Audio module</string>
     <string name="audio_module_note">Try OpenSL ES when the sound gradually falls behind the picture.</string>
+    <!-- Timeshift jumps -->
+    <string name="ts_auto_title">Timeshift from channel start</string>
+    <string name="ts_auto_note">The buffer is available as soon as a channel starts, so you can go back without pausing first. On the server, timeshift must not be set to \"On-demand\".</string>
+    <string name="ts_buf_title">Player buffer (timeshift)</string>
+    <string name="ts_buf_note">What is in the player\'s buffer still plays after a jump. A smaller buffer gives faster jumps but less margin for a weak network. Takes effect on the next channel start.</string>
+    <string name="ts_buf_auto">Like the network buffer</string>
+    <string name="ts_buf_reduced">Reduced (0.8 s)</string>
+    <string name="ts_buf_minimal">Minimal (0.4 s)</string>
+    <string name="ts_clean_title">Clean jump (restart the player)</string>
+    <string name="ts_clean_note">Each jump starts the player afresh on the new position: nothing is carried over from the old one, so jumps stay reliable however many you make. Turn off only to use the continuous mode (no restart; the picture may freeze after a few jumps).</string>
+    <string name="ts_flush_title">Drop old data on a jump</string>
+    <string name="ts_flush_note">Discards what is still queued from the old position instead of playing it first. Turn off if jumps cause picture problems.</string>
+    <string name="ts_log_title">Log jump timings</string>
+    <string name="ts_log_note">Writes the timing of each jump (key, sent, server confirmation, first data, picture) into the diagnostic log.</string>
 </resources>
