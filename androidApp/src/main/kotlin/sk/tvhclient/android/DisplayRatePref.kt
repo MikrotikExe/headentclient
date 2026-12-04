@@ -45,6 +45,15 @@ object DisplayRatePref {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, value).apply()
     }
 
+    /** A display mode switch (an HDMI resync, a black screen) into the diagnostic log, with the modes the display offers. */
+    internal fun logSwitch(ctx: Context, why: String, from: android.view.Display.Mode,
+                           to: android.view.Display.Mode, modes: List<android.view.Display.Mode>) {
+        fun m(x: android.view.Display.Mode) = "#${x.modeId} ${x.physicalWidth}x${x.physicalHeight}@${"%.3f".format(x.refreshRate)}"
+        runCatching {
+            CrashLogger.report(ctx, "Display", "switch ($why): ${m(from)} -> ${m(to)}; modes: ${modes.joinToString { m(it) }}")
+        }
+    }
+
     /** Asks for the chosen mode on the player's window; a mode the display lacks changes nothing. */
     fun apply(activity: Activity) {
         if (!isTvUiMode(activity)) return
@@ -72,12 +81,23 @@ object DisplayRatePref {
             val modes = disp.supportedModes.filter {
                 it.physicalWidth == cur.physicalWidth && it.physicalHeight == cur.physicalHeight
             }
+            // The display already runs at the wanted rate: ask for nothing. Asking for "the" mode of
+            // that rate could name another mode with the same rate (a box can list a rate several
+            // times, e.g. per colour format) and the display resynced (a black screen) for nothing.
+            if (wanted.any { kotlin.math.abs(cur.refreshRate - it) < 0.01f }) {
+                if (lp.preferredDisplayModeId != 0 && lp.preferredDisplayModeId != cur.modeId) {
+                    lp.preferredDisplayModeId = 0
+                    activity.window.attributes = lp
+                }
+                return
+            }
             var best: android.view.Display.Mode? = null
             for (hz in wanted) {
                 best = modes.firstOrNull { kotlin.math.abs(it.refreshRate - hz) < 0.01f }
                 if (best != null) break
             }
             val mode = best ?: return
+            if (lp.preferredDisplayModeId != mode.modeId) logSwitch(activity, "fixed $choice Hz", cur, mode, modes)
             if (lp.preferredDisplayModeId != mode.modeId) {
                 lp.preferredDisplayModeId = mode.modeId
                 activity.window.attributes = lp
