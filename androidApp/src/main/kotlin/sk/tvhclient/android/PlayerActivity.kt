@@ -553,7 +553,7 @@ class PlayerActivity : ComponentActivity() {
             }
             isPlayingState.value = false
             engine.player.pause()
-            if (!stream.htspStream && !seekablePlayback) armHttpPauseDrop()   // issue #32: HTTP live
+            if (!seekablePlayback) armHttpPauseDrop()   // issue #32: HTTP live; M790: HTSP without timeshift too
         } else {
             if (onCar) restoreCarVolume()   // a car or audio focus pause muted libVLC (muteForCarPause)
             // M715 (R4): HTSP without timeshift dropped the stream while paused — back to live afresh
@@ -603,14 +603,41 @@ class PlayerActivity : ComponentActivity() {
     /** The paused HTTP live input has been dropped; Play replays the channel instead of continuing. */
     private var httpInputDropped = false
 
-    private fun armHttpPauseDrop() {
+    /**
+     * M790: the HTSP live subscription is released the same way. Since 1.0.7 (M715 / M739) a pause —
+     * also the one done when the box goes to standby — only told the server to pause and dropped the
+     * packets in the app, so nothing ever blocked and the subscription stayed on the server for as long
+     * as the app process lived (a box in standby keeps it for days; the "start on wake" service keeps
+     * the process alive on purpose). Customers saw their account in Status → Subscriptions with the box
+     * switched off. In 1.0.6 the paused libVLC stopped reading, the pipe filled up and the feed gave up
+     * after 10 s — the subscription ended by accident.
+     *
+     * - HTSP without timeshift: the paused data is thrown away anyway and Play restarts at live, so the
+     *   subscription goes after the same grace period as HTTP.
+     * - HTSP with timeshift: a pause by the user keeps it (that is the feature); in the background
+     *   ([background]) it goes after [HTSP_BG_TIMESHIFT_DROP_MS].
+     */
+    private fun armHttpPauseDrop(background: Boolean = false) {
         httpPauseDropJob?.cancel()
+        if (stream.htspStream && stream.htspLive && !background) return
         val pausedUrl = stream.currentStreamUrl
+        val pausedFeeder = stream.htspFeeder
+        val htsp = stream.htspStream
+        val delayMs = if (htsp && stream.htspLive) HTSP_BG_TIMESHIFT_DROP_MS else HTTP_PAUSE_DROP_MS
         httpPauseDropJob = lifecycleScope.launch {
-            kotlinx.coroutines.delay(HTTP_PAUSE_DROP_MS)
+            kotlinx.coroutines.delay(delayMs)
             // a zap meanwhile (the switch sets the url before an async auth probe) belongs to the new channel
-            if (isPlayingState.value || stream.currentStreamUrl != pausedUrl || stream.htspStream || seekablePlayback ||
-                !engine.ready || engine.tornDown) return@launch
+            if (isPlayingState.value || seekablePlayback || !engine.ready || engine.tornDown) return@launch
+            if (htsp) {
+                if (!stream.htspStream || stream.htspFeeder !== pausedFeeder || pausedFeeder == null) return@launch
+                httpInputDropped = true
+                pausedFeeder.stop()   // cancels the subscription coroutine -> unsubscribe (HtspSession.endSubscription)
+                VlcEngine.stopAsync(engine.player)   // libVLC off the pipe without the end-of-stream recovery
+                if (VlcVerbosePref.get(this@PlayerActivity)) CrashLogger.report(this@PlayerActivity, "PlayerActivity.htspPause",
+                    "paused ${delayMs / 1000} s${if (background) " in the background" else ""} -> HTSP subscription released, Play starts the channel afresh")
+                return@launch
+            }
+            if (stream.currentStreamUrl != pausedUrl || stream.htspStream) return@launch
             httpInputDropped = true
             val feeder = stream.httpFeeder
             // libVLC's stop() is synchronous and may hang (M535) -> never on the main thread
@@ -2212,6 +2239,8 @@ class PlayerActivity : ComponentActivity() {
                 if (isPlayingState.value) togglePlayPause()
                 else runCatching { if (engine.player.isPlaying) engine.player.pause() }
                 pausedForBackground = true
+                // M790: the server subscription must not outlive the app in the background (standby)
+                if (!seekablePlayback && !httpInputDropped) armHttpPauseDrop(background = true)
                 streamLocks.release()   // M739 (audit B1): no wake/Wi-Fi lock for a paused player in the background
             }
             override fun resumeFromBackground() {   // M739
@@ -2474,6 +2503,8 @@ class PlayerActivity : ComponentActivity() {
     companion object {
         /** Issue #32: how long an HTTP live stream stays paused before its input is dropped (tuner released). */
         private const val HTTP_PAUSE_DROP_MS = 5_000L
+        /** M790: a timeshift subscription paused by going to the background is kept this long. */
+        private const val HTSP_BG_TIMESHIFT_DROP_MS = 60_000L
 
         /** M622: releasing libVLC from a worker thread — VlcEngine.releaseVlc. */
         fun releaseVlc(ctx: android.content.Context, mp: org.videolan.libvlc.MediaPlayer, lib: org.videolan.libvlc.LibVLC?, where: String) = VlcEngine.releaseVlc(ctx, mp, lib, where)
