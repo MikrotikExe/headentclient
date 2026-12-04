@@ -578,4 +578,16 @@
     <string name="ts_flush_note">Jette ce qui reste en attente de l\'ancienne position au lieu de le jouer d\'abord. À désactiver si les sauts provoquent des défauts d\'image.</string>
     <string name="ts_log_title">Journal des temps de saut</string>
     <string name="ts_log_note">Écrit la durée de chaque étape d\'un saut (touche, envoi, confirmation du serveur, premières données, image) dans le journal de diagnostic.</string>
+    <!-- Timeshift navigation mode -->
+    <string name="ts_nav_title">Mode navigation timeshift</string>
+    <string name="ts_nav_note">Les flèches ne changent jamais de chaîne : haut/bas affichent les commandes, gauche/droite se déplacent dans le buffer du timeshift. Sur TV, le menu s\'ouvre sur play/pause, avec une barre de temps pour parcourir le buffer à la place des boutons ±30 s ; les cartes des chaînes apparaissent en montant jusqu\'à elles. CH+/CH- changent toujours de chaîne.</string>
+    <string name="ts_step_title">Pas de navigation</string>
+    <string name="ts_step_note">Durée parcourue par un appui sur gauche/droite. En maintenant la touche, le déplacement s\'accélère.</string>
+    <string name="ts_seconds_fmt">%1$d s</string>
+    <string name="ts_ms_fmt">%1$d ms</string>
+    <string name="ts_delay_title">Délai avant le saut</string>
+    <string name="ts_delay_note">Le curseur se déplace immédiatement ; le saut n\'est envoyé au serveur qu\'après cette pause dans les appuis, en une seule fois. OK sur la barre de temps saute tout de suite.</string>
+    <string name="mtv_hint_seek">&#9664;&#9654; Se déplacer dans le temps &#183; OK Sauter &#183; &#9650; Chaînes</string>
+    <string name="mtv_hint_bar">&#9650; Chaînes</string>
+    <string name="mtv_hint_bar_seek">&#9650; Barre de temps &#183; &#9664;&#9654; Reculer / avancer</string>
 </resources>

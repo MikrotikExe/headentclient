@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -82,7 +84,16 @@ internal fun ModernTvOverlay(
     tsOffsetMs: Long,
     tsMaxMs: Long,
     imageLoader: ImageLoader,
+    /** Timeshift navigation mode (TimeshiftTuningPref.navMode): cards only on their row, focusable seek bar. */
+    navMode: Boolean = false,
+    /** Navigation mode: the seek bar row exists (timeshift available). */
+    seekRow: Boolean = false,
+    /** Navigation mode: target of the seek cursor while navigating (ms behind live), null = none. */
+    seekCursorMs: Long? = null,
 ) {
+    // rows of ModernOverlayController: ROW_CARDS, ROW_SEEK (navigation mode only), ROW_BAR.
+    // Navigation mode: the cards are shown only while their row is focused.
+    val cardsShown = !navMode || focusRow == ModernOverlayController.ROW_CARDS
     val ctx = LocalContext.current
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
@@ -93,7 +104,8 @@ internal fun ModernTvOverlay(
     val clockFmt = ClockPref.hm(LocalContext.current)
     val hhmm = remember(locale, clockFmt) { SimpleDateFormat(clockFmt, locale) }
     val listState = rememberLazyListState()
-    LaunchedEffect(cardIndex) {
+    LaunchedEffect(cardIndex, cardsShown) {
+        if (!cardsShown) return@LaunchedEffect
         // Animate a nearby move; a distant jump (e.g. wrap 1 -> 300 on chprev)
         // jump instantly — otherwise the list "rummages" through every channel
         val target = (cardIndex - 1).coerceAtLeast(0)
@@ -127,14 +139,25 @@ internal fun ModernTvOverlay(
                 Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(stringResource(R.string.mtv_hint_all), color = overlayHint(), fontSize = 12.sp,
+                // navigation mode: the hints follow the focused row
+                val hintLeft = when {
+                    !navMode || focusRow == ModernOverlayController.ROW_CARDS -> stringResource(R.string.mtv_hint_all)
+                    else -> ""
+                }
+                val hintRight = if (!navMode) stringResource(R.string.mtv_hint_nav) else when (focusRow) {
+                    ModernOverlayController.ROW_CARDS -> stringResource(R.string.mtv_hint_nav)
+                    ModernOverlayController.ROW_SEEK -> stringResource(R.string.mtv_hint_seek)
+                    else -> if (seekRow) stringResource(R.string.mtv_hint_bar_seek)
+                            else stringResource(R.string.mtv_hint_bar)
+                }
+                Text(hintLeft, color = overlayHint(), fontSize = 12.sp,
                     style = androidx.compose.ui.text.TextStyle(shadow = if (solidBg) null else hintShadow))
-                Text(stringResource(R.string.mtv_hint_nav), color = overlayHint(), fontSize = 12.sp,
+                Text(hintRight, color = overlayHint(), fontSize = 12.sp,
                     style = androidx.compose.ui.text.TextStyle(shadow = if (solidBg) null else hintShadow))
             }
 
-            // ===== channel cards =====
-            LazyRow(
+            // ===== channel cards ===== (navigation mode: only while the cards row is focused)
+            if (cardsShown) LazyRow(
                 state = listState,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 28.dp)
@@ -150,8 +173,15 @@ internal fun ModernTvOverlay(
                 }
             }
 
-            // ===== timeshift seek bar =====
-            if (tsEngaged) {
+            // ===== timeshift seek bar ===== (navigation mode: a focusable row with a cursor)
+            if (navMode && seekRow) {
+                ModernSeekBar(
+                    offsetMs = seekCursorMs ?: tsOffsetMs,
+                    maxMs = tsMaxMs,
+                    focused = focusRow == ModernOverlayController.ROW_SEEK,
+                    navigating = seekCursorMs != null
+                )
+            } else if (!navMode && tsEngaged) {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -182,7 +212,7 @@ internal fun ModernTvOverlay(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 stripIds.forEachIndexed { i, id ->
-                    val focused = focusRow == 1 && i == stripIndex
+                    val focused = focusRow == ModernOverlayController.ROW_BAR && i == stripIndex
                     when (id) {
                         "play" -> ModernStripPlay(isPlaying, focused)
                         "tsrew" -> ModernStripCircle(Icons.Default.Replay30, focused)
@@ -351,17 +381,78 @@ private fun ModernStripCircle(icon: ImageVector, focused: Boolean) {
 
 @Composable
 private fun ModernStripPlay(isPlaying: Boolean, focused: Boolean) {
+    // The focus was a light green ring on the green disc — almost invisible. Now the focused
+    // button grows, gets a thick white ring and a halo, like the other focused items.
     Box(
         Modifier
-            .size(56.dp)
+            .size(68.dp)
             .clip(CircleShape)
-            .background(playerAccent())
-            .then(if (focused) Modifier.border(3.dp, overlayPlayFocusRing(), CircleShape) else Modifier),
+            .then(if (focused) Modifier.background(playerSelTint()) else Modifier),
         contentAlignment = Alignment.Center
     ) {
-        Icon(
-            if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-            contentDescription = null, tint = overlayOnAccent(), modifier = Modifier.size(30.dp)
-        )
+        Box(
+            Modifier
+                .size(if (focused) 60.dp else 52.dp)
+                .clip(CircleShape)
+                .background(playerAccent())
+                .then(if (focused) Modifier.border(3.dp, Color.White, CircleShape) else Modifier),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                contentDescription = null, tint = overlayOnAccent(),
+                modifier = Modifier.size(if (focused) 34.dp else 28.dp)
+            )
+        }
     }
+}
+
+/**
+ * Timeshift navigation mode: the timeshift seek bar — the green part = how far the playback is from the start of
+ * the buffer, with a round cursor at its end. Focused: the cursor grows and gets a white ring.
+ * While navigating, [offsetMs] is the cursor's target (the jump is sent once the user stops).
+ */
+@Composable
+private fun ModernSeekBar(offsetMs: Long, maxMs: Long, focused: Boolean, navigating: Boolean) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        val labelColor = if (focused) Color.White else overlayHint()
+        Text(formatBehindLive(offsetMs), color = labelColor, fontSize = if (focused) 14.sp else 12.sp,
+            fontWeight = if (navigating) FontWeight.Bold else FontWeight.Normal)
+        Spacer(Modifier.width(12.dp))
+        val frac = if (maxMs > 0) (1f - offsetMs.toFloat() / maxMs).coerceIn(0f, 1f) else 1f
+        val thumb = if (focused) 20.dp else 12.dp
+        BoxWithConstraints(
+            Modifier.weight(1f).height(24.dp),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            val barH = if (focused) 6.dp else 4.dp
+            Box(Modifier.fillMaxWidth().height(barH).clip(RoundedCornerShape(3.dp)).background(overlayTrack()))
+            Box(Modifier.fillMaxWidth(frac).height(barH).clip(RoundedCornerShape(3.dp)).background(playerAccent()))
+            val x = (maxWidth * frac - thumb / 2).coerceIn(0.dp, (maxWidth - thumb).coerceAtLeast(0.dp))
+            Box(
+                Modifier
+                    .offset(x = x)
+                    .size(thumb)
+                    .clip(CircleShape)
+                    .background(if (focused) Color.White else playerAccent())
+                    .then(if (focused) Modifier.border(3.dp, playerAccent(), CircleShape) else Modifier)
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        val atLive = offsetMs <= 0L
+        Text(stringResource(R.string.mtv_live) + " \u203A",
+            color = if (atLive) overlayLive() else labelColor, fontSize = 12.sp,
+            fontWeight = if (atLive) FontWeight.Bold else FontWeight.Normal)
+    }
+}
+
+/** "−MM:SS" (or "−H:MM:SS") behind live; "0:00" at live. */
+private fun formatBehindLive(ms: Long): String {
+    val t = (ms / 1000).coerceAtLeast(0L)
+    val h = t / 3600; val m = (t % 3600) / 60; val sec = t % 60
+    val body = if (h > 0) String.format("%d:%02d:%02d", h, m, sec) else String.format("%02d:%02d", m, sec)
+    return if (t == 0L) body else "\u2212" + body
 }

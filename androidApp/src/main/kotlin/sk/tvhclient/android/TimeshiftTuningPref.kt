@@ -16,6 +16,15 @@ import android.content.Context
  *    continuous mode freezes the picture after a few jumps.
  *  - [flushOnSeek]: continuous mode only: drop the packets of the old position that are still
  *    queued in the subscription when a jump is sent (instead of playing them out first).
+ *  - [navMode]: timeshift navigation mode (remote keys), only on a TV in the modern interface
+ *    (its overlay is what the mode is about). Off by default = the previous behaviour.
+ *    On: the D-pad never switches channel (up/down open the controls, left/right browse the buffer);
+ *    the modern TV overlay opens on play/pause, has a focusable seek bar with a cursor instead of
+ *    the ±30 s buttons, no channel prev/next buttons, and shows the channel cards only when one
+ *    goes up to them.
+ *  - [stepSec]: navigation mode: how far one press of left/right moves the seek cursor.
+ *  - [commitDelayMs]: navigation mode: how long after the last press the jump is really sent
+ *    (the cursor moves at once; only one jump is sent for a whole series of presses).
  *  - [seekLog]: write the timings of each jump (key press, jump sent, server confirmation, first new
  *    data, picture) into the diagnostic log, to see where the waiting time goes.
  */
@@ -26,6 +35,12 @@ object TimeshiftTuningPref {
     private const val KEY_FLUSH = "ts_flush_on_seek"
     private const val KEY_LOG = "ts_seek_log"
     private const val KEY_CLEAN = "ts_clean_jumps"
+    private const val KEY_NAV = "ts_nav_mode"
+    private const val KEY_STEP = "ts_step_sec"
+    private const val KEY_DELAY = "ts_commit_delay_ms"
+
+    val stepOptions = listOf("5", "10", "15", "30", "60")
+    val delayOptions = listOf("300", "600", "1000")
 
     const val BUF_AUTO = "auto"
     const val BUF_REDUCED = "reduced"
@@ -52,6 +67,19 @@ object TimeshiftTuningPref {
 
     fun flushOnSeek(c: Context): Boolean = p(c).getBoolean(KEY_FLUSH, true)
     fun setFlushOnSeek(c: Context, v: Boolean) { p(c).edit().putBoolean(KEY_FLUSH, v).apply() }
+
+    /** The switch as set in the settings. */
+    fun navModeSetting(c: Context): Boolean = p(c).getBoolean(KEY_NAV, false)
+    /** The mode applies: switched on, on a TV, in the modern interface. */
+    fun navMode(c: Context): Boolean =
+        navModeSetting(c) && UiModePref.get(c) == UiModePref.MODERN && isTvUiMode(c)
+    fun setNavMode(c: Context, v: Boolean) { p(c).edit().putBoolean(KEY_NAV, v).apply() }
+
+    fun stepSec(c: Context): Int = p(c).getString(KEY_STEP, "10")?.toIntOrNull() ?: 10
+    fun setStepSec(c: Context, v: String) { p(c).edit().putString(KEY_STEP, v).apply() }
+
+    fun commitDelayMs(c: Context): Long = p(c).getString(KEY_DELAY, "600")?.toLongOrNull() ?: 600L
+    fun setCommitDelayMs(c: Context, v: String) { p(c).edit().putString(KEY_DELAY, v).apply() }
 
     fun seekLog(c: Context): Boolean = p(c).getBoolean(KEY_LOG, false)
     fun setSeekLog(c: Context, v: Boolean) { p(c).edit().putBoolean(KEY_LOG, v).apply() }

@@ -20,6 +20,12 @@ internal data class ModernOverlayArgs(
     val execId: String = "",
     val recNames: Set<String> = emptySet(),
     val stripIds: List<String> = emptyList(),
+    /** Timeshift navigation mode (TimeshiftTuningPref.navMode). */
+    val navMode: Boolean = false,
+    /** Timeshift navigation mode: target of the timeshift seek cursor (ms behind live), null = not navigating. */
+    val seekCursorMs: Long? = null,
+    /** Timeshift navigation mode: the timeshift seek bar is available (live HTSP with timeshift engaged). */
+    val seekRow: Boolean = false,
     val moreVisible: Boolean = false,
     val moreIndex: Int = 0,
     val onMorePick: (Int) -> Unit = {},

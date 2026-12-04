@@ -1633,8 +1633,9 @@ private fun CombsHelpCard() {
 
 
 /**
- * Settings of the timeshift jumps: engaged from the start, libVLC's buffer on the timeshift path,
- * the clean jump, dropping the old position on a jump (continuous mode) and the timing log.
+ * Settings of the timeshift jumps: engaged from the start, the timeshift navigation mode (remote
+ * keys) with its cursor step and the delay before the jump is sent, libVLC's buffer on the timeshift
+ * path, the clean jump, dropping the old position on a jump (continuous mode) and the timing log.
  * See TimeshiftTuningPref.
  */
 @Composable
@@ -1659,6 +1660,55 @@ private fun TimeshiftTuningSettings(ctx: android.content.Context) {
             TabController.settingsDirty.value = true
         }
     )
+
+    // the navigation mode is about the modern TV overlay: only offered there
+    if (isTvUiMode(ctx) && isModernUi()) {
+        SettingsGroupDivider()
+        var nav by remember { mutableStateOf(TimeshiftTuningPref.navModeSetting(ctx)) }
+        SettingsSwitchRow(
+            label = stringResource(R.string.ts_nav_title),
+            note = stringResource(R.string.ts_nav_note),
+            checked = nav,
+            onChange = { on ->
+                nav = on
+                TimeshiftTuningPref.setNavMode(ctx, on)
+                TabController.settingsDirty.value = true
+            }
+        )
+
+        // the cursor step and the delay only matter in the navigation mode
+        if (nav) {
+        SettingsGroupDivider()
+        var step by remember { mutableStateOf(TimeshiftTuningPref.stepSec(ctx).toString()) }
+        DropdownField(
+            label = stringResource(R.string.ts_step_title),
+            value = step,
+            options = TimeshiftTuningPref.stepOptions,
+            optionLabel = { v -> stringResource(R.string.ts_seconds_fmt, v.toIntOrNull() ?: 0) },
+            onSelect = { v ->
+                step = v
+                TimeshiftTuningPref.setStepSec(ctx, v)
+                TabController.settingsDirty.value = true
+            }
+        )
+        note(R.string.ts_step_note)
+
+        SettingsGroupDivider()
+        var delayMs by remember { mutableStateOf(TimeshiftTuningPref.commitDelayMs(ctx).toString()) }
+        DropdownField(
+            label = stringResource(R.string.ts_delay_title),
+            value = delayMs,
+            options = TimeshiftTuningPref.delayOptions,
+            optionLabel = { v -> stringResource(R.string.ts_ms_fmt, v.toIntOrNull() ?: 0) },
+            onSelect = { v ->
+                delayMs = v
+                TimeshiftTuningPref.setCommitDelayMs(ctx, v)
+                TabController.settingsDirty.value = true
+            }
+        )
+        note(R.string.ts_delay_note)
+        }
+    }
 
     SettingsGroupDivider()
     var buf by remember { mutableStateOf(TimeshiftTuningPref.playerBuffer(ctx)) }

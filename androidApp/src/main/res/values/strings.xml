@@ -578,4 +578,16 @@
     <string name="ts_flush_note">Discards what is still queued from the old position instead of playing it first. Turn off if jumps cause picture problems.</string>
     <string name="ts_log_title">Log jump timings</string>
     <string name="ts_log_note">Writes the timing of each jump (key, sent, server confirmation, first data, picture) into the diagnostic log.</string>
+    <!-- Timeshift navigation mode -->
+    <string name="ts_nav_title">Timeshift navigation mode</string>
+    <string name="ts_nav_note">The arrows never switch channel: up/down open the controls, left/right move in the timeshift buffer. The TV overlay opens on play/pause, with a time bar to browse the buffer instead of the ±30 s buttons; the channel cards appear when you go up to them. CH+/CH- still switch channel.</string>
+    <string name="ts_step_title">Seek step</string>
+    <string name="ts_step_note">How far one press of left/right moves in the buffer. Holding the key moves faster and faster.</string>
+    <string name="ts_seconds_fmt">%1$d s</string>
+    <string name="ts_ms_fmt">%1$d ms</string>
+    <string name="ts_delay_title">Delay before the jump</string>
+    <string name="ts_delay_note">The cursor moves at once; the jump is sent to the server only after this pause in the key presses, as a single jump. OK on the time bar jumps immediately.</string>
+    <string name="mtv_hint_seek">&#9664;&#9654; Move in time &#183; OK Jump &#183; &#9650; Channels</string>
+    <string name="mtv_hint_bar">&#9650; Channels</string>
+    <string name="mtv_hint_bar_seek">&#9650; Time bar &#183; &#9664;&#9654; Rewind / forward</string>
 </resources>
