@@ -384,6 +384,11 @@ fun EpgGridScreen(
     // (survives a tab switch, is not loaded from the server again)
     val dvrVm: DvrViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
     val dvrState by dvrVm.state.collectAsState()
+    // M797: with the archive paged, the recordings of the guide's days are loaded only while it is open
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        dvrVm.needGuideDays(true)
+        onDispose { dvrVm.needGuideDays(false) }
+    }
     LaunchedEffect(Unit) { dvrVm.loadIfNeeded() }
     // A periodic (every 2.5 min) silent DVR refresh — new/finished recordings
     // appear in the grid soon (without waiting ~15 min for expiry)

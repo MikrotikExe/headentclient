@@ -132,6 +132,23 @@ class DvrViewModel : ViewModel() {
     /** The archive screen was left: the next refresh loads only what the other screens need. */
     fun releaseFull() { wantFull = false }
 
+    /**
+     * M797: the programme guide is open and needs the recordings of the days it can show. Measured
+     * on a server that records every channel (5 Dec 2026, 44 000 recordings, about 3 600 a day):
+     * those days were two thirds of the archive, so loading them on every start made the "light"
+     * load as slow as the full one (49 s until the archive appeared). Now only the guide asks for them.
+     */
+    fun needGuideDays(on: Boolean) {
+        wantWindow = on
+        if (!on || !serverPaging()) return
+        val st = _state.value
+        if (st is DvrState.Loaded && (!st.partial || hasWindow)) return
+        load(showLoading = false, refreshing = st is DvrState.Loaded)
+    }
+    private var wantWindow = false
+    /** The loaded part of the archive includes the guide's days. */
+    private var hasWindow = false
+
     /** Loads only if we do not have data yet, or if the server has changed (reload token). */
     /** Returns true when a load was started (M721: the caller then does not refresh on top of it). */
     fun loadIfNeeded(): Boolean {
@@ -172,6 +189,7 @@ class DvrViewModel : ViewModel() {
         // M792: with server paging only the recordings of the last days are loaded (see [lightEntries]),
         // unless a section that needs the whole archive is open
         val light = server.connectionMode != "htsp" && ArchivePagePref.size(appCtx) > 0 && !wantFull
+        val window = wantWindow
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             // M792: a load replaced by a newer one must not clear the newer one's "refreshing" flag
@@ -182,7 +200,7 @@ class DvrViewModel : ViewModel() {
                 suspend fun fetch(): List<Any> = withContext(Dispatchers.IO) {
                     val api = Tvh.apiFor(server)
                     try {
-                        val e = if (light) lightEntries(server, api) else Tvh.fetchDvrFinished(server, api)
+                        val e = if (light) lightEntries(server, api, window) else Tvh.fetchDvrFinished(server, api)
                         PlayPosSync.absorb(appCtx, server.id, e)   // M796 (issue #27)
                         val rec = Tvh.fetchDvrInProgress(server, api)
                         val channels = Tvh.fetchChannels(server, api)
@@ -224,6 +242,7 @@ class DvrViewModel : ViewModel() {
                     result[3] as List<DvrEntry>,
                     partial = light
                 )
+                hasWindow = !light || window
                 loadedOnce = true
             } catch (e: kotlinx.coroutines.CancellationException) {
                 if (current()) _refreshing.value = false   // M589
@@ -243,14 +262,15 @@ class DvrViewModel : ViewModel() {
     }
 
     /**
-     * M792: what the other screens need from the archive when it is paged: the recordings of the
-     * days the programme guide can show (EpgRangePref) and the ones being watched (WatchProgress),
-     * which may be older. A failure of the second part only leaves those out.
+     * M792: what the other screens need from the archive when it is paged: the recordings being
+     * watched (WatchProgress) and — M797: only while the programme guide is open ([window]) — the
+     * recordings of the days the guide can show (EpgRangePref). A failure of the watched part only
+     * leaves those out.
      */
-    private suspend fun lightEntries(server: sk.tvhclient.shared.model.TvhServer, api: sk.tvhclient.shared.api.TvhApi): List<DvrEntry> {
+    private suspend fun lightEntries(server: sk.tvhclient.shared.model.TvhServer, api: sk.tvhclient.shared.api.TvhApi, window: Boolean): List<DvrEntry> {
         val days = (EpgRangePref.backStateOf(appCtx).value + 1).coerceIn(2, 8)
         val since = System.currentTimeMillis() / 1000 - days * 86400L
-        val recent = api.dvrFinishedSince(since)
+        val recent = if (window) api.dvrFinishedSince(since) else emptyList()
         val have = recent.mapTo(HashSet()) { it.uuid }
         val watched = WatchProgress.recent(appCtx, server.id, 100).map { it.first }.filter { it !in have }
         val older = if (watched.isEmpty()) emptyList() else runCatching { api.dvrByUuids(watched) }.getOrDefault(emptyList())
