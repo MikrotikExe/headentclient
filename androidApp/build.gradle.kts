@@ -64,7 +64,7 @@ android {
             ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
         }
         versionCode = 61
-        versionName = "1.0.7"
+        versionName = "1.0.8"
         buildConfigField(
             "String",
             "BUILD_DATE",
