@@ -1,6 +1,7 @@
 package sk.tvhclient.shared.htsp
 
 import sk.tvhclient.shared.api.DvrAccess
+import sk.tvhclient.shared.api.DvrCutpoint
 import sk.tvhclient.shared.api.DvrResult
 import sk.tvhclient.shared.api.DvrService
 import sk.tvhclient.shared.model.DvrAutorec
@@ -78,6 +79,17 @@ class HtspDvrService(private val server: TvhServer) : DvrService {
         if (watched) args["playcount"] = Int.MAX_VALUE.toLong()
         reply(session().request("updateDvrEntry", args))
     } catch (e: Throwable) { DvrResult.fail(e.message) }
+
+    override suspend fun cutpoints(id: String): List<DvrCutpoint> {   // M798
+        val n = id.toLongOrNull() ?: return emptyList()
+        val r = session().request("getDvrCutpoints", mapOf("id" to n))
+        val list = r["cutpoints"] as? List<Any?> ?: return emptyList()
+        return list.mapNotNull { it as? Map<*, *> }.mapNotNull { m ->
+            val s = m["start"] as? Long ?: return@mapNotNull null
+            val e = m["end"] as? Long ?: return@mapNotNull null
+            DvrCutpoint(s, e, (m["type"] as? Long)?.toInt() ?: DvrCutpoint.COMM)
+        }
+    }
 
     // ---- M696: recording rules over HTSP (add/update/delete{Autorec,Timerec}Entry) ----
     //

@@ -576,4 +576,12 @@
     <!-- M796 (issue #27): the resume position kept on the server -->
     <string name="playpos_sync_title">Sinkronkan posisi menonton dengan server</string>
     <string name="playpos_sync_note">Titik tempat Anda menghentikan rekaman juga disimpan di server Tvheadend, sehingga Anda dapat melanjutkan di perangkat lain atau di Kodi. Memerlukan hak mengelola rekaman; matikan jika satu akun dipakai beberapa orang.</string>
+    <!-- M798 (issue #44): commercial breaks from Comskip -->
+    <string name="comm_title">Iklan dalam rekaman</string>
+    <string name="comm_note">Jika server mengetahui jeda iklan sebuah rekaman (Comskip), pemutar menandainya pada bilah geser. Berfungsi saat terhubung melalui HTSP.</string>
+    <string name="comm_off">Mati</string>
+    <string name="comm_mark">Tandai dan tawarkan lewati</string>
+    <string name="comm_auto">Lewati otomatis</string>
+    <string name="comm_skip">Lewati iklan</string>
+    <string name="comm_skipped">Iklan dilewati</string>
 </resources>

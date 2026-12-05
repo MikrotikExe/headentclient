@@ -576,4 +576,12 @@
     <!-- M796 (issue #27): the resume position kept on the server -->
     <string name="playpos_sync_title">Kijkpositie synchroniseren met de server</string>
     <string name="playpos_sync_note">Waar je een opname hebt gestopt, wordt ook op de Tvheadend-server bewaard, zodat je op een ander apparaat of in Kodi verder kunt kijken. Vereist het recht om opnamen te beheren; zet uit als meerdere mensen één account delen.</string>
+    <!-- M798 (issue #44): commercial breaks from Comskip -->
+    <string name="comm_title">Reclame in opnamen</string>
+    <string name="comm_note">Als de server de reclameblokken van een opname kent (Comskip), markeert de speler ze op de zoekbalk. Werkt bij verbinding via HTSP.</string>
+    <string name="comm_off">Uit</string>
+    <string name="comm_mark">Markeren en overslaan aanbieden</string>
+    <string name="comm_auto">Automatisch overslaan</string>
+    <string name="comm_skip">Reclame overslaan</string>
+    <string name="comm_skipped">Reclame overgeslagen</string>
 </resources>

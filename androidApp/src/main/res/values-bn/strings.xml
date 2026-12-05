@@ -576,4 +576,12 @@
     <!-- M796 (issue #27): the resume position kept on the server -->
     <string name="playpos_sync_title">দেখার অবস্থান সার্ভারের সাথে সিঙ্ক করুন</string>
     <string name="playpos_sync_note">যেখানে রেকর্ডিং থামিয়েছেন তা Tvheadend সার্ভারেও সংরক্ষিত হয়, যাতে অন্য ডিভাইসে বা Kodi-তে চালিয়ে যেতে পারেন। রেকর্ডিং পরিচালনার অধিকার প্রয়োজন; একাধিক ব্যক্তি একটি অ্যাকাউন্ট ব্যবহার করলে বন্ধ রাখুন।</string>
+    <!-- M798 (issue #44): commercial breaks from Comskip -->
+    <string name="comm_title">রেকর্ডিংয়ে বিজ্ঞাপন</string>
+    <string name="comm_note">সার্ভার কোনো রেকর্ডিংয়ের বিজ্ঞাপন বিরতি জানলে (Comskip) প্লেয়ার সেগুলো সিক বারে চিহ্নিত করে। HTSP সংযোগে কাজ করে।</string>
+    <string name="comm_off">বন্ধ</string>
+    <string name="comm_mark">চিহ্নিত করুন ও বাদ দেওয়ার প্রস্তাব দিন</string>
+    <string name="comm_auto">স্বয়ংক্রিয়ভাবে বাদ দিন</string>
+    <string name="comm_skip">বিজ্ঞাপন বাদ দিন</string>
+    <string name="comm_skipped">বিজ্ঞাপন বাদ দেওয়া হয়েছে</string>
 </resources>

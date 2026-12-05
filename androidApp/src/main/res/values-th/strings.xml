@@ -576,4 +576,12 @@
     <!-- M796 (issue #27): the resume position kept on the server -->
     <string name="playpos_sync_title">ซิงค์ตำแหน่งการรับชมกับเซิร์ฟเวอร์</string>
     <string name="playpos_sync_note">ตำแหน่งที่คุณหยุดรายการบันทึกจะถูกเก็บไว้บนเซิร์ฟเวอร์ Tvheadend ด้วย เพื่อให้ดูต่อบนอุปกรณ์อื่นหรือใน Kodi ได้ ต้องมีสิทธิ์จัดการรายการบันทึก ปิดไว้หากหลายคนใช้บัญชีเดียวกัน</string>
+    <!-- M798 (issue #44): commercial breaks from Comskip -->
+    <string name="comm_title">โฆษณาในรายการบันทึก</string>
+    <string name="comm_note">เมื่อเซิร์ฟเวอร์รู้ช่วงโฆษณาของรายการบันทึก (Comskip) ตัวเล่นจะทำเครื่องหมายไว้บนแถบเลื่อน ใช้ได้เมื่อเชื่อมต่อผ่าน HTSP</string>
+    <string name="comm_off">ปิด</string>
+    <string name="comm_mark">ทำเครื่องหมายและเสนอให้ข้าม</string>
+    <string name="comm_auto">ข้ามอัตโนมัติ</string>
+    <string name="comm_skip">ข้ามโฆษณา</string>
+    <string name="comm_skipped">ข้ามโฆษณาแล้ว</string>
 </resources>

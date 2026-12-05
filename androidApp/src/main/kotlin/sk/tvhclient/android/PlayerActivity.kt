@@ -1483,6 +1483,7 @@ class PlayerActivity : ComponentActivity() {
             return
         }
         dvr.serverId = server.id
+        startCommBreaks(server)   // M798 (issue #44)
 
         // Saved position: offer to resume if it has not been watched to the end and is not
         // right at the start/end
@@ -1787,6 +1788,7 @@ class PlayerActivity : ComponentActivity() {
                 dvrInfoEntry = dvrInfoState.value
             )
             }
+            if (!inPipState.value) CommSkipOffer()   // M798 (issue #44)
             // The choice on an archived channel (live / from the start) — an overlay in the player's style
             // M553: teletext — above the player, outside PlayerUi
             if (ttx.openState.value) {
@@ -2474,7 +2476,47 @@ class PlayerActivity : ComponentActivity() {
     }
     private val streamLocks: StreamLocks by lazy { StreamLocks(this, "HeadentClient:stream") }
 
+    /**
+     * M798 (issue #44): the commercial breaks of the recording (Comskip on the server, HTSP only).
+     * Marked on the seek bar; inside a break the player offers to skip it for ten seconds, or — with
+     * "skip automatically" — jumps to its end once (going back into it by hand is left alone).
+     */
+    private fun startCommBreaks(server: sk.tvhclient.shared.model.TvhServer) {
+        CommBreaks.reset()
+        val mode = CommSkipPref.get(this)
+        val id = dvr.commandId
+        if (mode == CommSkipPref.OFF || dvr.uuid == null || dvr.recording || id == null ||
+            server.connectionMode != "htsp") return
+        CommBreaks.onSkip = { endMs -> if (engine.ready && seekablePlayback) dvrSeek.seekAbsolute(endMs) }
+        lifecycleScope.launch {
+            val breaks = CommBreaks.fromCutpoints(DvrController.cutpoints(server, id), dvr.durationMs)
+            if (breaks.isEmpty()) return@launch
+            CommBreaks.ranges.value = breaks
+            val skipped = HashSet<Long>()
+            var offered = -1L
+            var offeredAt = 0L
+            while (true) {
+                kotlinx.coroutines.delay(500)
+                if (!engine.ready || engine.tornDown || !seekablePlayback) continue
+                val pos = dvr.playheadMsState.value
+                val br = breaks.firstOrNull { pos >= it.first && pos < it.last - 2_000L }
+                if (br == null) { CommBreaks.offerEnd.value = null; offered = -1L; continue }
+                if (mode == CommSkipPref.AUTO) {
+                    if (skipped.add(br.first)) {
+                        dvrSeek.seekAbsolute(br.last)
+                        Toast.makeText(this@PlayerActivity, getString(R.string.comm_skipped), Toast.LENGTH_SHORT).show()
+                    }
+                    continue
+                }
+                val now = System.currentTimeMillis()
+                if (offered != br.first) { offered = br.first; offeredAt = now; CommBreaks.offerEnd.value = br.last }
+                else if (now - offeredAt > 10_000L) CommBreaks.offerEnd.value = null
+            }
+        }
+    }
+
     override fun onDestroy() {
+        CommBreaks.reset()   // M798
         PlayerLogCapture.stop(this)   // M730 / M736: a newer player instance keeps its capture
         pip.destroy() // M578 session + receiver (M653)
         if (onCar) audioFocus.release()

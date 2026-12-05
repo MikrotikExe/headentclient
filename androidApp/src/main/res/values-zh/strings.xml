@@ -576,4 +576,12 @@
     <!-- M796 (issue #27): the resume position kept on the server -->
     <string name="playpos_sync_title">与服务器同步观看位置</string>
     <string name="playpos_sync_note">停止观看录像的位置也会保存在 Tvheadend 服务器上，以便在其他设备或 Kodi 中继续观看。需要管理录像的权限；如果多人共用一个账户，请关闭。</string>
+    <!-- M798 (issue #44): commercial breaks from Comskip -->
+    <string name="comm_title">录像中的广告</string>
+    <string name="comm_note">当服务器知道录像的广告时段（Comskip）时，播放器会在进度条上标出。通过 HTSP 连接时可用。</string>
+    <string name="comm_off">关闭</string>
+    <string name="comm_mark">标记并提示跳过</string>
+    <string name="comm_auto">自动跳过</string>
+    <string name="comm_skip">跳过广告</string>
+    <string name="comm_skipped">已跳过广告</string>
 </resources>

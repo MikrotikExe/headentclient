@@ -576,4 +576,12 @@
     <!-- M796 (issue #27): the resume position kept on the server -->
     <string name="playpos_sync_title">Συγχρονισμός θέσης αναπαραγωγής με τον διακομιστή</string>
     <string name="playpos_sync_note">Το σημείο όπου σταματήσατε μια εγγραφή αποθηκεύεται και στον διακομιστή Tvheadend, ώστε να συνεχίσετε σε άλλη συσκευή ή στο Kodi. Απαιτεί δικαίωμα διαχείρισης εγγραφών· απενεργοποιήστε το αν πολλά άτομα μοιράζονται έναν λογαριασμό.</string>
+    <!-- M798 (issue #44): commercial breaks from Comskip -->
+    <string name="comm_title">Διαφημίσεις στις εγγραφές</string>
+    <string name="comm_note">Όταν ο διακομιστής γνωρίζει τα διαφημιστικά διαλείμματα μιας εγγραφής (Comskip), η αναπαραγωγή τα σημειώνει στη γραμμή. Λειτουργεί με σύνδεση HTSP.</string>
+    <string name="comm_off">Ανενεργό</string>
+    <string name="comm_mark">Σήμανση και πρόταση παράλειψης</string>
+    <string name="comm_auto">Αυτόματη παράλειψη</string>
+    <string name="comm_skip">Παράλειψη διαφημίσεων</string>
+    <string name="comm_skipped">Οι διαφημίσεις παραλείφθηκαν</string>
 </resources>

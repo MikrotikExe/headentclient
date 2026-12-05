@@ -576,4 +576,12 @@
     <!-- M796 (issue #27): the resume position kept on the server -->
     <string name="playpos_sync_title">İzleme konumunu sunucuyla eşitle</string>
     <string name="playpos_sync_note">Bir kaydı durdurduğunuz yer Tvheadend sunucusunda da saklanır; böylece başka bir cihazda veya Kodi\'de devam edebilirsiniz. Kayıtları yönetme yetkisi gerekir; bir hesabı birden çok kişi kullanıyorsa kapatın.</string>
+    <!-- M798 (issue #44): commercial breaks from Comskip -->
+    <string name="comm_title">Kayıtlardaki reklamlar</string>
+    <string name="comm_note">Sunucu bir kaydın reklam aralarını biliyorsa (Comskip), oynatıcı bunları arama çubuğunda işaretler. HTSP bağlantısında çalışır.</string>
+    <string name="comm_off">Kapalı</string>
+    <string name="comm_mark">İşaretle ve atlamayı öner</string>
+    <string name="comm_auto">Otomatik atla</string>
+    <string name="comm_skip">Reklamları atla</string>
+    <string name="comm_skipped">Reklamlar atlandı</string>
 </resources>

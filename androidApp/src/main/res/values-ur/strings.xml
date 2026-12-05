@@ -576,4 +576,12 @@
     <!-- M796 (issue #27): the resume position kept on the server -->
     <string name="playpos_sync_title">دیکھنے کی جگہ سرور کے ساتھ ہم وقت کریں</string>
     <string name="playpos_sync_note">جہاں آپ نے ریکارڈنگ روکی وہ جگہ Tvheadend سرور پر بھی محفوظ ہوتی ہے، تاکہ آپ کسی دوسرے آلے یا Kodi میں جاری رکھ سکیں۔ ریکارڈنگز کے انتظام کا حق درکار ہے؛ اگر ایک اکاؤنٹ کئی لوگ استعمال کرتے ہیں تو بند کر دیں۔</string>
+    <!-- M798 (issue #44): commercial breaks from Comskip -->
+    <string name="comm_title">ریکارڈنگز میں اشتہارات</string>
+    <string name="comm_note">جب سرور کسی ریکارڈنگ کے اشتہاری وقفے جانتا ہو (Comskip) تو پلیئر انہیں بار پر نشان زد کرتا ہے۔ HTSP کنکشن پر کام کرتا ہے۔</string>
+    <string name="comm_off">بند</string>
+    <string name="comm_mark">نشان لگائیں اور چھوڑنے کی پیشکش کریں</string>
+    <string name="comm_auto">خودکار طور پر چھوڑیں</string>
+    <string name="comm_skip">اشتہارات چھوڑیں</string>
+    <string name="comm_skipped">اشتہارات چھوڑ دیے گئے</string>
 </resources>

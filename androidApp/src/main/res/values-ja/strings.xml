@@ -576,4 +576,12 @@
     <!-- M796 (issue #27): the resume position kept on the server -->
     <string name="playpos_sync_title">視聴位置をサーバーと同期</string>
     <string name="playpos_sync_note">録画を止めた位置が Tvheadend サーバーにも保存され、別のデバイスや Kodi で続きを見られます。録画を管理する権限が必要です。複数の人が1つのアカウントを共有している場合はオフにしてください。</string>
+    <!-- M798 (issue #44): commercial breaks from Comskip -->
+    <string name="comm_title">録画内のCM</string>
+    <string name="comm_note">サーバーが録画のCM区間を把握している場合（Comskip）、プレーヤーがシークバーに表示します。HTSP接続で動作します。</string>
+    <string name="comm_off">オフ</string>
+    <string name="comm_mark">表示してスキップを提案</string>
+    <string name="comm_auto">自動でスキップ</string>
+    <string name="comm_skip">CMをスキップ</string>
+    <string name="comm_skipped">CMをスキップしました</string>
 </resources>

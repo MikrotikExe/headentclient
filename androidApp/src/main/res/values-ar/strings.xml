@@ -576,4 +576,12 @@
     <!-- M796 (issue #27): the resume position kept on the server -->
     <string name="playpos_sync_title">مزامنة موضع المشاهدة مع الخادم</string>
     <string name="playpos_sync_note">يُحفظ الموضع الذي أوقفت عنده التسجيل على خادم Tvheadend أيضاً، لتتمكن من المتابعة على جهاز آخر أو في Kodi. يتطلب صلاحية إدارة التسجيلات؛ أوقفه إذا كان عدة أشخاص يشتركون في حساب واحد.</string>
+    <!-- M798 (issue #44): commercial breaks from Comskip -->
+    <string name="comm_title">الإعلانات في التسجيلات</string>
+    <string name="comm_note">عندما يعرف الخادم الفواصل الإعلانية للتسجيل (Comskip)، يعلّمها المشغّل على شريط التقديم. يعمل عند الاتصال عبر HTSP.</string>
+    <string name="comm_off">متوقف</string>
+    <string name="comm_mark">تعليم وعرض التخطي</string>
+    <string name="comm_auto">تخطٍّ تلقائي</string>
+    <string name="comm_skip">تخطي الإعلانات</string>
+    <string name="comm_skipped">تم تخطي الإعلانات</string>
 </resources>

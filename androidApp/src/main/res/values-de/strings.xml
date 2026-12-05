@@ -576,4 +576,12 @@
     <!-- M796 (issue #27): the resume position kept on the server -->
     <string name="playpos_sync_title">Wiedergabeposition mit dem Server abgleichen</string>
     <string name="playpos_sync_note">Die Stelle, an der du eine Aufnahme angehalten hast, wird auch auf dem Tvheadend-Server gespeichert, sodass du auf einem anderen Gerät oder in Kodi weiterschauen kannst. Benötigt das Recht, Aufnahmen zu verwalten; ausschalten, wenn mehrere Personen ein Konto teilen.</string>
+    <!-- M798 (issue #44): commercial breaks from Comskip -->
+    <string name="comm_title">Werbung in Aufnahmen</string>
+    <string name="comm_note">Kennt der Server die Werbeblöcke einer Aufnahme (Comskip), markiert der Player sie auf der Suchleiste. Funktioniert bei Verbindung über HTSP.</string>
+    <string name="comm_off">Aus</string>
+    <string name="comm_mark">Markieren und Überspringen anbieten</string>
+    <string name="comm_auto">Automatisch überspringen</string>
+    <string name="comm_skip">Werbung überspringen</string>
+    <string name="comm_skipped">Werbung übersprungen</string>
 </resources>

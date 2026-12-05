@@ -634,6 +634,27 @@ internal fun GeneralSettings(ctx: android.content.Context) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
         )
+        // M798 (issue #44): commercial breaks known from Comskip — see CommSkipPref
+        var comm by remember { mutableStateOf(CommSkipPref.get(ctx)) }
+        DropdownField(
+            label = stringResource(R.string.comm_title),
+            value = comm,
+            options = CommSkipPref.options,
+            optionLabel = { v ->
+                when (v) {
+                    CommSkipPref.OFF -> stringResource(R.string.comm_off)
+                    CommSkipPref.AUTO -> stringResource(R.string.comm_auto)
+                    else -> stringResource(R.string.comm_mark)
+                }
+            },
+            onSelect = { v -> comm = v; CommSkipPref.set(ctx, v) }
+        )
+        Text(
+            stringResource(R.string.comm_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+        )
         // M796 (issue #27): the resume position shared through the server — see PlayPosSync
         var posSync by remember { mutableStateOf(PlayPosSync.enabled(ctx)) }
         SettingsSwitchRow(

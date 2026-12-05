@@ -576,4 +576,12 @@
     <!-- M796 (issue #27): the resume position kept on the server -->
     <string name="playpos_sync_title">Synchronizuj pozycję oglądania z serwerem</string>
     <string name="playpos_sync_note">Miejsce, w którym zatrzymano nagranie, jest zapisywane także na serwerze Tvheadend, więc można kontynuować na innym urządzeniu lub w Kodi. Wymaga prawa do zarządzania nagraniami; wyłącz, jeśli z jednego konta korzysta kilka osób.</string>
+    <!-- M798 (issue #44): commercial breaks from Comskip -->
+    <string name="comm_title">Reklamy w nagraniach</string>
+    <string name="comm_note">Gdy serwer zna bloki reklamowe nagrania (Comskip), odtwarzacz oznacza je na pasku. Działa przy połączeniu przez HTSP.</string>
+    <string name="comm_off">Wyłączone</string>
+    <string name="comm_mark">Oznacz i zaproponuj pominięcie</string>
+    <string name="comm_auto">Pomijaj automatycznie</string>
+    <string name="comm_skip">Pomiń reklamy</string>
+    <string name="comm_skipped">Reklamy pominięte</string>
 </resources>

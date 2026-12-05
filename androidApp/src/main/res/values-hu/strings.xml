@@ -576,4 +576,12 @@
     <!-- M796 (issue #27): the resume position kept on the server -->
     <string name="playpos_sync_title">Lejátszási pozíció szinkronizálása a szerverrel</string>
     <string name="playpos_sync_note">A felvétel megállításának helye a Tvheadend szerveren is tárolódik, így egy másik eszközön vagy a Kodiban folytathatod. A felvételek kezelésének joga szükséges; kapcsold ki, ha egy fiókot többen használnak.</string>
+    <!-- M798 (issue #44): commercial breaks from Comskip -->
+    <string name="comm_title">Reklámok a felvételekben</string>
+    <string name="comm_note">Ha a szerver ismeri a felvétel reklámblokkjait (Comskip), a lejátszó megjelöli őket a keresősávon. HTSP-kapcsolattal működik.</string>
+    <string name="comm_off">Ki</string>
+    <string name="comm_mark">Megjelölés és átugrás felajánlása</string>
+    <string name="comm_auto">Automatikus átugrás</string>
+    <string name="comm_skip">Reklám átugrása</string>
+    <string name="comm_skipped">Reklám átugorva</string>
 </resources>

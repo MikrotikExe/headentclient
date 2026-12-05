@@ -367,6 +367,23 @@ internal fun PlayerControlsOverlay(
                                 },
                                 modifier = Modifier.fillMaxWidth()
                             )
+                            // M798 (issue #44): commercial breaks known from Comskip — orange stretches
+                            val commBreaks = CommBreaks.ranges.value
+                            if (commBreaks.isNotEmpty() && barLengthMs > 0) {
+                                androidx.compose.foundation.Canvas(
+                                    modifier = Modifier.matchParentSize()
+                                ) {
+                                    val thumb = 10.dp.toPx()
+                                    val usable = (size.width - 2 * thumb).coerceAtLeast(0f)
+                                    val cy = size.height / 2f
+                                    val h = 6.dp.toPx()
+                                    for (b in commBreaks) {
+                                        val x1 = thumb + (b.first.toFloat() / barLengthMs).coerceIn(0f, 1f) * usable
+                                        val x2 = thumb + (b.last.toFloat() / barLengthMs).coerceIn(0f, 1f) * usable
+                                        drawLine(Color(0xFFFFB347), Offset(x1, cy), Offset(maxOf(x2, x1 + 2f), cy), h)
+                                    }
+                                }
+                            }
                             // Programme markers: red = start (end of the leading margin),
                             // lighter = end of the programme (start of the trailing margin).
                             if (progStartFrac > 0.002f || progStopFrac < 0.998f) {

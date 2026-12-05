@@ -576,4 +576,12 @@
     <!-- M796 (issue #27): the resume position kept on the server -->
     <string name="playpos_sync_title">Sincronizar a posição de reprodução com o servidor</string>
     <string name="playpos_sync_note">O ponto onde parou uma gravação também é guardado no servidor Tvheadend, para continuar noutro dispositivo ou no Kodi. Requer o direito de gerir gravações; desative se várias pessoas partilharem uma conta.</string>
+    <!-- M798 (issue #44): commercial breaks from Comskip -->
+    <string name="comm_title">Publicidade nas gravações</string>
+    <string name="comm_note">Quando o servidor conhece os intervalos publicitários de uma gravação (Comskip), o leitor marca-os na barra. Funciona com ligação HTSP.</string>
+    <string name="comm_off">Desativado</string>
+    <string name="comm_mark">Marcar e propor saltar</string>
+    <string name="comm_auto">Saltar automaticamente</string>
+    <string name="comm_skip">Saltar publicidade</string>
+    <string name="comm_skipped">Publicidade saltada</string>
 </resources>

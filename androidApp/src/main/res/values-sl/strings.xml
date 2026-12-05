@@ -576,4 +576,12 @@
     <!-- M796 (issue #27): the resume position kept on the server -->
     <string name="playpos_sync_title">Sinhroniziraj položaj gledanja s strežnikom</string>
     <string name="playpos_sync_note">Mesto, kjer si ustavil posnetek, se shrani tudi na strežnik Tvheadend, da lahko nadaljuješ na drugi napravi ali v Kodiju. Potrebna je pravica za upravljanje posnetkov; izklopi, če si en račun deli več oseb.</string>
+    <!-- M798 (issue #44): commercial breaks from Comskip -->
+    <string name="comm_title">Oglasi v posnetkih</string>
+    <string name="comm_note">Ko strežnik pozna oglasne bloke posnetka (Comskip), jih predvajalnik označi na vrstici. Deluje pri povezavi prek HTSP.</string>
+    <string name="comm_off">Izklopljeno</string>
+    <string name="comm_mark">Označi in ponudi preskok</string>
+    <string name="comm_auto">Preskoči samodejno</string>
+    <string name="comm_skip">Preskoči oglase</string>
+    <string name="comm_skipped">Oglasi preskočeni</string>
 </resources>

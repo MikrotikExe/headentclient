@@ -59,6 +59,12 @@ internal class PlaybackKeys(
 
     fun handleKey(kc: Int, down: Boolean, event: KeyEvent): Boolean? {
         val seekablePlayback = seekable()
+        // M798 (issue #44): the "Skip commercials" offer is on screen and the controls are hidden —
+        // OK takes it (on the key-up, the key-down is only swallowed)
+        if (DialogKeys.isOk(kc) && seekablePlayback && !controlsShown() && CommBreaks.offerEnd.value != null) {
+            if (!down) CommBreaks.skipNow()
+            return true
+        }
         if (down && !DialogKeys.isOk(kc)) okListArmed = false
         // M598-fix2: releasing the arrow ends the smooth seeking and schedules the jump
         if (!down && seekablePlayback &&

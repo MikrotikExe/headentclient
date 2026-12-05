@@ -576,4 +576,12 @@
     <!-- M796 (issue #27): the resume position kept on the server -->
     <string name="playpos_sync_title">Sincronizează poziția de vizionare cu serverul</string>
     <string name="playpos_sync_note">Locul în care ai oprit o înregistrare este păstrat și pe serverul Tvheadend, ca să poți continua pe alt dispozitiv sau în Kodi. Necesită dreptul de a gestiona înregistrările; dezactivează dacă mai multe persoane folosesc același cont.</string>
+    <!-- M798 (issue #44): commercial breaks from Comskip -->
+    <string name="comm_title">Reclame în înregistrări</string>
+    <string name="comm_note">Când serverul cunoaște pauzele publicitare ale unei înregistrări (Comskip), playerul le marchează pe bară. Funcționează la conectarea prin HTSP.</string>
+    <string name="comm_off">Dezactivat</string>
+    <string name="comm_mark">Marchează și propune omiterea</string>
+    <string name="comm_auto">Omite automat</string>
+    <string name="comm_skip">Omite reclamele</string>
+    <string name="comm_skipped">Reclame omise</string>
 </resources>

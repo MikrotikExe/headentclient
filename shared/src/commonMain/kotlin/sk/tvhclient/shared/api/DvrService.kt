@@ -24,6 +24,17 @@ data class DvrResult(
     }
 }
 
+/** M798 (issue #44): a cut point of a recording (Comskip/EDL), times in ms from the start of the file. */
+data class DvrCutpoint(val startMs: Long, val endMs: Long, val type: Int) {
+    companion object {
+        // dvr.h: DVR_CP_CUT, DVR_CP_MUTE, DVR_CP_SCENE, DVR_CP_COMM
+        const val CUT = 0
+        const val MUTE = 1
+        const val SCENE = 2
+        const val COMM = 3
+    }
+}
+
 /**
  * Common interface for recording — implemented by both the HTSP and the HTTP path,
  * so the UI does not need to know which one the user connects through.
@@ -55,6 +66,12 @@ interface DvrService {
      * the count the app saw last; HTSP lets the server add one itself).
      */
     suspend fun setPlayPosition(id: String, positionSec: Long, watched: Boolean, knownPlayCount: Long): DvrResult
+
+    /**
+     * M798 (issue #44): the cut points Tvheadend read from the Comskip/EDL file of the recording.
+     * Only HTSP has the call (getDvrCutpoints); the HTTP API returns nothing.
+     */
+    suspend fun cutpoints(id: String): List<DvrCutpoint> = emptyList()
 
     // ---- M696: recording rules (Kodi "timer rules") ----
 

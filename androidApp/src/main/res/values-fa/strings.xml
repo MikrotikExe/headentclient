@@ -576,4 +576,12 @@
     <!-- M796 (issue #27): the resume position kept on the server -->
     <string name="playpos_sync_title">همگام‌سازی موقعیت تماشا با سرور</string>
     <string name="playpos_sync_note">جایی که ضبط را متوقف کرده‌اید در سرور Tvheadend هم ذخیره می‌شود تا بتوانید در دستگاه دیگر یا در Kodi ادامه دهید. به مجوز مدیریت ضبط‌ها نیاز دارد؛ اگر چند نفر از یک حساب استفاده می‌کنند آن را خاموش کنید.</string>
+    <!-- M798 (issue #44): commercial breaks from Comskip -->
+    <string name="comm_title">تبلیغات در ضبط‌ها</string>
+    <string name="comm_note">وقتی سرور وقفه‌های تبلیغاتی یک ضبط را بداند (Comskip)، پخش‌کننده آن‌ها را روی نوار علامت می‌زند. با اتصال HTSP کار می‌کند.</string>
+    <string name="comm_off">خاموش</string>
+    <string name="comm_mark">علامت‌گذاری و پیشنهاد رد کردن</string>
+    <string name="comm_auto">رد کردن خودکار</string>
+    <string name="comm_skip">رد کردن تبلیغات</string>
+    <string name="comm_skipped">تبلیغات رد شد</string>
 </resources>

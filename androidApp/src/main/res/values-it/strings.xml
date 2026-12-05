@@ -576,4 +576,12 @@
     <!-- M796 (issue #27): the resume position kept on the server -->
     <string name="playpos_sync_title">Sincronizza la posizione di visione con il server</string>
     <string name="playpos_sync_note">Il punto in cui hai interrotto una registrazione viene salvato anche sul server Tvheadend, così puoi continuare su un altro dispositivo o in Kodi. Richiede il diritto di gestire le registrazioni; disattivalo se più persone condividono un account.</string>
+    <!-- M798 (issue #44): commercial breaks from Comskip -->
+    <string name="comm_title">Pubblicità nelle registrazioni</string>
+    <string name="comm_note">Quando il server conosce le interruzioni pubblicitarie di una registrazione (Comskip), il lettore le segna sulla barra. Funziona con connessione HTSP.</string>
+    <string name="comm_off">Disattivato</string>
+    <string name="comm_mark">Segna e proponi di saltare</string>
+    <string name="comm_auto">Salta automaticamente</string>
+    <string name="comm_skip">Salta la pubblicità</string>
+    <string name="comm_skipped">Pubblicità saltata</string>
 </resources>

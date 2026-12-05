@@ -576,4 +576,12 @@
     <!-- M796 (issue #27): the resume position kept on the server -->
     <string name="playpos_sync_title">Синхронизуј позицију гледања са сервером</string>
     <string name="playpos_sync_note">Место на ком си зауставио снимак чува се и на Tvheadend серверу, па можеш да наставиш на другом уређају или у Kodi-ју. Потребно је право управљања снимцима; искључи ако више особа дели један налог.</string>
+    <!-- M798 (issue #44): commercial breaks from Comskip -->
+    <string name="comm_title">Рекламе у снимцима</string>
+    <string name="comm_note">Када сервер зна рекламне блокове снимка (Comskip), плејер их означи на траци. Ради при повезивању преко HTSP-а.</string>
+    <string name="comm_off">Искључено</string>
+    <string name="comm_mark">Означи и понуди прескакање</string>
+    <string name="comm_auto">Прескачи аутоматски</string>
+    <string name="comm_skip">Прескочи рекламе</string>
+    <string name="comm_skipped">Рекламе прескочене</string>
 </resources>

@@ -576,4 +576,12 @@
     <!-- M796 (issue #27): the resume position kept on the server -->
     <string name="playpos_sync_title">Sync watch position with the server</string>
     <string name="playpos_sync_note">Where you stopped a recording is also stored on the Tvheadend server, so you can continue on another device or in Kodi. Needs the right to manage recordings; turn it off if several people share one account.</string>
+    <!-- M798 (issue #44): commercial breaks from Comskip -->
+    <string name="comm_title">Commercials in recordings</string>
+    <string name="comm_note">When the server knows the commercial breaks of a recording (Comskip), the player marks them on the seek bar. Works when connected over HTSP.</string>
+    <string name="comm_off">Off</string>
+    <string name="comm_mark">Mark and offer to skip</string>
+    <string name="comm_auto">Skip automatically</string>
+    <string name="comm_skip">Skip commercials</string>
+    <string name="comm_skipped">Commercials skipped</string>
 </resources>

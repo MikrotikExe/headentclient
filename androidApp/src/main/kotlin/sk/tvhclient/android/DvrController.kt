@@ -260,6 +260,12 @@ object DvrController {
         return r
     }
 
+    /** M798 (issue #44): the Comskip cut points of a recording; empty when unknown or not over HTSP. */
+    suspend fun cutpoints(server: TvhServer, commandId: String): List<sk.tvhclient.shared.api.DvrCutpoint> =
+        withContext(Dispatchers.IO) {
+            withTimeoutOrNull(15_000L) { runCatching { serviceFor(server).cutpoints(commandId) }.getOrNull() }
+        } ?: emptyList()
+
     /** M796 (issue #27): the resume position of a recording on the server (see PlayPosSync). */
     suspend fun setPlayPosition(server: TvhServer, commandId: String, positionSec: Long, watched: Boolean, knownPlayCount: Long): DvrResult =
         ioResult { serviceFor(server).setPlayPosition(commandId, positionSec, watched, knownPlayCount) }
