@@ -454,6 +454,26 @@ class TvhApi(
     }
 
     /**
+     * M801: the finished recordings whose text [field] ("disp_title", "channelname") matches
+     * [regex] (see [DvrSearchRegex]) — the search and "By channel" with the archive paged, run by
+     * the server. Newest first, at most [limit]; also returns how many match in all.
+     */
+    suspend fun dvrFinishedMatching(field: String, regex: String, limit: Int): Pair<List<sk.tvhclient.shared.model.DvrEntry>, Int> {
+        val filter = JsonArray(listOf(JsonObject(mapOf(
+            "type" to JsonPrimitive("string"), "field" to JsonPrimitive(field), "value" to JsonPrimitive(regex)
+        ))))
+        val data = apiGet("api/dvr/entry/grid_finished", mapOf(
+            "start" to "0", "limit" to limit.toString(), "sort" to "start", "dir" to "DESC",
+            "filter" to json.encodeToString(JsonArray.serializer(), filter)
+        ))
+        val page = (data["entries"] as? JsonArray)?.mapNotNull { el ->
+            (el as? JsonObject)?.let { runCatching { decode<sk.tvhclient.shared.model.DvrEntry>(it) }.getOrNull() }
+        } ?: emptyList()
+        val total = (data["total"] as? JsonPrimitive)?.let { runCatching { it.int }.getOrNull() } ?: page.size
+        return page.dedupByUuid() to total
+    }
+
+    /**
      * M792: the finished recordings that started after [sinceSec] (the server filters them) —
      * what the programme guide needs when the archive is paged. Like [dvrFinished], with the
      * failed ones that still have a file.

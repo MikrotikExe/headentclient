@@ -129,6 +129,74 @@ class DvrViewModel : ViewModel() {
     /** The running load of the whole archive (so that [ensureFull] does not start it twice). */
     private var fullJob: kotlinx.coroutines.Job? = null
 
+    // ---- M801: the search and "By channel" run by the server (archive paged over the HTTP API) ----
+
+    /** A list the server filtered: [key] = the query / the channel it belongs to. */
+    data class ServerList(val key: String, val entries: List<DvrEntry>, val total: Int)
+
+    private val _search = MutableStateFlow<ServerList?>(null)
+    val search: StateFlow<ServerList?> = _search
+    private var searchJob: kotlinx.coroutines.Job? = null
+    private val _channelList = MutableStateFlow<ServerList?>(null)
+    val channelList: StateFlow<ServerList?> = _channelList
+    private var channelJob: kotlinx.coroutines.Job? = null
+
+    private suspend fun matching(field: String, regex: String, limit: Int): Pair<List<DvrEntry>, Int>? {
+        val server = Tvh.store.active() ?: return null
+        return withContext(Dispatchers.IO) {
+            val api = Tvh.apiFor(server)
+            try {
+                api.dvrFinishedMatching(field, regex, limit).also { PlayPosSync.absorb(appCtx, server.id, it.first) }
+            } finally {
+                api.close()
+            }
+        }
+    }
+
+    /** Titles containing [query] (accents and case ignored), the newest [SEARCH_LIMIT]; typing is debounced. */
+    fun searchServer(query: String) {
+        val q = query.trim()
+        searchJob?.cancel()
+        val regex = sk.tvhclient.shared.api.DvrSearchRegex.contains(q)
+        if (regex == null) { _search.value = null; return }
+        searchJob = viewModelScope.launch {
+            kotlinx.coroutines.delay(450)
+            try {
+                val r = matching("disp_title", regex, SEARCH_LIMIT) ?: return@launch
+                _search.value = ServerList(q, r.first, r.second)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                runCatching { CrashLogger.report(appCtx, "DvrViewModel.searchServer", e) }
+                _search.value = ServerList(q, emptyList(), 0)
+            }
+        }
+    }
+
+    /** Every finished recording of the channel [name] (for its date folders). */
+    fun loadChannel(name: String) {
+        if (_channelList.value?.key == name) return
+        channelJob?.cancel()
+        _channelList.value = null
+        channelJob = viewModelScope.launch {
+            try {
+                val r = matching("channelname", sk.tvhclient.shared.api.DvrSearchRegex.exact(name), CHANNEL_LIMIT) ?: return@launch
+                // the regex ignores case; keep the exact name only
+                _channelList.value = ServerList(name, r.first.filter { it.channelName == name }, r.second)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                runCatching { CrashLogger.report(appCtx, "DvrViewModel.loadChannel", e) }
+                _channelList.value = ServerList(name, emptyList(), 0)
+            }
+        }
+    }
+
+    private companion object {
+        const val SEARCH_LIMIT = 200
+        const val CHANNEL_LIMIT = 5000
+    }
+
     /** The archive screen was left: the next refresh loads only what the other screens need. */
     fun releaseFull() { wantFull = false }
 

@@ -220,6 +220,7 @@ fun DvrScreen(vm: DvrViewModel = viewModel(), resetSignal: Int = 0) {
     val pageSize = ArchivePagePref.stateOf(context).value.toIntOrNull() ?: 0
     val serverPaged = pageSize > 0 && server0 != null && server0.connectionMode != "htsp"
     val srvPage by vm.page.collectAsState()
+    val srvSearch by vm.search.collectAsState()   // M801
     var localPage by remember { mutableStateOf(0) }
     LaunchedEffect(serverPaged, pageSize) { if (serverPaged) vm.loadPage(0) }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { vm.releaseFull() } }
@@ -374,13 +375,23 @@ fun DvrScreen(vm: DvrViewModel = viewModel(), resetSignal: Int = 0) {
                 is DvrState.Loaded -> {
                     // M792: with server paging only a part of the archive is loaded; the search and
                     // every folder except these need all of it
-                    val needFull = s.partial && serverPaged && (search.isNotBlank() || !(nav is DvrNav.Root || nav is DvrNav.All ||
-                        nav is DvrNav.Recent || nav is DvrNav.RecordingNow || nav is DvrNav.Scheduled || nav is DvrNav.Timers))
+                    // M801: the search itself is answered by the server
+                    val srvSearchMode = s.partial && serverPaged && search.isNotBlank()
+                    val needFull = s.partial && serverPaged && !srvSearchMode && !(nav is DvrNav.Root || nav is DvrNav.All ||
+                        nav is DvrNav.Recent || nav is DvrNav.RecordingNow || nav is DvrNav.Scheduled || nav is DvrNav.Timers)
                     LaunchedEffect(needFull) { if (needFull) vm.ensureFull() }
                     if (stalePartial) {
                         LoadingStatus()
                     } else if (needFull) {
                         WholeArchiveLoading(refreshing, Modifier.fillMaxSize())
+                    } else if (srvSearchMode) {   // M801
+                        LaunchedEffect(search) { vm.searchServer(search) }
+                        val found = srvSearch?.takeIf { it.key == search.trim() }
+                        if (found == null) LoadingStatus()
+                        else if (found.entries.isEmpty()) EmptyStatus(stringResource(R.string.dvr_search_empty))
+                        else RecordingList(found.entries, context, progressTick,
+                            header = stringResource(R.string.dvr_search_results) + " (${found.total})",
+                            viewMode = viewMode)
                     } else if (search.isNotBlank()) {
                         val q = normalizeSearch(search)
                         val results = remember(search, s.entries) {
@@ -1429,7 +1440,10 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
     DvrDeleteDialog(vm)   // M483: deleting a recording (long OK -> info -> Delete)
 
     // M792: the sections that work with a part of the archive; the others need all of it
-    val needFull = partial && selKey !in setOf("all", "_recent", "_recnow", "_scheduled", "_timers")
+    // M801: the search and "By channel" are answered by the server, they do not need all of it either
+    val needFull = partial && selKey !in setOf("all", "_recent", "_recnow", "_scheduled", "_timers", "_search", "_channels")
+    val srvSearch by vm.search.collectAsState()
+    val srvChannel by vm.channelList.collectAsState()
     LaunchedEffect(needFull) { if (needFull) vm.ensureFull() }
     // M792: the page of "All recordings" — from the server, or cut from the loaded list
     val sortedAll = remember(entries, pageSize, serverPaged) {
@@ -1515,7 +1529,9 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
                         TvSearchBar(query, stringResource(R.string.dvr_search), { query = it }, searchFocus,
                             Modifier.fillMaxWidth().padding(8.dp))
                         val q = normalizeSearch(query.trim())
+                        if (partial) LaunchedEffect(query) { vm.searchServer(query) }   // M801: the server searches the titles
                         val res = if (q.isBlank()) emptyList()
+                            else if (partial) srvSearch?.takeIf { it.key == query.trim() }?.entries ?: emptyList()
                             else entries.filter { normalizeSearch(it.dispTitle).contains(q) || normalizeSearch(it.channelName).contains(q) }
                                 .sortedByDescending { it.start }
                         // M740 (audit B11): the results never take the focus — every keystroke changed the
@@ -1524,17 +1540,32 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
                     }
                     selKey == "_channels" && selChannel == null -> {
                         ArcFolderHeader(stringResource(R.string.dvr_by_channel))
-                        ArcChannelGrid(channels, entries, loaded, loader, context) { selChannel = it }
+                        if (partial) {
+                            // M801: which channels have recordings is not known without the whole archive —
+                            // every channel of the server is offered, without counts
+                            val all = remember(loaded.channelPicons, loaded.channelOrder) {
+                                loaded.channelPicons.keys.filter { it.isNotBlank() }
+                                    .sortedWith(compareBy({ loaded.channelOrder[it] ?: Int.MAX_VALUE }, { it.lowercase() }))
+                            }
+                            ArcChannelGrid(all, entries, loaded, loader, context, counts = false) { selChannel = it }
+                        } else ArcChannelGrid(channels, entries, loaded, loader, context) { selChannel = it }
+                    }
+                    selKey == "_channels" && partial && srvChannel?.key != selChannel -> {   // M801: the channel's recordings are on their way
+                        LaunchedEffect(selChannel) { selChannel?.let { vm.loadChannel(it) } }
+                        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                            androidx.compose.material3.CircularProgressIndicator()
+                        }
                     }
                     selKey == "_channels" && selChannelDate == null -> {
-                        val chEnt = entries.filter { it.channelName == selChannel }
+                        val chEnt = if (partial) srvChannel?.entries ?: emptyList() else entries.filter { it.channelName == selChannel }
                         val byDate = chEnt.groupBy { dateKey(it.start) }
                         val dks = byDate.keys.sortedDescending()
                         ArcFolderHeader(selChannel ?: "")
                         ArcFolderGrid(dks.map { dk -> Triple(dk, byDate[dk]?.firstOrNull()?.let { formatDateFull(it.start) } ?: dk, byDate[dk]?.size ?: 0) }, iconKeyFor = { "dates" }) { selChannelDate = it }
                     }
                     selKey == "_channels" -> {
-                        val list = entries.filter { it.channelName == selChannel && dateKey(it.start) == selChannelDate }
+                        val list = (if (partial) srvChannel?.entries ?: emptyList() else entries)
+                            .filter { it.channelName == selChannel && dateKey(it.start) == selChannelDate }
                             .sortedByDescending { it.start }
                         ArcRecGrid(list, loaded, loader, context, progressTick)
                     }
@@ -1649,11 +1680,13 @@ private fun Modifier.arcAutoFocus(active: Boolean, onRequested: () -> Unit = {})
 }
 
 @Composable
-private fun ColumnScope.ArcChannelGrid(channels: List<String>, entries: List<DvrEntry>, loaded: DvrState.Loaded, loader: coil.ImageLoader, context: Context, onClick: (String) -> Unit) {
+private fun ColumnScope.ArcChannelGrid(channels: List<String>, entries: List<DvrEntry>, loaded: DvrState.Loaded, loader: coil.ImageLoader, context: Context,
+                                       /** M801: false = the counts are not known (the archive paged). */
+                                       counts: Boolean = true, onClick: (String) -> Unit) {
     LazyVerticalGrid(GridCells.Fixed(4), Modifier.fillMaxWidth().weight(1f).padding(8.dp)) {
         gridItems(channels, key = { it }) { ch ->
             Box(Modifier.arcAutoFocus(ch == channels.firstOrNull())) {   // M514
-                ArcChannelCard(ch, loaded.channelPicons[ch], entries.count { it.channelName == ch }, loader, context) { onClick(ch) }
+                ArcChannelCard(ch, loaded.channelPicons[ch], if (counts) entries.count { it.channelName == ch } else null, loader, context) { onClick(ch) }
             }
         }
     }
@@ -2131,7 +2164,7 @@ private fun ArcRecCard(e: DvrEntry, picon: String?, loader: coil.ImageLoader, co
 }
 
 @Composable
-private fun ArcChannelCard(name: String, picon: String?, count: Int, loader: coil.ImageLoader, context: Context, onClick: () -> Unit) {
+private fun ArcChannelCard(name: String, picon: String?, count: Int?, loader: coil.ImageLoader, context: Context, onClick: () -> Unit) {
     Column(
         Modifier.padding(6.dp).dpadFocusable(RoundedCornerShape(10.dp)).clickable { onClick() }.padding(6.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -2140,7 +2173,7 @@ private fun ArcChannelCard(name: String, picon: String?, count: Int, loader: coi
         Spacer(Modifier.height(6.dp))
         Text(name, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text("$count", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        if (count != null) Text("$count", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
     }
 }
 

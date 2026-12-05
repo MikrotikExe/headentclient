@@ -48,7 +48,7 @@ object DisplayRatePref {
     /** A display mode switch (an HDMI resync, a black screen) into the diagnostic log, with the modes the display offers. */
     internal fun logSwitch(ctx: Context, why: String, from: android.view.Display.Mode,
                            to: android.view.Display.Mode, modes: List<android.view.Display.Mode>) {
-        fun m(x: android.view.Display.Mode) = "#${x.modeId} ${x.physicalWidth}x${x.physicalHeight}@${"%.3f".format(x.refreshRate)}"
+        fun m(x: android.view.Display.Mode) = "#${x.modeId} ${x.physicalWidth}x${x.physicalHeight}@${String.format(java.util.Locale.US, "%.3f", x.refreshRate)}"
         runCatching {
             CrashLogger.report(ctx, "Display", "switch ($why): ${m(from)} -> ${m(to)}; modes: ${modes.joinToString { m(it) }}")
         }
@@ -84,9 +84,13 @@ object DisplayRatePref {
             // The display already runs at the wanted rate: ask for nothing. Asking for "the" mode of
             // that rate could name another mode with the same rate (a box can list a rate several
             // times, e.g. per colour format) and the display resynced (a black screen) for nothing.
+            // M801: the current mode is pinned rather than left unasked. With nothing asked, a player
+            // opened while another window still held the display at this rate (a second player on top,
+            // or the next channel right after leaving) lost the rate once that window went away: the
+            // system fell back to its default and nothing asked again. The same mode id = no resync.
             if (wanted.any { kotlin.math.abs(cur.refreshRate - it) < 0.01f }) {
-                if (lp.preferredDisplayModeId != 0 && lp.preferredDisplayModeId != cur.modeId) {
-                    lp.preferredDisplayModeId = 0
+                if (lp.preferredDisplayModeId != cur.modeId) {
+                    lp.preferredDisplayModeId = cur.modeId
                     activity.window.attributes = lp
                 }
                 return

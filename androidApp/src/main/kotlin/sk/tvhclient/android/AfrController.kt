@@ -158,7 +158,9 @@ class AfrController(
             val k = m.refreshRate / fps
             val kr = kotlin.math.round(k)
             if (kr < 1f || kotlin.math.abs(k - kr) > 0.02f * kr) return Int.MIN_VALUE
-            return when (kr.toInt()) { 2 -> 3; 1 -> 2; else -> 1 }  // 2x (50 Hz for 25 fps) > 1x > higher
+            // 2x (50 Hz for 25 fps) > 1x > higher. M801: only for slow content — for 50/60 fps the
+            // double rate (100/120 Hz) gains nothing and many TVs handle it worse, so 1x comes first.
+            return when (kr.toInt()) { 2 -> if (fps < 40f) 3 else 1; 1 -> 2; else -> 1 }
         }
         // The current mode already fits the frame rate (an integer multiple): leave the display
         // alone. Asking for "the best" mode instead could pick another mode of the same rate (a box
