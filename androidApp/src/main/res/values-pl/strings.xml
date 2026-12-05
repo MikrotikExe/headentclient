@@ -564,4 +564,13 @@
     <string name="afr_note_phone">Przekazuje systemowi liczbę klatek wideo. Ekran dostosuje się do niej, jeśli urządzenie to obsługuje.</string>
     <string name="audio_module_title">Moduł audio</string>
     <string name="audio_module_note">Wypróbuj OpenSL ES, gdy dźwięk stopniowo opóźnia się względem obrazu.</string>
+    <!-- M792: the archive by pages -->
+    <string name="arch_page_title">Nagrań na stronę</string>
+    <string name="arch_page_note">Przy dużym archiwum „Wszystkie nagrania” wczytują się po jednej stronie, a reszta archiwum dopiero wtedy, gdy potrzebuje jej któraś sekcja. „Wszystko” wczytuje całe archiwum naraz, jak dotąd.</string>
+    <string name="arch_page_of">Strona %1$d z %2$d</string>
+    <string name="arch_prev_page">Poprzednia strona</string>
+    <string name="arch_next_page">Następna strona</string>
+    <string name="arch_prev">Poprzednia</string>
+    <string name="arch_next">Następna</string>
+    <string name="arch_loading_all">Wczytywanie całego archiwum…</string>
 </resources>

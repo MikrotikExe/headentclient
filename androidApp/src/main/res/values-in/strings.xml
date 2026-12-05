@@ -564,4 +564,13 @@
     <string name="afr_note_phone">Memberi tahu sistem laju frame video. Layar menyesuaikan jika perangkat mendukungnya.</string>
     <string name="audio_module_title">Modul audio</string>
     <string name="audio_module_note">Coba OpenSL ES jika suara perlahan tertinggal dari gambar.</string>
+    <!-- M792: the archive by pages -->
+    <string name="arch_page_title">Rekaman per halaman</string>
+    <string name="arch_page_note">Pada arsip yang besar, \"Semua rekaman\" dimuat satu halaman setiap kali dan sisa arsip hanya saat suatu bagian memerlukannya. \"Semua\" memuat seluruh arsip sekaligus, seperti sebelumnya.</string>
+    <string name="arch_page_of">Halaman %1$d dari %2$d</string>
+    <string name="arch_prev_page">Halaman sebelumnya</string>
+    <string name="arch_next_page">Halaman berikutnya</string>
+    <string name="arch_prev">Sebelumnya</string>
+    <string name="arch_next">Berikutnya</string>
+    <string name="arch_loading_all">Memuat seluruh arsip…</string>
 </resources>

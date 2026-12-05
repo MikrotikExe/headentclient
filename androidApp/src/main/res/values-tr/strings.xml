@@ -564,4 +564,13 @@
     <string name="afr_note_phone">Videonun kare hızını sisteme bildirir. Cihaz destekliyorsa ekran buna uyum sağlar.</string>
     <string name="audio_module_title">Ses modülü</string>
     <string name="audio_module_note">Ses giderek görüntünün gerisinde kalıyorsa OpenSL ES’yi deneyin.</string>
+    <!-- M792: the archive by pages -->
+    <string name="arch_page_title">Sayfa başına kayıt</string>
+    <string name="arch_page_note">Büyük bir arşivde \"Tüm kayıtlar\" sayfa sayfa yüklenir, arşivin geri kalanı ise yalnızca bir bölüm ihtiyaç duyduğunda yüklenir. \"Tümü\" eskisi gibi bütün arşivi bir kerede yükler.</string>
+    <string name="arch_page_of">Sayfa %1$d / %2$d</string>
+    <string name="arch_prev_page">Önceki sayfa</string>
+    <string name="arch_next_page">Sonraki sayfa</string>
+    <string name="arch_prev">Önceki</string>
+    <string name="arch_next">Sonraki</string>
+    <string name="arch_loading_all">Tüm arşiv yükleniyor…</string>
 </resources>

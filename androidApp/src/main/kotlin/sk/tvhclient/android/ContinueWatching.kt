@@ -76,6 +76,10 @@ internal fun ContinueWatchingRail(
         onDispose { owner.lifecycle.removeObserver(obs) }
     }
 
+    // M792: with the archive paged only a part of it is loaded — after the player a recording
+    // watched for the first time has to be fetched (the first resume is the screen opening)
+    androidx.compose.runtime.LaunchedEffect(tick) { if (tick > 1 && dvrVm.serverPaging()) dvrVm.refresh() }
+
     val items = remember(entries, tick) {
         WatchProgress.migrateLegacy(ctx, server.id, entries)   // M715
         WatchProgress.recent(ctx, server.id, 60)

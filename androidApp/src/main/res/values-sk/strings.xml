@@ -564,4 +564,13 @@
     <string name="afr_note_phone">Oznámi systému snímkovú frekvenciu videa. Displej sa jej prispôsobí, ak to zariadenie podporuje.</string>
     <string name="audio_module_title">Zvukový modul</string>
     <string name="audio_module_note">OpenSL ES skús, keď sa zvuk postupne oneskoruje za obrazom.</string>
+    <!-- M792: the archive by pages -->
+    <string name="arch_page_title">Položiek na stranu</string>
+    <string name="arch_page_note">Pri veľkom archíve sa „Všetky nahrávky“ načítavajú po jednej strane a zvyšok archívu až vtedy, keď ho niektorá sekcia potrebuje. „Všetko“ načíta celý archív naraz ako doteraz.</string>
+    <string name="arch_page_of">Strana %1$d z %2$d</string>
+    <string name="arch_prev_page">Predošlá strana</string>
+    <string name="arch_next_page">Ďalšia strana</string>
+    <string name="arch_prev">Predošlá</string>
+    <string name="arch_next">Ďalšia</string>
+    <string name="arch_loading_all">Načítava sa celý archív…</string>
 </resources>

@@ -616,6 +616,21 @@ internal fun GeneralSettings(ctx: android.content.Context) {
             checked = byProfile.value,
             onChange = { v -> ArchiveProfilePref.set(ctx, v) }
         )
+        // M792: the archive by pages — "All" by default, see ArchivePagePref
+        val perPage = ArchivePagePref.stateOf(ctx)
+        DropdownField(
+            label = stringResource(R.string.arch_page_title),
+            value = perPage.value,
+            options = ArchivePagePref.options,
+            optionLabel = { v -> if (v == ArchivePagePref.ALL) stringResource(R.string.dvr_all) else v },
+            onSelect = { v -> ArchivePagePref.set(ctx, v) }
+        )
+        Text(
+            stringResource(R.string.arch_page_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+        )
     }
     // M702 (issue #18): the confirmation questions can be switched off
     SettingsGroup(stringResource(R.string.set_grp_confirm)) {

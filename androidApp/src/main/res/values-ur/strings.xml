@@ -564,4 +564,13 @@
     <string name="afr_note_phone">سسٹم کو ویڈیو کا فریم ریٹ بتاتا ہے۔ اگر ڈیوائس معاونت کرے تو ڈسپلے اس کے مطابق ہو جاتا ہے۔</string>
     <string name="audio_module_title">آڈیو ماڈیول</string>
     <string name="audio_module_note">اگر آواز آہستہ آہستہ تصویر سے پیچھے رہ جائے تو OpenSL ES آزمائیں۔</string>
+    <!-- M792: the archive by pages -->
+    <string name="arch_page_title">فی صفحہ ریکارڈنگز</string>
+    <string name="arch_page_note">بڑے آرکائیو میں ”تمام ریکارڈنگز“ ایک وقت میں ایک صفحہ لوڈ ہوتی ہیں اور باقی آرکائیو صرف تب جب کسی حصے کو اس کی ضرورت ہو۔ ”سب“ پہلے کی طرح پورا آرکائیو ایک ساتھ لوڈ کرتا ہے۔</string>
+    <string name="arch_page_of">صفحہ %1$d از %2$d</string>
+    <string name="arch_prev_page">پچھلا صفحہ</string>
+    <string name="arch_next_page">اگلا صفحہ</string>
+    <string name="arch_prev">پچھلا</string>
+    <string name="arch_next">اگلا</string>
+    <string name="arch_loading_all">پورا آرکائیو لوڈ ہو رہا ہے…</string>
 </resources>

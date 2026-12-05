@@ -564,4 +564,13 @@
     <string name="afr_note_phone">نرخ فریم ویدیو را به سیستم اعلام می‌کند. اگر دستگاه پشتیبانی کند، نمایشگر با آن هماهنگ می‌شود.</string>
     <string name="audio_module_title">ماژول صدا</string>
     <string name="audio_module_note">اگر صدا کم‌کم از تصویر عقب می‌ماند، OpenSL ES را امتحان کنید.</string>
+    <!-- M792: the archive by pages -->
+    <string name="arch_page_title">ضبط‌ها در هر صفحه</string>
+    <string name="arch_page_note">در بایگانی بزرگ، «همه ضبط‌ها» صفحه به صفحه بارگیری می‌شود و بقیه بایگانی فقط وقتی که بخشی به آن نیاز دارد. «همه» مانند قبل کل بایگانی را یکجا بارگیری می‌کند.</string>
+    <string name="arch_page_of">صفحه %1$d از %2$d</string>
+    <string name="arch_prev_page">صفحه قبلی</string>
+    <string name="arch_next_page">صفحه بعدی</string>
+    <string name="arch_prev">قبلی</string>
+    <string name="arch_next">بعدی</string>
+    <string name="arch_loading_all">در حال بارگیری کل بایگانی…</string>
 </resources>

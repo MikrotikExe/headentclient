@@ -564,4 +564,13 @@
     <string name="afr_note_phone">Geeft de beeldsnelheid van de video door aan het systeem. Het scherm past zich aan als het apparaat dat ondersteunt.</string>
     <string name="audio_module_title">Audiomodule</string>
     <string name="audio_module_note">Probeer OpenSL ES als het geluid geleidelijk achter gaat lopen op het beeld.</string>
+    <!-- M792: the archive by pages -->
+    <string name="arch_page_title">Opnamen per pagina</string>
+    <string name="arch_page_note">Bij een groot archief wordt ‘Alle opnamen’ per pagina geladen en de rest van het archief pas wanneer een onderdeel het nodig heeft. ‘Alles’ laadt het hele archief in één keer, zoals voorheen.</string>
+    <string name="arch_page_of">Pagina %1$d van %2$d</string>
+    <string name="arch_prev_page">Vorige pagina</string>
+    <string name="arch_next_page">Volgende pagina</string>
+    <string name="arch_prev">Vorige</string>
+    <string name="arch_next">Volgende</string>
+    <string name="arch_loading_all">Het hele archief wordt geladen…</string>
 </resources>

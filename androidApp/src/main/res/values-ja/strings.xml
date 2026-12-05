@@ -564,4 +564,13 @@
     <string name="afr_note_phone">動画のフレームレートをシステムに伝えます。端末が対応していれば画面がそれに合わせます。</string>
     <string name="audio_module_title">オーディオモジュール</string>
     <string name="audio_module_note">音声が少しずつ映像より遅れる場合は OpenSL ES を試してください。</string>
+    <!-- M792: the archive by pages -->
+    <string name="arch_page_title">1ページあたりの録画数</string>
+    <string name="arch_page_note">アーカイブが大きい場合、「すべての録画」は1ページずつ読み込まれ、残りのアーカイブは必要なセクションを開いたときだけ読み込まれます。「すべて」はこれまでどおりアーカイブ全体を一度に読み込みます。</string>
+    <string name="arch_page_of">%1$d / %2$d ページ</string>
+    <string name="arch_prev_page">前のページ</string>
+    <string name="arch_next_page">次のページ</string>
+    <string name="arch_prev">前へ</string>
+    <string name="arch_next">次へ</string>
+    <string name="arch_loading_all">アーカイブ全体を読み込み中…</string>
 </resources>

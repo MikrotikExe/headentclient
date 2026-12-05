@@ -564,4 +564,13 @@
     <string name="afr_note_phone">Съобщава на системата кадровата честота на видеото. Екранът се нагажда към нея, ако устройството го поддържа.</string>
     <string name="audio_module_title">Звуков модул</string>
     <string name="audio_module_note">Опитай OpenSL ES, ако звукът постепенно изостава от картината.</string>
+    <!-- M792: the archive by pages -->
+    <string name="arch_page_title">Записи на страница</string>
+    <string name="arch_page_note">При голям архив „Всички записи“ се зареждат страница по страница, а останалата част от архива – едва когато някой раздел има нужда от нея. „Всичко“ зарежда целия архив наведнъж, както досега.</string>
+    <string name="arch_page_of">Страница %1$d от %2$d</string>
+    <string name="arch_prev_page">Предишна страница</string>
+    <string name="arch_next_page">Следваща страница</string>
+    <string name="arch_prev">Предишна</string>
+    <string name="arch_next">Следваща</string>
+    <string name="arch_loading_all">Зареждане на целия архив…</string>
 </resources>

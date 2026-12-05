@@ -564,4 +564,13 @@
     <string name="afr_note_phone">동영상의 프레임 속도를 시스템에 알립니다. 기기가 지원하면 화면이 그에 맞춰집니다.</string>
     <string name="audio_module_title">오디오 모듈</string>
     <string name="audio_module_note">소리가 점점 화면보다 늦어지면 OpenSL ES를 사용해 보세요.</string>
+    <!-- M792: the archive by pages -->
+    <string name="arch_page_title">페이지당 녹화 수</string>
+    <string name="arch_page_note">보관함이 큰 경우 \"모든 녹화\"는 한 번에 한 페이지씩 불러오고, 나머지 보관함은 필요한 섹션을 열 때만 불러옵니다. \"전체\"는 이전처럼 보관함 전체를 한 번에 불러옵니다.</string>
+    <string name="arch_page_of">%1$d / %2$d 페이지</string>
+    <string name="arch_prev_page">이전 페이지</string>
+    <string name="arch_next_page">다음 페이지</string>
+    <string name="arch_prev">이전</string>
+    <string name="arch_next">다음</string>
+    <string name="arch_loading_all">보관함 전체를 불러오는 중…</string>
 </resources>

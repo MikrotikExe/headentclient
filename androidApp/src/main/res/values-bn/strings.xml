@@ -564,4 +564,13 @@
     <string name="afr_note_phone">সিস্টেমকে ভিডিওর ফ্রেম রেট জানায়। ডিভাইস সমর্থন করলে ডিসপ্লে সে অনুযায়ী মানিয়ে নেয়।</string>
     <string name="audio_module_title">অডিও মডিউল</string>
     <string name="audio_module_note">শব্দ ধীরে ধীরে ছবির পেছনে পড়ে গেলে OpenSL ES চেষ্টা করুন।</string>
+    <!-- M792: the archive by pages -->
+    <string name="arch_page_title">প্রতি পৃষ্ঠায় রেকর্ডিং</string>
+    <string name="arch_page_note">বড় আর্কাইভে \"সব রেকর্ডিং\" একবারে এক পৃষ্ঠা করে লোড হয় এবং আর্কাইভের বাকি অংশ কেবল তখনই যখন কোনো বিভাগের তা দরকার হয়। \"সব\" আগের মতোই পুরো আর্কাইভ একসাথে লোড করে।</string>
+    <string name="arch_page_of">পৃষ্ঠা %1$d / %2$d</string>
+    <string name="arch_prev_page">আগের পৃষ্ঠা</string>
+    <string name="arch_next_page">পরের পৃষ্ঠা</string>
+    <string name="arch_prev">আগের</string>
+    <string name="arch_next">পরের</string>
+    <string name="arch_loading_all">পুরো আর্কাইভ লোড হচ্ছে…</string>
 </resources>

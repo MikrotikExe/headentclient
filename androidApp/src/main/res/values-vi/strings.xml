@@ -564,4 +564,13 @@
     <string name="afr_note_phone">Báo cho hệ thống tốc độ khung hình của video. Màn hình sẽ điều chỉnh theo nếu thiết bị hỗ trợ.</string>
     <string name="audio_module_title">Mô-đun âm thanh</string>
     <string name="audio_module_note">Hãy thử OpenSL ES nếu âm thanh chậm dần so với hình ảnh.</string>
+    <!-- M792: the archive by pages -->
+    <string name="arch_page_title">Số bản ghi mỗi trang</string>
+    <string name="arch_page_note">Với kho lưu trữ lớn, \"Tất cả bản ghi\" được tải từng trang một và phần còn lại của kho chỉ được tải khi một mục cần đến. \"Tất cả\" tải toàn bộ kho cùng lúc như trước.</string>
+    <string name="arch_page_of">Trang %1$d / %2$d</string>
+    <string name="arch_prev_page">Trang trước</string>
+    <string name="arch_next_page">Trang sau</string>
+    <string name="arch_prev">Trước</string>
+    <string name="arch_next">Sau</string>
+    <string name="arch_loading_all">Đang tải toàn bộ kho lưu trữ…</string>
 </resources>

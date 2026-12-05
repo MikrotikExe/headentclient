@@ -215,6 +215,21 @@ fun DvrScreen(vm: DvrViewModel = viewModel(), resetSignal: Int = 0) {
 
     LaunchedEffect(Unit) { vm.loadIfNeeded() }
 
+    // M792: the archive paged (ArchivePagePref) — see DvrViewModel.loadPage / ensureFull
+    val server0 = remember { Tvh.store.active() }
+    val pageSize = ArchivePagePref.stateOf(context).value.toIntOrNull() ?: 0
+    val serverPaged = pageSize > 0 && server0 != null && server0.connectionMode != "htsp"
+    val srvPage by vm.page.collectAsState()
+    var localPage by remember { mutableStateOf(0) }
+    LaunchedEffect(serverPaged, pageSize) { if (serverPaged) vm.loadPage(0) }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { vm.releaseFull() } }
+    // paging was switched off while only a part of the archive is loaded -> load all of it
+    val stalePartial = (state as? DvrState.Loaded)?.partial == true && !serverPaged
+    LaunchedEffect(stalePartial) { if (stalePartial) vm.load() }
+    // back from the player: a recording watched for the first time may not be among the loaded ones
+    // (the first resume is the screen opening)
+    LaunchedEffect(progressTick) { if (progressTick > 1 && serverPaged && (state as? DvrState.Loaded)?.partial == true) vm.refresh() }
+
     // IMDb online lookup: load the cache from disk + fill in uncached
     // films/series in the background (Slovak/Czech titles the corpus does not know).
     var imdbTick by remember { mutableStateOf(0) }
@@ -357,7 +372,16 @@ fun DvrScreen(vm: DvrViewModel = viewModel(), resetSignal: Int = 0) {
                         .ifBlank { stringResource(R.string.load_error) },
                     onRetry = { vm.load() })
                 is DvrState.Loaded -> {
-                    if (search.isNotBlank()) {
+                    // M792: with server paging only a part of the archive is loaded; the search and
+                    // every folder except these need all of it
+                    val needFull = s.partial && serverPaged && (search.isNotBlank() || !(nav is DvrNav.Root || nav is DvrNav.All ||
+                        nav is DvrNav.Recent || nav is DvrNav.RecordingNow || nav is DvrNav.Scheduled || nav is DvrNav.Timers))
+                    LaunchedEffect(needFull) { if (needFull) vm.ensureFull() }
+                    if (stalePartial) {
+                        LoadingStatus()
+                    } else if (needFull) {
+                        WholeArchiveLoading(refreshing, Modifier.fillMaxSize())
+                    } else if (search.isNotBlank()) {
                         val q = normalizeSearch(search)
                         val results = remember(search, s.entries) {
                             s.entries.filter { normalizeSearch(it.title).contains(q) }
@@ -370,12 +394,23 @@ fun DvrScreen(vm: DvrViewModel = viewModel(), resetSignal: Int = 0) {
                                 header = stringResource(R.string.dvr_search_results) + " (${results.size})",
                                 viewMode = viewMode)
                         }
-                    } else if (s.entries.isEmpty() && s.recording.isEmpty()) {
+                    } else if (s.entries.isEmpty() && s.recording.isEmpty() && (!s.partial || srvPage?.total == 0)) {
                         EmptyStatus(stringResource(R.string.dvr_empty))
                     } else {
+                        // M792: the page of "All recordings" — from the server, or cut from the loaded list
+                        val pager: ArchivePager? = if (pageSize <= 0) null else if (serverPaged) {
+                            val pg = srvPage
+                            ArchivePager(pg?.index ?: 0, pg?.pages ?: 1, pg?.total ?: 0, pg?.entries, onGo = { vm.loadPage(it) })
+                        } else {
+                            val sorted = remember(s.entries) { s.entries.sortedByDescending { it.start } }
+                            val pages = ((sorted.size + pageSize - 1) / pageSize).coerceAtLeast(1)
+                            val idx = localPage.coerceIn(0, pages - 1)
+                            ArchivePager(idx, pages, sorted.size, sorted.drop(idx * pageSize).take(pageSize), onGo = { localPage = it })
+                        }
                         androidx.compose.runtime.key(corpusReady, imdbTick) {
                             DvrContent(s.entries, s.channelOrder, s.channelPicons, nav, context, progressTick, viewMode = viewMode, onNav = { nav = it },
-                                recording = s.recording)   // M728
+                                recording = s.recording,   // M728
+                                partial = s.partial && serverPaged, pager = pager)
                         }
                     }
                 }
@@ -395,7 +430,11 @@ private fun DvrContent(
     viewMode: ChannelViewMode = ChannelViewMode.LIST,
     onNav: (DvrNav) -> Unit,
     /** M728 (issue #34): recordings still running (played from the start while they record). */
-    recording: List<DvrEntry> = emptyList()
+    recording: List<DvrEntry> = emptyList(),
+    /** M792: [entries] are only a part of the archive (server paging) — no counts, every genre offered. */
+    partial: Boolean = false,
+    /** M792: the page of "All recordings" (null = no paging). */
+    pager: ArchivePager? = null
 ) {
     val server = remember { Tvh.store.active() }
     val timersOn = TimersPref.stateOf(context).value   // M696
@@ -425,7 +464,8 @@ private fun DvrContent(
                     WatchProgress.recent(context, server.id).count { it.first in uuids }
                 }
             }
-            val cats = DvrClassifier.order.filter { byCat.containsKey(it) }
+            val cats = if (partial) DvrClassifier.order else DvrClassifier.order.filter { byCat.containsKey(it) }
+            val allCount = if (partial) (pager?.total ?: 0) else entries.size
             val chCount = entries.map { it.channelName }.distinct().size
             val profCount = remember(entries) { entries.map { it.configId }.distinct().size }   // M707
             if (viewMode == ChannelViewMode.LIST) {
@@ -436,9 +476,9 @@ private fun DvrContent(
                             FolderRow("\uD83D\uDD34  " + stringResource(R.string.dvr_recording_now), sub = recNowSub, iconKey = "recording", onClick = openRecordingNow)
                         }
                     }
-                    if (entries.isNotEmpty()) {   // M728 (issue #35)
+                    if (allCount > 0) {   // M728 (issue #35)
                         item("all") {
-                            FolderRow("\u2630  " + stringResource(R.string.dvr_all_recordings), sub = "${entries.size}", iconKey = "all") { onNav(DvrNav.All) }
+                            FolderRow("\u2630  " + stringResource(R.string.dvr_all_recordings), sub = "$allCount", iconKey = "all") { onNav(DvrNav.All) }
                         }
                     }
                     if (recentCount > 0) {
@@ -449,18 +489,18 @@ private fun DvrContent(
                     item("by_channel") {
                         FolderRow(
                             "\uD83D\uDCFA  " + stringResource(R.string.dvr_by_channel),
-                            sub = "$chCount " + stringResource(R.string.dvr_channels_count),
+                            sub = if (partial) "" else "$chCount " + stringResource(R.string.dvr_channels_count),
                             iconKey = "channels"
                         ) { onNav(DvrNav.Channels) }
                     }
                     if (profilesOn) {   // M707
                         item("by_profile") {
-                            FolderRow("\uD83D\uDDC2  " + stringResource(R.string.dvr_by_profile), sub = "$profCount", iconKey = "profiles") { onNav(DvrNav.Profiles) }
+                            FolderRow("\uD83D\uDDC2  " + stringResource(R.string.dvr_by_profile), sub = if (partial) "" else "$profCount", iconKey = "profiles") { onNav(DvrNav.Profiles) }
                         }
                     }
                     item("cat_hdr") { Header(stringResource(R.string.dvr_by_genre)) }
                     items(cats, key = { it }) { cat ->
-                        FolderRow("\uD83D\uDCC1  " + catLabel(cat), sub = "${byCat[cat]?.size ?: 0}", iconKey = cat) {
+                        FolderRow("\uD83D\uDCC1  " + catLabel(cat), sub = if (partial) "" else "${byCat[cat]?.size ?: 0}", iconKey = cat) {
                             onNav(DvrNav.Category(cat))
                         }
                     }
@@ -483,9 +523,9 @@ private fun DvrContent(
                             FolderRow("\uD83D\uDD34  " + stringResource(R.string.dvr_recording_now), sub = recNowSub, iconKey = "recording", onClick = openRecordingNow)
                         }
                     }
-                    if (entries.isNotEmpty()) {   // M728 (issue #35)
+                    if (allCount > 0) {   // M728 (issue #35)
                         item(key = "all", span = { GridItemSpan(maxLineSpan) }) {
-                            FolderRow("\u2630  " + stringResource(R.string.dvr_all_recordings), sub = "${entries.size}", iconKey = "all") { onNav(DvrNav.All) }
+                            FolderRow("\u2630  " + stringResource(R.string.dvr_all_recordings), sub = "$allCount", iconKey = "all") { onNav(DvrNav.All) }
                         }
                     }
                     if (recentCount > 0) {
@@ -496,18 +536,18 @@ private fun DvrContent(
                     item(key = "by_channel", span = { GridItemSpan(maxLineSpan) }) {
                         FolderRow(
                             "\uD83D\uDCFA  " + stringResource(R.string.dvr_by_channel),
-                            sub = "$chCount " + stringResource(R.string.dvr_channels_count),
+                            sub = if (partial) "" else "$chCount " + stringResource(R.string.dvr_channels_count),
                             iconKey = "channels"
                         ) { onNav(DvrNav.Channels) }
                     }
                     if (profilesOn) {   // M707
                         item(key = "by_profile", span = { GridItemSpan(maxLineSpan) }) {
-                            FolderRow("\uD83D\uDDC2  " + stringResource(R.string.dvr_by_profile), sub = "$profCount", iconKey = "profiles") { onNav(DvrNav.Profiles) }
+                            FolderRow("\uD83D\uDDC2  " + stringResource(R.string.dvr_by_profile), sub = if (partial) "" else "$profCount", iconKey = "profiles") { onNav(DvrNav.Profiles) }
                         }
                     }
                     item(key = "cat_hdr", span = { GridItemSpan(maxLineSpan) }) { Header(stringResource(R.string.dvr_by_genre)) }
                     gridItems(cats, key = { it }) { cat ->
-                        FolderCard(catLabel(cat), sub = "${byCat[cat]?.size ?: 0}", onClick = { onNav(DvrNav.Category(cat)) })
+                        FolderCard(catLabel(cat), sub = if (partial) "" else "${byCat[cat]?.size ?: 0}", onClick = { onNav(DvrNav.Category(cat)) })
                     }
                     if (timersOn) {   // M696
                         item(key = "plan_hdr", span = { GridItemSpan(maxLineSpan) }) { Header(stringResource(R.string.dvr_planning)) }
@@ -524,7 +564,20 @@ private fun DvrContent(
 
         is DvrNav.Scheduled -> if (server != null) ScheduledSection(server, header = true)   // M696
         // M728 (issue #35): one flat list, newest first, a header per day
-        is DvrNav.All -> {
+        is DvrNav.All -> if (pager != null) {
+            // M792: one page at a time, the bar with the pages pinned below the list
+            Column(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    val list = pager.list
+                    if (list == null) LoadingStatus()
+                    else androidx.compose.runtime.key(pager.index) {
+                        RecordingList(list, context, progressTick, header = stringResource(R.string.dvr_all_recordings),
+                            viewMode = viewMode, dayHeaders = true)
+                    }
+                }
+                if (pager.pages > 1) PhonePagerBar(pager)
+            }
+        } else {
             val sorted = remember(entries) { entries.sortedByDescending { it.start } }
             RecordingList(sorted, context, progressTick, header = stringResource(R.string.dvr_all_recordings),
                 viewMode = viewMode, dayHeaders = true)
@@ -1297,7 +1350,20 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { loadCorpusFromAssets(context) }
     }
 
-    val loaded = state as? DvrState.Loaded
+    // M792: the archive paged (ArchivePagePref) — see DvrViewModel.loadPage / ensureFull
+    val pageSize = ArchivePagePref.stateOf(context).value.toIntOrNull() ?: 0
+    val serverPaged = pageSize > 0 && server != null && server.connectionMode != "htsp"
+    val srvPage by vm.page.collectAsState()
+    var localPage by remember { mutableStateOf(0) }
+    // the pager in the heading keeps the focus when it turns the page; a tile in the grid hands it to the new page
+    var pagedFromHeader by remember { mutableStateOf(false) }
+    LaunchedEffect(serverPaged, pageSize) { if (serverPaged) vm.loadPage(0) }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { vm.releaseFull() } }
+    // paging was switched off while only a part of the archive is loaded -> load all of it
+    val stalePartial = (state as? DvrState.Loaded)?.partial == true && !serverPaged
+    LaunchedEffect(stalePartial) { if (stalePartial) vm.load() }
+
+    val loaded = (state as? DvrState.Loaded)?.takeIf { !stalePartial }
     if (loaded == null) {
         BackHandler { onBack() }
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.Center) {
@@ -1306,8 +1372,10 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
         return
     }
     val entries = loaded.entries
+    // M792: only a part of the archive is loaded (server paging): every genre is offered, without counts
+    val partial = loaded.partial
     val byCat = remember(entries) { entries.groupBy { DvrClassifier.classify(it) } }
-    val cats = remember(byCat) { DvrClassifier.order.filter { byCat.containsKey(it) } }
+    val cats = remember(byCat, partial) { if (partial) DvrClassifier.order else DvrClassifier.order.filter { byCat.containsKey(it) } }
 
     var selKey by remember { mutableStateOf("all") }
     var selChannel by remember { mutableStateOf<String?>(null) }
@@ -1327,6 +1395,10 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
         lifecycleOwner.lifecycle.addObserver(obs)
         onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
     }
+
+    // back from the player: a recording watched for the first time may not be among the loaded ones
+    // (the first resume is the screen opening)
+    LaunchedEffect(progressTick) { if (progressTick > 1 && serverPaged && partial) vm.refresh() }
 
     LaunchedEffect(selKey) { selChannel = null; selChannelDate = null; selSub = null; selSeries = null; selProfile = null }
     BackHandler {
@@ -1356,6 +1428,21 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
 
     DvrDeleteDialog(vm)   // M483: deleting a recording (long OK -> info -> Delete)
 
+    // M792: the sections that work with a part of the archive; the others need all of it
+    val needFull = partial && selKey !in setOf("all", "_recent", "_recnow", "_scheduled", "_timers")
+    LaunchedEffect(needFull) { if (needFull) vm.ensureFull() }
+    // M792: the page of "All recordings" — from the server, or cut from the loaded list
+    val sortedAll = remember(entries, pageSize, serverPaged) {
+        if (pageSize > 0 && !serverPaged) entries.sortedByDescending { it.start } else emptyList()
+    }
+    val pgTotal = if (serverPaged) srvPage?.total ?: 0 else sortedAll.size
+    val pgPages = if (pageSize > 0) ((pgTotal + pageSize - 1) / pageSize).coerceAtLeast(1) else 1
+    val pgIdx = (if (serverPaged) srvPage?.index ?: 0 else localPage).coerceIn(0, pgPages - 1)
+    val goPage: (Int) -> Unit = { i ->
+        val t = i.coerceIn(0, pgPages - 1)
+        if (t != pgIdx) { if (serverPaged) vm.loadPage(t) else localPage = t }
+    }
+
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         // M530: the heading on the left, the manual refresh top right. The archive also refreshes itself
         // on opening (M528), but when the app stays open, a just-finished
@@ -1370,6 +1457,11 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
                 style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f).padding(horizontal = 20.dp, vertical = 12.dp)
             )
+            if (pageSize > 0 && selKey == "all" && pgPages > 1) {   // M792
+                ArcPager(pgIdx, pgPages,
+                    onPrev = { pagedFromHeader = true; goPage(pgIdx - 1) },
+                    onNext = { pagedFromHeader = true; goPage(pgIdx + 1) })
+            }
             ArcReloadButton(loading = refreshingTv) { vm.refresh() }
         }
         Row(Modifier.fillMaxSize()) {
@@ -1392,8 +1484,8 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
                 if (profilesOn) {   // M707
                     item("_profiles") { ArcRailItem(stringResource(R.string.dvr_by_profile), null, selKey == "_profiles", iconKey = "profiles") { openSection("_profiles") } }
                 }
-                item("all") { ArcRailItem(stringResource(R.string.dvr_all), entries.size, selKey == "all", iconKey = "all") { openSection("all") } }
-                items(cats, key = { it }) { c -> ArcRailItem(catLabel(c), byCat[c]?.size ?: 0, selKey == c, iconKey = c) { openSection(c) } }
+                item("all") { ArcRailItem(stringResource(R.string.dvr_all), if (serverPaged) srvPage?.total else entries.size, selKey == "all", iconKey = "all") { openSection("all") } }
+                items(cats, key = { it }) { c -> ArcRailItem(catLabel(c), if (partial) null else byCat[c]?.size ?: 0, selKey == c, iconKey = c) { openSection(c) } }
                 if (timersOn) {   // M696
                     item("_scheduled") { ArcRailItem(stringResource(R.string.dvr_scheduled), null, selKey == "_scheduled", iconKey = "scheduled") { openSection("_scheduled") } }
                     item("_timers") { ArcRailItem(stringResource(R.string.dvr_timers), null, selKey == "_timers", iconKey = "timers") { openSection("_timers") } }
@@ -1401,6 +1493,7 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
             }
             Column(Modifier.weight(0.74f).fillMaxHeight()) {
                 when {
+                    needFull -> WholeArchiveLoading(refreshingTv, Modifier.fillMaxWidth().weight(1f))   // M792
                     selKey == "_recent" -> {
                         ArcFolderHeader(stringResource(R.string.dvr_recent))
                         ArcRecGrid(recent, loaded, loader, context, progressTick)
@@ -1455,6 +1548,19 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
                         ArcFolderHeader(profileLabel(selProfile ?: "", profileNames))
                         ArcRecGrid(list, loaded, loader, context, progressTick)
                     }
+                    selKey == "all" && pageSize > 0 -> {   // M792: one page at a time
+                        val list = if (serverPaged) srvPage?.entries else sortedAll.drop(pgIdx * pageSize).take(pageSize)
+                        if (list == null) {
+                            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                                androidx.compose.material3.CircularProgressIndicator()
+                            }
+                        } else androidx.compose.runtime.key(pgIdx) {
+                            fun range(i: Int) = "${i * pageSize + 1} \u2013 ${minOf((i + 1) * pageSize, pgTotal)}"
+                            ArcRecGrid(list, loaded, loader, context, progressTick, autoFocus = !pagedFromHeader,
+                                prevPage = if (pgIdx > 0) ArcPageLink(stringResource(R.string.arch_prev_page), range(pgIdx - 1)) { pagedFromHeader = false; goPage(pgIdx - 1) } else null,
+                                nextPage = if (pgIdx < pgPages - 1) ArcPageLink(stringResource(R.string.arch_next_page), range(pgIdx + 1)) { pagedFromHeader = false; goPage(pgIdx + 1) } else null)
+                        }
+                    }
                     selKey == "all" -> {
                         ArcRecGrid(entries.sortedByDescending { it.start }, loaded, loader, context, progressTick)
                     }
@@ -1498,13 +1604,17 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
 private fun ColumnScope.ArcRecGrid(list: List<DvrEntry>, loaded: DvrState.Loaded, loader: coil.ImageLoader, context: Context, progressTick: Int,
                                    /** M728: a running recording plays from the start (playDvrFile). */
                                    onPlay: ((DvrEntry) -> Unit)? = null,
-                                   autoFocus: Boolean = true) {
+                                   autoFocus: Boolean = true,
+                                   /** M792: tiles to the previous/next page before and after the recordings. */
+                                   prevPage: ArcPageLink? = null,
+                                   nextPage: ArcPageLink? = null) {
     // M740 (audit B11): the first card takes the focus ONCE, when the grid appears — not again
     // whenever a refresh or the Recent re-order puts another recording first
     val grabbed = remember { mutableStateOf(!autoFocus) }
     var focused by remember { mutableStateOf<DvrEntry?>(null) }
     var infoEntry by remember { mutableStateOf<DvrEntry?>(null) }
     LazyVerticalGrid(GridCells.Fixed(4), Modifier.fillMaxWidth().weight(1f).padding(8.dp)) {
+        if (prevPage != null) item(key = "_pgprev") { ArcPageTile(prevPage, forward = false) }
         gridItems(list, key = { it.uuid }) { e ->
             // M514-fix: the recordings grid as well — after picking a date, focus should land
             // on the first programme, not hop back to "Recently watched"
@@ -1513,6 +1623,7 @@ private fun ColumnScope.ArcRecGrid(list: List<DvrEntry>, loaded: DvrState.Loaded
                     onFocus = { focused = e }, onClick = { if (onPlay != null) onPlay(e) else playDvr(context, e) }, onLong = { infoEntry = e })
             }
         }
+        if (nextPage != null) item(key = "_pgnext") { ArcPageTile(nextPage, forward = true) }
     }
     val f = if (focused != null && list.contains(focused)) focused else list.firstOrNull()
     f?.let { ArcDetail(it) }
@@ -2155,5 +2266,121 @@ private fun profileLabel(id: String, names: Map<String, String>): String {
         n == null -> stringResource(R.string.dvr_profile_unknown)
         n.isBlank() -> stringResource(R.string.timers_profile_default)
         else -> n
+    }
+}
+
+
+// ---------------- M792: the archive paged ----------------
+
+/** The page of "All recordings" on the phone: [list] null = the first page is still loading. */
+private class ArchivePager(
+    val index: Int,
+    val pages: Int,
+    val total: Int,
+    val list: List<DvrEntry>?,
+    val onGo: (Int) -> Unit
+)
+
+/** A tile in the TV grid that turns the page ([range] = the recordings it leads to). */
+private class ArcPageLink(val label: String, val range: String, val onClick: () -> Unit)
+
+@Composable
+private fun ArcPageTile(link: ArcPageLink, forward: Boolean) {
+    val cs = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(if (isModernUi()) 16.dp else 10.dp)
+    Column(
+        Modifier.padding(6.dp).dpadFocusable(shape).clickable { link.onClick() }
+            .background(cs.surfaceVariant.copy(alpha = 0.4f), shape)
+            .padding(horizontal = 12.dp, vertical = 26.dp).fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(if (forward) "\u203A" else "\u2039", color = cs.primary, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(4.dp))
+        Text(link.label, color = cs.onSurface, style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(link.range, color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+/** The pager in the heading of the TV archive: previous, "Page 3 of 440", next. */
+@Composable
+private fun ArcPager(index: Int, pages: Int, onPrev: () -> Unit, onNext: () -> Unit) {
+    Row(Modifier.padding(end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        ArcPagerButton("\u2039", enabled = index > 0, onClick = onPrev)
+        Text(
+            stringResource(R.string.arch_page_of, index + 1, pages),
+            color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.padding(horizontal = 14.dp)
+        )
+        ArcPagerButton("\u203A", enabled = index < pages - 1, onClick = onNext)
+    }
+}
+
+/** Stays focusable at the first/last page (losing the focus there would throw it to the rail); it just does nothing. */
+@Composable
+private fun ArcPagerButton(glyph: String, enabled: Boolean, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val cs = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(if (isModernUi()) 13.dp else 8.dp)
+    Box(
+        Modifier
+            .clip(shape)
+            .background(if (focused) cs.primary.copy(alpha = 0.22f) else cs.surfaceVariant.copy(alpha = 0.3f))
+            .then(if (focused) Modifier.border(2.dp, cs.primary, shape) else Modifier)
+            .onFocusChanged { focused = it.isFocused }
+            .focusable()
+            .clickable { if (enabled) onClick() }
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(glyph,
+            color = if (!enabled) cs.onSurface.copy(alpha = 0.3f) else if (focused) cs.primary else cs.onSurface,
+            fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
+    }
+}
+
+/** The bar with the pages under "All recordings" on the phone. */
+@Composable
+private fun PhonePagerBar(pager: ArchivePager) {
+    val cs = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().background(cs.surfaceVariant.copy(alpha = 0.35f)).padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        androidx.compose.material3.OutlinedButton(
+            onClick = { pager.onGo(pager.index - 1) }, enabled = pager.index > 0
+        ) { Text("\u2039 " + stringResource(R.string.arch_prev), maxLines = 1) }
+        Text(
+            "${pager.index + 1} / ${pager.pages}",
+            color = cs.onSurface, fontWeight = FontWeight.SemiBold,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.weight(1f)
+        )
+        androidx.compose.material3.Button(
+            onClick = { pager.onGo(pager.index + 1) }, enabled = pager.index < pager.pages - 1
+        ) { Text(stringResource(R.string.arch_next) + " \u203A", maxLines = 1) }
+    }
+}
+
+/**
+ * A section that needs the whole archive was opened while only a part of it is loaded
+ * (DvrViewModel.ensureFull). A failed load is reported after a moment; Refresh tries again.
+ */
+@Composable
+private fun WholeArchiveLoading(refreshing: Boolean, modifier: Modifier = Modifier) {
+    var failed by remember { mutableStateOf(false) }
+    LaunchedEffect(refreshing) {
+        if (refreshing) failed = false else { kotlinx.coroutines.delay(1500); failed = true }
+    }
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
+        if (!failed) {
+            androidx.compose.material3.CircularProgressIndicator()
+            Spacer(Modifier.height(14.dp))
+            Text(stringResource(R.string.arch_loading_all), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            Text(stringResource(R.string.load_error), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }

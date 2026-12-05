@@ -435,6 +435,64 @@ class TvhApi(
         return (ok + failed).dedupByUuid()
     }
 
+    /**
+     * M792: one page of the finished recordings, newest first — "All recordings" with the archive
+     * paged (ArchivePagePref). Returns the page and the total number of finished recordings.
+     * Only grid_finished: the failed recordings that still have a file (see [dvrFinished]) come
+     * from another grid and cannot be merged into the server's paging.
+     */
+    suspend fun dvrFinishedPage(start: Int, limit: Int): Pair<List<sk.tvhclient.shared.model.DvrEntry>, Int> {
+        val data = apiGet("api/dvr/entry/grid_finished", mapOf(
+            "start" to start.toString(), "limit" to limit.toString(),
+            "sort" to "start", "dir" to "DESC"
+        ))
+        val page = (data["entries"] as? JsonArray)?.mapNotNull { el ->
+            (el as? JsonObject)?.let { runCatching { decode<sk.tvhclient.shared.model.DvrEntry>(it) }.getOrNull() }
+        } ?: emptyList()
+        val total = (data["total"] as? JsonPrimitive)?.let { runCatching { it.int }.getOrNull() } ?: page.size
+        return page.dedupByUuid() to total
+    }
+
+    /**
+     * M792: the finished recordings that started after [sinceSec] (the server filters them) —
+     * what the programme guide needs when the archive is paged. Like [dvrFinished], with the
+     * failed ones that still have a file.
+     */
+    suspend fun dvrFinishedSince(sinceSec: Long): List<sk.tvhclient.shared.model.DvrEntry> {
+        val filter = mapOf("filter" to """[{"type":"numeric","comparison":"gt","field":"start","value":$sinceSec}]""")
+        val ok = apiGetAllMapped("api/dvr/entry/grid_finished", pageLimit = 500, extraParams = filter) {
+            runCatching { decode<sk.tvhclient.shared.model.DvrEntry>(it) }.getOrNull()
+        }
+        val failed = runCatching {
+            apiGetAllMapped("api/dvr/entry/grid_failed", pageLimit = 500, extraParams = filter) {
+                runCatching { decode<sk.tvhclient.shared.model.DvrEntry>(it) }.getOrNull()
+            }.filter { it.fileSize > 0 }
+        }.getOrDefault(emptyList())
+        // a server that ignores the filter returns everything: keep only what was asked for
+        return (ok + failed).filter { it.start > sinceSec }.dedupByUuid()
+    }
+
+    /**
+     * M792: recordings by uuid (api/idnode/load in the grid form) — the ones being watched, which
+     * may be older than what [dvrFinishedSince] returns. Unknown or deleted uuids are left out.
+     */
+    suspend fun dvrByUuids(uuids: List<String>): List<sk.tvhclient.shared.model.DvrEntry> {
+        val clean = uuids.filter { u -> u.isNotBlank() && u.all { it.isLetterOrDigit() } }.distinct()
+        val out = ArrayList<sk.tvhclient.shared.model.DvrEntry>()
+        for (chunk in clean.chunked(40)) {
+            val data = apiGet("api/idnode/load", mapOf(
+                "uuid" to chunk.joinToString(",", "[", "]") { "\"" + it + "\"" },
+                "grid" to "1"
+            ))
+            (data["entries"] as? JsonArray)?.forEach { el ->
+                (el as? JsonObject)?.let { o ->
+                    runCatching { decode<sk.tvhclient.shared.model.DvrEntry>(o) }.getOrNull()?.let { out.add(it) }
+                }
+            }
+        }
+        return out.filter { it.uuid.isNotBlank() && it.fileSize > 0 }.dedupByUuid()
+    }
+
     /** Scheduled/in-progress recordings (grid_upcoming). */
     suspend fun dvrUpcoming(): List<sk.tvhclient.shared.model.DvrEntry> =
         apiGetAllMapped("api/dvr/entry/grid_upcoming", pageLimit = 500) {

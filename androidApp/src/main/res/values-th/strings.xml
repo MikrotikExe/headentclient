@@ -564,4 +564,13 @@
     <string name="afr_note_phone">แจ้งอัตราเฟรมของวิดีโอให้ระบบทราบ หน้าจอจะปรับตามหากอุปกรณ์รองรับ</string>
     <string name="audio_module_title">โมดูลเสียง</string>
     <string name="audio_module_note">ลองใช้ OpenSL ES หากเสียงค่อย ๆ ช้ากว่าภาพ</string>
+    <!-- M792: the archive by pages -->
+    <string name="arch_page_title">จำนวนรายการบันทึกต่อหน้า</string>
+    <string name="arch_page_note">เมื่อคลังมีขนาดใหญ่ \"รายการบันทึกทั้งหมด\" จะโหลดทีละหน้า และส่วนที่เหลือของคลังจะโหลดเมื่อมีส่วนที่ต้องใช้เท่านั้น \"ทั้งหมด\" จะโหลดทั้งคลังในครั้งเดียวเหมือนเดิม</string>
+    <string name="arch_page_of">หน้า %1$d จาก %2$d</string>
+    <string name="arch_prev_page">หน้าก่อนหน้า</string>
+    <string name="arch_next_page">หน้าถัดไป</string>
+    <string name="arch_prev">ก่อนหน้า</string>
+    <string name="arch_next">ถัดไป</string>
+    <string name="arch_loading_all">กำลังโหลดทั้งคลัง…</string>
 </resources>

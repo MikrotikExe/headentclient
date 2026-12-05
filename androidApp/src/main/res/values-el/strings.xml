@@ -564,4 +564,13 @@
     <string name="afr_note_phone">Ενημερώνει το σύστημα για τον ρυθμό καρέ του βίντεο. Η οθόνη προσαρμόζεται, αν η συσκευή το υποστηρίζει.</string>
     <string name="audio_module_title">Μονάδα ήχου</string>
     <string name="audio_module_note">Δοκιμάστε το OpenSL ES αν ο ήχος μένει σταδιακά πίσω από την εικόνα.</string>
+    <!-- M792: the archive by pages -->
+    <string name="arch_page_title">Εγγραφές ανά σελίδα</string>
+    <string name="arch_page_note">Με μεγάλο αρχείο, οι «Όλες οι εγγραφές» φορτώνονται μία σελίδα τη φορά και το υπόλοιπο αρχείο μόνο όταν το χρειάζεται κάποια ενότητα. Το «Όλα» φορτώνει ολόκληρο το αρχείο μαζί, όπως πριν.</string>
+    <string name="arch_page_of">Σελίδα %1$d από %2$d</string>
+    <string name="arch_prev_page">Προηγούμενη σελίδα</string>
+    <string name="arch_next_page">Επόμενη σελίδα</string>
+    <string name="arch_prev">Προηγούμενη</string>
+    <string name="arch_next">Επόμενη</string>
+    <string name="arch_loading_all">Φόρτωση ολόκληρου του αρχείου…</string>
 </resources>

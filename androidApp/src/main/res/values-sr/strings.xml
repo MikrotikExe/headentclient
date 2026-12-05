@@ -564,4 +564,13 @@
     <string name="afr_note_phone">Јавља систему број сличица видеа. Екран му се прилагођава ако уређај то подржава.</string>
     <string name="audio_module_title">Звучни модул</string>
     <string name="audio_module_note">Пробај OpenSL ES ако звук постепено касни за сликом.</string>
+    <!-- M792: the archive by pages -->
+    <string name="arch_page_title">Снимака по страници</string>
+    <string name="arch_page_note">Код велике архиве „Сви снимци” се учитавају страницу по страницу, а остатак архиве тек када га неки одељак затреба. „Све” учитава целу архиву одједном, као и досад.</string>
+    <string name="arch_page_of">Страница %1$d од %2$d</string>
+    <string name="arch_prev_page">Претходна страница</string>
+    <string name="arch_next_page">Следећа страница</string>
+    <string name="arch_prev">Претходна</string>
+    <string name="arch_next">Следећа</string>
+    <string name="arch_loading_all">Учитава се цела архива…</string>
 </resources>

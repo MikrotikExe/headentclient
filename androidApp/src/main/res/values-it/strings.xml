@@ -564,4 +564,13 @@
     <string name="afr_note_phone">Comunica al sistema la frequenza dei fotogrammi del video. Lo schermo si adatta se il dispositivo lo supporta.</string>
     <string name="audio_module_title">Modulo audio</string>
     <string name="audio_module_note">Prova OpenSL ES se l’audio resta via via indietro rispetto all’immagine.</string>
+    <!-- M792: the archive by pages -->
+    <string name="arch_page_title">Registrazioni per pagina</string>
+    <string name="arch_page_note">Con un archivio grande, «Tutte le registrazioni» viene caricato una pagina alla volta e il resto dell\'archivio solo quando una sezione ne ha bisogno. «Tutto» carica l\'intero archivio in una volta, come prima.</string>
+    <string name="arch_page_of">Pagina %1$d di %2$d</string>
+    <string name="arch_prev_page">Pagina precedente</string>
+    <string name="arch_next_page">Pagina successiva</string>
+    <string name="arch_prev">Precedente</string>
+    <string name="arch_next">Successiva</string>
+    <string name="arch_loading_all">Caricamento dell\'intero archivio…</string>
 </resources>

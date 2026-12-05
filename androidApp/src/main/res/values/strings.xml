@@ -564,4 +564,13 @@
     <string name="afr_note_phone">Tells the system the frame rate of the video. The display adapts to it if the device supports that.</string>
     <string name="audio_module_title">Audio module</string>
     <string name="audio_module_note">Try OpenSL ES when the sound gradually falls behind the picture.</string>
+    <!-- M792: the archive by pages -->
+    <string name="arch_page_title">Recordings per page</string>
+    <string name="arch_page_note">With a large archive, \"All recordings\" loads one page at a time and the rest of the archive only when a section needs it. \"All\" loads the whole archive at once, as before.</string>
+    <string name="arch_page_of">Page %1$d of %2$d</string>
+    <string name="arch_prev_page">Previous page</string>
+    <string name="arch_next_page">Next page</string>
+    <string name="arch_prev">Previous</string>
+    <string name="arch_next">Next</string>
+    <string name="arch_loading_all">Loading the whole archive…</string>
 </resources>

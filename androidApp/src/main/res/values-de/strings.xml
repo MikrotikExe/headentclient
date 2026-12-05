@@ -564,4 +564,13 @@
     <string name="afr_note_phone">Teilt dem System die Bildrate des Videos mit. Das Display passt sich an, wenn das Gerät es unterstützt.</string>
     <string name="audio_module_title">Audiomodul</string>
     <string name="audio_module_note">Probiere OpenSL ES, wenn der Ton nach und nach hinter dem Bild zurückbleibt.</string>
+    <!-- M792: the archive by pages -->
+    <string name="arch_page_title">Aufnahmen pro Seite</string>
+    <string name="arch_page_note">Bei einem großen Archiv wird „Alle Aufnahmen“ seitenweise geladen und der Rest des Archivs erst, wenn ein Bereich ihn braucht. „Alle“ lädt wie bisher das ganze Archiv auf einmal.</string>
+    <string name="arch_page_of">Seite %1$d von %2$d</string>
+    <string name="arch_prev_page">Vorherige Seite</string>
+    <string name="arch_next_page">Nächste Seite</string>
+    <string name="arch_prev">Zurück</string>
+    <string name="arch_next">Weiter</string>
+    <string name="arch_loading_all">Das ganze Archiv wird geladen…</string>
 </resources>

@@ -19,9 +19,22 @@ sealed class DvrState {
         val entries: List<DvrEntry>,
         val channelOrder: Map<String, Int>,
         val channelPicons: Map<String, String?>,
-        val recording: List<DvrEntry> = emptyList()
+        val recording: List<DvrEntry> = emptyList(),
+        /** M792: the archive is paged — [entries] hold only the recordings of the last days (for the
+         *  programme guide) and the ones being watched, not the whole archive. */
+        val partial: Boolean = false
     ) : DvrState()
     data class Error(val message: String) : DvrState()
+}
+
+/** M792: one page of "All recordings" as the server returned it (the archive paged over the HTTP API). */
+data class ArchivePage(
+    val index: Int,
+    val size: Int,
+    val total: Int,
+    val entries: List<DvrEntry>
+) {
+    val pages: Int get() = if (size <= 0) 1 else ((total + size - 1) / size).coerceAtLeast(1)
 }
 
 /**
@@ -46,6 +59,78 @@ class DvrViewModel : ViewModel() {
     private val _refreshFailed = MutableStateFlow(0)
     val refreshFailed: StateFlow<Int> = _refreshFailed
 
+    // ---- M792: the archive paged (ArchivePagePref) ----
+    private val appCtx get() = sk.tvhclient.shared.storage.AppContextHolder.context
+
+    /** The pages come from the server: a page size is set and the server is used over the HTTP API. */
+    fun serverPaging(): Boolean {
+        val server = Tvh.store.active() ?: return false
+        return server.connectionMode != "htsp" && ArchivePagePref.size(appCtx) > 0
+    }
+
+    /** A section that needs the whole archive is open (genres, by channel, search) — see [ensureFull]. */
+    private var wantFull = false
+
+    private val _page = MutableStateFlow<ArchivePage?>(null)
+    /** The page of "All recordings" shown last (server paging only). */
+    val page: StateFlow<ArchivePage?> = _page
+    private val _pageLoading = MutableStateFlow(false)
+    val pageLoading: StateFlow<Boolean> = _pageLoading
+    private var pageJob: kotlinx.coroutines.Job? = null
+
+    /** Loads page [index] of "All recordings" from the server; the shown page stays until it arrives. */
+    fun loadPage(index: Int) {
+        val server = Tvh.store.active() ?: return
+        val size = ArchivePagePref.size(appCtx)
+        if (size <= 0 || server.connectionMode == "htsp") { _page.value = null; return }
+        pageJob?.cancel()
+        _pageLoading.value = true
+        pageJob = viewModelScope.launch {
+            try {
+                val res = withContext(Dispatchers.IO) {
+                    val api = Tvh.apiFor(server)
+                    try {
+                        var idx = index.coerceAtLeast(0)
+                        var r = api.dvrFinishedPage(idx * size, size)
+                        // past the end (recordings deleted meanwhile) -> the last page
+                        if (r.first.isEmpty() && idx > 0 && r.second > 0) {
+                            idx = (r.second - 1) / size
+                            r = api.dvrFinishedPage(idx * size, size)
+                        }
+                        ArchivePage(idx, size, r.second, r.first)
+                    } finally {
+                        api.close()
+                    }
+                }
+                if (Tvh.store.active()?.id == server.id) _page.value = res
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                runCatching { CrashLogger.report(appCtx, "DvrViewModel.loadPage", e) }
+                _refreshFailed.value = _refreshFailed.value + 1   // the old page stays, the screen says so
+            } finally {
+                _pageLoading.value = false
+            }
+        }
+    }
+
+    /**
+     * The whole archive is needed now (a genre, "By channel", "By profile" or the search was opened
+     * with server paging on). Loads it once; [releaseFull] lets the next refresh be a light one again.
+     */
+    fun ensureFull() {
+        wantFull = true
+        val st = _state.value
+        if (st is DvrState.Loaded && !st.partial) return
+        if (fullJob?.isActive == true) return   // already on its way
+        load(showLoading = false, refreshing = true)
+    }
+    /** The running load of the whole archive (so that [ensureFull] does not start it twice). */
+    private var fullJob: kotlinx.coroutines.Job? = null
+
+    /** The archive screen was left: the next refresh loads only what the other screens need. */
+    fun releaseFull() { wantFull = false }
+
     /** Loads only if we do not have data yet, or if the server has changed (reload token). */
     /** Returns true when a load was started (M721: the caller then does not refresh on top of it). */
     fun loadIfNeeded(): Boolean {
@@ -62,6 +147,7 @@ class DvrViewModel : ViewModel() {
         if (_refreshing.value) return   // M589: a double-click does not start a second load
         Tvh.store.active()?.let { sk.tvhclient.shared.htsp.HtspData.clear(it.id) }
         load(showLoading = false, refreshing = true)
+        _page.value?.let { loadPage(it.index) }   // M792: the shown page as well
     }
 
     /** M738: the running load (a new one cancels it) and the server the loaded data belongs to. */
@@ -82,13 +168,20 @@ class DvrViewModel : ViewModel() {
         if (showLoading && _state.value !is DvrState.Loaded) {
             _state.value = DvrState.Loading
         }
+        // M792: with server paging only the recordings of the last days are loaded (see [lightEntries]),
+        // unless a section that needs the whole archive is open
+        val light = server.connectionMode != "htsp" && ArchivePagePref.size(appCtx) > 0 && !wantFull
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
+            // M792: a load replaced by a newer one must not clear the newer one's "refreshing" flag
+            // (the whole archive then looked failed while it was still loading)
+            val me = coroutineContext[kotlinx.coroutines.Job]
+            fun current() = loadJob == null || loadJob === me
             try {
                 suspend fun fetch(): List<Any> = withContext(Dispatchers.IO) {
                     val api = Tvh.apiFor(server)
                     try {
-                        val e = Tvh.fetchDvrFinished(server, api)
+                        val e = if (light) lightEntries(server, api) else Tvh.fetchDvrFinished(server, api)
                         val rec = Tvh.fetchDvrInProgress(server, api)
                         val channels = Tvh.fetchChannels(server, api)
                         val order = channels
@@ -126,11 +219,12 @@ class DvrViewModel : ViewModel() {
                     result[0] as List<DvrEntry>,
                     result[1] as Map<String, Int>,
                     result[2] as Map<String, String?>,
-                    result[3] as List<DvrEntry>
+                    result[3] as List<DvrEntry>,
+                    partial = light
                 )
                 loadedOnce = true
             } catch (e: kotlinx.coroutines.CancellationException) {
-                _refreshing.value = false   // M589
+                if (current()) _refreshing.value = false   // M589
                 throw e   // M588: leaving the screen / a new load is not an error
             } catch (e: Exception) {
                 runCatching { CrashLogger.report(sk.tvhclient.shared.storage.AppContextHolder.context, "DvrViewModel.load", e) }   // M556: silent until now
@@ -140,8 +234,24 @@ class DvrViewModel : ViewModel() {
                     _refreshFailed.value = _refreshFailed.value + 1   // M589: the old data stays
                 }
             } finally {
-                if (refreshing) _refreshing.value = false   // M589
+                if (refreshing && current()) _refreshing.value = false   // M589
             }
         }
+        if (!light) fullJob = loadJob   // M792
+    }
+
+    /**
+     * M792: what the other screens need from the archive when it is paged: the recordings of the
+     * days the programme guide can show (EpgRangePref) and the ones being watched (WatchProgress),
+     * which may be older. A failure of the second part only leaves those out.
+     */
+    private suspend fun lightEntries(server: sk.tvhclient.shared.model.TvhServer, api: sk.tvhclient.shared.api.TvhApi): List<DvrEntry> {
+        val days = (EpgRangePref.backStateOf(appCtx).value + 1).coerceIn(2, 8)
+        val since = System.currentTimeMillis() / 1000 - days * 86400L
+        val recent = api.dvrFinishedSince(since)
+        val have = recent.mapTo(HashSet()) { it.uuid }
+        val watched = WatchProgress.recent(appCtx, server.id, 100).map { it.first }.filter { it !in have }
+        val older = if (watched.isEmpty()) emptyList() else runCatching { api.dvrByUuids(watched) }.getOrDefault(emptyList())
+        return recent + older.filter { it.uuid !in have }
     }
 }

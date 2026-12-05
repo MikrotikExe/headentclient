@@ -564,4 +564,13 @@
     <string name="afr_note_phone">将视频的帧率告知系统。如果设备支持，屏幕会随之调整。</string>
     <string name="audio_module_title">音频模块</string>
     <string name="audio_module_note">如果声音逐渐落后于画面，请尝试 OpenSL ES。</string>
+    <!-- M792: the archive by pages -->
+    <string name="arch_page_title">每页录像数</string>
+    <string name="arch_page_note">存档较大时，“全部录像”每次加载一页，存档的其余部分仅在某个栏目需要时才加载。“全部”与以前一样一次加载整个存档。</string>
+    <string name="arch_page_of">第 %1$d 页，共 %2$d 页</string>
+    <string name="arch_prev_page">上一页</string>
+    <string name="arch_next_page">下一页</string>
+    <string name="arch_prev">上一页</string>
+    <string name="arch_next">下一页</string>
+    <string name="arch_loading_all">正在加载整个存档…</string>
 </resources>

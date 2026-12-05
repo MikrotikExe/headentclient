@@ -564,4 +564,13 @@
     <string name="afr_note_phone">Sistemu sporoči število sličic videa. Zaslon se mu prilagodi, če naprava to podpira.</string>
     <string name="audio_module_title">Zvočni modul</string>
     <string name="audio_module_note">Poskusi OpenSL ES, če zvok postopoma zaostaja za sliko.</string>
+    <!-- M792: the archive by pages -->
+    <string name="arch_page_title">Posnetkov na stran</string>
+    <string name="arch_page_note">Pri velikem arhivu se »Vsi posnetki« nalagajo po eno stran, preostali arhiv pa šele, ko ga kateri od razdelkov potrebuje. »Vse« naloži celoten arhiv naenkrat, kot doslej.</string>
+    <string name="arch_page_of">Stran %1$d od %2$d</string>
+    <string name="arch_prev_page">Prejšnja stran</string>
+    <string name="arch_next_page">Naslednja stran</string>
+    <string name="arch_prev">Prejšnja</string>
+    <string name="arch_next">Naslednja</string>
+    <string name="arch_loading_all">Nalaganje celotnega arhiva…</string>
 </resources>

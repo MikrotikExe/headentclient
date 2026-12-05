@@ -564,4 +564,13 @@
     <string name="afr_note_phone">يُبلغ النظام بمعدل إطارات الفيديو. تتكيف الشاشة معه إذا كان الجهاز يدعم ذلك.</string>
     <string name="audio_module_title">وحدة الصوت</string>
     <string name="audio_module_note">جرّب OpenSL ES إذا كان الصوت يتأخر تدريجيًا عن الصورة.</string>
+    <!-- M792: the archive by pages -->
+    <string name="arch_page_title">التسجيلات في كل صفحة</string>
+    <string name="arch_page_note">مع أرشيف كبير، تُحمَّل «كل التسجيلات» صفحة واحدة في كل مرة، ويُحمَّل باقي الأرشيف فقط عندما يحتاجه أحد الأقسام. «الكل» يحمّل الأرشيف كاملاً دفعة واحدة كما في السابق.</string>
+    <string name="arch_page_of">صفحة %1$d من %2$d</string>
+    <string name="arch_prev_page">الصفحة السابقة</string>
+    <string name="arch_next_page">الصفحة التالية</string>
+    <string name="arch_prev">السابقة</string>
+    <string name="arch_next">التالية</string>
+    <string name="arch_loading_all">جارٍ تحميل الأرشيف كاملاً…</string>
 </resources>

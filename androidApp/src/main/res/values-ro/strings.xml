@@ -564,4 +564,13 @@
     <string name="afr_note_phone">Comunică sistemului rata de cadre a videoclipului. Ecranul se adaptează dacă dispozitivul permite.</string>
     <string name="audio_module_title">Modul audio</string>
     <string name="audio_module_note">Încearcă OpenSL ES dacă sunetul rămâne treptat în urma imaginii.</string>
+    <!-- M792: the archive by pages -->
+    <string name="arch_page_title">Înregistrări pe pagină</string>
+    <string name="arch_page_note">La o arhivă mare, „Toate înregistrările” se încarcă pagină cu pagină, iar restul arhivei doar când o secțiune are nevoie de el. „Tot” încarcă întreaga arhivă dintr-odată, ca până acum.</string>
+    <string name="arch_page_of">Pagina %1$d din %2$d</string>
+    <string name="arch_prev_page">Pagina anterioară</string>
+    <string name="arch_next_page">Pagina următoare</string>
+    <string name="arch_prev">Anterioara</string>
+    <string name="arch_next">Următoarea</string>
+    <string name="arch_loading_all">Se încarcă întreaga arhivă…</string>
 </resources>
