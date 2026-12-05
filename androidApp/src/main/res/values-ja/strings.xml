@@ -623,4 +623,16 @@
     <string name="ts_flush_note">古い位置のキューに残っているデータを先に再生せずに破棄します。ジャンプで映像に問題が出る場合はオフにしてください。</string>
     <string name="ts_log_title">ジャンプのタイミングを記録</string>
     <string name="ts_log_note">各ジャンプのタイミング（キー、送信、サーバーの確認、最初のデータ、映像）を診断ログに書き込みます。</string>
+    <!-- Timeshift navigation mode (PR #47) -->
+    <string name="ts_nav_title">タイムシフトのナビゲーションモード</string>
+    <string name="ts_nav_note">タイムシフトのあるストリームでは矢印キーでチャンネルが切り替わりません。上下で操作パネルを開き、左右でバッファ内を移動します。TVオーバーレイは再生/一時停止で開き、±30秒ボタンの代わりにバッファを移動する時間バーが表示されます。チャンネルカードは上に移動すると表示されます。CH+/CH- は引き続きチャンネルを切り替えます。</string>
+    <string name="ts_step_title">シーク幅</string>
+    <string name="ts_step_note">左右を1回押したときにバッファ内を移動する量。キーを押し続けるとだんだん速くなります。</string>
+    <string name="ts_delay_title">ジャンプ前の待ち時間</string>
+    <string name="ts_delay_note">カーソルはすぐに動きます。ジャンプはキー入力がこの時間止まってから、1回のジャンプとしてサーバーに送られます。時間バーで OK を押すとすぐにジャンプします。</string>
+    <string name="mtv_hint_seek">◀▶ 時間を移動 · OK ジャンプ · ▲ チャンネル</string>
+    <string name="mtv_hint_bar">▲ チャンネル</string>
+    <string name="mtv_hint_bar_seek">▲ 時間バー</string>
+    <string name="ts_seconds_fmt">%1$d s</string>
+    <string name="ts_ms_fmt">%1$d ms</string>
 </resources>

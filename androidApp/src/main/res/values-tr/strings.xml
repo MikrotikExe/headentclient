@@ -623,4 +623,16 @@
     <string name="ts_flush_note">Eski konumdan hâlâ kuyrukta bekleyenleri önce oynatmak yerine atar. Atlamalar görüntü sorununa yol açıyorsa kapatın.</string>
     <string name="ts_log_title">Atlama sürelerini kaydet</string>
     <string name="ts_log_note">Her atlamanın zamanlamasını (tuş, gönderim, sunucu onayı, ilk veri, görüntü) tanılama günlüğüne yazar.</string>
+    <!-- Timeshift navigation mode (PR #47) -->
+    <string name="ts_nav_title">Timeshift gezinme modu</string>
+    <string name="ts_nav_note">Timeshift olan yayınlarda oklar kanal değiştirmez: yukarı/aşağı kontrolleri açar, sol/sağ arabellekte gezinir. TV katmanı oynat/duraklat üzerinde açılır; ±30 sn düğmeleri yerine arabellekte gezinmek için bir zaman çubuğu vardır; kanal kartları yukarı çıkınca görünür. CH+/CH- kanal değiştirmeye devam eder.</string>
+    <string name="ts_step_title">Arama adımı</string>
+    <string name="ts_step_note">Sol/sağa bir basışın arabellekte ne kadar ilerlettiği. Tuş basılı tutulunca giderek hızlanır.</string>
+    <string name="ts_delay_title">Atlamadan önceki gecikme</string>
+    <string name="ts_delay_note">İmleç hemen hareket eder; atlama, tuş basışlarındaki bu duraklamadan sonra tek bir atlama olarak sunucuya gönderilir. Zaman çubuğunda OK hemen atlar.</string>
+    <string name="mtv_hint_seek">◀▶ Zamanda gezin · OK Atla · ▲ Kanallar</string>
+    <string name="mtv_hint_bar">▲ Kanallar</string>
+    <string name="mtv_hint_bar_seek">▲ Zaman çubuğu</string>
+    <string name="ts_seconds_fmt">%1$d s</string>
+    <string name="ts_ms_fmt">%1$d ms</string>
 </resources>

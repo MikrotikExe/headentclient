@@ -623,4 +623,16 @@
     <string name="ts_flush_note">Відкидає те, що ще чекає в черзі від старої позиції, замість відтворення. Вимкніть, якщо переходи спричиняють проблеми із зображенням.</string>
     <string name="ts_log_title">Записувати час переходів</string>
     <string name="ts_log_note">Записує час кожного переходу (клавіша, надсилання, підтвердження сервера, перші дані, зображення) до діагностичного журналу.</string>
+    <!-- Timeshift navigation mode (PR #47) -->
+    <string name="ts_nav_title">Режим навігації по timeshift</string>
+    <string name="ts_nav_note">На потоках із timeshift стрілки не перемикають канал: вгору/вниз відкривають керування, вліво/вправо рухають по буферу. ТВ-оверлей відкривається на «відтворення/пауза», зі смугою часу для перегляду буфера замість кнопок ±30 с; картки каналів з\'являються, коли піднімаєшся до них. CH+/CH- й далі перемикають канал.</string>
+    <string name="ts_step_title">Крок перемотування</string>
+    <string name="ts_step_note">На скільки одне натискання вліво/вправо зсуває по буферу. Якщо утримувати клавішу, рух пришвидшується.</string>
+    <string name="ts_delay_title">Затримка перед переходом</string>
+    <string name="ts_delay_note">Курсор рухається одразу; перехід надсилається на сервер лише після цієї паузи в натисканнях, одним переходом. OK на смузі часу виконує перехід одразу.</string>
+    <string name="mtv_hint_seek">◀▶ Рух у часі · OK Перейти · ▲ Канали</string>
+    <string name="mtv_hint_bar">▲ Канали</string>
+    <string name="mtv_hint_bar_seek">▲ Смуга часу</string>
+    <string name="ts_seconds_fmt">%1$d s</string>
+    <string name="ts_ms_fmt">%1$d ms</string>
 </resources>

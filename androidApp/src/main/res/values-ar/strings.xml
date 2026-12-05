@@ -623,4 +623,16 @@
     <string name="ts_flush_note">يتجاهل ما ينتظر في الطابور من الموضع القديم بدلاً من عرضه أولاً. أوقفه إذا سبّبت القفزات مشاكل في الصورة.</string>
     <string name="ts_log_title">تسجيل توقيت القفزات</string>
     <string name="ts_log_note">يكتب توقيت كل قفزة (المفتاح، الإرسال، تأكيد الخادم، أول بيانات، الصورة) في سجل التشخيص.</string>
+    <!-- Timeshift navigation mode (PR #47) -->
+    <string name="ts_nav_title">وضع التنقل في timeshift</string>
+    <string name="ts_nav_note">في البث الذي فيه timeshift لا تبدّل الأسهم القناة: أعلى/أسفل يفتحان عناصر التحكم، ويسار/يمين يتحركان في المخزن المؤقت. تفتح واجهة التلفاز على تشغيل/إيقاف مؤقت، مع شريط زمني لتصفح المخزن بدل زرَّي ±30 ث؛ تظهر بطاقات القنوات عند الصعود إليها. يبقى CH+/CH- لتبديل القناة.</string>
+    <string name="ts_step_title">خطوة التقديم</string>
+    <string name="ts_step_note">مقدار ما تحركه ضغطة يسار/يمين في المخزن. مع الضغط المطوّل تزداد السرعة.</string>
+    <string name="ts_delay_title">التأخير قبل القفز</string>
+    <string name="ts_delay_note">يتحرك المؤشر فوراً؛ تُرسل القفزة إلى الخادم بعد هذه الوقفة في الضغطات فقط، كقفزة واحدة. OK على الشريط الزمني يقفز فوراً.</string>
+    <string name="mtv_hint_seek">◀▶ التحرك في الزمن · OK قفز · ▲ القنوات</string>
+    <string name="mtv_hint_bar">▲ القنوات</string>
+    <string name="mtv_hint_bar_seek">▲ الشريط الزمني</string>
+    <string name="ts_seconds_fmt">%1$d s</string>
+    <string name="ts_ms_fmt">%1$d ms</string>
 </resources>

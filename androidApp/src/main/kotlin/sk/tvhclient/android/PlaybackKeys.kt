@@ -39,6 +39,8 @@ internal class PlaybackKeys(
         fun openModernOverlayForSeek(dir: Int, event: KeyEvent)
         /** Timeshift seeking is possible now. */
         fun timeshiftAvailable(): Boolean
+        /** M806: the current stream has timeshift at all (the navigation mode applies only then). */
+        fun timeshiftStream(): Boolean
         /** Timeshift navigation mode, classic UI: one timeshift step (TimeshiftTuningPref.stepSec) in [dir]. */
         fun timeshiftStep(dir: Int)
         fun showControlsFocused()
@@ -64,7 +66,9 @@ internal class PlaybackKeys(
     }
 
     /** Timeshift navigation mode (TimeshiftTuningPref.navMode): the D-pad never switches channel. */
-    private fun navMode(): Boolean = TimeshiftTuningPref.navMode(ctx)
+    // M806: only while the current stream has timeshift (HTSP with a buffer) — on an HTTP profile,
+    // a server without timeshift or the radio the arrows keep switching channels
+    private fun navMode(): Boolean = TimeshiftTuningPref.navMode(ctx) && actions.timeshiftStream()
 
     /**
      * Left/right on live with the controls hidden. Timeshift navigation mode: browse the timeshift

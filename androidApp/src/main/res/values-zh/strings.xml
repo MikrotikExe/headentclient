@@ -623,4 +623,16 @@
     <string name="ts_flush_note">丢弃旧位置仍在排队的数据，而不是先播放它。如果跳转导致画面问题，请关闭。</string>
     <string name="ts_log_title">记录跳转时间</string>
     <string name="ts_log_note">将每次跳转的时间（按键、发送、服务器确认、首批数据、画面）写入诊断日志。</string>
+    <!-- Timeshift navigation mode (PR #47) -->
+    <string name="ts_nav_title">时移导航模式</string>
+    <string name="ts_nav_note">在有时移的流上，方向键不会切换频道：上/下打开控制栏，左/右在缓冲区内移动。电视叠加层在播放/暂停处打开，用时间条浏览缓冲区，取代 ±30 秒按钮；向上移动到频道卡片时才显示它们。CH+/CH- 仍可切换频道。</string>
+    <string name="ts_step_title">快进步长</string>
+    <string name="ts_step_note">按一次左/右在缓冲区内移动的距离。按住按键会越来越快。</string>
+    <string name="ts_delay_title">跳转前的延迟</string>
+    <string name="ts_delay_note">光标立即移动；只有在按键停顿这段时间后，才把跳转作为一次跳转发送到服务器。在时间条上按 OK 会立即跳转。</string>
+    <string name="mtv_hint_seek">◀▶ 在时间上移动 · OK 跳转 · ▲ 频道</string>
+    <string name="mtv_hint_bar">▲ 频道</string>
+    <string name="mtv_hint_bar_seek">▲ 时间条</string>
+    <string name="ts_seconds_fmt">%1$d s</string>
+    <string name="ts_ms_fmt">%1$d ms</string>
 </resources>

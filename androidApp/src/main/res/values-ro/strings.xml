@@ -623,4 +623,16 @@
     <string name="ts_flush_note">Renunță la ce mai așteaptă în coadă din vechea poziție, în loc să fie redat mai întâi. Dezactivează dacă salturile cauzează probleme de imagine.</string>
     <string name="ts_log_title">Înregistrează timpii salturilor</string>
     <string name="ts_log_note">Scrie timpii fiecărui salt (tastă, trimitere, confirmarea serverului, primele date, imagine) în jurnalul de diagnosticare.</string>
+    <!-- Timeshift navigation mode (PR #47) -->
+    <string name="ts_nav_title">Mod de navigare timeshift</string>
+    <string name="ts_nav_note">La fluxurile cu timeshift săgețile nu schimbă canalul: sus/jos deschid comenzile, stânga/dreapta se mișcă în buffer. Suprapunerea TV se deschide pe redare/pauză, cu o bară de timp pentru a parcurge bufferul în locul butoanelor ±30 s; cardurile canalelor apar când urci la ele. CH+/CH- schimbă în continuare canalul.</string>
+    <string name="ts_step_title">Pas de căutare</string>
+    <string name="ts_step_note">Cât se deplasează în buffer o apăsare stânga/dreapta. Ținând tasta apăsată merge tot mai repede.</string>
+    <string name="ts_delay_title">Întârziere înainte de salt</string>
+    <string name="ts_delay_note">Cursorul se mișcă imediat; saltul este trimis serverului abia după această pauză între apăsări, ca un singur salt. OK pe bara de timp sare imediat.</string>
+    <string name="mtv_hint_seek">◀▶ Mută în timp · OK Salt · ▲ Canale</string>
+    <string name="mtv_hint_bar">▲ Canale</string>
+    <string name="mtv_hint_bar_seek">▲ Bara de timp</string>
+    <string name="ts_seconds_fmt">%1$d s</string>
+    <string name="ts_ms_fmt">%1$d ms</string>
 </resources>

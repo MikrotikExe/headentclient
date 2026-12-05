@@ -623,4 +623,16 @@
     <string name="ts_flush_note">Zavrže, kar še čaka v vrsti s starega položaja, namesto da bi se najprej predvajalo. Izklopi, če skoki povzročajo težave s sliko.</string>
     <string name="ts_log_title">Beleži čase skokov</string>
     <string name="ts_log_note">Zapiše čase vsakega skoka (tipka, pošiljanje, potrditev strežnika, prvi podatki, slika) v diagnostični dnevnik.</string>
+    <!-- Timeshift navigation mode (PR #47) -->
+    <string name="ts_nav_title">Način navigacije timeshift</string>
+    <string name="ts_nav_note">Pri tokovih s timeshiftom puščice ne preklapljajo kanala: gor/dol odpreta kontrole, levo/desno se premikata po medpomnilniku. TV-prekrivanje se odpre na predvajaj/premor, s časovno vrstico za brskanje po medpomnilniku namesto gumbov ±30 s; kartice kanalov se pokažejo, ko greš gor do njih. CH+/CH- še naprej preklapljata kanal.</string>
+    <string name="ts_step_title">Korak iskanja</string>
+    <string name="ts_step_note">Za koliko se en pritisk levo/desno premakne v medpomnilniku. Ob držanju tipke gre vse hitreje.</string>
+    <string name="ts_delay_title">Zakasnitev pred skokom</string>
+    <string name="ts_delay_note">Kazalec se premakne takoj; skok se pošlje strežniku šele po tem premoru med pritiski, kot en skok. OK na časovni vrstici skoči takoj.</string>
+    <string name="mtv_hint_seek">◀▶ Premik v času · OK Skok · ▲ Kanali</string>
+    <string name="mtv_hint_bar">▲ Kanali</string>
+    <string name="mtv_hint_bar_seek">▲ Časovna vrstica</string>
+    <string name="ts_seconds_fmt">%1$d s</string>
+    <string name="ts_ms_fmt">%1$d ms</string>
 </resources>

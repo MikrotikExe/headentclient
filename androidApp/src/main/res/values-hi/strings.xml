@@ -623,4 +623,16 @@
     <string name="ts_flush_note">पुरानी स्थिति का जो डेटा कतार में है उसे पहले चलाने के बजाय हटा देता है। यदि जंप से चित्र में समस्या हो तो बंद करें।</string>
     <string name="ts_log_title">जंप का समय लॉग करें</string>
     <string name="ts_log_note">हर जंप का समय (बटन, भेजना, सर्वर की पुष्टि, पहला डेटा, चित्र) डायग्नोस्टिक लॉग में लिखता है।</string>
+    <!-- Timeshift navigation mode (PR #47) -->
+    <string name="ts_nav_title">Timeshift नेविगेशन मोड</string>
+    <string name="ts_nav_note">Timeshift वाली स्ट्रीम पर तीर चैनल नहीं बदलते: ऊपर/नीचे कंट्रोल खोलते हैं, बाएँ/दाएँ बफ़र में चलते हैं। टीवी ओवरले चलाएँ/रोकें पर खुलता है, ±30 से. बटनों की जगह बफ़र देखने के लिए टाइम बार के साथ; चैनल कार्ड ऊपर जाने पर दिखते हैं। CH+/CH- अब भी चैनल बदलते हैं।</string>
+    <string name="ts_step_title">खोज चरण</string>
+    <string name="ts_step_note">बाएँ/दाएँ का एक दबाव बफ़र में कितना खिसकाता है। बटन दबाए रखने पर गति बढ़ती जाती है।</string>
+    <string name="ts_delay_title">जंप से पहले देरी</string>
+    <string name="ts_delay_note">कर्सर तुरंत चलता है; जंप बटन दबाने में इस विराम के बाद ही एक जंप के रूप में सर्वर को भेजा जाता है। टाइम बार पर OK तुरंत जंप करता है।</string>
+    <string name="mtv_hint_seek">◀▶ समय में चलें · OK जंप · ▲ चैनल</string>
+    <string name="mtv_hint_bar">▲ चैनल</string>
+    <string name="mtv_hint_bar_seek">▲ टाइम बार</string>
+    <string name="ts_seconds_fmt">%1$d s</string>
+    <string name="ts_ms_fmt">%1$d ms</string>
 </resources>

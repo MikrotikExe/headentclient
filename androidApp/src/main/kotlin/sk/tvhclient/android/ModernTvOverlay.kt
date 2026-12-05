@@ -381,29 +381,18 @@ private fun ModernStripCircle(icon: ImageVector, focused: Boolean) {
 
 @Composable
 private fun ModernStripPlay(isPlaying: Boolean, focused: Boolean) {
-    // The focus was a light green ring on the green disc — almost invisible. Now the focused
-    // button grows, gets a thick white ring and a halo, like the other focused items.
     Box(
         Modifier
-            .size(68.dp)
+            .size(56.dp)
             .clip(CircleShape)
-            .then(if (focused) Modifier.background(playerSelTint()) else Modifier),
+            .background(playerAccent())
+            .then(if (focused) Modifier.border(3.dp, overlayPlayFocusRing(), CircleShape) else Modifier),
         contentAlignment = Alignment.Center
     ) {
-        Box(
-            Modifier
-                .size(if (focused) 60.dp else 52.dp)
-                .clip(CircleShape)
-                .background(playerAccent())
-                .then(if (focused) Modifier.border(3.dp, Color.White, CircleShape) else Modifier),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                contentDescription = null, tint = overlayOnAccent(),
-                modifier = Modifier.size(if (focused) 34.dp else 28.dp)
-            )
-        }
+        Icon(
+            if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+            contentDescription = null, tint = overlayOnAccent(), modifier = Modifier.size(30.dp)
+        )
     }
 }
 

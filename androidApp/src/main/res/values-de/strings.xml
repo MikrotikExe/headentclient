@@ -623,4 +623,16 @@
     <string name="ts_flush_note">Verwirft, was von der alten Position noch in der Warteschlange liegt, statt es erst abzuspielen. Ausschalten, wenn Sprünge Bildprobleme verursachen.</string>
     <string name="ts_log_title">Sprungzeiten protokollieren</string>
     <string name="ts_log_note">Schreibt die Zeiten jedes Sprungs (Taste, gesendet, Bestätigung des Servers, erste Daten, Bild) ins Diagnoseprotokoll.</string>
+    <!-- Timeshift navigation mode (PR #47) -->
+    <string name="ts_nav_title">Timeshift-Navigationsmodus</string>
+    <string name="ts_nav_note">Bei Streams mit Timeshift schalten die Pfeile den Sender nicht um: oben/unten öffnen die Bedienelemente, links/rechts bewegen im Timeshift-Puffer. Das TV-Overlay öffnet auf Wiedergabe/Pause, mit einer Zeitleiste zum Durchgehen des Puffers statt der ±30-s-Tasten; die Senderkarten erscheinen, wenn man zu ihnen hochgeht. CH+/CH- schalten weiterhin um.</string>
+    <string name="ts_step_title">Suchschritt</string>
+    <string name="ts_step_note">Wie weit ein Druck auf links/rechts im Puffer bewegt. Beim Halten der Taste wird es immer schneller.</string>
+    <string name="ts_delay_title">Verzögerung vor dem Sprung</string>
+    <string name="ts_delay_note">Der Cursor bewegt sich sofort; der Sprung wird erst nach dieser Pause in den Tastendrücken an den Server gesendet, als ein einziger Sprung. OK auf der Zeitleiste springt sofort.</string>
+    <string name="mtv_hint_seek">◀▶ In der Zeit bewegen · OK Springen · ▲ Sender</string>
+    <string name="mtv_hint_bar">▲ Sender</string>
+    <string name="mtv_hint_bar_seek">▲ Zeitleiste</string>
+    <string name="ts_seconds_fmt">%1$d s</string>
+    <string name="ts_ms_fmt">%1$d ms</string>
 </resources>

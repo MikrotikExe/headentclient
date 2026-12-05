@@ -623,4 +623,16 @@
     <string name="ts_flush_note">آنچه از موقعیت قبلی هنوز در صف است را به‌جای پخش، دور می‌ریزد. اگر پرش‌ها مشکل تصویر ایجاد می‌کنند خاموش کنید.</string>
     <string name="ts_log_title">ثبت زمان‌بندی پرش‌ها</string>
     <string name="ts_log_note">زمان‌بندی هر پرش (کلید، ارسال، تأیید سرور، اولین داده، تصویر) را در گزارش عیب‌یابی می‌نویسد.</string>
+    <!-- Timeshift navigation mode (PR #47) -->
+    <string name="ts_nav_title">حالت پیمایش timeshift</string>
+    <string name="ts_nav_note">در پخش‌های دارای timeshift فلش‌ها کانال را عوض نمی‌کنند: بالا/پایین کنترل‌ها را باز می‌کنند و چپ/راست در بافر حرکت می‌کنند. پوشش تلویزیون روی پخش/مکث باز می‌شود، با نوار زمانی برای مرور بافر به‌جای دکمه‌های ±۳۰ ث؛ کارت‌های کانال وقتی به بالا بروید ظاهر می‌شوند. CH+/CH- همچنان کانال را عوض می‌کنند.</string>
+    <string name="ts_step_title">گام جست‌وجو</string>
+    <string name="ts_step_note">هر فشار چپ/راست چقدر در بافر جابه‌جا می‌کند. با نگه داشتن کلید سریع‌تر می‌شود.</string>
+    <string name="ts_delay_title">تأخیر پیش از پرش</string>
+    <string name="ts_delay_note">نشانگر فوراً حرکت می‌کند؛ پرش فقط پس از این مکث در فشار کلیدها، به‌صورت یک پرش، به سرور فرستاده می‌شود. OK روی نوار زمانی فوراً می‌پرد.</string>
+    <string name="mtv_hint_seek">◀▶ حرکت در زمان · OK پرش · ▲ کانال‌ها</string>
+    <string name="mtv_hint_bar">▲ کانال‌ها</string>
+    <string name="mtv_hint_bar_seek">▲ نوار زمانی</string>
+    <string name="ts_seconds_fmt">%1$d s</string>
+    <string name="ts_ms_fmt">%1$d ms</string>
 </resources>

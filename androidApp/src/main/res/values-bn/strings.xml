@@ -623,4 +623,16 @@
     <string name="ts_flush_note">পুরোনো অবস্থানের যা সারিতে আছে তা আগে চালানোর বদলে বাদ দেয়। জাম্পে ছবির সমস্যা হলে বন্ধ করুন।</string>
     <string name="ts_log_title">জাম্পের সময় লগ করুন</string>
     <string name="ts_log_note">প্রতিটি জাম্পের সময় (বোতাম, পাঠানো, সার্ভারের নিশ্চিতকরণ, প্রথম ডেটা, ছবি) ডায়াগনস্টিক লগে লেখে।</string>
+    <!-- Timeshift navigation mode (PR #47) -->
+    <string name="ts_nav_title">Timeshift নেভিগেশন মোড</string>
+    <string name="ts_nav_note">Timeshift থাকা স্ট্রিমে তীরচিহ্ন চ্যানেল বদলায় না: উপরে/নিচে নিয়ন্ত্রণ খোলে, বাম/ডান বাফারে চলে। টিভি ওভারলে চালান/বিরতিতে খোলে, ±৩০ সে. বোতামের বদলে বাফার দেখার জন্য টাইম বার সহ; উপরে গেলে চ্যানেল কার্ড দেখা যায়। CH+/CH- আগের মতোই চ্যানেল বদলায়।</string>
+    <string name="ts_step_title">খোঁজার ধাপ</string>
+    <string name="ts_step_note">বাম/ডানে একবার চাপলে বাফারে কতটা সরে। বোতাম ধরে রাখলে গতি বাড়তে থাকে।</string>
+    <string name="ts_delay_title">জাম্পের আগে বিলম্ব</string>
+    <string name="ts_delay_note">কার্সর সঙ্গে সঙ্গে সরে; বোতাম চাপার এই বিরতির পরেই জাম্পটি একটি জাম্প হিসেবে সার্ভারে পাঠানো হয়। টাইম বারে OK সঙ্গে সঙ্গে জাম্প করে।</string>
+    <string name="mtv_hint_seek">◀▶ সময়ে চলুন · OK জাম্প · ▲ চ্যানেল</string>
+    <string name="mtv_hint_bar">▲ চ্যানেল</string>
+    <string name="mtv_hint_bar_seek">▲ টাইম বার</string>
+    <string name="ts_seconds_fmt">%1$d s</string>
+    <string name="ts_ms_fmt">%1$d ms</string>
 </resources>

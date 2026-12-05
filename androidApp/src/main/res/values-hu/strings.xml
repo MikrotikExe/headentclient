@@ -623,4 +623,16 @@
     <string name="ts_flush_note">Eldobja, ami a régi pozícióból még sorban áll, ahelyett hogy előbb lejátszaná. Kapcsold ki, ha az ugrások képhibát okoznak.</string>
     <string name="ts_log_title">Ugrások időzítésének naplózása</string>
     <string name="ts_log_note">Minden ugrás időzítését (gomb, küldés, szerver megerősítése, első adat, kép) a diagnosztikai naplóba írja.</string>
+    <!-- Timeshift navigation mode (PR #47) -->
+    <string name="ts_nav_title">Timeshift navigációs mód</string>
+    <string name="ts_nav_note">Timeshiftes adásoknál a nyilak nem váltanak csatornát: a fel/le megnyitja a vezérlőket, a balra/jobbra a pufferben mozog. A TV-réteg a lejátszás/szünet gombon nyílik, idősávval a puffer böngészéséhez a ±30 mp gombok helyett; a csatornakártyák akkor jelennek meg, ha felmész hozzájuk. A CH+/CH- továbbra is csatornát vált.</string>
+    <string name="ts_step_title">Keresési lépés</string>
+    <string name="ts_step_note">Mennyit mozdul a pufferben egy balra/jobbra nyomás. A gomb nyomva tartásakor egyre gyorsabb.</string>
+    <string name="ts_delay_title">Késleltetés az ugrás előtt</string>
+    <string name="ts_delay_note">A kurzor azonnal mozdul; az ugrás csak a gombnyomások e szünete után megy a szerverre, egyetlen ugrásként. Az idősávon az OK azonnal ugrik.</string>
+    <string name="mtv_hint_seek">◀▶ Mozgás az időben · OK Ugrás · ▲ Csatornák</string>
+    <string name="mtv_hint_bar">▲ Csatornák</string>
+    <string name="mtv_hint_bar_seek">▲ Idősáv</string>
+    <string name="ts_seconds_fmt">%1$d s</string>
+    <string name="ts_ms_fmt">%1$d ms</string>
 </resources>

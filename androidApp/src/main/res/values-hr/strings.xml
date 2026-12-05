@@ -623,4 +623,16 @@
     <string name="ts_flush_note">Odbacuje ono što još čeka u redu sa stare pozicije umjesto da se prvo reproducira. Isključi ako skokovi uzrokuju probleme sa slikom.</string>
     <string name="ts_log_title">Bilježi vremena skokova</string>
     <string name="ts_log_note">Zapisuje vremena svakog skoka (tipka, slanje, potvrda poslužitelja, prvi podaci, slika) u dijagnostički zapisnik.</string>
+    <!-- Timeshift navigation mode (PR #47) -->
+    <string name="ts_nav_title">Način navigacije timeshifta</string>
+    <string name="ts_nav_note">Na streamovima s timeshiftom strelice ne mijenjaju kanal: gore/dolje otvaraju kontrole, lijevo/desno kreću se po međuspremniku. TV sloj otvara se na reprodukciji/pauzi, s vremenskom trakom za pregled međuspremnika umjesto tipki ±30 s; kartice kanala pojave se kad odeš gore do njih. CH+/CH- i dalje mijenjaju kanal.</string>
+    <string name="ts_step_title">Korak traženja</string>
+    <string name="ts_step_note">Koliko se jednim pritiskom lijevo/desno pomakneš u međuspremniku. Držanjem tipke ide sve brže.</string>
+    <string name="ts_delay_title">Odgoda prije skoka</string>
+    <string name="ts_delay_note">Pokazivač se pomakne odmah; skok se šalje poslužitelju tek nakon ove stanke u pritiscima, kao jedan skok. OK na vremenskoj traci skače odmah.</string>
+    <string name="mtv_hint_seek">◀▶ Pomak u vremenu · OK Skok · ▲ Kanali</string>
+    <string name="mtv_hint_bar">▲ Kanali</string>
+    <string name="mtv_hint_bar_seek">▲ Vremenska traka</string>
+    <string name="ts_seconds_fmt">%1$d s</string>
+    <string name="ts_ms_fmt">%1$d ms</string>
 </resources>

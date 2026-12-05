@@ -623,4 +623,16 @@
     <string name="ts_flush_note">Gooit weg wat nog in de wachtrij staat van de oude positie in plaats van het eerst af te spelen. Zet uit als sprongen beeldproblemen geven.</string>
     <string name="ts_log_title">Sprongtijden loggen</string>
     <string name="ts_log_note">Schrijft de tijden van elke sprong (toets, verzonden, bevestiging van de server, eerste gegevens, beeld) in het diagnoselogboek.</string>
+    <!-- Timeshift navigation mode (PR #47) -->
+    <string name="ts_nav_title">Timeshift-navigatiemodus</string>
+    <string name="ts_nav_note">Bij streams met timeshift wisselen de pijlen niet van kanaal: omhoog/omlaag openen de bediening, links/rechts bewegen door de buffer. De tv-overlay opent op afspelen/pauze, met een tijdbalk om door de buffer te gaan in plaats van de ±30 s-knoppen; de kanaalkaarten verschijnen als je ernaartoe omhoog gaat. CH+/CH- wisselen nog steeds van kanaal.</string>
+    <string name="ts_step_title">Zoekstap</string>
+    <string name="ts_step_note">Hoe ver één druk op links/rechts in de buffer beweegt. Bij ingedrukt houden gaat het steeds sneller.</string>
+    <string name="ts_delay_title">Vertraging vóór de sprong</string>
+    <string name="ts_delay_note">De cursor beweegt direct; de sprong wordt pas na deze pauze in het drukken naar de server gestuurd, als één sprong. OK op de tijdbalk springt meteen.</string>
+    <string name="mtv_hint_seek">◀▶ Bewegen in de tijd · OK Springen · ▲ Kanalen</string>
+    <string name="mtv_hint_bar">▲ Kanalen</string>
+    <string name="mtv_hint_bar_seek">▲ Tijdbalk</string>
+    <string name="ts_seconds_fmt">%1$d s</string>
+    <string name="ts_ms_fmt">%1$d ms</string>
 </resources>

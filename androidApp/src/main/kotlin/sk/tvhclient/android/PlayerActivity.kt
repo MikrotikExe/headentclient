@@ -156,7 +156,8 @@ class PlayerActivity : ComponentActivity() {
         ModernOverlayController(live, lifecycleScope,
             seekable = { seekablePlayback },
             timeshiftEngaged = { timeshift.engaged.value },
-            navMode = { TimeshiftTuningPref.navMode(this) },
+            // M806: only on a stream that has timeshift — on the others the D-pad zaps as always
+            navMode = { TimeshiftTuningPref.navMode(this) && stream.htspLive },
             seekAvailable = { timeshiftSeekAvailable() },
             tsOffsetMs = { timeshift.offsetMs.value },
             tsMaxMs = { timeshift.maxRewindMs() },
@@ -1009,6 +1010,7 @@ class PlayerActivity : ComponentActivity() {
                 override fun openModernOverlay() { modernOv.open() }
                 override fun openModernOverlayForSeek(dir: Int, event: android.view.KeyEvent) { modernOv.openForSeek(dir, event) }
                 override fun timeshiftAvailable(): Boolean = timeshiftSeekAvailable()
+                override fun timeshiftStream(): Boolean = stream.htspLive   // M806
                 override fun timeshiftStep(dir: Int) {
                     TsSeekLog.keyPressed(this@PlayerActivity, if (dir > 0) "right (classic)" else "left (classic)")
                     timeshift.skip(dir * TimeshiftTuningPref.stepSec(this@PlayerActivity))
@@ -1617,7 +1619,11 @@ class PlayerActivity : ComponentActivity() {
                     playing = isPlayingState.value,
                     sleepDeadline = sleep.deadlineState.value,
                     timeshiftEngaged = timeshift.engaged.value,
-                    tsMaxMs = maxOf(timeshift.bufferMs.value, timeshift.maxRewindMs()),
+                    // M806: the every-second buffer state is read only in the navigation mode (its seek
+                    // bar follows the growing buffer); read always, it recomposed the whole player UI
+                    // every second in every mode
+                    tsMaxMs = if (TimeshiftTuningPref.navMode(this) && stream.htspLiveState.value)
+                        maxOf(timeshift.bufferMs.value, timeshift.maxRewindMs()) else timeshift.maxRewindMs(),
                     timeshiftOffsetMs = timeshift.offsetMs.value,
                     returnLiveOnBack = returnLiveUuid != null,
                 ),
@@ -1800,7 +1806,7 @@ class PlayerActivity : ComponentActivity() {
                     execId = modernOv.execId.value,
                     recNames = recInProgressByChan.value.keys,
                     stripIds = modernOv.stripIds(),
-                    navMode = TimeshiftTuningPref.navMode(this),
+                    navMode = TimeshiftTuningPref.navMode(this) && stream.htspLiveState.value,   // M806
                     seekCursorMs = modernOv.seekCursorMs.value,
                     seekRow = timeshiftSeekAvailable(),
                     moreVisible = modernOv.moreVisible.value,

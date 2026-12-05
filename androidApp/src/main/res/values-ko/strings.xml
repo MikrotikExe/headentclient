@@ -623,4 +623,16 @@
     <string name="ts_flush_note">이전 위치에서 대기 중인 데이터를 먼저 재생하지 않고 버립니다. 점프로 화면 문제가 생기면 끄세요.</string>
     <string name="ts_log_title">점프 타이밍 기록</string>
     <string name="ts_log_note">각 점프의 타이밍(키, 전송, 서버 확인, 첫 데이터, 화면)을 진단 로그에 기록합니다.</string>
+    <!-- Timeshift navigation mode (PR #47) -->
+    <string name="ts_nav_title">타임시프트 탐색 모드</string>
+    <string name="ts_nav_note">타임시프트가 있는 스트림에서는 방향키로 채널이 바뀌지 않습니다. 위/아래는 컨트롤을 열고 왼쪽/오른쪽은 버퍼 안에서 이동합니다. TV 오버레이는 재생/일시 중지에서 열리며 ±30초 버튼 대신 버퍼를 탐색하는 시간 막대가 있습니다. 채널 카드는 위로 올라가면 나타납니다. CH+/CH-는 계속 채널을 바꿉니다.</string>
+    <string name="ts_step_title">탐색 단계</string>
+    <string name="ts_step_note">왼쪽/오른쪽을 한 번 누를 때 버퍼에서 이동하는 양. 키를 누르고 있으면 점점 빨라집니다.</string>
+    <string name="ts_delay_title">점프 전 지연</string>
+    <string name="ts_delay_note">커서는 바로 움직입니다. 점프는 키 입력이 이 시간만큼 멈춘 뒤 한 번의 점프로 서버에 전송됩니다. 시간 막대에서 OK를 누르면 바로 점프합니다.</string>
+    <string name="mtv_hint_seek">◀▶ 시간 이동 · OK 점프 · ▲ 채널</string>
+    <string name="mtv_hint_bar">▲ 채널</string>
+    <string name="mtv_hint_bar_seek">▲ 시간 막대</string>
+    <string name="ts_seconds_fmt">%1$d s</string>
+    <string name="ts_ms_fmt">%1$d ms</string>
 </resources>

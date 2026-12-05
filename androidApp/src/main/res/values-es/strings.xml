@@ -623,4 +623,16 @@
     <string name="ts_flush_note">Descarta lo que aún está en cola de la posición anterior en lugar de reproducirlo primero. Desactívalo si los saltos causan problemas de imagen.</string>
     <string name="ts_log_title">Registrar tiempos de salto</string>
     <string name="ts_log_note">Escribe los tiempos de cada salto (tecla, envío, confirmación del servidor, primeros datos, imagen) en el registro de diagnóstico.</string>
+    <!-- Timeshift navigation mode (PR #47) -->
+    <string name="ts_nav_title">Modo de navegación de timeshift</string>
+    <string name="ts_nav_note">En los flujos con timeshift las flechas no cambian de canal: arriba/abajo abren los controles, izquierda/derecha se mueven por el búfer. La superposición de TV se abre en reproducir/pausa, con una barra de tiempo para recorrer el búfer en lugar de los botones ±30 s; las tarjetas de canales aparecen al subir hasta ellas. CH+/CH- siguen cambiando de canal.</string>
+    <string name="ts_step_title">Paso de búsqueda</string>
+    <string name="ts_step_note">Cuánto avanza en el búfer una pulsación de izquierda/derecha. Al mantener la tecla va cada vez más rápido.</string>
+    <string name="ts_delay_title">Retardo antes del salto</string>
+    <string name="ts_delay_note">El cursor se mueve al instante; el salto se envía al servidor solo tras esta pausa en las pulsaciones, como un único salto. OK en la barra de tiempo salta de inmediato.</string>
+    <string name="mtv_hint_seek">◀▶ Mover en el tiempo · OK Saltar · ▲ Canales</string>
+    <string name="mtv_hint_bar">▲ Canales</string>
+    <string name="mtv_hint_bar_seek">▲ Barra de tiempo</string>
+    <string name="ts_seconds_fmt">%1$d s</string>
+    <string name="ts_ms_fmt">%1$d ms</string>
 </resources>

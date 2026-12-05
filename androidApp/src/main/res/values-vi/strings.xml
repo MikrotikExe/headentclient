@@ -623,4 +623,16 @@
     <string name="ts_flush_note">Bỏ những gì còn chờ trong hàng từ vị trí cũ thay vì phát trước. Tắt nếu việc nhảy gây lỗi hình.</string>
     <string name="ts_log_title">Ghi thời gian nhảy</string>
     <string name="ts_log_note">Ghi thời gian của mỗi lần nhảy (phím, gửi, xác nhận của máy chủ, dữ liệu đầu tiên, hình ảnh) vào nhật ký chẩn đoán.</string>
+    <!-- Timeshift navigation mode (PR #47) -->
+    <string name="ts_nav_title">Chế độ điều hướng timeshift</string>
+    <string name="ts_nav_note">Với luồng có timeshift, các phím mũi tên không đổi kênh: lên/xuống mở điều khiển, trái/phải di chuyển trong bộ đệm. Lớp phủ TV mở ở phát/tạm dừng, có thanh thời gian để duyệt bộ đệm thay cho nút ±30 giây; thẻ kênh hiện ra khi bạn đi lên chúng. CH+/CH- vẫn đổi kênh.</string>
+    <string name="ts_step_title">Bước tua</string>
+    <string name="ts_step_note">Một lần nhấn trái/phải di chuyển bao xa trong bộ đệm. Giữ phím sẽ nhanh dần.</string>
+    <string name="ts_delay_title">Độ trễ trước khi nhảy</string>
+    <string name="ts_delay_note">Con trỏ di chuyển ngay; lệnh nhảy chỉ được gửi tới máy chủ sau khoảng dừng nhấn phím này, như một lần nhảy. OK trên thanh thời gian sẽ nhảy ngay.</string>
+    <string name="mtv_hint_seek">◀▶ Di chuyển theo thời gian · OK Nhảy · ▲ Kênh</string>
+    <string name="mtv_hint_bar">▲ Kênh</string>
+    <string name="mtv_hint_bar_seek">▲ Thanh thời gian</string>
+    <string name="ts_seconds_fmt">%1$d s</string>
+    <string name="ts_ms_fmt">%1$d ms</string>
 </resources>

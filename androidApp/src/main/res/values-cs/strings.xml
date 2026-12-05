@@ -623,4 +623,16 @@
     <string name="ts_flush_note">Zahodí to, co ještě čeká ve frontě ze staré pozice, místo aby se to nejdřív přehrálo. Vypni, pokud skoky způsobují problémy s obrazem.</string>
     <string name="ts_log_title">Zapisovat časy skoků</string>
     <string name="ts_log_note">Zapíše časování každého skoku (klávesa, odeslání, potvrzení serveru, první data, obraz) do diagnostického logu.</string>
+    <!-- Timeshift navigation mode (PR #47) -->
+    <string name="ts_nav_title">Navigační režim timeshiftu</string>
+    <string name="ts_nav_note">Na streamech s timeshiftem šipky nepřepínají kanál: nahoru/dolů otevřou ovládání, vlevo/vpravo se pohybuje v bufferu. TV overlay se otevře na přehrát/pauza, s časovou lištou k procházení bufferu místo tlačítek ±30 s; karty kanálů se ukážou, když k nim přejdeš nahoru. CH+/CH- přepínají kanál dál.</string>
+    <string name="ts_step_title">Krok přetáčení</string>
+    <string name="ts_step_note">O kolik se jedním stiskem vlevo/vpravo posuneš v bufferu. Při držení klávesy se posun zrychluje.</string>
+    <string name="ts_delay_title">Zpoždění před skokem</string>
+    <string name="ts_delay_note">Kurzor se pohne hned; skok se pošle na server až po této pauze ve stiscích, jako jeden skok. OK na časové liště skočí okamžitě.</string>
+    <string name="mtv_hint_seek">◀▶ Posun v čase · OK Skok · ▲ Kanály</string>
+    <string name="mtv_hint_bar">▲ Kanály</string>
+    <string name="mtv_hint_bar_seek">▲ Časová lišta</string>
+    <string name="ts_seconds_fmt">%1$d s</string>
+    <string name="ts_ms_fmt">%1$d ms</string>
 </resources>

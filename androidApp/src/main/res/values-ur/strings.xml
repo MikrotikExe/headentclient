@@ -623,4 +623,16 @@
     <string name="ts_flush_note">پرانی جگہ کا جو مواد قطار میں ہے اسے پہلے چلانے کے بجائے چھوڑ دیتا ہے۔ اگر چھلانگوں سے تصویر میں مسئلہ ہو تو بند کریں۔</string>
     <string name="ts_log_title">چھلانگ کے اوقات لاگ کریں</string>
     <string name="ts_log_note">ہر چھلانگ کے اوقات (بٹن، بھیجنا، سرور کی تصدیق، پہلا ڈیٹا، تصویر) تشخیصی لاگ میں لکھتا ہے۔</string>
+    <!-- Timeshift navigation mode (PR #47) -->
+    <string name="ts_nav_title">Timeshift نیویگیشن موڈ</string>
+    <string name="ts_nav_note">Timeshift والی اسٹریمز پر تیر چینل نہیں بدلتے: اوپر/نیچے کنٹرولز کھولتے ہیں، بائیں/دائیں بفر میں حرکت کرتے ہیں۔ ٹی وی اوورلے چلائیں/موقوف پر کھلتا ہے، ±30 سیکنڈ بٹنوں کے بجائے بفر دیکھنے کے لیے ٹائم بار کے ساتھ؛ چینل کارڈز اوپر جانے پر ظاہر ہوتے ہیں۔ CH+/CH- بدستور چینل بدلتے ہیں۔</string>
+    <string name="ts_step_title">تلاش کا قدم</string>
+    <string name="ts_step_note">بائیں/دائیں کا ایک دباؤ بفر میں کتنا آگے پیچھے کرتا ہے۔ بٹن دبائے رکھنے سے رفتار بڑھتی ہے۔</string>
+    <string name="ts_delay_title">چھلانگ سے پہلے تاخیر</string>
+    <string name="ts_delay_note">کرسر فوراً حرکت کرتا ہے؛ چھلانگ بٹن دبانے میں اس وقفے کے بعد ہی ایک چھلانگ کے طور پر سرور کو بھیجی جاتی ہے۔ ٹائم بار پر OK فوراً چھلانگ لگاتا ہے۔</string>
+    <string name="mtv_hint_seek">◀▶ وقت میں حرکت · OK چھلانگ · ▲ چینلز</string>
+    <string name="mtv_hint_bar">▲ چینلز</string>
+    <string name="mtv_hint_bar_seek">▲ ٹائم بار</string>
+    <string name="ts_seconds_fmt">%1$d s</string>
+    <string name="ts_ms_fmt">%1$d ms</string>
 </resources>

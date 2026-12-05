@@ -623,4 +623,16 @@
     <string name="ts_flush_note">Odrzuca to, co jeszcze czeka w kolejce ze starej pozycji, zamiast najpierw to odtwarzać. Wyłącz, jeśli skoki powodują problemy z obrazem.</string>
     <string name="ts_log_title">Zapisuj czasy skoków</string>
     <string name="ts_log_note">Zapisuje czasy każdego skoku (klawisz, wysłanie, potwierdzenie serwera, pierwsze dane, obraz) w dzienniku diagnostycznym.</string>
+    <!-- Timeshift navigation mode (PR #47) -->
+    <string name="ts_nav_title">Tryb nawigacji timeshift</string>
+    <string name="ts_nav_note">W strumieniach z timeshiftem strzałki nie zmieniają kanału: góra/dół otwierają sterowanie, lewo/prawo przesuwają w buforze. Nakładka TV otwiera się na odtwarzaj/pauza, z paskiem czasu do przeglądania bufora zamiast przycisków ±30 s; karty kanałów pojawiają się po przejściu do nich w górę. CH+/CH- nadal zmieniają kanał.</string>
+    <string name="ts_step_title">Krok przewijania</string>
+    <string name="ts_step_note">O ile jedno naciśnięcie lewo/prawo przesuwa w buforze. Przy przytrzymaniu klawisza przesuwa coraz szybciej.</string>
+    <string name="ts_delay_title">Opóźnienie przed skokiem</string>
+    <string name="ts_delay_note">Kursor rusza od razu; skok jest wysyłany do serwera dopiero po tej przerwie w naciśnięciach, jako jeden skok. OK na pasku czasu skacze natychmiast.</string>
+    <string name="mtv_hint_seek">◀▶ Przesuwaj w czasie · OK Skok · ▲ Kanały</string>
+    <string name="mtv_hint_bar">▲ Kanały</string>
+    <string name="mtv_hint_bar_seek">▲ Pasek czasu</string>
+    <string name="ts_seconds_fmt">%1$d s</string>
+    <string name="ts_ms_fmt">%1$d ms</string>
 </resources>

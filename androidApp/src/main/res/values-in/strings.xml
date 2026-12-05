@@ -623,4 +623,16 @@
     <string name="ts_flush_note">Membuang yang masih antre dari posisi lama alih-alih memutarnya dulu. Matikan jika lompatan menyebabkan masalah gambar.</string>
     <string name="ts_log_title">Catat waktu lompatan</string>
     <string name="ts_log_note">Menulis waktu setiap lompatan (tombol, dikirim, konfirmasi server, data pertama, gambar) ke log diagnostik.</string>
+    <!-- Timeshift navigation mode (PR #47) -->
+    <string name="ts_nav_title">Mode navigasi timeshift</string>
+    <string name="ts_nav_note">Pada siaran dengan timeshift, panah tidak mengganti kanal: atas/bawah membuka kontrol, kiri/kanan bergerak di buffer. Overlay TV terbuka pada putar/jeda, dengan bilah waktu untuk menelusuri buffer sebagai ganti tombol ±30 dtk; kartu kanal muncul saat Anda naik ke sana. CH+/CH- tetap mengganti kanal.</string>
+    <string name="ts_step_title">Langkah pencarian</string>
+    <string name="ts_step_note">Seberapa jauh satu tekanan kiri/kanan bergerak di buffer. Menahan tombol membuatnya makin cepat.</string>
+    <string name="ts_delay_title">Jeda sebelum lompatan</string>
+    <string name="ts_delay_note">Kursor langsung bergerak; lompatan baru dikirim ke server setelah jeda penekanan tombol ini, sebagai satu lompatan. OK pada bilah waktu langsung melompat.</string>
+    <string name="mtv_hint_seek">◀▶ Geser waktu · OK Lompat · ▲ Kanal</string>
+    <string name="mtv_hint_bar">▲ Kanal</string>
+    <string name="mtv_hint_bar_seek">▲ Bilah waktu</string>
+    <string name="ts_seconds_fmt">%1$d s</string>
+    <string name="ts_ms_fmt">%1$d ms</string>
 </resources>

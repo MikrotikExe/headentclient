@@ -623,4 +623,16 @@
     <string name="ts_flush_note">ทิ้งสิ่งที่ยังรอคิวจากตำแหน่งเดิมแทนการเล่นก่อน ปิดหากการข้ามทำให้ภาพมีปัญหา</string>
     <string name="ts_log_title">บันทึกเวลาการข้าม</string>
     <string name="ts_log_note">เขียนเวลาของการข้ามแต่ละครั้ง (ปุ่ม ส่ง การยืนยันของเซิร์ฟเวอร์ ข้อมูลแรก ภาพ) ลงในบันทึกวินิจฉัย</string>
+    <!-- Timeshift navigation mode (PR #47) -->
+    <string name="ts_nav_title">โหมดนำทาง timeshift</string>
+    <string name="ts_nav_note">ในสตรีมที่มี timeshift ปุ่มลูกศรจะไม่เปลี่ยนช่อง: ขึ้น/ลงเปิดตัวควบคุม ซ้าย/ขวาเลื่อนในบัฟเฟอร์ โอเวอร์เลย์ทีวีเปิดที่เล่น/หยุดชั่วคราว พร้อมแถบเวลาสำหรับเลื่อนดูบัฟเฟอร์แทนปุ่ม ±30 วิ การ์ดช่องจะแสดงเมื่อเลื่อนขึ้นไปหา CH+/CH- ยังเปลี่ยนช่องได้</string>
+    <string name="ts_step_title">ระยะการเลื่อน</string>
+    <string name="ts_step_note">กดซ้าย/ขวาหนึ่งครั้งเลื่อนในบัฟเฟอร์ไกลแค่ไหน กดค้างจะเร็วขึ้นเรื่อย ๆ</string>
+    <string name="ts_delay_title">หน่วงเวลาก่อนข้าม</string>
+    <string name="ts_delay_note">เคอร์เซอร์ขยับทันที คำสั่งข้ามจะส่งไปยังเซิร์ฟเวอร์หลังหยุดกดปุ่มตามเวลานี้ เป็นการข้ามครั้งเดียว กด OK บนแถบเวลาจะข้ามทันที</string>
+    <string name="mtv_hint_seek">◀▶ เลื่อนตามเวลา · OK ข้าม · ▲ ช่อง</string>
+    <string name="mtv_hint_bar">▲ ช่อง</string>
+    <string name="mtv_hint_bar_seek">▲ แถบเวลา</string>
+    <string name="ts_seconds_fmt">%1$d s</string>
+    <string name="ts_ms_fmt">%1$d ms</string>
 </resources>
