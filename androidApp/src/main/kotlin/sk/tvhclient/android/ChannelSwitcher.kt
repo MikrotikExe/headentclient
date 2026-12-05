@@ -294,7 +294,6 @@ internal class ChannelSwitcher(
     fun switchToIndex(i: Int, poke: Boolean = true, restart: Boolean = false) {
         if (i < 0 || i >= live.uuids.size) return
         if (i == live.index && !restart) { if (poke) actions.pokeControls(); return }  // the same channel -> do not load it again
-        rememberPlayback()  // M494: restore after an app restart
         val srv = live.server ?: return
         val uuid = live.uuids[i]
         // parental lock: a locked channel outside the 5-min window -> ask for the PIN
@@ -323,6 +322,10 @@ internal class ChannelSwitcher(
         live.titleState.value = name
         live.uuidState.value = uuid
         saveLastLive(srv.id, uuid)
+        // M494: restore after an app restart. M811: only here, once the index points to the NEW
+        // channel — the call at the start of switchToIndex still read the old index, so after a
+        // power cycle the box resumed the channel the user had left.
+        rememberPlayback()
         // a new channel = an unknown programme; hide the progress bar of the old programme
         live.showProgramme(LivePlaylist.channels.getOrNull(i))   // M652
         // M383: the profile is uniform for the whole server (the per-channel override was removed)
