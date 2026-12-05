@@ -46,6 +46,16 @@ class HtspTsFeeder(
     @Volatile var bufferTicks: Long = 0L
         private set
 
+    /**
+     * The server's real offset behind live (timeshiftStatus `shift`, 90 kHz ticks), -1 = not
+     * reported. The server sends it once a second and right before it confirms a jump.
+     */
+    @Volatile var shiftTicks: Long = -1L
+        private set
+
+    /** A jump has been sent and the server has not confirmed it yet. */
+    fun jumpPending(): Boolean = sub?.jumpPending == true
+
     /** M694: the server refused this stream because of the account's connection limit. Set before
      *  the pipe is closed, so the player sees it when libVLC reports the end of the stream. */
     @Volatile var connLimited: Boolean = false
@@ -177,14 +187,105 @@ class HtspTsFeeder(
         writer.start()
         tsWriter = writer
         launchFeed(channelId, scope, profile,
-            sink = { bytes -> queue.offer(bytes, 10, java.util.concurrent.TimeUnit.SECONDS) },
+            // clean jump: once a jump has swapped in a new pipe, the stream goes into that one
+            sink = { bytes -> (jumpPipe?.queue ?: queue).offer(bytes, 10, java.util.concurrent.TimeUnit.SECONDS) },
             finish = {
                 runCatching { queue.offer(ByteArray(0)) }   // M481
                 runCatching { writer.interrupt() }
                 runCatching { writer.join(500) }
                 try { os.close() } catch (_: Throwable) {}
+                jumpPipe?.close()
             })
         return read.fileDescriptor
+    }
+
+    /**
+     * Clean jump (timeshift): a pipe opened by [skipClean] to replace the one of [start], with the
+     * same writer thread as there (M458). [close] ends the writer and closes the write end (libVLC
+     * sees the end of the stream), the read end through LateFdClose (M759). Idempotent.
+     */
+    private class JumpPipe {
+        val read: ParcelFileDescriptor
+        private val write: ParcelFileDescriptor
+        private val os: OutputStream
+        val queue = java.util.concurrent.LinkedBlockingQueue<ByteArray>(256)
+        private val writer: Thread
+        private val closed = java.util.concurrent.atomic.AtomicBoolean(false)
+
+        init {
+            val p = ParcelFileDescriptor.createPipe()
+            read = p[0]
+            write = p[1]
+            os = ParcelFileDescriptor.AutoCloseOutputStream(write)
+            writer = Thread({
+                try {
+                    while (!Thread.currentThread().isInterrupted) {
+                        val b = queue.take()
+                        if (b.isEmpty()) break
+                        os.write(b)
+                    }
+                } catch (_: InterruptedException) {
+                } catch (_: Throwable) {
+                }
+            }, "HeadentClient:tsWriter")
+            writer.isDaemon = true
+            writer.priority = Thread.MAX_PRIORITY
+            writer.start()
+        }
+
+        fun close() {
+            if (!closed.compareAndSet(false, true)) return
+            queue.clear()
+            runCatching { queue.offer(ByteArray(0)) }   // M481
+            runCatching { writer.interrupt() }
+            try { os.close() } catch (_: Throwable) {}
+            try { write.close() } catch (_: Throwable) {}
+            LateFdClose.close(read)
+        }
+    }
+
+    /** Clean jump: the pipe the stream goes into after the last jump (null = still the one of [start]). */
+    @Volatile private var jumpPipe: JumpPipe? = null
+    /** Clean jump: closers of the pipes replaced by a jump that libVLC may still be reading. */
+    private val retiring = java.util.concurrent.ConcurrentLinkedQueue<() -> Unit>()
+
+    /** Closes the pipe of [start] once (the same steps as [stop]); used when a clean jump replaces it. */
+    private fun startPipeCloser(): () -> Unit {
+        val q = tsQueue; val w = tsWriter; val o = out; val r = readPfd
+        val done = java.util.concurrent.atomic.AtomicBoolean(false)
+        return {
+            if (done.compareAndSet(false, true)) {
+                runCatching { q?.clear(); q?.offer(ByteArray(0)) }
+                runCatching { w?.interrupt() }
+                try { o?.close() } catch (_: Throwable) {}
+                r?.let { LateFdClose.close(it) }
+            }
+        }
+    }
+
+    /** A clean jump is possible: pipe path ([start]) with a running subscription. */
+    fun canCleanJump(): Boolean = sub != null && tsQueue != null && bridge == null
+
+    /**
+     * Clean jump: drop the old position, swap in a NEW pipe (the subscription muxes the new
+     * position into it with a fresh muxer, starting on a key frame) and hand its read end to
+     * [onNewPipe], which opens a new libVLC medium on it. [onNewPipe] also gets a closer for the OLD
+     * pipe, to be called once libVLC has stopped reading it: closed earlier, it would look like the
+     * end of the stream (reconnect). Returns false when a clean jump is not possible (nothing done).
+     */
+    fun skipClean(seconds: Int, onNewPipe: (FileDescriptor, closeOld: () -> Unit) -> Unit): Boolean {
+        if (!canCleanJump()) return false
+        val c = sub ?: return false
+        val prev = jumpPipe
+        val closeOld: () -> Unit = if (prev != null) { { prev.close() } } else startPipeCloser()
+        c.beginCleanSkip()
+        val fresh = JumpPipe()
+        jumpPipe = fresh
+        onSkipEvent?.invoke("clean jump sent ${seconds}s")
+        scope?.launch { runCatching { c.skip(seconds) } }
+        retiring.add(closeOld)
+        onNewPipe(fresh.read.fileDescriptor) { retiring.remove(closeOld); closeOld() }
+        return true
     }
 
     /** The subscription loop shared by the pipe and the HTTP bridge: [sink] takes a TS block (false = the
@@ -202,6 +303,8 @@ class HtspTsFeeder(
                     profile = profile?.takeIf { it.isNotBlank() }
                 )
                 sub = subscription
+                subscription.dropOnSkip = flushOnSeek
+                subscription.onSkipEvent = { e -> onSkipEvent?.invoke(e) }
                 if (pendingSubEs >= 0) subscription.selectSubtitle(pendingSubEs)
                 subscription.run(
                     onTs = { bytes ->
@@ -227,8 +330,8 @@ class HtspTsFeeder(
                             }
                         }
                     },
-                    onStatus = { _, _, startPts, endPts ->
-                        if (endPts > startPts) bufferTicks = endPts - startPts
+                    onStatus = { shift, _, startPts, endPts ->
+                        if (endPts > startPts) { bufferTicks = endPts - startPts; shiftTicks = shift.coerceAtLeast(0L) }
                     },
                     onSubtitles = { subs -> subtitleStreams = subs; onSubtitleStreams?.invoke(subs) },   // M771
                     onSubtitlePage = { page, targetMs -> onSubtitlePage?.invoke(page, targetMs) },
@@ -295,14 +398,27 @@ class HtspTsFeeder(
     /** Relative seek within the buffer (seconds; negative = backwards). */
     fun skip(seconds: Int) {
         val c = sub ?: return
+        if (flushOnSeek) {
+            // the packets of the old position still waiting in the subscription are dropped
+            // BEFORE they are muxed. What is already muxed (the queue, the pipe) is left to play:
+            // dropping it would leave a hole in the timeline libVLC sees.
+            c.dropOnSkip = true
+            c.beginSkipDrop()
+        }
+        onSkipEvent?.invoke("sent ${seconds}s")
         scope?.launch { runCatching { c.skip(seconds) } }
     }
+
+    /** Continuous jump ([skip]): drop the queued data of the old position (TimeshiftTuningPref.flushOnSeek). */
+    @Volatile var flushOnSeek: Boolean = true
+    /** Timing events of a jump for the diagnostic log (null = no logging). */
+    var onSkipEvent: ((String) -> Unit)? = null
 
     fun stop() {
         if (streamMarked) { streamMarked = false; sk.tvhclient.shared.htsp.HtspData.streamStopped() }   // M595
         // M732 (audit R17): no callbacks from a stopped feeder — a late subscriptionStart of the old
         // subscription could otherwise write the codec memo / source info of the NEXT channel
-        onVideoCodec = null; onSourceInfo = null; onSignal = null; onSubtitleStreams = null; onDiag = null; onServerDrops = null
+        onVideoCodec = null; onSourceInfo = null; onSignal = null; onSubtitleStreams = null; onDiag = null; onServerDrops = null; onSkipEvent = null
         onTeletextAvailable = null; onTeletext = null; onSubtitlePage = null; onWaitingForTuner = null
         job?.cancel()
         job = null
@@ -324,6 +440,9 @@ class HtspTsFeeder(
         out = null
         readPfd = null
         writePfd = null
+        // clean jump: the current pipe and those a jump replaced that libVLC has not released yet
+        jumpPipe?.close(); jumpPipe = null
+        while (true) { val r = retiring.poll() ?: break; r() }
         sub = null
         scope = null
     }

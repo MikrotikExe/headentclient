@@ -38,6 +38,8 @@ internal class StreamOpener(
         fun ensureHealthyPlayer()          // M539
         fun startPlayback()                // M539-fix2
         fun resetTimeshift()
+        /** A live HTSP start with timeshift -> engage it right away (TimeshiftTuningPref.autoStart). */
+        fun engageTimeshiftAtStart()
         /** closeTeletext() + teletext.reset() (M552/M553). */
         fun resetTeletext()
         fun teletextSetHtspAvailable(available: Boolean)
@@ -250,14 +252,22 @@ internal class StreamOpener(
             tracks.selectedSubEs.value = -1
             tracks.desiredSubName = null
             hooks.resetTimeshift()
+            // timeshift tuning: engaged from the start, the old position dropped on a jump, optional
+            // timing log of each jump and the libVLC buffer of the timeshift path (all opt-in except the drop)
+            if (timeshift && TimeshiftTuningPref.autoStart(ctx)) hooks.engageTimeshiftAtStart()
+            feeder.flushOnSeek = TimeshiftTuningPref.flushOnSeek(ctx)
+            if (TimeshiftTuningPref.seekLog(ctx)) feeder.onSkipEvent = { e -> TsSeekLog.event(ctx, "feeder: $e") }
+            val cachingMs = if (timeshift) TimeshiftTuningPref.htspLiveCachingMs(ctx) else BufferPref.htspMs(ctx)
             val m = if (HtspHttpBridgePref.get(ctx)) {
                 // M754: libVLC reads the stream over loopback HTTP as a live network stream — the
                 // network buffer of the HTTP path applies (per medium, the global value may differ)
                 val url = feeder.startHttp(channelId, scope, live.server?.profile)
-                media.forUrl(url, "ts", liveCodec()).also { it.addOption(":network-caching=" + BufferPref.ms(ctx)) }
+                val netMs = if (timeshift && TimeshiftTuningPref.playerBuffer(ctx) != TimeshiftTuningPref.BUF_AUTO)
+                    cachingMs else BufferPref.ms(ctx)
+                media.forUrl(url, "ts", liveCodec()).also { it.addOption(":network-caching=$netMs") }
             } else {
                 val fd = feeder.start(channelId, scope, live.server?.profile)   // M476
-                media.forFeeder(fd, "ts", BufferPref.htspMs(ctx), liveCodec())   // M722
+                media.forFeeder(fd, "ts", cachingMs, liveCodec())   // M722
             }
             setMediaAndPlay(m)   // M747
             true
@@ -266,6 +276,19 @@ internal class StreamOpener(
             stream.htspFeeder = null
             false
         }
+    }
+
+    /**
+     * The clean timeshift jump: a NEW libVLC medium on the new pipe of the running
+     * HTSP subscription (already moved to the new position). [closeOld] closes the old pipe; it runs
+     * once libVLC has stopped the old medium (closing earlier = an end of stream = a reconnect),
+     * with a fallback in case a newer jump superseded this one before it started.
+     */
+    fun openTimeshiftPipe(fd: java.io.FileDescriptor, closeOld: () -> Unit) {
+        if (hooks.tornDown()) { closeOld(); return }
+        val m = media.forFeeder(fd, "ts", TimeshiftTuningPref.htspLiveCachingMs(ctx), liveCodec())
+        setMediaAndPlay(m) { closeOld() }
+        scope.launch { kotlinx.coroutines.delay(10_000); closeOld() }
     }
 
     // ---- M670: reconnect / reopen / seek (lambda bodies from the activity) ----

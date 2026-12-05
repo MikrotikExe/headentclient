@@ -462,13 +462,40 @@ class TsMuxer(streams: List<Stream>) {
         return Pair(outPts, outDts)
     }
 
+    /**
+     * The server confirmed a jump (subscriptionSkip) — the next packet re-bases the
+     * timeline even when the jump is shorter than [discontTicks] (the seek cursor allows small jumps).
+     */
+    fun markSkip(waitingSince: kotlin.time.TimeMark? = null) {
+        rebasePending = true
+        rebaseWaitMark = waitingSince
+    }
+    private var rebasePending = false
+    /**
+     * When the data of the old position was dropped, nothing reached libVLC from the
+     * moment the jump was requested until the new position arrives — but libVLC's clock kept
+     * running. The new data must be placed that much later on the timeline, otherwise it arrives
+     * "late": libVLC then drops the video frames (frozen picture, a key frame now and then) while
+     * the audio resyncs by itself.
+     */
+    private var rebaseWaitMark: kotlin.time.TimeMark? = null
+    /** The longest data gap a jump may add to the timeline. */
+    private val maxRebaseWaitMs = 10_000L
+
     /** Remap the input pts/dts onto a continuous rising output timeline. */
     private fun remap(pts: Long?, dts: Long?): Pair<Long?, Long?> {
         val ref = pts ?: dts ?: return Pair(pts, dts)
         if (!hasOffset) { hasOffset = true; tsOffset = ref - START_BASE; lastOut = START_BASE }   // M659
         var out = ref - tsOffset
-        if (out < lastOut - discontTicks || out > lastOut + discontTicks) {
-            tsOffset = ref - (lastOut + frameGapTicks)   // re-base after a seek
+        val forced = rebasePending
+        rebasePending = false
+        val waitMark = rebaseWaitMark
+        rebaseWaitMark = null
+        if (forced || out < lastOut - discontTicks || out > lastOut + discontTicks) {
+            // + the time libVLC got no data while the jump was being performed
+            val waitedTicks = if (forced && waitMark != null)
+                waitMark.elapsedNow().inWholeMilliseconds.coerceIn(0L, maxRebaseWaitMs) * 90L else 0L
+            tsOffset = ref - (lastOut + frameGapTicks + waitedTicks)   // re-base after a seek
             out = ref - tsOffset
         }
         if (out > lastOut) lastOut = out
