@@ -91,7 +91,10 @@ class PlayerEpgStore(
                     val b = if (ev != null) ch.copy(nowTitle = ev.title, nowStart = ev.start, nowStop = ev.stop) else ch
                     b.copy(recording = (b.uuid in recMap || b.name in recMap))
                 }
-                val updated = cur.map(enrichHtsp)
+                // M818: enrich the list as it is NOW, by uuid — [cur] was read before the network calls;
+                // writing it back undid a group change / a hidden channel made meanwhile, and the rows
+                // then no longer matched the player's switching list (OK played another channel)
+                val updated = liveChannels.value.map(enrichHtsp)
                 liveChannels.value = updated
                 LivePlaylist.channels = updated
                 // M370-fix3: enrich the whole list too, so that switching the tag does not lose the EPG in the list
@@ -120,7 +123,7 @@ class PlayerEpgStore(
                     ) else ch
                     b.copy(recording = (b.uuid in recMap || b.name in recMap))
                 }
-                val updated = cur.map(enrichHttp)
+                val updated = liveChannels.value.map(enrichHttp)   // M818: the current list (see above)
                 liveChannels.value = updated
                 LivePlaylist.channels = updated
                 // M370-fix3: enrich the whole list too, so that switching the tag does not lose the EPG in the list
