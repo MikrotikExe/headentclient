@@ -6,6 +6,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import sk.tvhclient.shared.Tvh
@@ -45,6 +46,9 @@ internal class DvrRecordController(
         canRecordState.value && (eventIdState.value != null || existingState.value != null)
 
     private fun currentChannel(): LivePlaylist.LiveChannel? = live.channelsState.value.getOrNull(live.indexState.value)
+
+    /** M816: the running [refreshState] load — a new call replaces it. */
+    private var refreshJob: Job? = null
 
     fun currentEventId(): Long? {
         val ch = currentChannel() ?: return null
@@ -109,7 +113,13 @@ internal class DvrRecordController(
             recInProgressByChan.value.let { it[ch.uuid] ?: it[ch.name] }
                 ?.let { existingState.value = it }
         }
-        scope.launch {
+        // M816: one load at a time, bound to the channel it was started for. Every call used to start
+        // its own load and each wrote its result whenever the server answered — after a quick zap
+        // A -> B the answer for A could land on B, and Record on B then recorded A's programme or
+        // cancelled A's recording.
+        val forUuid = currentChannel()?.uuid
+        refreshJob?.cancel()
+        refreshJob = scope.launch {
             val srv = Tvh.store.active()
             var eid = currentEventId()
             // first the fast and reliable source, only then the slow list of scheduled ones
@@ -119,7 +129,7 @@ internal class DvrRecordController(
             // shown at all. That is exactly why it appeared once and not another time, depending
             // on whether the EPG had arrived. So we look it up directly from the server.
             if (eid == null && srv != null) {
-                val uuid = currentChannel()?.uuid
+                val uuid = forUuid   // M816: the channel of this load, not whatever is shown by now
                 if (uuid != null) {
                     val evs = withContext(Dispatchers.IO) {
                         runCatching {
@@ -139,8 +149,13 @@ internal class DvrRecordController(
                     }
                 }
             }
-            eventIdState.value = eid
-            existingState.value = rec
+            // M816: the result belongs to [forUuid] — it is dropped once that channel is neither shown
+            // nor playing any more (during a fast-zap preview the shown channel runs ahead of the
+            // playing one and may still fall back to it). The rights below are per server.
+            if (forUuid == currentChannel()?.uuid || forUuid == live.uuids.getOrNull(live.index)) {
+                eventIdState.value = eid
+                existingState.value = rec
+            }
             canRecordState.value = srv != null && DvrController.access(srv).canRecord
         }
     }
