@@ -105,7 +105,8 @@ class PlayerActivity : ComponentActivity() {
                 if (seekablePlayback) null
                 else live.server?.id?.let { sid -> live.uuids.getOrNull(live.index)?.let { sid to it } }
             },
-            programmeTitle = { subtitleProgrammeTitle() })
+            programmeTitle = { subtitleProgrammeTitle() },
+            teletextSubPages = { teletext.subPagesState.value })   // M808
     }
     // M392: the subtitle state from before the stream restart on a profile change (HTTP live) —
     // a new container (e.g. matroska) may have a default subtitle track that
@@ -230,7 +231,14 @@ class PlayerActivity : ComponentActivity() {
             liveUuid = { live.uuidState.value },
             seekable = { seekablePlayback },
             onOpened = { modernOv.close() },
-            onHttpConnLimit = { restartLiveForTeletext() })
+            onHttpConnLimit = { restartLiveForTeletext() }).also { c ->
+            // M808: teletext subtitles — the cues of the chosen page go to the subtitle overlay; a newly
+            // found subtitle page refreshes the menu and lets the automatic choice pick it
+            c.session.onSubCue = { cue, ms -> subOverlay?.onCue(cue, ms) }
+            c.session.onSubPagesChanged = {
+                if (!engine.quiet) { tracks.bumpListVersion(); trackMenu.applyAutoHtsp() }
+            }
+        }
     }
 
     /**
@@ -375,7 +383,7 @@ class PlayerActivity : ComponentActivity() {
                 override fun engageTimeshiftAtStart() { timeshift.engageAtStart() }
                 override fun resetTeletext() { closeTeletext(); teletext.reset() }   // M552/M553
                 override fun teletextSetHtspAvailable(available: Boolean) { teletext.setHtspAvailable(available) }
-                override fun teletextFeedHtsp(es: ByteArray) { teletext.feedHtsp(es) }
+                override fun teletextFeedHtsp(es: ByteArray, targetMs: Long) { teletext.feedHtsp(es, targetMs) }   // M808: + the time
                 override fun teletextAttachFeeder(feeder: HttpTsFeeder) { teletext.attachFeeder(feeder) }   // M713
                 override fun subtitlePage(page: sk.tvhclient.shared.htsp.DvbSubtitleDecoder.DecodedPage, ms: Long) { subOverlay?.onPage(page, ms) }
                 override fun subtitleReset() { subOverlay?.reset() }
@@ -1203,6 +1211,7 @@ class PlayerActivity : ComponentActivity() {
             player = { if (!engine.quiet) engine.player else null },   // M759 (audit S1)
             hooks = object : TrackMenuController.Hooks {
                 override fun subtitleReset() { subOverlay?.reset() }
+                override fun selectTeletextSub(page: Int) { teletext.selectSubPage(page) }   // M808
                 override fun restartCurrentChannel() {
                     val i = live.index
                     if (i >= 0) switcher.switchToIndex(i, poke = false, restart = true)   // M739 (audit B3)
@@ -1670,7 +1679,7 @@ class PlayerActivity : ComponentActivity() {
                 serverId = server.id,
                 htspSpuItems = if (stream.htspStreamState.value) {
                     @Suppress("UNUSED_EXPRESSION") tracks.listVersion.value  // refresh when a track appears
-                    tracks.htspSpuItems()
+                    tracks.htspSpuItems() + tracks.ttxSpuItems()   // M808: + teletext subtitle pages
                 } else null,
                 htspSpuCurrentId = tracks.selectedSubEs.value,
                 onPickHtspSpu = if (stream.htspStreamState.value) pickHtspSpuCb else null,   // M544: no lambda in the composition

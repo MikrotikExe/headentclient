@@ -424,6 +424,7 @@
     <string name="load_error">Falha ao carregar</string>
     <string name="err_timeout">O servidor não respondeu a tempo</string>
     <string name="sub_dvb">Legendas DVB</string>
+    <string name="sub_teletext">Legendas do teletexto (%1$s)</string>
     <string name="resume_last_enable">Iniciar com o último canal</string>
     <string name="resume_last_note">Ao iniciar, a aplicação carrega a lista de canais e reproduz o canal de TV ou a rádio vistos por último. As gravações não são retomadas.</string>
     <string name="profile_unknown_warn">O servidor não oferece o perfil “%1$s” — usará o predefinido.</string>

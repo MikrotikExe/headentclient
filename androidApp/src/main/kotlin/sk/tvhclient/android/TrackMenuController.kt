@@ -25,6 +25,8 @@ internal class TrackMenuController(
 ) {
     interface Hooks {
         fun subtitleReset()
+        /** M808: which teletext page is shown as subtitles (hex number, e.g. 0x888); -1 = none. */
+        fun selectTeletextSub(page: Int)
         /** Restart of the current channel after a profile change (liveIndex = -1; switchToIndex(i, poke = false)). */
         fun restartCurrentChannel()
     }
@@ -33,12 +35,22 @@ internal class TrackMenuController(
      *  track is not there yet (the language has not spoken), it is applied on ESAdded. id < 0 = Off. */
     fun pickHtspSpu(esIndex: Int, remember: Boolean = true) {
         tracks.selectedSubEs.value = esIndex
+        val ttxPage = ttxSubPageOf(esIndex)   // M808: -1 = not a teletext subtitle page
         // M771 / M772: a choice made by hand holds for the programme and is remembered (series / channel)
         if (remember) tracks.rememberUserPick(
-            sk.tvhclient.shared.subs.SubtitleChoice.valueFor(htspSubTracks().firstOrNull { it.id == esIndex })
+            // M808: teletext is remembered by its name — by language it would come back as the DVB track
+            if (ttxPage >= 0) "n:" + ttxSubName(ttxPage)
+            else sk.tvhclient.shared.subs.SubtitleChoice.valueFor(htspSubTracks().firstOrNull { it.id == esIndex })
         )
         // We decode and render DVB subtitles ourselves; they do not go into libVLC. Selection = which ES to decode.
         hooks.subtitleReset()
+        hooks.selectTeletextSub(ttxPage)   // M808: any other choice turns the teletext subtitles off
+        if (ttxPage >= 0) {
+            // M808: teletext subtitles come from our teletext decoder — the DVB decoder and libVLC's captions off
+            stream.htspFeeder?.selectSubtitle(-1)
+            runCatching { player()?.let { if (it.spuTrack >= 0) it.spuTrack = -1 } }
+            return
+        }
         if (esIndex >= CC_ID_BASE) {
             // M755: closed captions live inside the video and libVLC renders them — our DVB decoder off
             stream.htspFeeder?.selectSubtitle(-1)
@@ -60,7 +72,15 @@ internal class TrackMenuController(
         val cc = runCatching { player()?.ccTrackItems() }.getOrNull().orEmpty().map {
             sk.tvhclient.shared.subs.SubtitleChoice.Track(it.id, null, it.name, cc = true)
         }
-        return dvb + cc
+        // M808: teletext subtitle pages, after the DVB streams (DVB wins within a language). The
+        // language is known only when the server announces a single one for the channel's pages.
+        val ttxLang = (stream.htspFeeder?.teletextSubLangs ?: emptyList())
+            .map { it.trim() }.filter { it.isNotEmpty() }.distinct().singleOrNull()
+            ?.let { iso639to1(it) ?: it.lowercase() }
+        val ttx = tracks.teletextSubPages().map {
+            sk.tvhclient.shared.subs.SubtitleChoice.Track(TTX_SUB_ID_BASE + it, ttxLang, ttxSubName(it))
+        }
+        return dvb + ttx + cc
     }
 
     /**

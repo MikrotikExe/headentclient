@@ -11,6 +11,7 @@ import okhttp3.Request
 import sk.tvhclient.shared.model.TvhServer
 import sk.tvhclient.shared.stream.StreamUrlBuilder
 import sk.tvhclient.shared.teletext.TeletextDecoder
+import sk.tvhclient.shared.teletext.TeletextSubtitles
 import sk.tvhclient.shared.teletext.TeletextTsTap
 import java.util.concurrent.TimeUnit
 
@@ -27,6 +28,10 @@ import java.util.concurrent.TimeUnit
  *  - M713: HTTP live played through HttpTsFeeder — the teletext is read from the player's own
  *    stream ([attachFeeder]), no second connection. If the side branch is refused because of the
  *    account's connection limit, the player restarts the channel through the feeder.
+ *
+ *  - M808: teletext subtitles (HTSP only) — the subtitle pages found in the stream (header bit C6)
+ *    are listed in [subPagesState]; the one chosen with [selectSubPage] is handed to [onSubCue]
+ *    every time it changes, with the time it belongs to on the player's timeline.
  *
  * State for the UI: [availableState] (the channel has teletext), [pageVersion] (grows with
  * every received page — Compose redraws), [httpNoTeletext] (HTTP: the PMT was
@@ -49,12 +54,68 @@ class TeletextSession(private val ctx: Context) {
             // it only filled up the diagnostic record on every channel
             mainHandler.post { pageVersion.value++ ; if (!availableState.value) availableState.value = true }
         }
+        decoder.onSubtitlePage = { pg -> onSubtitlePage(pg) }   // M808
+    }
+
+    // ---- M808: teletext subtitles ----
+
+    /** The subtitle pages seen on this channel so far (hex page numbers, 0x888 first) — for the subtitle menu. */
+    val subPagesState = mutableStateOf<List<Int>>(emptyList())
+    /** Called on the main thread when [subPagesState] has grown (the automatic subtitle choice runs again). */
+    var onSubPagesChanged: (() -> Unit)? = null
+    /** A cue of the selected page (decoder thread): what to show and when (ms on the player's timeline). */
+    @Volatile var onSubCue: ((TeletextSubtitles.Cue, Long) -> Unit)? = null
+
+    /** The page shown as subtitles, -1 = none. */
+    @Volatile var subPage: Int = -1
+        private set
+    @Volatile private var seenSubPages: Set<Int> = emptySet()
+    /** Grows with every [reset] — a page list posted for the previous channel is dropped. */
+    @Volatile private var subGen = 0
+    /** The time of the packet being decoded (set by [feedHtsp]); NO_TIME = do not show (HTTP, a timeshift jump). */
+    @Volatile private var feedMs = TeletextSubtitles.NO_TIME
+    private var lastCueEmpty = false   // decoder thread
+
+    /** Which subtitle page to show (hex number, e.g. 0x888); -1 = none. */
+    fun selectSubPage(page: Int) {
+        subPage = page
+        lastCueEmpty = false
+    }
+
+    private fun onSubtitlePage(pg: TeletextDecoder.Page) {
+        val n = pg.number
+        if (!TeletextSubtitles.isSubtitlePageNumber(n)) return
+        if (n !in seenSubPages) {
+            val all = seenSubPages + n
+            seenSubPages = all
+            val list = TeletextSubtitles.sortPages(all)
+            val gen = subGen
+            mainHandler.post {
+                if (gen != subGen) return@post
+                subPagesState.value = list
+                onSubPagesChanged?.invoke()
+            }
+        }
+        if (n != subPage) return
+        val ms = feedMs
+        if (ms == TeletextSubtitles.NO_TIME) return
+        val cue = TeletextSubtitles.extract(pg)
+        // an idle subtitle page is repeated empty all the time — one "clear" is enough
+        if (cue.isEmpty && lastCueEmpty) return
+        lastCueEmpty = cue.isEmpty
+        onSubCue?.invoke(cue, ms)
     }
 
     /** New channel / stop: discard the pages and the HTTP side branch. */
     fun reset() {
         stopHttp()
         detachFeeder()   // M713
+        // M808: the next channel starts without teletext subtitles
+        subGen++
+        subPage = -1
+        seenSubPages = emptySet()
+        feedMs = TeletextSubtitles.NO_TIME
+        subPagesState.value = emptyList()
         decoder.clear()
         availableState.value = false
         httpNoTeletext.value = false
@@ -65,7 +126,11 @@ class TeletextSession(private val ctx: Context) {
 
     fun setHtspAvailable(a: Boolean) { mainHandler.post { availableState.value = a } }
 
-    fun feedHtsp(payload: ByteArray) { decoder.feedPes(payload) }
+    /** M808: [targetMs] = when this packet's content belongs on the screen (ms on the player's timeline, NO_TIME = unknown). */
+    fun feedHtsp(payload: ByteArray, targetMs: Long = TeletextSubtitles.NO_TIME) {
+        feedMs = targetMs
+        decoder.feedPes(payload)
+    }
 
     // ---- HTTP: the player's own stream (M713) ----
 

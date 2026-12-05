@@ -424,6 +424,7 @@
     <string name="load_error">فشل التحميل</string>
     <string name="err_timeout">لم يستجب الخادم في الوقت المناسب</string>
     <string name="sub_dvb">ترجمات DVB</string>
+    <string name="sub_teletext">ترجمات التلتكست (%1$s)</string>
     <string name="resume_last_enable">البدء بآخر قناة</string>
     <string name="resume_last_note">عند بدء التطبيق تُحمّل قائمة القنوات وتُشغّل آخر قناة تلفزيون أو إذاعة شاهدتها. التسجيلات لا تُستأنف.</string>
     <string name="profile_unknown_warn">الخادم لا يوفر الملف «%1$s» — سيستخدم ملفه الافتراضي بدلاً منه.</string>

@@ -9,6 +9,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.View
 import sk.tvhclient.shared.htsp.DvbSubtitleDecoder
+import sk.tvhclient.shared.teletext.TeletextSubtitles
 
 /**
  * An overlay above the video that renders DVB subtitles decoded by us (DvbSubtitleDecoder).
@@ -16,12 +17,16 @@ import sk.tvhclient.shared.htsp.DvbSubtitleDecoder
  *
  * Every page arrives with a target time (ms on the player axis). A ticker reads the player's current
  * time and shows the newest page with targetMs <= now; an empty page = hide.
+ *
+ * M808: teletext subtitles (page 888…) go through the same queue as text cues ([onCue]) and are
+ * drawn here as ordinary subtitle lines on a dark box — only one of the two sources is on at a time.
  */
 class SubtitleOverlayView(context: Context) : View(context) {
 
     private class Timed(
         val targetMs: Long, val timeoutMs: Int,
-        val w: Int, val h: Int, val pixels: IntArray?, val empty: Boolean
+        val w: Int, val h: Int, val pixels: IntArray?, val empty: Boolean,
+        val cue: TeletextSubtitles.Cue? = null   // M808: a teletext subtitle (text) instead of a bitmap
     )
 
     private val queue = ArrayList<Timed>()   // sorted by targetMs
@@ -30,6 +35,10 @@ class SubtitleOverlayView(context: Context) : View(context) {
     private var aspect: (() -> Float)? = null
     private var current: Timed? = null
     private var bitmap: Bitmap? = null
+    /** M808: the teletext subtitle on the screen (null = none). */
+    private var textCue: TeletextSubtitles.Cue? = null
+    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val boxPaint = Paint().apply { color = 0xC0000000.toInt() }
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
     private val src = Rect()
     private val dst = Rect()
@@ -48,7 +57,7 @@ class SubtitleOverlayView(context: Context) : View(context) {
         override fun run() {
             if (!running) return
             update()
-            val idle = bitmap == null && synchronized(lock) { queue.isEmpty() }
+            val idle = bitmap == null && textCue == null && synchronized(lock) { queue.isEmpty() }   // M808: + text
             if (idle) { running = false; return }
             handler.postDelayed(this, 40)
         }
@@ -85,11 +94,27 @@ class SubtitleOverlayView(context: Context) : View(context) {
         kick()   // M761
     }
 
+    /**
+     * M808: a teletext subtitle cue with a target time (ms on the player's axis); an empty cue hides
+     * the previous one. Teletext has no display time of its own — a cue stays until the next one,
+     * [TTX_TIMEOUT_MS] is only a guard against a lost "erase".
+     */
+    fun onCue(cue: TeletextSubtitles.Cue, targetMs: Long) {
+        val t = Timed(targetMs, TTX_TIMEOUT_MS, 0, 0, null, cue.isEmpty, cue)
+        synchronized(lock) {
+            queue.add(t)
+            queue.sortBy { it.targetMs }
+            while (queue.size > 256) queue.removeAt(0)
+        }
+        kick()
+    }
+
     /** Clears the state (channel/language switch, subtitles turned off). */
     fun reset() {
         synchronized(lock) { queue.clear() }
         current = null
         bitmap = null
+        textCue = null   // M808
         postInvalidate()
     }
 
@@ -109,10 +134,11 @@ class SubtitleOverlayView(context: Context) : View(context) {
         val c = chosen ?: return
         val expired = now > c.targetMs + c.timeoutMs
         if (c === current) {
-            if (expired && bitmap != null) { bitmap = null; invalidate() }
+            if (expired && (bitmap != null || textCue != null)) { bitmap = null; textCue = null; invalidate() }   // M808: + text
             return
         }
         current = c
+        textCue = if (c.empty || expired) null else c.cue   // M808
         bitmap = if (c.empty || c.pixels == null || expired) {
             null
         } else {
@@ -123,7 +149,9 @@ class SubtitleOverlayView(context: Context) : View(context) {
     }
 
     override fun onDraw(canvas: Canvas) {
-        val bmp = bitmap ?: return
+        val bmp = bitmap
+        val cue = textCue   // M808
+        if (bmp == null && cue == null) return
         // The subtitle area corresponds to the whole video picture. The video is inserted into the view
         // preserving the aspect ratio (letterbox/pillarbox), so we map the subtitles onto
         // the same rectangle — otherwise vertically they would fall into the black bar.
@@ -135,7 +163,58 @@ class SubtitleOverlayView(context: Context) : View(context) {
         if (rh > vh) { rh = vh; rw = vh * va }
         val ox = ((vw - rw) / 2f).toInt()
         val oy = ((vh - rh) / 2f).toInt()
-        dst.set(ox, oy, ox + rw.toInt(), oy + rh.toInt())
-        canvas.drawBitmap(bmp, src, dst, paint)
+        if (bmp != null) {
+            dst.set(ox, oy, ox + rw.toInt(), oy + rh.toInt())
+            canvas.drawBitmap(bmp, src, dst, paint)
+        }
+        if (cue != null) drawCue(canvas, cue, ox.toFloat(), oy.toFloat(), rw, rh)   // M808
+    }
+
+    /**
+     * M808: teletext subtitle lines inside the video rectangle — centred, stacked at the bottom (at
+     * the top when the page places them in the upper half), each on its own dark box, in the
+     * colours of the page. The 40×25 teletext grid itself is not reproduced.
+     */
+    private fun drawCue(canvas: Canvas, cue: TeletextSubtitles.Cue, ox: Float, oy: Float, rw: Float, rh: Float) {
+        val lines = cue.lines
+        if (lines.isEmpty() || rw <= 0f || rh <= 0f) return
+        val size = rh / 19f
+        val lineH = size * 1.32f
+        val pad = size * 0.35f
+        val maxW = rw * 0.94f - 2f * pad
+        val top = lines.sumOf { it.row } / lines.size <= 11
+        var y = if (top) oy + rh * 0.06f else oy + rh * 0.94f - lineH * lines.size
+        for (line in lines) {
+            textPaint.textSize = size
+            var w = 0f
+            for (s in line.segments) w += textPaint.measureText(s.text)
+            if (w > maxW && w > 0f) {
+                // a line too long for the picture (narrow video): shrink it to fit
+                textPaint.textSize = size * maxW / w
+                w = 0f
+                for (s in line.segments) w += textPaint.measureText(s.text)
+            }
+            val left = ox + (rw - w) / 2f
+            canvas.drawRect(left - pad, y, left + w + pad, y + lineH, boxPaint)
+            val fm = textPaint.fontMetrics
+            val base = y + (lineH - (fm.descent - fm.ascent)) / 2f - fm.ascent
+            var x = left
+            for (s in line.segments) {
+                textPaint.color = TTX_COLORS[s.fg and 7]
+                canvas.drawText(s.text, x, base, textPaint)
+                x += textPaint.measureText(s.text)
+            }
+            y += lineH
+        }
+    }
+
+    private companion object {
+        /** M808: a teletext cue is dropped after this long without an update (ms). */
+        const val TTX_TIMEOUT_MS = 20_000
+        /** M808: teletext colours 0..7 — black, red, green, yellow, blue, magenta, cyan, white. */
+        val TTX_COLORS = intArrayOf(
+            0xFF000000.toInt(), 0xFFFF4040.toInt(), 0xFF40FF40.toInt(), 0xFFFFFF40.toInt(),
+            0xFF6080FF.toInt(), 0xFFFF60FF.toInt(), 0xFF40FFFF.toInt(), 0xFFFFFFFF.toInt()
+        )
     }
 }

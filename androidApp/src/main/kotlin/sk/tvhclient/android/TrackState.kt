@@ -25,7 +25,9 @@ internal class TrackState(
     /** M771 (issue #41): server id + uuid of the live channel PLAYING now; null = not live (a recording). */
     val liveKey: () -> Pair<String, String>? = { null },
     /** M772: the title of the programme playing now (live: the channel's EPG; a recording: its title). */
-    val programmeTitle: () -> String? = { null }
+    val programmeTitle: () -> String? = { null },
+    /** M808: the teletext subtitle pages found on the HTSP channel playing now (hex numbers, e.g. 0x888). */
+    val teletextSubPages: () -> List<Int> = { emptyList() }
 ) {
     init { AudioSessionPick.name = null }   // M782: a new player starts without the previous one's pick
     // HTSP subtitles: we take the complete language list from the metadata (feeder.subtitleStreams),
@@ -65,7 +67,7 @@ internal class TrackState(
         return if (menuKind == "audio") {
             mp.audioTrackItems().map { it.id }
         } else {
-            val spu = if (htspStream) htspSpuItems() + mp.ccTrackItems() else mp.spuTrackItems()   // M755
+            val spu = if (htspStream) htspSpuItems() + ttxSpuItems() + mp.ccTrackItems() else mp.spuTrackItems()   // M755, M808
             listOf(-1) + spu.map { it.id }  // -1 = Off
         }
     }
@@ -76,6 +78,11 @@ internal class TrackState(
         val subs = htspFeeder()?.subtitleStreams ?: return emptyList()
         // M491: track name when the language cannot be determined — it was hard-coded in Slovak
         return subs.map { TrackItem(it.esIndex, langDisplay(it.language) ?: ctx.getString(R.string.sub_dvb)) }
+    }
+
+    /** M808: HTSP — the channel's teletext subtitle pages as menu items (ids from [TTX_SUB_ID_BASE]), after the DVB ones. */
+    fun ttxSpuItems(): List<TrackItem> = teletextSubPages().map {
+        TrackItem(TTX_SUB_ID_BASE + it, ctx.getString(R.string.sub_teletext, sk.tvhclient.shared.teletext.TeletextSubtitles.pageLabel(it)))
     }
 
     /** Sets the libVLC subtitle track by the wanted (English) language name, if it already exists. */
@@ -266,6 +273,18 @@ internal class TrackState(
         reparseHandler.removeCallbacksAndMessages(null)
     }
 }
+
+/**
+ * M808: teletext subtitle pages in the HTSP subtitle menu — id = [TTX_SUB_ID_BASE] + the page number
+ * (hex, 0x100..0x899). Above every HTSP stream index and below [CC_ID_BASE].
+ */
+internal const val TTX_SUB_ID_BASE = 500_000
+
+/** M808: the teletext page of a subtitle menu id, -1 when the id is not a teletext one. */
+internal fun ttxSubPageOf(id: Int): Int = if (id in TTX_SUB_ID_BASE until CC_ID_BASE) id - TTX_SUB_ID_BASE else -1
+
+/** M808: the name a teletext subtitle page is remembered under (not translated, so it survives a language change). */
+internal fun ttxSubName(page: Int): String = "Teletext " + sk.tvhclient.shared.teletext.TeletextSubtitles.pageLabel(page)
 
 /**
  * M782 / M784: the name of the audio track wanted for what is playing now (libVLC's own track

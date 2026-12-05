@@ -188,8 +188,17 @@ class HtspSubscription internal constructor(
         onSourceInfo: (HtspSourceInfo) -> Unit = {},
         /** M724: signalStatus (about once a second) for the info window. */
         onSignal: (HtspSignal) -> Unit = {},
-        /** M552: the teletext PES payload (the TELETEXT track does not go to libVLC, the app decodes it). */
-        onTeletext: (ByteArray) -> Unit = {},
+        /**
+         * M552: the teletext PES payload (the TELETEXT track does not go to libVLC, the app decodes it).
+         * M808: + when its content belongs on the screen, in ms on the player's timeline (as the
+         * target time of [onSubtitlePage]); TeletextSubtitles.NO_TIME = unknown / a jump in progress.
+         */
+        onTeletext: (ByteArray, Long) -> Unit = { _, _ -> },
+        /**
+         * M808: the languages of the channel's teletext subtitle pages (subscriptionStart: Tvheadend
+         * announces every subtitle page of the PMT's teletext descriptor as a TEXTSUB stream).
+         */
+        onTeletextSubLangs: (List<String>) -> Unit = {},
         /** M714: subscriptionStatus — [status] text and [error] code (e.g. "noFreeAdapter"); both null = OK again. */
         onSubStatus: (status: String?, error: String?) -> Unit = { _, _ -> },
         /**
@@ -208,6 +217,7 @@ class HtspSubscription internal constructor(
         onQueueStatus: (bDrops: Long, pDrops: Long, iDrops: Long, queuedBytes: Long) -> Unit = { _, _, _, _ -> }
     ) {
         var teletextEs = -1   // M552
+        var lastAvPts: Long? = null   // M808: the pts of the picture (sound on radio) muxed last
         var waitingForTuner = false   // M715
         try {
             while (true) {
@@ -239,6 +249,7 @@ class HtspSubscription internal constructor(
                         hasVideo = streams.any { it.type in VIDEO_TYPES }   // M715
                         videoEs = streams.firstOrNull { it.type in VIDEO_TYPES }?.index ?: -1
                         onTeletextAvailable(teletextEs >= 0)
+                        onTeletextSubLangs(streams.filter { it.type == "TEXTSUB" }.map { it.language })   // M808
                         streams.firstOrNull { it.type in VIDEO_TYPES }?.let { v ->   // M722 / M730
                             val vm = sl.firstOrNull { (it as? Map<*, *>)?.get("index") == v.index.toLong() } as? Map<*, *>
                             // M758: the frame duration (90 kHz ticks, we subscribe with 90khz=1) -> frames
@@ -271,7 +282,18 @@ class HtspSubscription internal constructor(
                         val streamIdx = (m["stream"] as? Long)?.toInt() ?: continue
                         val pts = m["pts"] as? Long
                         val dts = m["dts"] as? Long
-                        if (streamIdx == teletextEs) { onTeletext(esBin.toByteArray()); continue }   // M552
+                        if (streamIdx == teletextEs) {   // M552
+                            // M808: the time for teletext subtitles; none while the old position of a
+                            // jump is being dropped (as the DVB subtitles below, M804)
+                            val ttxMs = if (skipDropping || cleanSkipPending) {
+                                lastAvPts = null
+                                sk.tvhclient.shared.teletext.TeletextSubtitles.NO_TIME
+                            } else {
+                                sk.tvhclient.shared.teletext.TeletextSubtitles.targetMs(pts, lastAvPts, mx.timelineOriginPts())
+                            }
+                            onTeletext(esBin.toByteArray(), ttxMs)
+                            continue
+                        }
                         if (streamIdx == subDecodeEs) {
                             // M804: subtitles of the old position are dropped with the rest of it, and
                             // nothing is decoded until the fresh muxer of a clean jump gives the new timeline
@@ -313,6 +335,7 @@ class HtspSubscription internal constructor(
                             onTs(fresh.start())
                         }
                         if (reportFirstAfterSkip) { reportFirstAfterSkip = false; onSkipEvent?.invoke("first-data") }
+                        if (pts != null && (streamIdx == videoEs || !hasVideo)) lastAvPts = pts   // M808
                         val ts = mx.mux(streamIdx, esBin.data, esBin.offset, esBin.length, pts, dts, rap)
                         if (ts.isNotEmpty()) onTs(ts)
                     }
@@ -328,6 +351,7 @@ class HtspSubscription internal constructor(
                         // The server performed (or refused) the jump; what follows is the
                         // new position. It seeks to a key frame itself, the wait for one is a safety net.
                         val failed = ((m["error"] as? Long) ?: 0L) != 0L
+                        lastAvPts = null   // M808: the reference pts of the old position
                         val wasDropping = skipDropping
                         if (skipsConfirmed < skipsRequested) skipsConfirmed++
                         // still more jumps on the way -> keep dropping until the last one is confirmed

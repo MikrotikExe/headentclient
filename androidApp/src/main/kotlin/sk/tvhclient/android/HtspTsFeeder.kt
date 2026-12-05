@@ -99,8 +99,11 @@ class HtspTsFeeder(
     /** M552: the channel broadcasts teletext (from subscriptionStart). */
     @Volatile var hasTeletext: Boolean = false
         private set
-    /** M552: teletext PES payload for TeletextSession. */
-    @Volatile var onTeletext: ((ByteArray) -> Unit)? = null
+    /** M552: teletext PES payload for TeletextSession. M808: + its time on the player's timeline (ms; TeletextSubtitles.NO_TIME = unknown). */
+    @Volatile var onTeletext: ((ByteArray, Long) -> Unit)? = null
+    /** M808: the languages of the channel's teletext subtitle pages (TEXTSUB streams of subscriptionStart). */
+    @Volatile var teletextSubLangs: List<String> = emptyList()
+        private set
     @Volatile var onTeletextAvailable: ((Boolean) -> Unit)? = null
     /** M722: the video codec from subscriptionStart (HTSP type name, e.g. "MPEG2VIDEO") and M730: its height (0 = unknown). */
     @Volatile var onVideoCodec: ((String, Int, Int) -> Unit)? = null
@@ -350,7 +353,8 @@ class HtspTsFeeder(
                             }
                         }
                     },
-                    onTeletext = { es -> onTeletext?.invoke(es) },
+                    onTeletext = { es, ms -> onTeletext?.invoke(es, ms) },   // M808: + the time
+                    onTeletextSubLangs = { l -> teletextSubLangs = l },   // M808
                     // M714: no free tuner before the start -> end with the reason (the server would
                     // keep retrying silently and the player would wait on a black screen)
                     onSubStatus = { _, err ->

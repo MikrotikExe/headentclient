@@ -43,7 +43,8 @@ internal class StreamOpener(
         /** closeTeletext() + teletext.reset() (M552/M553). */
         fun resetTeletext()
         fun teletextSetHtspAvailable(available: Boolean)
-        fun teletextFeedHtsp(es: ByteArray)
+        /** M808: [targetMs] = the packet's time on the player's timeline (teletext subtitles). */
+        fun teletextFeedHtsp(es: ByteArray, targetMs: Long)
         /** M713: live HTTP through the feeder — teletext is read from the same stream. */
         fun teletextAttachFeeder(feeder: HttpTsFeeder)
         fun subtitlePage(page: sk.tvhclient.shared.htsp.DvbSubtitleDecoder.DecodedPage, ms: Long)
@@ -239,7 +240,7 @@ internal class StreamOpener(
             // M552: teletext — the TELETEXT track goes to our own decoder, not to libVLC
             hooks.resetTeletext()
             feeder.onTeletextAvailable = { a -> hooks.teletextSetHtspAvailable(a) }
-            feeder.onTeletext = { es -> hooks.teletextFeedHtsp(es) }
+            feeder.onTeletext = { es, ms -> hooks.teletextFeedHtsp(es, ms) }   // M808: + the time
             feeder.onWaitingForTuner = { hooks.onWaitingForTuner() }   // M715
             feeder.onVideoCodec = { c, h, f -> hooks.onVideoCodec(c, h, f) }  // M722 / M730 / M758
             feeder.onSourceInfo = { si -> hooks.onSourceInfo(si) }      // M724

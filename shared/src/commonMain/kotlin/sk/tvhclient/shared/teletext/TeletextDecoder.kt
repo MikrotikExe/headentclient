@@ -35,6 +35,8 @@ class TeletextDecoder {
     ) {
         /** M555: X/28/0 — the page's full character set designation (region + national option), -1 = not present. */
         var x28Set: Int = -1
+        /** M808: changed since it was last handed to [onSubtitlePage] (a new header or a row). */
+        var dirty: Boolean = true
     }
 
     /** M555: M/29/0 — default set designation for the magazine (index 0..7, mag 8 = 0), -1 = not present. */
@@ -47,6 +49,14 @@ class TeletextDecoder {
 
     /** Called (from the decoder thread!) once a complete page has been received. */
     var onPageUpdated: ((Int) -> Unit)? = null
+
+    /**
+     * M808: a subtitle page (header bit C6) as it stands at the end of the PES packet that changed
+     * it — called from the decoder thread, without waiting for the next header of the magazine
+     * (that is when a page is "complete" for [onPageUpdated]; for a subtitle it may be seconds
+     * late, or exactly when the page is erased again). An erased page arrives with no row present.
+     */
+    var onSubtitlePage: ((Page) -> Unit)? = null
 
     /** The last received header (32 characters, already with the character set applied) — the "rolling" clock. */
     @Volatile var lastHeader: String = ""
@@ -105,7 +115,26 @@ class TeletextDecoder {
             }
             p += unitLen
         }
+        flushSubtitles()   // M808
     }
+
+    /** M808: hands the subtitle pages changed by this PES packet to [onSubtitlePage] (a copy, they are still being received). */
+    private fun flushSubtitles() {
+        val cb = onSubtitlePage ?: return
+        for (i in building.indices) {
+            val b = building[i] ?: continue
+            if (!b.dirty || (b.flags and FLAG_SUBTITLE) == 0) continue
+            b.dirty = false
+            cb(Page(
+                b.number, b.subpage, Array(25) { r -> b.rows[r].copyOf() }, b.rowPresent.copyOf(),
+                charsetOf(i, b), b.flags, b.links.copyOf(), now()
+            ))
+        }
+    }
+
+    /** M555: page set: X/28/0 > (M/29/0 region + C12–C14) > (region 0 + C12–C14) */
+    private fun charsetOf(idx: Int, b: Building): Int =
+        if (b.x28Set >= 0) b.x28Set else TeletextCharset.compose(magSet[idx], b.natOpt)
 
     /** 42 bytes of a VBI line (2 B address + 40 B of data), bits in transmission order (LSB first). */
     private fun feedLine(buf: ByteArray, off: Int) {
@@ -183,6 +212,7 @@ class TeletextDecoder {
         val r = b.rows[packet]
         for (i in 0 until 40) r[i] = parity(d[2 + i])
         b.rowPresent[packet] = true
+        b.dirty = true   // M808
     }
 
     private fun fastext(mag: Int, d: ByteArray) {
@@ -240,9 +270,10 @@ class TeletextDecoder {
     private fun commit(idx: Int) {
         val b = building[idx] ?: return
         building[idx] = null
-        // M555: page set: X/28/0 > (M/29/0 region + C12–C14) > (region 0 + C12–C14)
-        val charset = if (b.x28Set >= 0) b.x28Set else TeletextCharset.compose(magSet[idx], b.natOpt)
+        val charset = charsetOf(idx, b)   // M808: shared with flushSubtitles
         val pg = Page(b.number, b.subpage, b.rows, b.rowPresent, charset, b.flags, b.links, now())
+        // M808: a subtitle page closed by a header inside the same PES packet (not flushed yet)
+        if (b.dirty && pg.isSubtitle) { b.dirty = false; onSubtitlePage?.invoke(pg) }
         val m = LinkedHashMap(pages[b.number] ?: emptyMap())
         m.remove(b.subpage)
         m[b.subpage] = pg
