@@ -609,4 +609,18 @@
     <string name="dl_delete_local">기기에서 삭제</string>
     <string name="dl_delete_server">서버에서도 삭제</string>
     <string name="set_sub_archive">타이머, 페이지, 광고, 다운로드</string>
+    <!-- Timeshift jumps (PR #46) -->
+    <string name="ts_auto_title">채널 시작부터 타임시프트</string>
+    <string name="ts_auto_note">채널이 시작되자마자 버퍼를 쓸 수 있어 먼저 일시 중지하지 않아도 뒤로 갈 수 있습니다. 서버에서 타임시프트가 \"On-demand\"로 설정되어 있으면 안 됩니다.</string>
+    <string name="ts_buf_title">플레이어 버퍼(타임시프트)</string>
+    <string name="ts_buf_note">플레이어 버퍼에 있는 내용은 점프 후에도 재생됩니다. 버퍼가 작으면 점프가 빨라지지만 약한 네트워크에서 여유가 줄어듭니다. 다음 채널 시작부터 적용됩니다.</string>
+    <string name="ts_buf_auto">네트워크 버퍼와 같게</string>
+    <string name="ts_buf_reduced">축소 (0.8초)</string>
+    <string name="ts_buf_minimal">최소 (0.4초)</string>
+    <string name="ts_clean_title">깨끗한 점프(플레이어 다시 시작)</string>
+    <string name="ts_clean_note">점프할 때마다 새 위치에서 플레이어를 새로 시작합니다. 이전 위치에서 아무것도 넘어오지 않아 여러 번 점프해도 안정적입니다. 연속 모드(다시 시작 없음, 몇 번 점프하면 화면이 멈출 수 있음)를 쓸 때만 끄세요.</string>
+    <string name="ts_flush_title">점프 시 이전 데이터 버리기</string>
+    <string name="ts_flush_note">이전 위치에서 대기 중인 데이터를 먼저 재생하지 않고 버립니다. 점프로 화면 문제가 생기면 끄세요.</string>
+    <string name="ts_log_title">점프 타이밍 기록</string>
+    <string name="ts_log_note">각 점프의 타이밍(키, 전송, 서버 확인, 첫 데이터, 화면)을 진단 로그에 기록합니다.</string>
 </resources>

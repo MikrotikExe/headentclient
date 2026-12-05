@@ -609,4 +609,18 @@
     <string name="dl_delete_local">Изтрий от устройството</string>
     <string name="dl_delete_server">Изтрий и от сървъра</string>
     <string name="set_sub_archive">Таймери, страници, реклами, изтегляния</string>
+    <!-- Timeshift jumps (PR #46) -->
+    <string name="ts_auto_title">Timeshift от старта на канала</string>
+    <string name="ts_auto_note">Буферът е наличен веднага щом каналът стартира, така че може да се върнете назад без пауза преди това. На сървъра timeshift не бива да е на „On-demand“.</string>
+    <string name="ts_buf_title">Буфер на плейъра (timeshift)</string>
+    <string name="ts_buf_note">Това, което е в буфера на плейъра, се възпроизвежда и след скок. По-малък буфер дава по-бързи скокове, но по-малък запас при слаба мрежа. Важи от следващото стартиране на канал.</string>
+    <string name="ts_buf_auto">Като мрежовия буфер</string>
+    <string name="ts_buf_reduced">Намален (0,8 s)</string>
+    <string name="ts_buf_minimal">Минимален (0,4 s)</string>
+    <string name="ts_clean_title">Чист скок (рестартиране на плейъра)</string>
+    <string name="ts_clean_note">Всеки скок стартира плейъра наново на новата позиция: нищо не се пренася от старата, така скоковете остават надеждни, колкото и да са. Изключете само за непрекъснатия режим (без рестарт; картината може да замръзне след няколко скока).</string>
+    <string name="ts_flush_title">Отхвърляне на старите данни при скок</string>
+    <string name="ts_flush_note">Отхвърля това, което още чака на опашката от старата позиция, вместо първо да се възпроизведе. Изключете, ако скоковете причиняват проблеми с картината.</string>
+    <string name="ts_log_title">Записване на времената на скоковете</string>
+    <string name="ts_log_note">Записва времената на всеки скок (клавиш, изпращане, потвърждение от сървъра, първи данни, картина) в диагностичния журнал.</string>
 </resources>

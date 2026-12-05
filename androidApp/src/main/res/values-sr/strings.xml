@@ -609,4 +609,18 @@
     <string name="dl_delete_local">Избриши са уређаја</string>
     <string name="dl_delete_server">Избриши и са сервера</string>
     <string name="set_sub_archive">Тајмери, странице, рекламе, преузимања</string>
+    <!-- Timeshift jumps (PR #46) -->
+    <string name="ts_auto_title">Timeshift од покретања канала</string>
+    <string name="ts_auto_note">Бафер је доступан чим канал крене, па се можеш вратити без претходне паузе. На серверу timeshift не сме бити подешен на „On-demand”.</string>
+    <string name="ts_buf_title">Бафер плејера (timeshift)</string>
+    <string name="ts_buf_note">Оно што је у баферу плејера још се пушта после скока. Мањи бафер даје брже скокове, али мање резерве на слабој мрежи. Важи од следећег покретања канала.</string>
+    <string name="ts_buf_auto">Као мрежни бафер</string>
+    <string name="ts_buf_reduced">Смањен (0,8 s)</string>
+    <string name="ts_buf_minimal">Минималан (0,4 s)</string>
+    <string name="ts_clean_title">Чист скок (поновно покретање плејера)</string>
+    <string name="ts_clean_note">Сваки скок изнова покреће плејер на новој позицији: ништа се не преноси са старе, па скокови остају поуздани колико год их било. Искључи само за непрекидни режим (без поновног покретања; слика може да се заледи после неколико скокова).</string>
+    <string name="ts_flush_title">Одбаци старе податке при скоку</string>
+    <string name="ts_flush_note">Одбацује оно што још чека у реду са старе позиције уместо да се прво пусти. Искључи ако скокови изазивају проблеме са сликом.</string>
+    <string name="ts_log_title">Бележи времена скокова</string>
+    <string name="ts_log_note">Уписује времена сваког скока (тастер, слање, потврда сервера, први подаци, слика) у дијагностички дневник.</string>
 </resources>

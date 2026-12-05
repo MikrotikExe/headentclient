@@ -609,4 +609,18 @@
     <string name="dl_delete_local">从设备删除</string>
     <string name="dl_delete_server">同时从服务器删除</string>
     <string name="set_sub_archive">定时器、分页、广告、下载</string>
+    <!-- Timeshift jumps (PR #46) -->
+    <string name="ts_auto_title">从频道开始即启用时移</string>
+    <string name="ts_auto_note">频道一开始缓冲区即可用，无需先暂停就能回退。服务器上的时移不能设为“On-demand”。</string>
+    <string name="ts_buf_title">播放器缓冲（时移）</string>
+    <string name="ts_buf_note">播放器缓冲区中的内容在跳转后仍会播放。缓冲越小跳转越快，但网络较弱时余量越少。下次启动频道时生效。</string>
+    <string name="ts_buf_auto">与网络缓冲相同</string>
+    <string name="ts_buf_reduced">减小 (0.8 秒)</string>
+    <string name="ts_buf_minimal">最小 (0.4 秒)</string>
+    <string name="ts_clean_title">干净跳转（重启播放器）</string>
+    <string name="ts_clean_note">每次跳转都会在新位置重新启动播放器：不保留旧位置的任何内容，因此无论跳转多少次都可靠。仅在使用连续模式时关闭（不重启；跳转几次后画面可能冻结）。</string>
+    <string name="ts_flush_title">跳转时丢弃旧数据</string>
+    <string name="ts_flush_note">丢弃旧位置仍在排队的数据，而不是先播放它。如果跳转导致画面问题，请关闭。</string>
+    <string name="ts_log_title">记录跳转时间</string>
+    <string name="ts_log_note">将每次跳转的时间（按键、发送、服务器确认、首批数据、画面）写入诊断日志。</string>
 </resources>

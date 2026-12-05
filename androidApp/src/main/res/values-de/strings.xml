@@ -609,4 +609,18 @@
     <string name="dl_delete_local">Vom Gerät löschen</string>
     <string name="dl_delete_server">Auch vom Server löschen</string>
     <string name="set_sub_archive">Timer, Seiten, Werbung, Downloads</string>
+    <!-- Timeshift jumps (PR #46) -->
+    <string name="ts_auto_title">Timeshift ab Senderstart</string>
+    <string name="ts_auto_note">Der Puffer steht bereit, sobald ein Sender startet, sodass man ohne vorheriges Pausieren zurückgehen kann. Auf dem Server darf Timeshift nicht auf „On-demand“ stehen.</string>
+    <string name="ts_buf_title">Player-Puffer (Timeshift)</string>
+    <string name="ts_buf_note">Was im Puffer des Players liegt, wird nach einem Sprung noch abgespielt. Ein kleinerer Puffer macht Sprünge schneller, lässt aber weniger Reserve bei schwachem Netz. Gilt ab dem nächsten Senderstart.</string>
+    <string name="ts_buf_auto">Wie der Netzwerkpuffer</string>
+    <string name="ts_buf_reduced">Reduziert (0,8 s)</string>
+    <string name="ts_buf_minimal">Minimal (0,4 s)</string>
+    <string name="ts_clean_title">Sauberer Sprung (Player neu starten)</string>
+    <string name="ts_clean_note">Jeder Sprung startet den Player an der neuen Position neu: Nichts wird von der alten übernommen, so bleiben Sprünge zuverlässig, egal wie viele es sind. Nur für den durchgehenden Modus ausschalten (kein Neustart; das Bild kann nach einigen Sprüngen einfrieren).</string>
+    <string name="ts_flush_title">Alte Daten beim Sprung verwerfen</string>
+    <string name="ts_flush_note">Verwirft, was von der alten Position noch in der Warteschlange liegt, statt es erst abzuspielen. Ausschalten, wenn Sprünge Bildprobleme verursachen.</string>
+    <string name="ts_log_title">Sprungzeiten protokollieren</string>
+    <string name="ts_log_note">Schreibt die Zeiten jedes Sprungs (Taste, gesendet, Bestätigung des Servers, erste Daten, Bild) ins Diagnoseprotokoll.</string>
 </resources>

@@ -609,4 +609,18 @@
     <string name="dl_delete_local">Van het apparaat verwijderen</string>
     <string name="dl_delete_server">Ook van de server verwijderen</string>
     <string name="set_sub_archive">Timers, pagina\'s, reclame, downloads</string>
+    <!-- Timeshift jumps (PR #46) -->
+    <string name="ts_auto_title">Timeshift vanaf de start van het kanaal</string>
+    <string name="ts_auto_note">De buffer is beschikbaar zodra een kanaal start, zodat je terug kunt zonder eerst te pauzeren. Op de server mag timeshift niet op ‘On-demand’ staan.</string>
+    <string name="ts_buf_title">Spelerbuffer (timeshift)</string>
+    <string name="ts_buf_note">Wat in de buffer van de speler zit, wordt na een sprong nog afgespeeld. Een kleinere buffer geeft snellere sprongen maar minder marge bij een zwak netwerk. Geldt vanaf de volgende kanaalstart.</string>
+    <string name="ts_buf_auto">Zoals de netwerkbuffer</string>
+    <string name="ts_buf_reduced">Verkleind (0,8 s)</string>
+    <string name="ts_buf_minimal">Minimaal (0,4 s)</string>
+    <string name="ts_clean_title">Schone sprong (speler herstarten)</string>
+    <string name="ts_clean_note">Elke sprong start de speler opnieuw op de nieuwe positie: er wordt niets meegenomen van de oude, dus sprongen blijven betrouwbaar, hoeveel je er ook maakt. Zet alleen uit voor de doorlopende modus (geen herstart; het beeld kan na een paar sprongen bevriezen).</string>
+    <string name="ts_flush_title">Oude gegevens weggooien bij een sprong</string>
+    <string name="ts_flush_note">Gooit weg wat nog in de wachtrij staat van de oude positie in plaats van het eerst af te spelen. Zet uit als sprongen beeldproblemen geven.</string>
+    <string name="ts_log_title">Sprongtijden loggen</string>
+    <string name="ts_log_note">Schrijft de tijden van elke sprong (toets, verzonden, bevestiging van de server, eerste gegevens, beeld) in het diagnoselogboek.</string>
 </resources>

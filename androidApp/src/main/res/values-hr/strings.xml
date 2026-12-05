@@ -609,4 +609,18 @@
     <string name="dl_delete_local">Izbriši s uređaja</string>
     <string name="dl_delete_server">Izbriši i s poslužitelja</string>
     <string name="set_sub_archive">Tajmeri, stranice, reklame, preuzimanja</string>
+    <!-- Timeshift jumps (PR #46) -->
+    <string name="ts_auto_title">Timeshift od pokretanja kanala</string>
+    <string name="ts_auto_note">Međuspremnik je dostupan čim kanal krene, pa se možeš vratiti bez prethodne pauze. Na poslužitelju timeshift ne smije biti postavljen na „On-demand”.</string>
+    <string name="ts_buf_title">Međuspremnik playera (timeshift)</string>
+    <string name="ts_buf_note">Ono što je u međuspremniku playera još se reproducira nakon skoka. Manji međuspremnik daje brže skokove, ali manje rezerve na slaboj mreži. Vrijedi od sljedećeg pokretanja kanala.</string>
+    <string name="ts_buf_auto">Kao mrežni međuspremnik</string>
+    <string name="ts_buf_reduced">Smanjen (0,8 s)</string>
+    <string name="ts_buf_minimal">Minimalan (0,4 s)</string>
+    <string name="ts_clean_title">Čisti skok (ponovno pokreni player)</string>
+    <string name="ts_clean_note">Svaki skok iznova pokreće player na novoj poziciji: ništa se ne prenosi sa stare, pa skokovi ostaju pouzdani koliko god ih bilo. Isključi samo za neprekinuti način (bez ponovnog pokretanja; slika se može zamrznuti nakon nekoliko skokova).</string>
+    <string name="ts_flush_title">Odbaci stare podatke pri skoku</string>
+    <string name="ts_flush_note">Odbacuje ono što još čeka u redu sa stare pozicije umjesto da se prvo reproducira. Isključi ako skokovi uzrokuju probleme sa slikom.</string>
+    <string name="ts_log_title">Bilježi vremena skokova</string>
+    <string name="ts_log_note">Zapisuje vremena svakog skoka (tipka, slanje, potvrda poslužitelja, prvi podaci, slika) u dijagnostički zapisnik.</string>
 </resources>

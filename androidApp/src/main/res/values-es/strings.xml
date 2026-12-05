@@ -609,4 +609,18 @@
     <string name="dl_delete_local">Eliminar del dispositivo</string>
     <string name="dl_delete_server">Eliminar también del servidor</string>
     <string name="set_sub_archive">Temporizadores, páginas, anuncios, descargas</string>
+    <!-- Timeshift jumps (PR #46) -->
+    <string name="ts_auto_title">Timeshift desde el inicio del canal</string>
+    <string name="ts_auto_note">El búfer está disponible en cuanto empieza un canal, así que se puede retroceder sin pausar antes. En el servidor, timeshift no debe estar en «On-demand».</string>
+    <string name="ts_buf_title">Búfer del reproductor (timeshift)</string>
+    <string name="ts_buf_note">Lo que hay en el búfer del reproductor aún se reproduce tras un salto. Un búfer menor da saltos más rápidos pero menos margen con una red débil. Se aplica en el siguiente inicio de canal.</string>
+    <string name="ts_buf_auto">Como el búfer de red</string>
+    <string name="ts_buf_reduced">Reducido (0,8 s)</string>
+    <string name="ts_buf_minimal">Mínimo (0,4 s)</string>
+    <string name="ts_clean_title">Salto limpio (reiniciar el reproductor)</string>
+    <string name="ts_clean_note">Cada salto reinicia el reproductor en la nueva posición: no se arrastra nada de la anterior, así los saltos siguen siendo fiables por muchos que hagas. Desactívalo solo para usar el modo continuo (sin reinicio; la imagen puede congelarse tras unos saltos).</string>
+    <string name="ts_flush_title">Descartar datos antiguos al saltar</string>
+    <string name="ts_flush_note">Descarta lo que aún está en cola de la posición anterior en lugar de reproducirlo primero. Desactívalo si los saltos causan problemas de imagen.</string>
+    <string name="ts_log_title">Registrar tiempos de salto</string>
+    <string name="ts_log_note">Escribe los tiempos de cada salto (tecla, envío, confirmación del servidor, primeros datos, imagen) en el registro de diagnóstico.</string>
 </resources>

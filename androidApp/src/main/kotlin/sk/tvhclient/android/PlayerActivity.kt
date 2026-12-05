@@ -140,7 +140,13 @@ class PlayerActivity : ComponentActivity() {
     private fun timeshiftJump(sec: Int) {
         val f = stream.htspFeeder ?: return
         if (TimeshiftTuningPref.cleanJumps(this) && f.canCleanJump() &&
-            f.skipClean(sec) { fd, closeOld -> opener.openTimeshiftPipe(fd, closeOld) }) return
+            f.skipClean(sec) { fd, closeOld ->
+                // M804: the new medium starts its clock from zero and the fresh muxer has its own
+                // timeline — DVB subtitle pages still queued were timed on the old one: the page on
+                // screen would never expire and the queued ones would show up minutes later
+                subOverlay?.reset()
+                opener.openTimeshiftPipe(fd, closeOld)
+            }) return
         f.skip(sec)
     }
     // timeshift "engaged" (after the first pause) -> only then do RW/FF and the double-tap make sense

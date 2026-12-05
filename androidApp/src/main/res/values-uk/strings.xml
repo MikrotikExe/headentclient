@@ -609,4 +609,18 @@
     <string name="dl_delete_local">Видалити з пристрою</string>
     <string name="dl_delete_server">Видалити і з сервера</string>
     <string name="set_sub_archive">Таймери, сторінки, реклама, завантаження</string>
+    <!-- Timeshift jumps (PR #46) -->
+    <string name="ts_auto_title">Timeshift від запуску каналу</string>
+    <string name="ts_auto_note">Буфер доступний одразу після запуску каналу, тож можна повернутися назад без паузи. На сервері timeshift не має бути в режимі «On-demand».</string>
+    <string name="ts_buf_title">Буфер плеєра (timeshift)</string>
+    <string name="ts_buf_note">Те, що є в буфері плеєра, після переходу ще відтворюється. Менший буфер пришвидшує переходи, але дає менший запас за слабкої мережі. Діє з наступного запуску каналу.</string>
+    <string name="ts_buf_auto">Як мережевий буфер</string>
+    <string name="ts_buf_reduced">Зменшений (0,8 с)</string>
+    <string name="ts_buf_minimal">Мінімальний (0,4 с)</string>
+    <string name="ts_clean_title">Чистий перехід (перезапуск плеєра)</string>
+    <string name="ts_clean_note">Кожен перехід заново запускає плеєр на новій позиції: від старої нічого не лишається, тож переходи надійні за будь-якої їх кількості. Вимикайте лише для безперервного режиму (без перезапуску; зображення може завмерти після кількох переходів).</string>
+    <string name="ts_flush_title">Відкидати старі дані під час переходу</string>
+    <string name="ts_flush_note">Відкидає те, що ще чекає в черзі від старої позиції, замість відтворення. Вимкніть, якщо переходи спричиняють проблеми із зображенням.</string>
+    <string name="ts_log_title">Записувати час переходів</string>
+    <string name="ts_log_note">Записує час кожного переходу (клавіша, надсилання, підтвердження сервера, перші дані, зображення) до діагностичного журналу.</string>
 </resources>

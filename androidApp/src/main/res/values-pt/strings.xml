@@ -609,4 +609,18 @@
     <string name="dl_delete_local">Eliminar do dispositivo</string>
     <string name="dl_delete_server">Eliminar também do servidor</string>
     <string name="set_sub_archive">Temporizadores, páginas, publicidade, transferências</string>
+    <!-- Timeshift jumps (PR #46) -->
+    <string name="ts_auto_title">Timeshift desde o início do canal</string>
+    <string name="ts_auto_note">O buffer fica disponível assim que um canal começa, por isso pode recuar sem pausar primeiro. No servidor, o timeshift não pode estar em «On-demand».</string>
+    <string name="ts_buf_title">Buffer do leitor (timeshift)</string>
+    <string name="ts_buf_note">O que está no buffer do leitor ainda é reproduzido depois de um salto. Um buffer menor dá saltos mais rápidos mas menos margem numa rede fraca. Aplica-se no próximo início de canal.</string>
+    <string name="ts_buf_auto">Como o buffer de rede</string>
+    <string name="ts_buf_reduced">Reduzido (0,8 s)</string>
+    <string name="ts_buf_minimal">Mínimo (0,4 s)</string>
+    <string name="ts_clean_title">Salto limpo (reiniciar o leitor)</string>
+    <string name="ts_clean_note">Cada salto reinicia o leitor na nova posição: nada é trazido da anterior, por isso os saltos mantêm-se fiáveis por muitos que faça. Desative apenas para usar o modo contínuo (sem reinício; a imagem pode congelar após alguns saltos).</string>
+    <string name="ts_flush_title">Descartar dados antigos no salto</string>
+    <string name="ts_flush_note">Descarta o que ainda está em fila da posição anterior em vez de o reproduzir primeiro. Desative se os saltos causarem problemas de imagem.</string>
+    <string name="ts_log_title">Registar tempos dos saltos</string>
+    <string name="ts_log_note">Escreve os tempos de cada salto (tecla, envio, confirmação do servidor, primeiros dados, imagem) no registo de diagnóstico.</string>
 </resources>

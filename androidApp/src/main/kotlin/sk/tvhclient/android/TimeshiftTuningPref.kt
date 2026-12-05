@@ -50,7 +50,8 @@ object TimeshiftTuningPref {
     fun cleanJumps(c: Context): Boolean = p(c).getBoolean(KEY_CLEAN, true)
     fun setCleanJumps(c: Context, v: Boolean) { p(c).edit().putBoolean(KEY_CLEAN, v).apply() }
 
-    fun flushOnSeek(c: Context): Boolean = p(c).getBoolean(KEY_FLUSH, true)
+    // M804: off by default — the continuous mode (always used by the HTTP bridge) then behaves as before
+    fun flushOnSeek(c: Context): Boolean = p(c).getBoolean(KEY_FLUSH, false)
     fun setFlushOnSeek(c: Context, v: Boolean) { p(c).edit().putBoolean(KEY_FLUSH, v).apply() }
 
     fun seekLog(c: Context): Boolean = p(c).getBoolean(KEY_LOG, false)

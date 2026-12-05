@@ -609,4 +609,18 @@
     <string name="dl_delete_local">ลบออกจากอุปกรณ์</string>
     <string name="dl_delete_server">ลบออกจากเซิร์ฟเวอร์ด้วย</string>
     <string name="set_sub_archive">ตัวตั้งเวลา หน้า โฆษณา การดาวน์โหลด</string>
+    <!-- Timeshift jumps (PR #46) -->
+    <string name="ts_auto_title">Timeshift ตั้งแต่เริ่มช่อง</string>
+    <string name="ts_auto_note">บัฟเฟอร์พร้อมใช้ทันทีที่ช่องเริ่ม จึงย้อนกลับได้โดยไม่ต้องหยุดชั่วคราวก่อน บนเซิร์ฟเวอร์ต้องไม่ตั้ง timeshift เป็น \"On-demand\"</string>
+    <string name="ts_buf_title">บัฟเฟอร์ตัวเล่น (timeshift)</string>
+    <string name="ts_buf_note">สิ่งที่อยู่ในบัฟเฟอร์ของตัวเล่นยังเล่นต่อหลังการข้าม บัฟเฟอร์เล็กลงทำให้ข้ามเร็วขึ้นแต่เผื่อเครือข่ายอ่อนได้น้อยลง มีผลเมื่อเริ่มช่องครั้งถัดไป</string>
+    <string name="ts_buf_auto">เหมือนบัฟเฟอร์เครือข่าย</string>
+    <string name="ts_buf_reduced">ลดลง (0.8 วิ)</string>
+    <string name="ts_buf_minimal">น้อยที่สุด (0.4 วิ)</string>
+    <string name="ts_clean_title">ข้ามแบบสะอาด (เริ่มตัวเล่นใหม่)</string>
+    <string name="ts_clean_note">การข้ามแต่ละครั้งเริ่มตัวเล่นใหม่ที่ตำแหน่งใหม่ ไม่มีอะไรค้างจากตำแหน่งเดิม การข้ามจึงเชื่อถือได้ไม่ว่ากี่ครั้ง ปิดเฉพาะเมื่อต้องการโหมดต่อเนื่อง (ไม่เริ่มใหม่ ภาพอาจค้างหลังข้ามไม่กี่ครั้ง)</string>
+    <string name="ts_flush_title">ทิ้งข้อมูลเก่าเมื่อข้าม</string>
+    <string name="ts_flush_note">ทิ้งสิ่งที่ยังรอคิวจากตำแหน่งเดิมแทนการเล่นก่อน ปิดหากการข้ามทำให้ภาพมีปัญหา</string>
+    <string name="ts_log_title">บันทึกเวลาการข้าม</string>
+    <string name="ts_log_note">เขียนเวลาของการข้ามแต่ละครั้ง (ปุ่ม ส่ง การยืนยันของเซิร์ฟเวอร์ ข้อมูลแรก ภาพ) ลงในบันทึกวินิจฉัย</string>
 </resources>

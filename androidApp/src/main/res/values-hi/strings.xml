@@ -609,4 +609,18 @@
     <string name="dl_delete_local">डिवाइस से हटाएँ</string>
     <string name="dl_delete_server">सर्वर से भी हटाएँ</string>
     <string name="set_sub_archive">टाइमर, पृष्ठ, विज्ञापन, डाउनलोड</string>
+    <!-- Timeshift jumps (PR #46) -->
+    <string name="ts_auto_title">चैनल शुरू होते ही Timeshift</string>
+    <string name="ts_auto_note">चैनल शुरू होते ही बफ़र उपलब्ध होता है, इसलिए पहले रोके बिना पीछे जा सकते हैं। सर्वर पर timeshift \"On-demand\" पर नहीं होना चाहिए।</string>
+    <string name="ts_buf_title">प्लेयर बफ़र (timeshift)</string>
+    <string name="ts_buf_note">प्लेयर के बफ़र में जो है वह जंप के बाद भी चलता है। छोटा बफ़र जंप तेज़ करता है पर कमज़ोर नेटवर्क के लिए गुंजाइश कम रहती है। अगली बार चैनल शुरू होने पर लागू होता है।</string>
+    <string name="ts_buf_auto">नेटवर्क बफ़र जैसा</string>
+    <string name="ts_buf_reduced">कम (0.8 से.)</string>
+    <string name="ts_buf_minimal">न्यूनतम (0.4 से.)</string>
+    <string name="ts_clean_title">साफ़ जंप (प्लेयर फिर शुरू)</string>
+    <string name="ts_clean_note">हर जंप प्लेयर को नई स्थिति पर नए सिरे से शुरू करता है: पुरानी स्थिति से कुछ नहीं आता, इसलिए जंप कितने भी हों भरोसेमंद रहते हैं। केवल निरंतर मोड के लिए बंद करें (फिर शुरू नहीं होता; कुछ जंप के बाद चित्र रुक सकता है)।</string>
+    <string name="ts_flush_title">जंप पर पुराना डेटा हटाएँ</string>
+    <string name="ts_flush_note">पुरानी स्थिति का जो डेटा कतार में है उसे पहले चलाने के बजाय हटा देता है। यदि जंप से चित्र में समस्या हो तो बंद करें।</string>
+    <string name="ts_log_title">जंप का समय लॉग करें</string>
+    <string name="ts_log_note">हर जंप का समय (बटन, भेजना, सर्वर की पुष्टि, पहला डेटा, चित्र) डायग्नोस्टिक लॉग में लिखता है।</string>
 </resources>

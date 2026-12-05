@@ -609,4 +609,18 @@
     <string name="dl_delete_local">Șterge de pe dispozitiv</string>
     <string name="dl_delete_server">Șterge și de pe server</string>
     <string name="set_sub_archive">Temporizatoare, pagini, reclame, descărcări</string>
+    <!-- Timeshift jumps (PR #46) -->
+    <string name="ts_auto_title">Timeshift de la pornirea canalului</string>
+    <string name="ts_auto_note">Bufferul este disponibil imediat ce pornește un canal, așa că poți da înapoi fără a pune mai întâi pauză. Pe server, timeshift nu trebuie să fie setat pe „On-demand”.</string>
+    <string name="ts_buf_title">Bufferul playerului (timeshift)</string>
+    <string name="ts_buf_note">Ce se află în bufferul playerului se mai redă după un salt. Un buffer mai mic dă salturi mai rapide, dar mai puțină rezervă pe o rețea slabă. Se aplică la următoarea pornire a canalului.</string>
+    <string name="ts_buf_auto">Ca bufferul de rețea</string>
+    <string name="ts_buf_reduced">Redus (0,8 s)</string>
+    <string name="ts_buf_minimal">Minim (0,4 s)</string>
+    <string name="ts_clean_title">Salt curat (repornește playerul)</string>
+    <string name="ts_clean_note">Fiecare salt repornește playerul pe noua poziție: nimic nu se păstrează din cea veche, astfel salturile rămân fiabile oricâte ai face. Dezactivează doar pentru modul continuu (fără repornire; imaginea poate îngheța după câteva salturi).</string>
+    <string name="ts_flush_title">Renunță la datele vechi la salt</string>
+    <string name="ts_flush_note">Renunță la ce mai așteaptă în coadă din vechea poziție, în loc să fie redat mai întâi. Dezactivează dacă salturile cauzează probleme de imagine.</string>
+    <string name="ts_log_title">Înregistrează timpii salturilor</string>
+    <string name="ts_log_note">Scrie timpii fiecărui salt (tastă, trimitere, confirmarea serverului, primele date, imagine) în jurnalul de diagnosticare.</string>
 </resources>

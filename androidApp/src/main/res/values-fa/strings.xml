@@ -609,4 +609,18 @@
     <string name="dl_delete_local">حذف از دستگاه</string>
     <string name="dl_delete_server">حذف از سرور هم</string>
     <string name="set_sub_archive">زمان‌سنج‌ها، صفحه‌ها، تبلیغات، بارگیری‌ها</string>
+    <!-- Timeshift jumps (PR #46) -->
+    <string name="ts_auto_title">Timeshift از شروع کانال</string>
+    <string name="ts_auto_note">بافر از لحظه شروع کانال در دسترس است، پس می‌توان بدون مکث قبلی به عقب رفت. در سرور، timeshift نباید روی «On-demand» باشد.</string>
+    <string name="ts_buf_title">بافر پخش‌کننده (timeshift)</string>
+    <string name="ts_buf_note">آنچه در بافر پخش‌کننده است پس از پرش هنوز پخش می‌شود. بافر کوچک‌تر پرش را سریع‌تر می‌کند اما حاشیه کمتری برای شبکه ضعیف می‌گذارد. از شروع بعدی کانال اعمال می‌شود.</string>
+    <string name="ts_buf_auto">مانند بافر شبکه</string>
+    <string name="ts_buf_reduced">کاهش‌یافته (۰٫۸ ث)</string>
+    <string name="ts_buf_minimal">حداقل (۰٫۴ ث)</string>
+    <string name="ts_clean_title">پرش تمیز (راه‌اندازی دوباره پخش‌کننده)</string>
+    <string name="ts_clean_note">هر پرش پخش‌کننده را در موقعیت جدید از نو راه می‌اندازد: چیزی از موقعیت قبلی منتقل نمی‌شود، پس پرش‌ها هر چند بار که باشند قابل اعتماد می‌مانند. فقط برای حالت پیوسته خاموش کنید (بدون راه‌اندازی دوباره؛ تصویر ممکن است پس از چند پرش ثابت بماند).</string>
+    <string name="ts_flush_title">دور ریختن داده‌های قدیمی هنگام پرش</string>
+    <string name="ts_flush_note">آنچه از موقعیت قبلی هنوز در صف است را به‌جای پخش، دور می‌ریزد. اگر پرش‌ها مشکل تصویر ایجاد می‌کنند خاموش کنید.</string>
+    <string name="ts_log_title">ثبت زمان‌بندی پرش‌ها</string>
+    <string name="ts_log_note">زمان‌بندی هر پرش (کلید، ارسال، تأیید سرور، اولین داده، تصویر) را در گزارش عیب‌یابی می‌نویسد.</string>
 </resources>

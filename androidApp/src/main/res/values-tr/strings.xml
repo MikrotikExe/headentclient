@@ -609,4 +609,18 @@
     <string name="dl_delete_local">Cihazdan sil</string>
     <string name="dl_delete_server">Sunucudan da sil</string>
     <string name="set_sub_archive">Zamanlayıcılar, sayfalar, reklamlar, indirmeler</string>
+    <!-- Timeshift jumps (PR #46) -->
+    <string name="ts_auto_title">Kanal başlangıcından itibaren timeshift</string>
+    <string name="ts_auto_note">Arabellek kanal başlar başlamaz kullanılabilir; böylece önce duraklatmadan geri gidebilirsiniz. Sunucuda timeshift \"On-demand\" olarak ayarlı olmamalıdır.</string>
+    <string name="ts_buf_title">Oynatıcı arabelleği (timeshift)</string>
+    <string name="ts_buf_note">Oynatıcının arabelleğindekiler atlamadan sonra da oynatılır. Daha küçük arabellek daha hızlı atlama sağlar ama zayıf ağda daha az pay bırakır. Sonraki kanal başlangıcında geçerli olur.</string>
+    <string name="ts_buf_auto">Ağ arabelleği gibi</string>
+    <string name="ts_buf_reduced">Azaltılmış (0,8 sn)</string>
+    <string name="ts_buf_minimal">En az (0,4 sn)</string>
+    <string name="ts_clean_title">Temiz atlama (oynatıcıyı yeniden başlat)</string>
+    <string name="ts_clean_note">Her atlama oynatıcıyı yeni konumda baştan başlatır: eskisinden hiçbir şey taşınmaz, böylece kaç atlama yaparsanız yapın güvenilir kalır. Yalnızca kesintisiz mod için kapatın (yeniden başlatma yok; birkaç atlamadan sonra görüntü donabilir).</string>
+    <string name="ts_flush_title">Atlamada eski verileri at</string>
+    <string name="ts_flush_note">Eski konumdan hâlâ kuyrukta bekleyenleri önce oynatmak yerine atar. Atlamalar görüntü sorununa yol açıyorsa kapatın.</string>
+    <string name="ts_log_title">Atlama sürelerini kaydet</string>
+    <string name="ts_log_note">Her atlamanın zamanlamasını (tuş, gönderim, sunucu onayı, ilk veri, görüntü) tanılama günlüğüne yazar.</string>
 </resources>

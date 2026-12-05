@@ -609,4 +609,18 @@
     <string name="dl_delete_local">حذف من الجهاز</string>
     <string name="dl_delete_server">حذف من الخادم أيضاً</string>
     <string name="set_sub_archive">المؤقتات، الصفحات، الإعلانات، التنزيلات</string>
+    <!-- Timeshift jumps (PR #46) -->
+    <string name="ts_auto_title">Timeshift من بدء القناة</string>
+    <string name="ts_auto_note">يتوفر المخزن المؤقت فور بدء القناة، فيمكن الرجوع دون إيقاف مؤقت أولاً. على الخادم يجب ألا يكون timeshift مضبوطاً على «On-demand».</string>
+    <string name="ts_buf_title">مخزن المشغّل المؤقت (timeshift)</string>
+    <string name="ts_buf_note">ما في مخزن المشغّل يُعرض بعد القفز أيضاً. مخزن أصغر يعني قفزاً أسرع لكن هامشاً أقل مع شبكة ضعيفة. يسري عند بدء القناة التالي.</string>
+    <string name="ts_buf_auto">مثل مخزن الشبكة</string>
+    <string name="ts_buf_reduced">مخفَّض (0.8 ث)</string>
+    <string name="ts_buf_minimal">أدنى (0.4 ث)</string>
+    <string name="ts_clean_title">قفز نظيف (إعادة تشغيل المشغّل)</string>
+    <string name="ts_clean_note">كل قفزة تبدأ المشغّل من جديد في الموضع الجديد: لا يُنقل شيء من القديم، فتبقى القفزات موثوقة مهما كثرت. أوقفه فقط لاستخدام الوضع المتصل (بلا إعادة تشغيل؛ قد تتجمد الصورة بعد بضع قفزات).</string>
+    <string name="ts_flush_title">تجاهل البيانات القديمة عند القفز</string>
+    <string name="ts_flush_note">يتجاهل ما ينتظر في الطابور من الموضع القديم بدلاً من عرضه أولاً. أوقفه إذا سبّبت القفزات مشاكل في الصورة.</string>
+    <string name="ts_log_title">تسجيل توقيت القفزات</string>
+    <string name="ts_log_note">يكتب توقيت كل قفزة (المفتاح، الإرسال، تأكيد الخادم، أول بيانات، الصورة) في سجل التشخيص.</string>
 </resources>

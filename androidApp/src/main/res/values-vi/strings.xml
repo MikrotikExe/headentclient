@@ -609,4 +609,18 @@
     <string name="dl_delete_local">Xóa khỏi thiết bị</string>
     <string name="dl_delete_server">Xóa cả trên máy chủ</string>
     <string name="set_sub_archive">Hẹn giờ, trang, quảng cáo, tải xuống</string>
+    <!-- Timeshift jumps (PR #46) -->
+    <string name="ts_auto_title">Timeshift từ khi bắt đầu kênh</string>
+    <string name="ts_auto_note">Bộ đệm có sẵn ngay khi kênh bắt đầu, nên có thể lùi lại mà không cần tạm dừng trước. Trên máy chủ, timeshift không được đặt là \"On-demand\".</string>
+    <string name="ts_buf_title">Bộ đệm trình phát (timeshift)</string>
+    <string name="ts_buf_note">Những gì trong bộ đệm của trình phát vẫn phát sau khi nhảy. Bộ đệm nhỏ hơn cho nhảy nhanh hơn nhưng ít dự phòng hơn khi mạng yếu. Có hiệu lực từ lần bắt đầu kênh tiếp theo.</string>
+    <string name="ts_buf_auto">Như bộ đệm mạng</string>
+    <string name="ts_buf_reduced">Giảm (0,8 giây)</string>
+    <string name="ts_buf_minimal">Tối thiểu (0,4 giây)</string>
+    <string name="ts_clean_title">Nhảy sạch (khởi động lại trình phát)</string>
+    <string name="ts_clean_note">Mỗi lần nhảy khởi động lại trình phát ở vị trí mới: không gì được mang theo từ vị trí cũ, nên các lần nhảy vẫn đáng tin cậy dù nhiều bao nhiêu. Chỉ tắt để dùng chế độ liên tục (không khởi động lại; hình có thể đứng sau vài lần nhảy).</string>
+    <string name="ts_flush_title">Bỏ dữ liệu cũ khi nhảy</string>
+    <string name="ts_flush_note">Bỏ những gì còn chờ trong hàng từ vị trí cũ thay vì phát trước. Tắt nếu việc nhảy gây lỗi hình.</string>
+    <string name="ts_log_title">Ghi thời gian nhảy</string>
+    <string name="ts_log_note">Ghi thời gian của mỗi lần nhảy (phím, gửi, xác nhận của máy chủ, dữ liệu đầu tiên, hình ảnh) vào nhật ký chẩn đoán.</string>
 </resources>

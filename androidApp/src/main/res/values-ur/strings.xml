@@ -609,4 +609,18 @@
     <string name="dl_delete_local">آلے سے حذف کریں</string>
     <string name="dl_delete_server">سرور سے بھی حذف کریں</string>
     <string name="set_sub_archive">ٹائمرز، صفحات، اشتہارات، ڈاؤن لوڈز</string>
+    <!-- Timeshift jumps (PR #46) -->
+    <string name="ts_auto_title">چینل شروع ہوتے ہی Timeshift</string>
+    <string name="ts_auto_note">بفر چینل شروع ہوتے ہی دستیاب ہوتا ہے، اس لیے پہلے موقوف کیے بغیر پیچھے جا سکتے ہیں۔ سرور پر timeshift ”On-demand“ پر نہیں ہونا چاہیے۔</string>
+    <string name="ts_buf_title">پلیئر بفر (timeshift)</string>
+    <string name="ts_buf_note">پلیئر کے بفر میں موجود مواد چھلانگ کے بعد بھی چلتا ہے۔ چھوٹا بفر چھلانگ تیز کرتا ہے مگر کمزور نیٹ ورک کے لیے گنجائش کم رہتی ہے۔ اگلی بار چینل شروع ہونے پر لاگو ہوتا ہے۔</string>
+    <string name="ts_buf_auto">نیٹ ورک بفر کی طرح</string>
+    <string name="ts_buf_reduced">کم (0.8 سیکنڈ)</string>
+    <string name="ts_buf_minimal">کم از کم (0.4 سیکنڈ)</string>
+    <string name="ts_clean_title">صاف چھلانگ (پلیئر دوبارہ شروع)</string>
+    <string name="ts_clean_note">ہر چھلانگ پلیئر کو نئی جگہ پر نئے سرے سے شروع کرتی ہے: پرانی جگہ سے کچھ منتقل نہیں ہوتا، اس لیے چھلانگیں جتنی بھی ہوں قابلِ اعتماد رہتی ہیں۔ صرف مسلسل موڈ کے لیے بند کریں (دوبارہ شروع نہیں؛ چند چھلانگوں کے بعد تصویر رک سکتی ہے)۔</string>
+    <string name="ts_flush_title">چھلانگ پر پرانا ڈیٹا چھوڑ دیں</string>
+    <string name="ts_flush_note">پرانی جگہ کا جو مواد قطار میں ہے اسے پہلے چلانے کے بجائے چھوڑ دیتا ہے۔ اگر چھلانگوں سے تصویر میں مسئلہ ہو تو بند کریں۔</string>
+    <string name="ts_log_title">چھلانگ کے اوقات لاگ کریں</string>
+    <string name="ts_log_note">ہر چھلانگ کے اوقات (بٹن، بھیجنا، سرور کی تصدیق، پہلا ڈیٹا، تصویر) تشخیصی لاگ میں لکھتا ہے۔</string>
 </resources>

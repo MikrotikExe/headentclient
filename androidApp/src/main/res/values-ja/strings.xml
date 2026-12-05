@@ -609,4 +609,18 @@
     <string name="dl_delete_local">デバイスから削除</string>
     <string name="dl_delete_server">サーバーからも削除</string>
     <string name="set_sub_archive">タイマー、ページ、CM、ダウンロード</string>
+    <!-- Timeshift jumps (PR #46) -->
+    <string name="ts_auto_title">チャンネル開始時からタイムシフト</string>
+    <string name="ts_auto_note">チャンネル開始と同時にバッファが使えるため、先に一時停止しなくても戻れます。サーバー側でタイムシフトを「On-demand」にしないでください。</string>
+    <string name="ts_buf_title">プレーヤーバッファ（タイムシフト）</string>
+    <string name="ts_buf_note">プレーヤーのバッファ内の内容はジャンプ後も再生されます。バッファを小さくするとジャンプは速くなりますが、弱いネットワークでの余裕が減ります。次のチャンネル開始から有効です。</string>
+    <string name="ts_buf_auto">ネットワークバッファと同じ</string>
+    <string name="ts_buf_reduced">縮小 (0.8 秒)</string>
+    <string name="ts_buf_minimal">最小 (0.4 秒)</string>
+    <string name="ts_clean_title">クリーンジャンプ（プレーヤーを再起動）</string>
+    <string name="ts_clean_note">ジャンプのたびに新しい位置でプレーヤーを起動し直します。古い位置から何も引き継がないため、何度ジャンプしても安定します。連続モード（再起動なし。数回のジャンプで映像が止まることがあります）を使う場合のみオフにしてください。</string>
+    <string name="ts_flush_title">ジャンプ時に古いデータを破棄</string>
+    <string name="ts_flush_note">古い位置のキューに残っているデータを先に再生せずに破棄します。ジャンプで映像に問題が出る場合はオフにしてください。</string>
+    <string name="ts_log_title">ジャンプのタイミングを記録</string>
+    <string name="ts_log_note">各ジャンプのタイミング（キー、送信、サーバーの確認、最初のデータ、映像）を診断ログに書き込みます。</string>
 </resources>

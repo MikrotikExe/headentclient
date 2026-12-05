@@ -609,4 +609,18 @@
     <string name="dl_delete_local">Zmazať zo zariadenia</string>
     <string name="dl_delete_server">Zmazať aj zo servera</string>
     <string name="set_sub_archive">Časovače, strany, reklamy, sťahovanie</string>
+    <!-- Timeshift jumps (PR #46) -->
+    <string name="ts_auto_title">Timeshift od spustenia kanála</string>
+    <string name="ts_auto_note">Buffer je k dispozícii hneď po spustení kanála, takže sa dá vrátiť späť bez pozastavenia. Na serveri nesmie byť timeshift nastavený na „On-demand“.</string>
+    <string name="ts_buf_title">Buffer prehrávača (timeshift)</string>
+    <string name="ts_buf_note">To, čo je v bufferi prehrávača, sa po skoku ešte prehrá. Menší buffer znamená rýchlejšie skoky, ale menšiu rezervu pri slabej sieti. Prejaví sa pri ďalšom spustení kanála.</string>
+    <string name="ts_buf_auto">Ako sieťový buffer</string>
+    <string name="ts_buf_reduced">Znížený (0,8 s)</string>
+    <string name="ts_buf_minimal">Minimálny (0,4 s)</string>
+    <string name="ts_clean_title">Čistý skok (reštart prehrávača)</string>
+    <string name="ts_clean_note">Každý skok spustí prehrávač nanovo na novej pozícii: zo starej sa nič neprenáša, takže skoky ostávajú spoľahlivé, nech ich je koľkokoľvek. Vypni len kvôli plynulému režimu (bez reštartu; obraz môže po pár skokoch zamrznúť).</string>
+    <string name="ts_flush_title">Pri skoku zahodiť staré dáta</string>
+    <string name="ts_flush_note">Zahodí to, čo ešte čaká v rade zo starej pozície, namiesto toho, aby sa to najprv prehralo. Vypni, ak skoky spôsobujú problémy s obrazom.</string>
+    <string name="ts_log_title">Zapisovať časy skokov</string>
+    <string name="ts_log_note">Zapíše časovanie každého skoku (kláves, odoslanie, potvrdenie servera, prvé dáta, obraz) do diagnostického logu.</string>
 </resources>

@@ -609,4 +609,18 @@
     <string name="dl_delete_local">Törlés az eszközről</string>
     <string name="dl_delete_server">Törlés a szerverről is</string>
     <string name="set_sub_archive">Időzítők, oldalak, reklámok, letöltések</string>
+    <!-- Timeshift jumps (PR #46) -->
+    <string name="ts_auto_title">Timeshift a csatorna indításától</string>
+    <string name="ts_auto_note">A puffer a csatorna indulásától elérhető, így szüneteltetés nélkül is vissza lehet lépni. A szerveren a timeshift nem lehet „On-demand” módban.</string>
+    <string name="ts_buf_title">Lejátszó puffere (timeshift)</string>
+    <string name="ts_buf_note">Ami a lejátszó pufferében van, az ugrás után még lejátszódik. A kisebb puffer gyorsabb ugrást ad, de kevesebb tartalékot gyenge hálózatnál. A következő csatornaindításkor lép életbe.</string>
+    <string name="ts_buf_auto">Mint a hálózati puffer</string>
+    <string name="ts_buf_reduced">Csökkentett (0,8 s)</string>
+    <string name="ts_buf_minimal">Minimális (0,4 s)</string>
+    <string name="ts_clean_title">Tiszta ugrás (lejátszó újraindítása)</string>
+    <string name="ts_clean_note">Minden ugrás újraindítja a lejátszót az új pozíción: a régiből semmi sem marad, így az ugrások megbízhatók maradnak, akárhány is van. Csak a folyamatos módhoz kapcsold ki (nincs újraindítás; a kép néhány ugrás után megfagyhat).</string>
+    <string name="ts_flush_title">Régi adatok eldobása ugráskor</string>
+    <string name="ts_flush_note">Eldobja, ami a régi pozícióból még sorban áll, ahelyett hogy előbb lejátszaná. Kapcsold ki, ha az ugrások képhibát okoznak.</string>
+    <string name="ts_log_title">Ugrások időzítésének naplózása</string>
+    <string name="ts_log_note">Minden ugrás időzítését (gomb, küldés, szerver megerősítése, első adat, kép) a diagnosztikai naplóba írja.</string>
 </resources>

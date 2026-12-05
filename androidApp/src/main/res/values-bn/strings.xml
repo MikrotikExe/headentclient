@@ -609,4 +609,18 @@
     <string name="dl_delete_local">ডিভাইস থেকে মুছুন</string>
     <string name="dl_delete_server">সার্ভার থেকেও মুছুন</string>
     <string name="set_sub_archive">টাইমার, পৃষ্ঠা, বিজ্ঞাপন, ডাউনলোড</string>
+    <!-- Timeshift jumps (PR #46) -->
+    <string name="ts_auto_title">চ্যানেল শুরু থেকেই Timeshift</string>
+    <string name="ts_auto_note">চ্যানেল শুরু হওয়ামাত্র বাফার পাওয়া যায়, তাই আগে বিরতি না দিয়েই পেছনে যাওয়া যায়। সার্ভারে timeshift \"On-demand\" এ থাকা চলবে না।</string>
+    <string name="ts_buf_title">প্লেয়ার বাফার (timeshift)</string>
+    <string name="ts_buf_note">প্লেয়ারের বাফারে যা আছে তা জাম্পের পরেও চলে। ছোট বাফারে জাম্প দ্রুত হয়, কিন্তু দুর্বল নেটওয়ার্কে সুযোগ কম থাকে। পরের বার চ্যানেল শুরু হলে কার্যকর হয়।</string>
+    <string name="ts_buf_auto">নেটওয়ার্ক বাফারের মতো</string>
+    <string name="ts_buf_reduced">কমানো (০.৮ সে.)</string>
+    <string name="ts_buf_minimal">সর্বনিম্ন (০.৪ সে.)</string>
+    <string name="ts_clean_title">পরিষ্কার জাম্প (প্লেয়ার পুনরায় চালু)</string>
+    <string name="ts_clean_note">প্রতিটি জাম্প নতুন অবস্থানে প্লেয়ার নতুন করে চালু করে: পুরোনো থেকে কিছুই আসে না, তাই যত জাম্পই হোক নির্ভরযোগ্য থাকে। শুধু ধারাবাহিক মোডের জন্য বন্ধ করুন (পুনরায় চালু হয় না; কয়েকটি জাম্পের পর ছবি আটকে যেতে পারে)।</string>
+    <string name="ts_flush_title">জাম্পে পুরোনো ডেটা বাদ দিন</string>
+    <string name="ts_flush_note">পুরোনো অবস্থানের যা সারিতে আছে তা আগে চালানোর বদলে বাদ দেয়। জাম্পে ছবির সমস্যা হলে বন্ধ করুন।</string>
+    <string name="ts_log_title">জাম্পের সময় লগ করুন</string>
+    <string name="ts_log_note">প্রতিটি জাম্পের সময় (বোতাম, পাঠানো, সার্ভারের নিশ্চিতকরণ, প্রথম ডেটা, ছবি) ডায়াগনস্টিক লগে লেখে।</string>
 </resources>

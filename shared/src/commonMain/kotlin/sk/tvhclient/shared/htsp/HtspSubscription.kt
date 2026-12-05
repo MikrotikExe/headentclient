@@ -114,6 +114,7 @@ class HtspSubscription internal constructor(
      * No timestamp rewriting across the jump at all — nothing can drift from one jump to the next.
      */
     fun beginCleanSkip() {
+        subResetPending = true   // M804: the subtitle decoder starts afresh with the new position
         skipDropMark = kotlin.time.TimeSource.Monotonic.markNow()
         cleanSkipPending = true
         skipsRequested++
@@ -272,6 +273,9 @@ class HtspSubscription internal constructor(
                         val dts = m["dts"] as? Long
                         if (streamIdx == teletextEs) { onTeletext(esBin.toByteArray()); continue }   // M552
                         if (streamIdx == subDecodeEs) {
+                            // M804: subtitles of the old position are dropped with the rest of it, and
+                            // nothing is decoded until the fresh muxer of a clean jump gives the new timeline
+                            if (skipDropping || cleanSkipPending) continue
                             // the selected subtitle track: we decode and render it ourselves (it does not go to libVLC)
                             if (subResetPending) { subResetPending = false; subDecoder.reset() }
                             val page = if (pts != null) subDecoder.decode(pts, esBin.toByteArray()) else null

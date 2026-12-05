@@ -609,4 +609,18 @@
     <string name="dl_delete_local">Izbriši iz naprave</string>
     <string name="dl_delete_server">Izbriši tudi s strežnika</string>
     <string name="set_sub_archive">Časovniki, strani, oglasi, prenosi</string>
+    <!-- Timeshift jumps (PR #46) -->
+    <string name="ts_auto_title">Timeshift od zagona kanala</string>
+    <string name="ts_auto_note">Medpomnilnik je na voljo takoj ob zagonu kanala, zato se lahko vrneš nazaj brez predhodnega premora. Na strežniku timeshift ne sme biti nastavljen na »On-demand«.</string>
+    <string name="ts_buf_title">Medpomnilnik predvajalnika (timeshift)</string>
+    <string name="ts_buf_note">Kar je v medpomnilniku predvajalnika, se po skoku še predvaja. Manjši medpomnilnik pomeni hitrejše skoke, a manj rezerve pri šibkem omrežju. Velja ob naslednjem zagonu kanala.</string>
+    <string name="ts_buf_auto">Kot omrežni medpomnilnik</string>
+    <string name="ts_buf_reduced">Zmanjšan (0,8 s)</string>
+    <string name="ts_buf_minimal">Najmanjši (0,4 s)</string>
+    <string name="ts_clean_title">Čisti skok (ponovni zagon predvajalnika)</string>
+    <string name="ts_clean_note">Vsak skok znova zažene predvajalnik na novem položaju: s starega se nič ne prenese, zato skoki ostanejo zanesljivi ne glede na število. Izklopi samo za neprekinjeni način (brez ponovnega zagona; slika lahko po nekaj skokih zamrzne).</string>
+    <string name="ts_flush_title">Ob skoku zavrzi stare podatke</string>
+    <string name="ts_flush_note">Zavrže, kar še čaka v vrsti s starega položaja, namesto da bi se najprej predvajalo. Izklopi, če skoki povzročajo težave s sliko.</string>
+    <string name="ts_log_title">Beleži čase skokov</string>
+    <string name="ts_log_note">Zapiše čase vsakega skoka (tipka, pošiljanje, potrditev strežnika, prvi podatki, slika) v diagnostični dnevnik.</string>
 </resources>

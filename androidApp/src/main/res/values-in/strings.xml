@@ -609,4 +609,18 @@
     <string name="dl_delete_local">Hapus dari perangkat</string>
     <string name="dl_delete_server">Hapus juga dari server</string>
     <string name="set_sub_archive">Timer, halaman, iklan, unduhan</string>
+    <!-- Timeshift jumps (PR #46) -->
+    <string name="ts_auto_title">Timeshift sejak kanal dimulai</string>
+    <string name="ts_auto_note">Buffer tersedia begitu kanal dimulai, sehingga Anda bisa mundur tanpa menjeda dulu. Di server, timeshift tidak boleh diatur ke \"On-demand\".</string>
+    <string name="ts_buf_title">Buffer pemutar (timeshift)</string>
+    <string name="ts_buf_note">Isi buffer pemutar masih diputar setelah lompatan. Buffer lebih kecil membuat lompatan lebih cepat tetapi cadangan lebih sedikit pada jaringan lemah. Berlaku saat kanal dimulai berikutnya.</string>
+    <string name="ts_buf_auto">Seperti buffer jaringan</string>
+    <string name="ts_buf_reduced">Dikurangi (0,8 dtk)</string>
+    <string name="ts_buf_minimal">Minimal (0,4 dtk)</string>
+    <string name="ts_clean_title">Lompatan bersih (mulai ulang pemutar)</string>
+    <string name="ts_clean_note">Setiap lompatan memulai ulang pemutar di posisi baru: tidak ada yang terbawa dari posisi lama, sehingga lompatan tetap andal berapa pun banyaknya. Matikan hanya untuk mode kontinu (tanpa mulai ulang; gambar bisa membeku setelah beberapa lompatan).</string>
+    <string name="ts_flush_title">Buang data lama saat melompat</string>
+    <string name="ts_flush_note">Membuang yang masih antre dari posisi lama alih-alih memutarnya dulu. Matikan jika lompatan menyebabkan masalah gambar.</string>
+    <string name="ts_log_title">Catat waktu lompatan</string>
+    <string name="ts_log_note">Menulis waktu setiap lompatan (tombol, dikirim, konfirmasi server, data pertama, gambar) ke log diagnostik.</string>
 </resources>

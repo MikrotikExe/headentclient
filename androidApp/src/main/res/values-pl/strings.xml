@@ -609,4 +609,18 @@
     <string name="dl_delete_local">Usuń z urządzenia</string>
     <string name="dl_delete_server">Usuń także z serwera</string>
     <string name="set_sub_archive">Timery, strony, reklamy, pobieranie</string>
+    <!-- Timeshift jumps (PR #46) -->
+    <string name="ts_auto_title">Timeshift od startu kanału</string>
+    <string name="ts_auto_note">Bufor jest dostępny od razu po uruchomieniu kanału, więc można cofnąć bez wcześniejszej pauzy. Na serwerze timeshift nie może być ustawiony na „On-demand”.</string>
+    <string name="ts_buf_title">Bufor odtwarzacza (timeshift)</string>
+    <string name="ts_buf_note">To, co jest w buforze odtwarzacza, zostanie jeszcze odtworzone po skoku. Mniejszy bufor daje szybsze skoki, ale mniejszy zapas przy słabej sieci. Działa od następnego uruchomienia kanału.</string>
+    <string name="ts_buf_auto">Jak bufor sieciowy</string>
+    <string name="ts_buf_reduced">Zmniejszony (0,8 s)</string>
+    <string name="ts_buf_minimal">Minimalny (0,4 s)</string>
+    <string name="ts_clean_title">Czysty skok (restart odtwarzacza)</string>
+    <string name="ts_clean_note">Każdy skok uruchamia odtwarzacz od nowa w nowej pozycji: nic nie jest przenoszone ze starej, więc skoki pozostają niezawodne bez względu na ich liczbę. Wyłącz tylko dla trybu ciągłego (bez restartu; obraz może zamarznąć po kilku skokach).</string>
+    <string name="ts_flush_title">Odrzuć stare dane przy skoku</string>
+    <string name="ts_flush_note">Odrzuca to, co jeszcze czeka w kolejce ze starej pozycji, zamiast najpierw to odtwarzać. Wyłącz, jeśli skoki powodują problemy z obrazem.</string>
+    <string name="ts_log_title">Zapisuj czasy skoków</string>
+    <string name="ts_log_note">Zapisuje czasy każdego skoku (klawisz, wysłanie, potwierdzenie serwera, pierwsze dane, obraz) w dzienniku diagnostycznym.</string>
 </resources>
