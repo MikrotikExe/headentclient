@@ -175,7 +175,10 @@ class MainActivity : ComponentActivity() {
         // M573: headentclient://channel/<uuid> — only on a cold start; on a recreation of
         // the activity (language change, density…) the player would otherwise open again
         if (savedInstanceState == null) DeepLink.handle(intent)
-        if (intent?.getBooleanExtra("open_epg", false) == true) {
+        // M812: likewise only on a cold start. setIntent (onNewIntent) keeps the extras, so every
+        // recreation of the activity (uiMode, language, a paired keyboard, recreate()) opened the
+        // guide again with the old return channel. A warm open goes through onNewIntent.
+        if (savedInstanceState == null && intent?.getBooleanExtra("open_epg", false) == true) {
             TabController.openEpgGrid(
                 fromPlayer = true, returnUuid = intent.getStringExtra("epg_return_uuid"),
                 radio = intent.getBooleanExtra("epg_radio", false)   // M591
