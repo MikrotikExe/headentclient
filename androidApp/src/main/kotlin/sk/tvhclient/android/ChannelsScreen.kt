@@ -275,11 +275,24 @@ fun ChannelsScreen(vm: ChannelsViewModel = viewModel(), resetSignal: Int = 0, on
                         TabController.epgFromPlayer = false
                         TabController.epgReturnUuid = null
                         if (uuid != null) {
+                            // M815: the return from the guide to the RADIO player must go as radio (as the
+                            // TV host does since M604) — the station used to open in the TV player. The
+                            // playlist here is the Channels tab's TV list, so the player gets the station
+                            // list the radio handed over (the same as RadioCenter.openFull, M740).
+                            val radio = TabController.epgRadio
+                            val stations = RadioCenter.stations
+                            if (radio && stations.any { it.uuid == uuid }) {
+                                LivePlaylist.setFlat(stations.mapIndexed { i, s ->
+                                    LivePlaylist.LiveChannel(uuid = s.uuid, name = s.name, number = i + 1, piconUrl = s.picon,
+                                        nowTitle = s.nowTitle, nowStart = s.nowStart, nowStop = s.nowStop)
+                                })
+                            }
                             LivePlaylist.setIndexForUuid(uuid)
                             val title = LivePlaylist.channels.firstOrNull { it.uuid == uuid }?.name ?: ""
                             val pi = android.content.Intent(ctx, PlayerActivity::class.java).apply {
                                 putExtra(PlayerActivity.EXTRA_UUID, uuid)
                                 putExtra(PlayerActivity.EXTRA_TITLE, title)
+                                if (radio) putExtra(PlayerActivity.EXTRA_KIND, "radio")
                             }
                             // I leave the grid displayed, it is hidden only after returning from the player
                             pendingGridDismiss = true
