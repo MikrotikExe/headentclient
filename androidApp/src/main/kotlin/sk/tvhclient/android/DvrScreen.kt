@@ -623,8 +623,12 @@ private fun DvrContent(
                 viewMode = viewMode, onPlay = { playDvrFile(context, it) })
         }
         // M802 (issue #36): the downloads — the button at the end of a row shows the state and opens the options
-        is DvrNav.Downloads -> RecordingList(dlItems.map { it.toEntry() }, context, progressTick,
-            header = stringResource(R.string.dl_downloads), viewMode = ChannelViewMode.LIST)
+        is DvrNav.Downloads -> {
+            // M807: the last download was deleted -> back to the root instead of an empty list
+            if (dlItems.isEmpty()) LaunchedEffect(Unit) { onNav(DvrNav.Root) }
+            RecordingList(dlItems.map { it.toEntry() }, context, progressTick,
+                header = stringResource(R.string.dl_downloads), viewMode = ChannelViewMode.LIST)
+        }
         is DvrNav.Timers -> if (server != null) TimersSection(server, header = true)         // M696
 
         is DvrNav.Recent -> {
@@ -1428,6 +1432,8 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
     var selSeries by remember { mutableStateOf<String?>(null) }
     var selProfile by remember { mutableStateOf<String?>(null) }   // M707
     fun openSection(key: String) { selKey = key; selChannel = null; selChannelDate = null; selSub = null; selSeries = null; selProfile = null }
+    // M807: the last download was deleted -> its rail item is gone, so leave the empty section
+    LaunchedEffect(dlItems.isEmpty(), selKey) { if (selKey == "_downloads" && dlItems.isEmpty()) openSection("all") }
     var query by remember { mutableStateOf("") }
     val searchFocus = remember { FocusRequester() }
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
