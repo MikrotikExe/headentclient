@@ -81,6 +81,7 @@ private sealed class DvrNav {
     data object Root : DvrNav()
     data object Recent : DvrNav()
     data object All : DvrNav()           // M728 (issue #35): every recording, newest first
+    data object Downloads : DvrNav()     // M802 (issue #36): recordings downloaded to the device
     data object RecordingNow : DvrNav()  // M728 (issue #34): recordings still running
     data object Scheduled : DvrNav()   // M696
     data object Timers : DvrNav()      // M696
@@ -282,7 +283,7 @@ fun DvrScreen(vm: DvrViewModel = viewModel(), resetSignal: Int = 0) {
                 is DvrNav.Profile -> DvrNav.Profiles   // M707
                 is DvrNav.Profiles -> DvrNav.Root
                 is DvrNav.Recent -> DvrNav.Root
-                is DvrNav.All, is DvrNav.RecordingNow -> DvrNav.Root   // M728
+                is DvrNav.All, is DvrNav.RecordingNow, is DvrNav.Downloads -> DvrNav.Root   // M728, M802
                 is DvrNav.Scheduled, is DvrNav.Timers -> DvrNav.Root   // M696
                 is DvrNav.Series -> DvrNav.Subgenre(n.catKey, n.subKey)
                 is DvrNav.Subgenre -> DvrNav.Category(n.catKey)
@@ -368,16 +369,24 @@ fun DvrScreen(vm: DvrViewModel = viewModel(), resetSignal: Int = 0) {
             when (val s = state) {
                 is DvrState.Loading -> LoadingStatus()
                 is DvrState.NoServer -> NoServerStatus()
-                is DvrState.Error -> ErrorStatus(   // M491: empty message -> translation
-                    (ConnLimitText.of(LocalContext.current, s.message) ?: s.message)   // M692
-                        .ifBlank { stringResource(R.string.load_error) },
-                    onRetry = { vm.load() })
+                is DvrState.Error -> {
+                    // M802 (issue #36): the server cannot be reached — the downloaded recordings still play
+                    val offline = if (DownloadPref.enabledState(context).value)
+                        DownloadStore.forServer(server0?.id).filter { it.state == DownloadStore.DONE } else emptyList()
+                    if (offline.isNotEmpty()) {
+                        RecordingList(offline.map { it.toEntry() }, context, progressTick,
+                            header = stringResource(R.string.dl_downloads), viewMode = ChannelViewMode.LIST)
+                    } else ErrorStatus(   // M491: empty message -> translation
+                        (ConnLimitText.of(LocalContext.current, s.message) ?: s.message)   // M692
+                            .ifBlank { stringResource(R.string.load_error) },
+                        onRetry = { vm.load() })
+                }
                 is DvrState.Loaded -> {
                     // M792: with server paging only a part of the archive is loaded; the search and
                     // every folder except these need all of it
                     // M801: the search itself is answered by the server
                     val srvSearchMode = s.partial && serverPaged && search.isNotBlank()
-                    val needFull = s.partial && serverPaged && !srvSearchMode && !(nav is DvrNav.Root || nav is DvrNav.All ||
+                    val needFull = s.partial && serverPaged && !srvSearchMode && !(nav is DvrNav.Root || nav is DvrNav.All || nav is DvrNav.Downloads ||
                         nav is DvrNav.Recent || nav is DvrNav.RecordingNow || nav is DvrNav.Scheduled || nav is DvrNav.Timers)
                     LaunchedEffect(needFull) { if (needFull) vm.ensureFull() }
                     if (stalePartial) {
@@ -462,6 +471,8 @@ private fun DvrContent(
     // Classification is expensive (stripping diacritics + regexes over title/subtitle/description/channel).
     // Classify each recording ONCE per load (memoised by entries), not on
     // every recomposition/navigation - with ~7000 recordings it otherwise stuttered on every click.
+    // M802 (issue #36): the recordings downloaded to this device (of the active server)
+    val dlItems = if (DownloadPref.enabledState(context).value) DownloadStore.forServer(server?.id) else emptyList()
     val catOf = remember(entries) { entries.associateWith { DvrClassifier.classify(it) } }
     val byCatAll = remember(entries) { entries.groupBy { catOf.getValue(it) } }
     when (nav) {
@@ -485,6 +496,12 @@ private fun DvrContent(
                     if (recording.isNotEmpty()) {   // M728 (issue #34)
                         item("rec_now") {
                             FolderRow("\uD83D\uDD34  " + stringResource(R.string.dvr_recording_now), sub = recNowSub, iconKey = "recording", onClick = openRecordingNow)
+                        }
+                    }
+                    if (dlItems.isNotEmpty()) {   // M802
+                        item("downloads") {
+                            FolderRow("\u2B07  " + stringResource(R.string.dl_downloads),
+                                sub = "${dlItems.size} \u00B7 ${DownloadStore.fmtSize(DownloadStore.totalBytes(dlItems))}", iconKey = "all") { onNav(DvrNav.Downloads) }
                         }
                     }
                     if (allCount > 0) {   // M728 (issue #35)
@@ -532,6 +549,12 @@ private fun DvrContent(
                     if (recording.isNotEmpty()) {   // M728 (issue #34)
                         item(key = "rec_now", span = { GridItemSpan(maxLineSpan) }) {
                             FolderRow("\uD83D\uDD34  " + stringResource(R.string.dvr_recording_now), sub = recNowSub, iconKey = "recording", onClick = openRecordingNow)
+                        }
+                    }
+                    if (dlItems.isNotEmpty()) {   // M802
+                        item(key = "downloads", span = { GridItemSpan(maxLineSpan) }) {
+                            FolderRow("\u2B07  " + stringResource(R.string.dl_downloads),
+                                sub = "${dlItems.size} \u00B7 ${DownloadStore.fmtSize(DownloadStore.totalBytes(dlItems))}", iconKey = "all") { onNav(DvrNav.Downloads) }
                         }
                     }
                     if (allCount > 0) {   // M728 (issue #35)
@@ -599,6 +622,9 @@ private fun DvrContent(
             RecordingList(sorted, context, progressTick, header = stringResource(R.string.dvr_recording_now),
                 viewMode = viewMode, onPlay = { playDvrFile(context, it) })
         }
+        // M802 (issue #36): the downloads — the button at the end of a row shows the state and opens the options
+        is DvrNav.Downloads -> RecordingList(dlItems.map { it.toEntry() }, context, progressTick,
+            header = stringResource(R.string.dl_downloads), viewMode = ChannelViewMode.LIST)
         is DvrNav.Timers -> if (server != null) TimersSection(server, header = true)         // M696
 
         is DvrNav.Recent -> {
@@ -1097,6 +1123,7 @@ private fun RecordingRow(entry: DvrEntry, context: Context, progressTick: Int, o
                 }
             }
         }
+        if (onPlay == null) DownloadButton(entry)   // M802 (issue #36)
         Text("\u25B6", Modifier.padding(start = 8.dp),
             color = MaterialTheme.colorScheme.primary)
     }
@@ -1374,7 +1401,13 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
     val stalePartial = (state as? DvrState.Loaded)?.partial == true && !serverPaged
     LaunchedEffect(stalePartial) { if (stalePartial) vm.load() }
 
-    val loaded = (state as? DvrState.Loaded)?.takeIf { !stalePartial }
+    // M802 (issue #36): the recordings downloaded to this device; with the server unreachable they
+    // are all the archive has, so the screen opens on them instead of waiting
+    val dlItems = if (DownloadPref.enabledState(context).value) DownloadStore.forServer(server?.id) else emptyList()
+    val dlEntries = dlItems.map { it.toEntry() }
+    val realLoaded = (state as? DvrState.Loaded)?.takeIf { !stalePartial }
+    val offline = realLoaded == null && state is DvrState.Error && dlItems.isNotEmpty()
+    val loaded = realLoaded ?: if (offline) DvrState.Loaded(emptyList(), emptyMap(), emptyMap()) else null
     if (loaded == null) {
         BackHandler { onBack() }
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.Center) {
@@ -1388,7 +1421,7 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
     val byCat = remember(entries) { entries.groupBy { DvrClassifier.classify(it) } }
     val cats = remember(byCat, partial) { if (partial) DvrClassifier.order else DvrClassifier.order.filter { byCat.containsKey(it) } }
 
-    var selKey by remember { mutableStateOf("all") }
+    var selKey by remember { mutableStateOf(if (offline) "_downloads" else "all") }
     var selChannel by remember { mutableStateOf<String?>(null) }
     var selChannelDate by remember { mutableStateOf<String?>(null) }
     var selSub by remember { mutableStateOf<String?>(null) }
@@ -1441,7 +1474,7 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
 
     // M792: the sections that work with a part of the archive; the others need all of it
     // M801: the search and "By channel" are answered by the server, they do not need all of it either
-    val needFull = partial && selKey !in setOf("all", "_recent", "_recnow", "_scheduled", "_timers", "_search", "_channels")
+    val needFull = partial && selKey !in setOf("all", "_recent", "_recnow", "_scheduled", "_timers", "_search", "_channels", "_downloads")
     val srvSearch by vm.search.collectAsState()
     val srvChannel by vm.channelList.collectAsState()
     LaunchedEffect(needFull) { if (needFull) vm.ensureFull() }
@@ -1492,6 +1525,9 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
                 if (loaded.recording.isNotEmpty()) {   // M728 (issue #34)
                     item("_recnow") { ArcRailItem(stringResource(R.string.dvr_recording_now), loaded.recording.size, selKey == "_recnow", iconKey = "recording") { openSection("_recnow") } }
                 }
+                if (dlItems.isNotEmpty()) {   // M802 (issue #36)
+                    item("_downloads") { ArcRailItem(stringResource(R.string.dl_downloads), dlItems.size, selKey == "_downloads", iconKey = "all") { openSection("_downloads") } }
+                }
                 item("_recent") { ArcRailItem(stringResource(R.string.dvr_recent), recent.size, selKey == "_recent", iconKey = "recent") { openSection("_recent") } }
                 item("_search") { ArcRailItem(stringResource(R.string.dvr_search), null, selKey == "_search", iconKey = "search") { openSection("_search") } }
                 item("_channels") { ArcRailItem(stringResource(R.string.dvr_by_channel), null, selKey == "_channels", iconKey = "channels") { openSection("_channels") } }
@@ -1507,6 +1543,10 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
             }
             Column(Modifier.weight(0.74f).fillMaxHeight()) {
                 when {
+                    selKey == "_downloads" -> {   // M802 (issue #36)
+                        ArcFolderHeader(stringResource(R.string.dl_downloads) + "  \u00B7  " + DownloadStore.fmtSize(DownloadStore.totalBytes(dlItems)))
+                        ArcRecGrid(dlEntries, loaded, loader, context, progressTick)
+                    }
                     needFull -> WholeArchiveLoading(refreshingTv, Modifier.fillMaxWidth().weight(1f))   // M792
                     selKey == "_recent" -> {
                         ArcFolderHeader(stringResource(R.string.dvr_recent))
@@ -1652,6 +1692,7 @@ private fun ColumnScope.ArcRecGrid(list: List<DvrEntry>, loaded: DvrState.Loaded
             Box(Modifier.arcAutoFocus(!grabbed.value && e.uuid == list.firstOrNull()?.uuid) { grabbed.value = true }) {
                 ArcRecCard(e, loaded.channelPicons[e.channelName], loader, context, progressTick,
                     onFocus = { focused = e }, onClick = { if (onPlay != null) onPlay(e) else playDvr(context, e) }, onLong = { infoEntry = e })
+                DownloadBadge(e.uuid, Modifier.align(Alignment.TopEnd))   // M802 (issue #36)
             }
         }
         if (nextPage != null) item(key = "_pgnext") { ArcPageTile(nextPage, forward = true) }
@@ -1853,7 +1894,13 @@ private fun ArcInfoDialog(e: DvrEntry, onDismiss: () -> Unit) {
     // M498: the Surface swallows all keys (OK closes the dialog), so a focusable
     // button never gets to them. The delete item is therefore selected with the DOWN ARROW
     // and confirmed with OK — the same as the info overlay in the player.
-    var delSel by remember { mutableStateOf(false) }
+    // M802 (issue #36): the selection moves over the download actions and then the delete item
+    // (0 = none: OK closes)
+    var sel by remember { mutableStateOf(0) }
+    val dlActs = downloadActions(e)
+    val delIdx = if (DvrDeleteRequest.allowed) dlActs.size + 1 else -1
+    val selCount = dlActs.size + (if (DvrDeleteRequest.allowed) 1 else 0)
+    val delSel = delIdx > 0 && sel == delIdx
     val fr = remember { FocusRequester() }
     Dialog(onDismissRequest = onDismiss) {
         androidx.compose.material3.Surface(
@@ -1867,12 +1914,11 @@ private fun ArcInfoDialog(e: DvrEntry, onDismiss: () -> Unit) {
                     val k = ev.nativeKeyEvent
                     // M498: the arrows toggle the selection of the delete item
                     if (k.keyCode == android.view.KeyEvent.KEYCODE_DPAD_DOWN) {
-                        if (k.action == android.view.KeyEvent.ACTION_DOWN &&
-                            DvrDeleteRequest.allowed) delSel = true
+                        if (k.action == android.view.KeyEvent.ACTION_DOWN && sel < selCount) sel++
                         return@onKeyEvent true
                     }
                     if (k.keyCode == android.view.KeyEvent.KEYCODE_DPAD_UP) {
-                        if (k.action == android.view.KeyEvent.ACTION_DOWN) delSel = false
+                        if (k.action == android.view.KeyEvent.ACTION_DOWN && sel > 0) sel--
                         return@onKeyEvent true
                     }
                     val ok = k.keyCode == android.view.KeyEvent.KEYCODE_DPAD_CENTER ||
@@ -1884,9 +1930,10 @@ private fun ArcInfoDialog(e: DvrEntry, onDismiss: () -> Unit) {
                         android.view.KeyEvent.ACTION_UP -> {
                             if (sawFreshDown) {
                                 // M498: OK on the selected item = delete, otherwise close
-                                val del = delSel
+                                val s = sel
                                 onDismiss()
-                                if (del) DvrDeleteRequest.ask(e)
+                                if (s in 1..dlActs.size) dlActs[s - 1].run()
+                                else if (s == delIdx) DvrDeleteRequest.ask(e)
                             }
                             true
                         }
@@ -1903,6 +1950,24 @@ private fun ArcInfoDialog(e: DvrEntry, onDismiss: () -> Unit) {
                 Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
                     Text(if (desc.isNotBlank()) desc else "\u2014", style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface)
+                }
+                // M802 (issue #36): download / pause / cancel / delete from the device
+                dlActs.forEachIndexed { i, a ->
+                    Spacer(Modifier.height(if (i == 0) 12.dp else 4.dp))
+                    Text(
+                        a.label,
+                        color = if (a.destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(
+                                if (sel == i + 1) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+                                else androidx.compose.ui.graphics.Color.Transparent
+                            )
+                            .clickable { onDismiss(); a.run() }
+                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                    )
                 }
                 // M483: deleting from the TV archive — down arrow onto the button, OK confirms
                 if (DvrDeleteRequest.allowed) {
@@ -1927,6 +1992,7 @@ private fun ArcInfoDialog(e: DvrEntry, onDismiss: () -> Unit) {
                 Text(
                     // M498: the hint depends on what OK will actually do
                     if (delSel) stringResource(R.string.dvr_delete_button) + "  (OK)"
+                    else if (sel in 1..dlActs.size) dlActs[sel - 1].label + "  (OK)"
                     else stringResource(R.string.close) + "  (OK)",
                     color = if (delSel) MaterialTheme.colorScheme.error
                     else MaterialTheme.colorScheme.primary,

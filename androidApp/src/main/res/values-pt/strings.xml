@@ -311,7 +311,7 @@
     <string name="reload_data_note">Limpa a cache e descarrega novamente a lista de canais, o EPG e os picons. Usa-o se algo parecer desatualizado.</string>
     <string name="reload_data_done">A recarregar…</string>
     <string name="epg_recorded_badge">Gravado</string>
-    <string name="set_sub_general">Idioma, EPG, gravações, confirmações</string>
+    <string name="set_sub_general">Idioma, EPG, confirmações</string>
     <string name="set_sub_playback">Áudio, legendas, qualidade MPEG-2, taxa de fotogramas, comportamento</string>
     <string name="set_sub_plock">PIN, canais bloqueados e arquivo</string>
     <string name="set_sub_servers">Ligações Tvheadend, servidor ativo</string>
@@ -584,4 +584,29 @@
     <string name="comm_auto">Saltar automaticamente</string>
     <string name="comm_skip">Saltar publicidade</string>
     <string name="comm_skipped">Publicidade saltada</string>
+    <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
+    <string name="dl_downloads">Transferidas</string>
+    <string name="dl_download">Transferir</string>
+    <string name="dl_setting_title">Transferir gravações para o dispositivo</string>
+    <string name="dl_setting_note">Adiciona Transferir às gravações e uma secção Transferidas ao arquivo; as gravações transferidas reproduzem-se sem ligação ao servidor.</string>
+    <string name="dl_storage">Armazenamento</string>
+    <string name="dl_storage_internal">Memória interna</string>
+    <string name="dl_storage_external">Disco externo</string>
+    <string name="dl_free">%1$s livres</string>
+    <string name="dl_storage_note">As transferências num disco desligado ficam indisponíveis até ser ligado de novo. Desinstalar a aplicação remove as transferências.</string>
+    <string name="dl_wifi_title">Transferir apenas por Wi-Fi ou cabo</string>
+    <string name="dl_wifi_note">Com dados móveis a transferência espera e continua quando o Wi-Fi voltar.</string>
+    <string name="dl_state_running">A transferir</string>
+    <string name="dl_state_queued">Em fila de espera</string>
+    <string name="dl_state_waiting">À espera da rede</string>
+    <string name="dl_state_paused">Em pausa</string>
+    <string name="dl_state_failed">Falha na transferência</string>
+    <string name="dl_no_space">Espaço livre insuficiente</string>
+    <string name="dl_disk_missing">O disco não está ligado</string>
+    <string name="dl_pause">Pausar</string>
+    <string name="dl_resume">Retomar</string>
+    <string name="dl_cancel">Cancelar transferência</string>
+    <string name="dl_delete_local">Eliminar do dispositivo</string>
+    <string name="dl_delete_server">Eliminar também do servidor</string>
+    <string name="set_sub_archive">Temporizadores, páginas, publicidade, transferências</string>
 </resources>

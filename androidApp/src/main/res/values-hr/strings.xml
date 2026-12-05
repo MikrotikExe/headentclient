@@ -311,7 +311,7 @@
     <string name="reload_data_note">Briše predmemoriju i ponovno preuzima popis kanala, EPG i picone. Upotrijebite ako nešto izgleda zastarjelo.</string>
     <string name="reload_data_done">Ponovno učitavanje…</string>
     <string name="epg_recorded_badge">Snimljeno</string>
-    <string name="set_sub_general">Jezik, EPG, snimke, potvrde</string>
+    <string name="set_sub_general">Jezik, EPG, potvrde</string>
     <string name="set_sub_playback">Zvuk, titlovi, kvaliteta MPEG-2, broj sličica, ponašanje</string>
     <string name="set_sub_plock">PIN, zaključani kanali i arhiva</string>
     <string name="set_sub_servers">Tvheadend veze, aktivni poslužitelj</string>
@@ -584,4 +584,29 @@
     <string name="comm_auto">Preskači automatski</string>
     <string name="comm_skip">Preskoči reklame</string>
     <string name="comm_skipped">Reklame preskočene</string>
+    <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
+    <string name="dl_downloads">Preuzeto</string>
+    <string name="dl_download">Preuzmi</string>
+    <string name="dl_setting_title">Preuzimanje snimki na uređaj</string>
+    <string name="dl_setting_note">Dodaje Preuzmi uz snimke i odjeljak Preuzeto u arhivu; preuzete snimke reproduciraju se bez veze s poslužiteljem.</string>
+    <string name="dl_storage">Pohrana</string>
+    <string name="dl_storage_internal">Interna memorija</string>
+    <string name="dl_storage_external">Vanjski disk</string>
+    <string name="dl_free">%1$s slobodno</string>
+    <string name="dl_storage_note">Preuzimanja na odspojenom disku nisu dostupna dok ga ponovno ne spojiš. Deinstalacijom aplikacije preuzimanja se brišu.</string>
+    <string name="dl_wifi_title">Preuzimaj samo putem Wi-Fi-ja ili kabela</string>
+    <string name="dl_wifi_note">Na mobilnim podacima preuzimanje čeka i nastavlja se kad se vrati Wi-Fi.</string>
+    <string name="dl_state_running">Preuzimanje</string>
+    <string name="dl_state_queued">Čeka u redu</string>
+    <string name="dl_state_waiting">Čeka mrežu</string>
+    <string name="dl_state_paused">Pauzirano</string>
+    <string name="dl_state_failed">Preuzimanje nije uspjelo</string>
+    <string name="dl_no_space">Nema dovoljno slobodnog mjesta</string>
+    <string name="dl_disk_missing">Disk nije spojen</string>
+    <string name="dl_pause">Pauziraj</string>
+    <string name="dl_resume">Nastavi</string>
+    <string name="dl_cancel">Odustani od preuzimanja</string>
+    <string name="dl_delete_local">Izbriši s uređaja</string>
+    <string name="dl_delete_server">Izbriši i s poslužitelja</string>
+    <string name="set_sub_archive">Tajmeri, stranice, reklame, preuzimanja</string>
 </resources>

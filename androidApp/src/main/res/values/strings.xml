@@ -334,7 +334,7 @@
     <string name="reload_data_note">Clears the cache and downloads the channel list, EPG and picons again. Use it if something looks outdated.</string>
     <string name="reload_data_done">Reloading…</string>
     <string name="epg_recorded_badge">Recorded</string>
-    <string name="set_sub_general">Language, EPG, recordings, confirmations</string>
+    <string name="set_sub_general">Language, EPG, confirmations</string>
     <string name="set_sub_playback">Audio, subtitles, MPEG-2 quality, frame rate, behaviour</string>
     <string name="set_sub_plock">PIN, locked channels and archive</string>
     <string name="set_sub_servers">Tvheadend connections, active server</string>
@@ -584,4 +584,29 @@
     <string name="comm_auto">Skip automatically</string>
     <string name="comm_skip">Skip commercials</string>
     <string name="comm_skipped">Commercials skipped</string>
+    <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
+    <string name="dl_downloads">Downloaded</string>
+    <string name="dl_download">Download</string>
+    <string name="dl_setting_title">Download recordings to the device</string>
+    <string name="dl_setting_note">Adds Download to recordings and a Downloaded section to the archive; downloaded recordings play without a connection to the server.</string>
+    <string name="dl_storage">Storage</string>
+    <string name="dl_storage_internal">Internal storage</string>
+    <string name="dl_storage_external">External disk</string>
+    <string name="dl_free">%1$s free</string>
+    <string name="dl_storage_note">Downloads on a disconnected disk are unavailable until it is connected again. Uninstalling the app removes the downloads.</string>
+    <string name="dl_wifi_title">Download over Wi-Fi or cable only</string>
+    <string name="dl_wifi_note">On mobile data the download waits and goes on once Wi-Fi is back.</string>
+    <string name="dl_state_running">Downloading</string>
+    <string name="dl_state_queued">Waiting in the queue</string>
+    <string name="dl_state_waiting">Waiting for the network</string>
+    <string name="dl_state_paused">Paused</string>
+    <string name="dl_state_failed">Download failed</string>
+    <string name="dl_no_space">Not enough free space</string>
+    <string name="dl_disk_missing">The disk is not connected</string>
+    <string name="dl_pause">Pause</string>
+    <string name="dl_resume">Resume</string>
+    <string name="dl_cancel">Cancel download</string>
+    <string name="dl_delete_local">Delete from the device</string>
+    <string name="dl_delete_server">Delete from the server too</string>
+    <string name="set_sub_archive">Timers, pages, commercials, downloads</string>
 </resources>

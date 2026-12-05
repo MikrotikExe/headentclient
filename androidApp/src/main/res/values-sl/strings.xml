@@ -311,7 +311,7 @@
     <string name="reload_data_note">Počisti predpomnilnik in znova prenese seznam kanalov, EPG in picone. Uporabite, če je videti kaj zastarelo.</string>
     <string name="reload_data_done">Ponovno nalaganje…</string>
     <string name="epg_recorded_badge">Posneto</string>
-    <string name="set_sub_general">Jezik, EPG, posnetki, potrditve</string>
+    <string name="set_sub_general">Jezik, EPG, potrditve</string>
     <string name="set_sub_playback">Zvok, podnapisi, kakovost MPEG-2, hitrost sličic, vedenje</string>
     <string name="set_sub_plock">PIN, zaklenjeni kanali in arhiv</string>
     <string name="set_sub_servers">Povezave Tvheadend, aktivni strežnik</string>
@@ -584,4 +584,29 @@
     <string name="comm_auto">Preskoči samodejno</string>
     <string name="comm_skip">Preskoči oglase</string>
     <string name="comm_skipped">Oglasi preskočeni</string>
+    <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
+    <string name="dl_downloads">Preneseno</string>
+    <string name="dl_download">Prenesi</string>
+    <string name="dl_setting_title">Prenos posnetkov v napravo</string>
+    <string name="dl_setting_note">Posnetkom doda Prenesi, arhivu pa razdelek Preneseno; preneseni posnetki se predvajajo brez povezave s strežnikom.</string>
+    <string name="dl_storage">Shramba</string>
+    <string name="dl_storage_internal">Notranji pomnilnik</string>
+    <string name="dl_storage_external">Zunanji disk</string>
+    <string name="dl_free">%1$s prosto</string>
+    <string name="dl_storage_note">Prenosi na odklopljenem disku niso na voljo, dokler ga znova ne priklopiš. Z odstranitvijo aplikacije se prenosi izbrišejo.</string>
+    <string name="dl_wifi_title">Prenašaj samo prek Wi-Fi ali kabla</string>
+    <string name="dl_wifi_note">Pri mobilnih podatkih prenos čaka in se nadaljuje, ko je Wi-Fi spet na voljo.</string>
+    <string name="dl_state_running">Prenašanje</string>
+    <string name="dl_state_queued">Čaka v vrsti</string>
+    <string name="dl_state_waiting">Čaka na omrežje</string>
+    <string name="dl_state_paused">Začasno ustavljeno</string>
+    <string name="dl_state_failed">Prenos ni uspel</string>
+    <string name="dl_no_space">Ni dovolj prostora</string>
+    <string name="dl_disk_missing">Disk ni priklopljen</string>
+    <string name="dl_pause">Začasno ustavi</string>
+    <string name="dl_resume">Nadaljuj</string>
+    <string name="dl_cancel">Prekliči prenos</string>
+    <string name="dl_delete_local">Izbriši iz naprave</string>
+    <string name="dl_delete_server">Izbriši tudi s strežnika</string>
+    <string name="set_sub_archive">Časovniki, strani, oglasi, prenosi</string>
 </resources>

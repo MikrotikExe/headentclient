@@ -311,7 +311,7 @@
     <string name="reload_data_note">Menghapus cache dan mengunduh ulang daftar saluran, EPG, dan picon. Gunakan jika ada yang terlihat usang.</string>
     <string name="reload_data_done">Memuat ulang…</string>
     <string name="epg_recorded_badge">Direkam</string>
-    <string name="set_sub_general">Bahasa, EPG, rekaman, konfirmasi</string>
+    <string name="set_sub_general">Bahasa, EPG, konfirmasi</string>
     <string name="set_sub_playback">Audio, subtitel, kualitas MPEG-2, laju bingkai, perilaku</string>
     <string name="set_sub_plock">PIN, saluran terkunci, dan arsip</string>
     <string name="set_sub_servers">Koneksi Tvheadend, server aktif</string>
@@ -584,4 +584,29 @@
     <string name="comm_auto">Lewati otomatis</string>
     <string name="comm_skip">Lewati iklan</string>
     <string name="comm_skipped">Iklan dilewati</string>
+    <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
+    <string name="dl_downloads">Diunduh</string>
+    <string name="dl_download">Unduh</string>
+    <string name="dl_setting_title">Unduh rekaman ke perangkat</string>
+    <string name="dl_setting_note">Menambahkan Unduh pada rekaman dan bagian Diunduh pada arsip; rekaman yang diunduh diputar tanpa koneksi ke server.</string>
+    <string name="dl_storage">Penyimpanan</string>
+    <string name="dl_storage_internal">Penyimpanan internal</string>
+    <string name="dl_storage_external">Disk eksternal</string>
+    <string name="dl_free">%1$s kosong</string>
+    <string name="dl_storage_note">Unduhan pada disk yang dilepas tidak tersedia sampai disambungkan lagi. Mencopot aplikasi akan menghapus unduhan.</string>
+    <string name="dl_wifi_title">Unduh hanya lewat Wi-Fi atau kabel</string>
+    <string name="dl_wifi_note">Pada data seluler unduhan menunggu dan berlanjut saat Wi-Fi kembali.</string>
+    <string name="dl_state_running">Mengunduh</string>
+    <string name="dl_state_queued">Menunggu dalam antrean</string>
+    <string name="dl_state_waiting">Menunggu jaringan</string>
+    <string name="dl_state_paused">Dijeda</string>
+    <string name="dl_state_failed">Unduhan gagal</string>
+    <string name="dl_no_space">Ruang kosong tidak cukup</string>
+    <string name="dl_disk_missing">Disk tidak tersambung</string>
+    <string name="dl_pause">Jeda</string>
+    <string name="dl_resume">Lanjutkan</string>
+    <string name="dl_cancel">Batalkan unduhan</string>
+    <string name="dl_delete_local">Hapus dari perangkat</string>
+    <string name="dl_delete_server">Hapus juga dari server</string>
+    <string name="set_sub_archive">Timer, halaman, iklan, unduhan</string>
 </resources>

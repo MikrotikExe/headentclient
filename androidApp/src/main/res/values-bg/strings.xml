@@ -311,7 +311,7 @@
     <string name="reload_data_note">Изчиства кеша и изтегля отново списъка с канали, EPG и picon-ите. Използвайте, ако нещо изглежда остаряло.</string>
     <string name="reload_data_done">Презареждане…</string>
     <string name="epg_recorded_badge">Записано</string>
-    <string name="set_sub_general">Език, EPG, записи, потвърждения</string>
+    <string name="set_sub_general">Език, EPG, потвърждения</string>
     <string name="set_sub_playback">Звук, субтитри, качество MPEG-2, кадрова честота, поведение</string>
     <string name="set_sub_plock">PIN, заключени канали и архив</string>
     <string name="set_sub_servers">Tvheadend връзки, активен сървър</string>
@@ -584,4 +584,29 @@
     <string name="comm_auto">Автоматично прескачане</string>
     <string name="comm_skip">Прескочи рекламите</string>
     <string name="comm_skipped">Рекламите са прескочени</string>
+    <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
+    <string name="dl_downloads">Изтеглени</string>
+    <string name="dl_download">Изтегли</string>
+    <string name="dl_setting_title">Изтегляне на записи в устройството</string>
+    <string name="dl_setting_note">Добавя Изтегли към записите и раздел Изтеглени в архива; изтеглените записи се възпроизвеждат без връзка със сървъра.</string>
+    <string name="dl_storage">Хранилище</string>
+    <string name="dl_storage_internal">Вътрешна памет</string>
+    <string name="dl_storage_external">Външен диск</string>
+    <string name="dl_free">%1$s свободни</string>
+    <string name="dl_storage_note">Изтеглянията на изключен диск не са достъпни, докато не бъде свързан отново. Деинсталирането на приложението изтрива изтеглянията.</string>
+    <string name="dl_wifi_title">Изтегляне само през Wi-Fi или кабел</string>
+    <string name="dl_wifi_note">При мобилни данни изтеглянето изчаква и продължава, когато има Wi-Fi.</string>
+    <string name="dl_state_running">Изтегля се</string>
+    <string name="dl_state_queued">Изчаква на опашката</string>
+    <string name="dl_state_waiting">Изчаква мрежа</string>
+    <string name="dl_state_paused">На пауза</string>
+    <string name="dl_state_failed">Изтеглянето е неуспешно</string>
+    <string name="dl_no_space">Няма достатъчно свободно място</string>
+    <string name="dl_disk_missing">Дискът не е свързан</string>
+    <string name="dl_pause">Пауза</string>
+    <string name="dl_resume">Продължи</string>
+    <string name="dl_cancel">Отмени изтеглянето</string>
+    <string name="dl_delete_local">Изтрий от устройството</string>
+    <string name="dl_delete_server">Изтрий и от сървъра</string>
+    <string name="set_sub_archive">Таймери, страници, реклами, изтегляния</string>
 </resources>

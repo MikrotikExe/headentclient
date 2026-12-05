@@ -311,7 +311,7 @@
     <string name="reload_data_note">ক্যাশ মুছে চ্যানেল তালিকা, EPG ও picon আবার ডাউনলোড করে। কিছু পুরোনো মনে হলে এটি ব্যবহার করুন।</string>
     <string name="reload_data_done">পুনরায় লোড হচ্ছে…</string>
     <string name="epg_recorded_badge">রেকর্ড করা</string>
-    <string name="set_sub_general">ভাষা, EPG, রেকর্ডিং, নিশ্চিতকরণ</string>
+    <string name="set_sub_general">ভাষা, EPG, নিশ্চিতকরণ</string>
     <string name="set_sub_playback">অডিও, সাবটাইটেল, MPEG-2 মান, ফ্রেম রেট, আচরণ</string>
     <string name="set_sub_plock">PIN, লক করা চ্যানেল ও আর্কাইভ</string>
     <string name="set_sub_servers">Tvheadend সংযোগ, সক্রিয় সার্ভার</string>
@@ -584,4 +584,29 @@
     <string name="comm_auto">স্বয়ংক্রিয়ভাবে বাদ দিন</string>
     <string name="comm_skip">বিজ্ঞাপন বাদ দিন</string>
     <string name="comm_skipped">বিজ্ঞাপন বাদ দেওয়া হয়েছে</string>
+    <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
+    <string name="dl_downloads">ডাউনলোড করা</string>
+    <string name="dl_download">ডাউনলোড</string>
+    <string name="dl_setting_title">রেকর্ডিং ডিভাইসে ডাউনলোড করুন</string>
+    <string name="dl_setting_note">রেকর্ডিংয়ে ডাউনলোড এবং আর্কাইভে ডাউনলোড করা বিভাগ যোগ করে; ডাউনলোড করা রেকর্ডিং সার্ভারে সংযোগ ছাড়াই চলে।</string>
+    <string name="dl_storage">স্টোরেজ</string>
+    <string name="dl_storage_internal">অভ্যন্তরীণ স্টোরেজ</string>
+    <string name="dl_storage_external">বাহ্যিক ডিস্ক</string>
+    <string name="dl_free">%1$s খালি</string>
+    <string name="dl_storage_note">বিচ্ছিন্ন ডিস্কের ডাউনলোড আবার সংযুক্ত না করা পর্যন্ত পাওয়া যায় না। অ্যাপ আনইনস্টল করলে ডাউনলোড মুছে যায়।</string>
+    <string name="dl_wifi_title">শুধু Wi-Fi বা কেবলে ডাউনলোড করুন</string>
+    <string name="dl_wifi_note">মোবাইল ডেটায় ডাউনলোড অপেক্ষা করে এবং Wi-Fi ফিরে এলে চলতে থাকে।</string>
+    <string name="dl_state_running">ডাউনলোড হচ্ছে</string>
+    <string name="dl_state_queued">সারিতে অপেক্ষমাণ</string>
+    <string name="dl_state_waiting">নেটওয়ার্কের অপেক্ষায়</string>
+    <string name="dl_state_paused">বিরত</string>
+    <string name="dl_state_failed">ডাউনলোড ব্যর্থ</string>
+    <string name="dl_no_space">যথেষ্ট খালি জায়গা নেই</string>
+    <string name="dl_disk_missing">ডিস্ক সংযুক্ত নেই</string>
+    <string name="dl_pause">বিরতি</string>
+    <string name="dl_resume">চালিয়ে যান</string>
+    <string name="dl_cancel">ডাউনলোড বাতিল করুন</string>
+    <string name="dl_delete_local">ডিভাইস থেকে মুছুন</string>
+    <string name="dl_delete_server">সার্ভার থেকেও মুছুন</string>
+    <string name="set_sub_archive">টাইমার, পৃষ্ঠা, বিজ্ঞাপন, ডাউনলোড</string>
 </resources>

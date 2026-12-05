@@ -311,7 +311,7 @@
     <string name="reload_data_note">Καθαρίζει την κρυφή μνήμη και κατεβάζει ξανά τη λίστα καναλιών, το EPG και τα picons. Χρησιμοποίησέ το αν κάτι φαίνεται παλιό.</string>
     <string name="reload_data_done">Επαναφόρτωση…</string>
     <string name="epg_recorded_badge">Εγγεγραμμένο</string>
-    <string name="set_sub_general">Γλώσσα, EPG, εγγραφές, επιβεβαιώσεις</string>
+    <string name="set_sub_general">Γλώσσα, EPG, επιβεβαιώσεις</string>
     <string name="set_sub_playback">Ήχος, υπότιτλοι, ποιότητα MPEG-2, ρυθμός καρέ, συμπεριφορά</string>
     <string name="set_sub_plock">PIN, κλειδωμένα κανάλια και αρχείο</string>
     <string name="set_sub_servers">Συνδέσεις Tvheadend, ενεργός διακομιστής</string>
@@ -584,4 +584,29 @@
     <string name="comm_auto">Αυτόματη παράλειψη</string>
     <string name="comm_skip">Παράλειψη διαφημίσεων</string>
     <string name="comm_skipped">Οι διαφημίσεις παραλείφθηκαν</string>
+    <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
+    <string name="dl_downloads">Ληφθέντα</string>
+    <string name="dl_download">Λήψη</string>
+    <string name="dl_setting_title">Λήψη εγγραφών στη συσκευή</string>
+    <string name="dl_setting_note">Προσθέτει τη Λήψη στις εγγραφές και την ενότητα Ληφθέντα στο αρχείο· οι ληφθείσες εγγραφές αναπαράγονται χωρίς σύνδεση με τον διακομιστή.</string>
+    <string name="dl_storage">Αποθήκευση</string>
+    <string name="dl_storage_internal">Εσωτερική μνήμη</string>
+    <string name="dl_storage_external">Εξωτερικός δίσκος</string>
+    <string name="dl_free">%1$s ελεύθερα</string>
+    <string name="dl_storage_note">Οι λήψεις σε αποσυνδεδεμένο δίσκο δεν είναι διαθέσιμες μέχρι να συνδεθεί ξανά. Η απεγκατάσταση της εφαρμογής διαγράφει τις λήψεις.</string>
+    <string name="dl_wifi_title">Λήψη μόνο μέσω Wi-Fi ή καλωδίου</string>
+    <string name="dl_wifi_note">Με δεδομένα κινητής η λήψη περιμένει και συνεχίζει όταν επανέλθει το Wi-Fi.</string>
+    <string name="dl_state_running">Γίνεται λήψη</string>
+    <string name="dl_state_queued">Σε αναμονή στην ουρά</string>
+    <string name="dl_state_waiting">Αναμονή για δίκτυο</string>
+    <string name="dl_state_paused">Σε παύση</string>
+    <string name="dl_state_failed">Η λήψη απέτυχε</string>
+    <string name="dl_no_space">Δεν υπάρχει αρκετός ελεύθερος χώρος</string>
+    <string name="dl_disk_missing">Ο δίσκος δεν είναι συνδεδεμένος</string>
+    <string name="dl_pause">Παύση</string>
+    <string name="dl_resume">Συνέχεια</string>
+    <string name="dl_cancel">Ακύρωση λήψης</string>
+    <string name="dl_delete_local">Διαγραφή από τη συσκευή</string>
+    <string name="dl_delete_server">Διαγραφή και από τον διακομιστή</string>
+    <string name="set_sub_archive">Χρονοδιακόπτες, σελίδες, διαφημίσεις, λήψεις</string>
 </resources>

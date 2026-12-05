@@ -311,7 +311,7 @@
     <string name="reload_data_note">کیش صاف کرتا ہے اور چینل فہرست، EPG اور picon دوبارہ ڈاؤن لوڈ کرتا ہے۔ اگر کچھ پرانا لگے تو اسے استعمال کریں۔</string>
     <string name="reload_data_done">دوبارہ لوڈ ہو رہا ہے…</string>
     <string name="epg_recorded_badge">ریکارڈ شدہ</string>
-    <string name="set_sub_general">زبان، EPG، ریکارڈنگز، تصدیقات</string>
+    <string name="set_sub_general">زبان، EPG، تصدیقات</string>
     <string name="set_sub_playback">آڈیو، ذیلی عنوانات، MPEG-2 معیار، فریم ریٹ، رویہ</string>
     <string name="set_sub_plock">PIN، مقفل چینلز اور آرکائیو</string>
     <string name="set_sub_servers">Tvheadend کنکشنز، فعال سرور</string>
@@ -584,4 +584,29 @@
     <string name="comm_auto">خودکار طور پر چھوڑیں</string>
     <string name="comm_skip">اشتہارات چھوڑیں</string>
     <string name="comm_skipped">اشتہارات چھوڑ دیے گئے</string>
+    <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
+    <string name="dl_downloads">ڈاؤن لوڈ شدہ</string>
+    <string name="dl_download">ڈاؤن لوڈ کریں</string>
+    <string name="dl_setting_title">ریکارڈنگز آلے میں ڈاؤن لوڈ کریں</string>
+    <string name="dl_setting_note">ریکارڈنگز میں ڈاؤن لوڈ اور آرکائیو میں ڈاؤن لوڈ شدہ حصہ شامل کرتا ہے؛ ڈاؤن لوڈ شدہ ریکارڈنگز سرور سے کنکشن کے بغیر چلتی ہیں۔</string>
+    <string name="dl_storage">اسٹوریج</string>
+    <string name="dl_storage_internal">اندرونی اسٹوریج</string>
+    <string name="dl_storage_external">بیرونی ڈسک</string>
+    <string name="dl_free">%1$s خالی</string>
+    <string name="dl_storage_note">منقطع ڈسک کے ڈاؤن لوڈز دوبارہ جوڑنے تک دستیاب نہیں ہوتے۔ ایپ ہٹانے سے ڈاؤن لوڈز حذف ہو جاتے ہیں۔</string>
+    <string name="dl_wifi_title">صرف Wi-Fi یا کیبل پر ڈاؤن لوڈ کریں</string>
+    <string name="dl_wifi_note">موبائل ڈیٹا پر ڈاؤن لوڈ انتظار کرتا ہے اور Wi-Fi آنے پر جاری رہتا ہے۔</string>
+    <string name="dl_state_running">ڈاؤن لوڈ ہو رہا ہے</string>
+    <string name="dl_state_queued">قطار میں منتظر</string>
+    <string name="dl_state_waiting">نیٹ ورک کا انتظار</string>
+    <string name="dl_state_paused">موقوف</string>
+    <string name="dl_state_failed">ڈاؤن لوڈ ناکام</string>
+    <string name="dl_no_space">کافی خالی جگہ نہیں</string>
+    <string name="dl_disk_missing">ڈسک منسلک نہیں ہے</string>
+    <string name="dl_pause">موقوف کریں</string>
+    <string name="dl_resume">جاری رکھیں</string>
+    <string name="dl_cancel">ڈاؤن لوڈ منسوخ کریں</string>
+    <string name="dl_delete_local">آلے سے حذف کریں</string>
+    <string name="dl_delete_server">سرور سے بھی حذف کریں</string>
+    <string name="set_sub_archive">ٹائمرز، صفحات، اشتہارات، ڈاؤن لوڈز</string>
 </resources>

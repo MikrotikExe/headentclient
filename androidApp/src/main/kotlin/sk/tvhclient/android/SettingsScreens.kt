@@ -599,71 +599,6 @@ internal fun GeneralSettings(ctx: android.content.Context) {
         }
     )
     }
-    // M696: recording rules (timers) — off by default, see TimersPref
-    SettingsGroup(stringResource(R.string.set_grp_recordings)) {
-        val timers = TimersPref.stateOf(ctx)
-        SettingsSwitchRow(
-            label = stringResource(R.string.timers_enable),
-            note = stringResource(R.string.timers_enable_note),
-            checked = timers.value,
-            onChange = { v -> TimersPref.set(ctx, v) }
-        )
-    }
-    // M796: everything about the archive in one group (by profile, pages, the position on the server)
-    SettingsGroup(stringResource(R.string.dvr_archive)) {
-        // M707 (issue #18): "By profile" in the archive — off by default, see ArchiveProfilePref
-        val byProfile = ArchiveProfilePref.stateOf(ctx)
-        SettingsSwitchRow(
-            label = stringResource(R.string.set_archive_by_profile),
-            note = stringResource(R.string.set_archive_by_profile_note),
-            checked = byProfile.value,
-            onChange = { v -> ArchiveProfilePref.set(ctx, v) }
-        )
-        // M792: the archive by pages — "All" by default, see ArchivePagePref
-        val perPage = ArchivePagePref.stateOf(ctx)
-        DropdownField(
-            label = stringResource(R.string.arch_page_title),
-            value = perPage.value,
-            options = ArchivePagePref.options,
-            optionLabel = { v -> if (v == ArchivePagePref.ALL) stringResource(R.string.dvr_all) else v },
-            onSelect = { v -> ArchivePagePref.set(ctx, v) }
-        )
-        Text(
-            stringResource(R.string.arch_page_note),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-        )
-        // M798 (issue #44): commercial breaks known from Comskip — see CommSkipPref
-        var comm by remember { mutableStateOf(CommSkipPref.get(ctx)) }
-        DropdownField(
-            label = stringResource(R.string.comm_title),
-            value = comm,
-            options = CommSkipPref.options,
-            optionLabel = { v ->
-                when (v) {
-                    CommSkipPref.OFF -> stringResource(R.string.comm_off)
-                    CommSkipPref.AUTO -> stringResource(R.string.comm_auto)
-                    else -> stringResource(R.string.comm_mark)
-                }
-            },
-            onSelect = { v -> comm = v; CommSkipPref.set(ctx, v) }
-        )
-        Text(
-            stringResource(R.string.comm_note),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-        )
-        // M796 (issue #27): the resume position shared through the server — see PlayPosSync
-        var posSync by remember { mutableStateOf(PlayPosSync.enabled(ctx)) }
-        SettingsSwitchRow(
-            label = stringResource(R.string.playpos_sync_title),
-            note = stringResource(R.string.playpos_sync_note),
-            checked = posSync,
-            onChange = { v -> posSync = v; PlayPosSync.setEnabled(ctx, v) }
-        )
-    }
     // M702 (issue #18): the confirmation questions can be switched off
     SettingsGroup(stringResource(R.string.set_grp_confirm)) {
         val exitQ = ConfirmPref.exitAppState(ctx)
@@ -741,6 +676,117 @@ internal fun GeneralSettings(ctx: android.content.Context) {
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
+    }
+}
+
+// --- M802: Archive — its own section (timers, the archive's options, downloads) ---
+@Composable
+internal fun ArchiveSettings(ctx: android.content.Context) {
+    // M696: recording rules (timers) — off by default, see TimersPref
+    SettingsGroup(stringResource(R.string.set_grp_recordings)) {
+        val timers = TimersPref.stateOf(ctx)
+        SettingsSwitchRow(
+            label = stringResource(R.string.timers_enable),
+            note = stringResource(R.string.timers_enable_note),
+            checked = timers.value,
+            onChange = { v -> TimersPref.set(ctx, v) }
+        )
+    }
+    // M796: everything about the archive in one group (by profile, pages, the position on the server)
+    SettingsGroup(stringResource(R.string.dvr_archive)) {
+        // M707 (issue #18): "By profile" in the archive — off by default, see ArchiveProfilePref
+        val byProfile = ArchiveProfilePref.stateOf(ctx)
+        SettingsSwitchRow(
+            label = stringResource(R.string.set_archive_by_profile),
+            note = stringResource(R.string.set_archive_by_profile_note),
+            checked = byProfile.value,
+            onChange = { v -> ArchiveProfilePref.set(ctx, v) }
+        )
+        // M792: the archive by pages — "All" by default, see ArchivePagePref
+        val perPage = ArchivePagePref.stateOf(ctx)
+        DropdownField(
+            label = stringResource(R.string.arch_page_title),
+            value = perPage.value,
+            options = ArchivePagePref.options,
+            optionLabel = { v -> if (v == ArchivePagePref.ALL) stringResource(R.string.dvr_all) else v },
+            onSelect = { v -> ArchivePagePref.set(ctx, v) }
+        )
+        Text(
+            stringResource(R.string.arch_page_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+        )
+        // M798 (issue #44): commercial breaks known from Comskip — see CommSkipPref
+        var comm by remember { mutableStateOf(CommSkipPref.get(ctx)) }
+        DropdownField(
+            label = stringResource(R.string.comm_title),
+            value = comm,
+            options = CommSkipPref.options,
+            optionLabel = { v ->
+                when (v) {
+                    CommSkipPref.OFF -> stringResource(R.string.comm_off)
+                    CommSkipPref.AUTO -> stringResource(R.string.comm_auto)
+                    else -> stringResource(R.string.comm_mark)
+                }
+            },
+            onSelect = { v -> comm = v; CommSkipPref.set(ctx, v) }
+        )
+        Text(
+            stringResource(R.string.comm_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+        )
+        // M796 (issue #27): the resume position shared through the server — see PlayPosSync
+        var posSync by remember { mutableStateOf(PlayPosSync.enabled(ctx)) }
+        SettingsSwitchRow(
+            label = stringResource(R.string.playpos_sync_title),
+            note = stringResource(R.string.playpos_sync_note),
+            checked = posSync,
+            onChange = { v -> posSync = v; PlayPosSync.setEnabled(ctx, v) }
+        )
+    }
+    // M802 (issue #36): recordings downloaded to the device — see DownloadPref / DownloadStore
+    SettingsGroup(stringResource(R.string.dl_downloads)) {
+        val dlOn = DownloadPref.enabledState(ctx)
+        SettingsSwitchRow(
+            label = stringResource(R.string.dl_setting_title),
+            note = stringResource(R.string.dl_setting_note),
+            checked = dlOn.value,
+            onChange = { v -> DownloadPref.setEnabled(ctx, v) }
+        )
+        if (dlOn.value) {
+            val vols = remember { DownloadPref.volumes(ctx) }
+            if (vols.size > 1) {
+                var dir by remember { mutableStateOf(DownloadPref.chosen(ctx)) }
+                DropdownField(
+                    label = stringResource(R.string.dl_storage),
+                    value = dir,
+                    options = vols.map { it.absolutePath },
+                    optionLabel = { v ->
+                        val idx = vols.indexOfFirst { it.absolutePath == v }
+                        val free = runCatching { vols[idx].usableSpace }.getOrDefault(0L)
+                        (if (idx <= 0) stringResource(R.string.dl_storage_internal) else stringResource(R.string.dl_storage_external)) +
+                            " \u00B7 " + stringResource(R.string.dl_free, DownloadStore.fmtSize(free))
+                    },
+                    onSelect = { v -> dir = v; DownloadPref.setDir(ctx, v) }
+                )
+                Text(
+                    stringResource(R.string.dl_storage_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+            }
+            var wifi by remember { mutableStateOf(DownloadPref.wifiOnly(ctx)) }
+            SettingsSwitchRow(
+                label = stringResource(R.string.dl_wifi_title),
+                note = stringResource(R.string.dl_wifi_note),
+                checked = wifi,
+                onChange = { v -> wifi = v; DownloadPref.setWifiOnly(ctx, v) }
+            )
+        }
     }
 }
 

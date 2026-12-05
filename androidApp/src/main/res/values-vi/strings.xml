@@ -311,7 +311,7 @@
     <string name="reload_data_note">Xóa bộ nhớ đệm và tải lại danh sách kênh, EPG và picon. Dùng khi có nội dung trông đã cũ.</string>
     <string name="reload_data_done">Đang tải lại…</string>
     <string name="epg_recorded_badge">Đã ghi</string>
-    <string name="set_sub_general">Ngôn ngữ, EPG, bản ghi, xác nhận</string>
+    <string name="set_sub_general">Ngôn ngữ, EPG, xác nhận</string>
     <string name="set_sub_playback">Âm thanh, phụ đề, chất lượng MPEG-2, tốc độ khung hình, hành vi</string>
     <string name="set_sub_plock">Mã PIN, kênh bị khóa và kho lưu trữ</string>
     <string name="set_sub_servers">Kết nối Tvheadend, máy chủ đang hoạt động</string>
@@ -584,4 +584,29 @@
     <string name="comm_auto">Tự động bỏ qua</string>
     <string name="comm_skip">Bỏ qua quảng cáo</string>
     <string name="comm_skipped">Đã bỏ qua quảng cáo</string>
+    <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
+    <string name="dl_downloads">Đã tải xuống</string>
+    <string name="dl_download">Tải xuống</string>
+    <string name="dl_setting_title">Tải bản ghi về thiết bị</string>
+    <string name="dl_setting_note">Thêm Tải xuống vào bản ghi và mục Đã tải xuống vào kho lưu trữ; bản ghi đã tải phát được mà không cần kết nối máy chủ.</string>
+    <string name="dl_storage">Bộ nhớ</string>
+    <string name="dl_storage_internal">Bộ nhớ trong</string>
+    <string name="dl_storage_external">Ổ đĩa ngoài</string>
+    <string name="dl_free">còn trống %1$s</string>
+    <string name="dl_storage_note">Bản tải trên ổ đĩa đã ngắt không dùng được cho đến khi kết nối lại. Gỡ ứng dụng sẽ xóa các bản tải.</string>
+    <string name="dl_wifi_title">Chỉ tải qua Wi-Fi hoặc cáp</string>
+    <string name="dl_wifi_note">Với dữ liệu di động, việc tải sẽ chờ và tiếp tục khi có Wi-Fi.</string>
+    <string name="dl_state_running">Đang tải xuống</string>
+    <string name="dl_state_queued">Đang chờ trong hàng</string>
+    <string name="dl_state_waiting">Đang chờ mạng</string>
+    <string name="dl_state_paused">Đã tạm dừng</string>
+    <string name="dl_state_failed">Tải xuống thất bại</string>
+    <string name="dl_no_space">Không đủ dung lượng trống</string>
+    <string name="dl_disk_missing">Ổ đĩa chưa được kết nối</string>
+    <string name="dl_pause">Tạm dừng</string>
+    <string name="dl_resume">Tiếp tục</string>
+    <string name="dl_cancel">Hủy tải xuống</string>
+    <string name="dl_delete_local">Xóa khỏi thiết bị</string>
+    <string name="dl_delete_server">Xóa cả trên máy chủ</string>
+    <string name="set_sub_archive">Hẹn giờ, trang, quảng cáo, tải xuống</string>
 </resources>

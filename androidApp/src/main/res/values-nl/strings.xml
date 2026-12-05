@@ -311,7 +311,7 @@
     <string name="reload_data_note">Wist de cache en downloadt de zenderlijst, EPG en picons opnieuw. Gebruik dit als iets verouderd lijkt.</string>
     <string name="reload_data_done">Opnieuw laden…</string>
     <string name="epg_recorded_badge">Opgenomen</string>
-    <string name="set_sub_general">Taal, EPG, opnamen, bevestigingen</string>
+    <string name="set_sub_general">Taal, EPG, bevestigingen</string>
     <string name="set_sub_playback">Audio, ondertiteling, MPEG-2-kwaliteit, beeldfrequentie, gedrag</string>
     <string name="set_sub_plock">PIN, vergrendelde kanalen en archief</string>
     <string name="set_sub_servers">Tvheadend-verbindingen, actieve server</string>
@@ -584,4 +584,29 @@
     <string name="comm_auto">Automatisch overslaan</string>
     <string name="comm_skip">Reclame overslaan</string>
     <string name="comm_skipped">Reclame overgeslagen</string>
+    <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
+    <string name="dl_downloads">Gedownload</string>
+    <string name="dl_download">Downloaden</string>
+    <string name="dl_setting_title">Opnamen naar het apparaat downloaden</string>
+    <string name="dl_setting_note">Voegt Downloaden toe aan opnamen en een onderdeel Gedownload aan het archief; gedownloade opnamen spelen af zonder verbinding met de server.</string>
+    <string name="dl_storage">Opslag</string>
+    <string name="dl_storage_internal">Interne opslag</string>
+    <string name="dl_storage_external">Externe schijf</string>
+    <string name="dl_free">%1$s vrij</string>
+    <string name="dl_storage_note">Downloads op een losgekoppelde schijf zijn niet beschikbaar tot die weer is aangesloten. Bij het verwijderen van de app worden de downloads gewist.</string>
+    <string name="dl_wifi_title">Alleen via wifi of kabel downloaden</string>
+    <string name="dl_wifi_note">Bij mobiele data wacht de download en gaat hij verder zodra er weer wifi is.</string>
+    <string name="dl_state_running">Bezig met downloaden</string>
+    <string name="dl_state_queued">Wacht in de rij</string>
+    <string name="dl_state_waiting">Wacht op het netwerk</string>
+    <string name="dl_state_paused">Gepauzeerd</string>
+    <string name="dl_state_failed">Download mislukt</string>
+    <string name="dl_no_space">Niet genoeg vrije ruimte</string>
+    <string name="dl_disk_missing">De schijf is niet aangesloten</string>
+    <string name="dl_pause">Pauzeren</string>
+    <string name="dl_resume">Hervatten</string>
+    <string name="dl_cancel">Download annuleren</string>
+    <string name="dl_delete_local">Van het apparaat verwijderen</string>
+    <string name="dl_delete_server">Ook van de server verwijderen</string>
+    <string name="set_sub_archive">Timers, pagina\'s, reclame, downloads</string>
 </resources>

@@ -36,6 +36,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Lock
@@ -1268,6 +1269,7 @@ fun ServerList(vm: ServersViewModel, resetSignal: Int = 0) {
             "general" to androidx.compose.ui.focus.FocusRequester(),
             "vzhlad" to androidx.compose.ui.focus.FocusRequester(),
             "playback" to androidx.compose.ui.focus.FocusRequester(),
+            "archive" to androidx.compose.ui.focus.FocusRequester(),   // M802
             "plock" to androidx.compose.ui.focus.FocusRequester(),
             "servers" to androidx.compose.ui.focus.FocusRequester(),
             "remote" to androidx.compose.ui.focus.FocusRequester(),
@@ -1335,6 +1337,7 @@ fun ServerList(vm: ServersViewModel, resetSignal: Int = 0) {
             "general" -> GeneralSettings(ctx)
             "vzhlad" -> AppearanceSettings(ctx)
             "playback" -> PlaybackSettings(ctx)
+            "archive" -> ArchiveSettings(ctx)   // M802
             "plock" -> ParentalSettings(ctx)
             "servers" -> ServersSettings(vm, servers, activeId,
                 onAdd = { editing = null; lastEditedId = null; showForm = true },
@@ -1355,6 +1358,7 @@ fun ServerList(vm: ServersViewModel, resetSignal: Int = 0) {
             "general" -> stringResource(R.string.set_cat_general)
             "vzhlad" -> stringResource(R.string.set_cat_appearance)
             "playback" -> stringResource(R.string.set_cat_playback)
+            "archive" -> stringResource(R.string.dvr_archive)   // M802
             "plock" -> stringResource(R.string.plock_title)
             "servers" -> stringResource(R.string.set_cat_servers)
             "remote" -> stringResource(R.string.set_cat_remote)
@@ -1412,6 +1416,10 @@ fun ServerList(vm: ServersViewModel, resetSignal: Int = 0) {
                         subtitle = stringResource(R.string.set_sub_playback),
                         chipBgL = 0xFFD8F0FB, chipFgL = 0xFF1877A8, chipBgD = 0xFF12283A, chipFgD = 0xFF7CC4E8
                     ) { lastSection = "playback"; section = "playback" }
+                    SettingsNavItem(Icons.Filled.VideoLibrary, stringResource(R.string.dvr_archive), effective == "archive", catFocus["archive"],   // M802
+                        subtitle = stringResource(R.string.set_sub_archive),
+                        chipBgL = 0xFFFDEBD3, chipFgL = 0xFFB3611A, chipBgD = 0xFF3A2812, chipFgD = 0xFFF0B46A
+                    ) { lastSection = "archive"; section = "archive" }
                     SettingsNavItem(Icons.Filled.Palette, stringResource(R.string.set_cat_appearance), effective == "vzhlad", catFocus["vzhlad"],
                         subtitle = stringResource(R.string.set_sub_appearance),
                         chipBgL = 0xFFEDE7FE, chipFgL = 0xFF534AB7, chipBgD = 0xFF241F45, chipFgD = 0xFFAFA9EC
@@ -1477,6 +1485,10 @@ fun ServerList(vm: ServersViewModel, resetSignal: Int = 0) {
                         icon = Icons.Filled.PlayArrow, subtitle = stringResource(R.string.set_sub_playback),
                         chipBgL = 0xFFD8F0FB, chipFgL = 0xFF1877A8, chipBgD = 0xFF12283A, chipFgD = 0xFF7CC4E8
                     ) { lastSection = "playback"; section = "playback" }
+                    SettingsCategory(stringResource(R.string.dvr_archive), catFocus["archive"],   // M802
+                        icon = Icons.Filled.VideoLibrary, subtitle = stringResource(R.string.set_sub_archive),
+                        chipBgL = 0xFFFDEBD3, chipFgL = 0xFFB3611A, chipBgD = 0xFF3A2812, chipFgD = 0xFFF0B46A
+                    ) { lastSection = "archive"; section = "archive" }
                     SettingsCategory(stringResource(R.string.set_cat_appearance), catFocus["vzhlad"],
                         icon = Icons.Filled.Palette, subtitle = stringResource(R.string.set_sub_appearance),
                         chipBgL = 0xFFEDE7FE, chipFgL = 0xFF534AB7, chipBgD = 0xFF241F45, chipFgD = 0xFFAFA9EC

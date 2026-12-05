@@ -311,7 +311,7 @@
     <string name="reload_data_note">Czyści pamięć podręczną i ponownie pobiera listę kanałów, EPG i picony. Użyj, jeśli coś wygląda na nieaktualne.</string>
     <string name="reload_data_done">Przeładowywanie…</string>
     <string name="epg_recorded_badge">Nagrane</string>
-    <string name="set_sub_general">Język, EPG, nagrania, potwierdzenia</string>
+    <string name="set_sub_general">Język, EPG, potwierdzenia</string>
     <string name="set_sub_playback">Dźwięk, napisy, jakość MPEG-2, liczba klatek, zachowanie</string>
     <string name="set_sub_plock">PIN, zablokowane kanały i archiwum</string>
     <string name="set_sub_servers">Połączenia Tvheadend, aktywny serwer</string>
@@ -584,4 +584,29 @@
     <string name="comm_auto">Pomijaj automatycznie</string>
     <string name="comm_skip">Pomiń reklamy</string>
     <string name="comm_skipped">Reklamy pominięte</string>
+    <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
+    <string name="dl_downloads">Pobrane</string>
+    <string name="dl_download">Pobierz</string>
+    <string name="dl_setting_title">Pobieranie nagrań na urządzenie</string>
+    <string name="dl_setting_note">Dodaje do nagrań Pobierz, a do archiwum sekcję Pobrane; pobrane nagrania odtwarzają się bez połączenia z serwerem.</string>
+    <string name="dl_storage">Pamięć</string>
+    <string name="dl_storage_internal">Pamięć wewnętrzna</string>
+    <string name="dl_storage_external">Dysk zewnętrzny</string>
+    <string name="dl_free">%1$s wolne</string>
+    <string name="dl_storage_note">Pobrane pliki na odłączonym dysku są niedostępne, dopóki nie zostanie podłączony ponownie. Odinstalowanie aplikacji usuwa pobrane nagrania.</string>
+    <string name="dl_wifi_title">Pobieraj tylko przez Wi-Fi lub kabel</string>
+    <string name="dl_wifi_note">Przy danych komórkowych pobieranie czeka i rusza dalej po powrocie Wi-Fi.</string>
+    <string name="dl_state_running">Pobieranie</string>
+    <string name="dl_state_queued">Czeka w kolejce</string>
+    <string name="dl_state_waiting">Czeka na sieć</string>
+    <string name="dl_state_paused">Wstrzymane</string>
+    <string name="dl_state_failed">Pobieranie nie powiodło się</string>
+    <string name="dl_no_space">Za mało wolnego miejsca</string>
+    <string name="dl_disk_missing">Dysk nie jest podłączony</string>
+    <string name="dl_pause">Wstrzymaj</string>
+    <string name="dl_resume">Wznów</string>
+    <string name="dl_cancel">Anuluj pobieranie</string>
+    <string name="dl_delete_local">Usuń z urządzenia</string>
+    <string name="dl_delete_server">Usuń także z serwera</string>
+    <string name="set_sub_archive">Timery, strony, reklamy, pobieranie</string>
 </resources>

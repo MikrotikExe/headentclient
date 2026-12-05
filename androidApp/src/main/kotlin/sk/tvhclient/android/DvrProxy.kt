@@ -59,6 +59,59 @@ object DvrProxy {
         return s.localPort
     }
 
+    /**
+     * M802 (issue #36): the file of a finished download of the recording (server id, recording
+     * uuid), set by DownloadStore. When there is one, the proxy, [container] and [rangeReader] read
+     * it instead of asking the server — the player then needs no connection at all.
+     */
+    @Volatile var localFileFor: ((String, String) -> java.io.File?)? = null
+
+    private fun localFile(server: TvhServer, urlOrPath: String): java.io.File? {
+        val id = urlOrPath.substringAfter("/dvrfile/", "").substringBefore('?').substringBefore('/')
+        if (id.isBlank()) return null
+        return runCatching { localFileFor?.invoke(server.id, id) }.getOrNull()?.takeIf { it.isFile && it.length() > 0 }
+    }
+
+    /** Serves [file] with Range support (what libVLC needs to seek). */
+    private fun serveLocal(file: java.io.File, method: String, range: String?, out: BufferedOutputStream) {
+        val size = file.length()
+        var from = 0L
+        var to = size - 1
+        var partial = false
+        if (range != null && range.startsWith("bytes=")) {
+            val spec = range.removePrefix("bytes=").substringBefore(',')
+            val a = spec.substringBefore('-').trim().toLongOrNull()
+            val b = spec.substringAfter('-', "").trim().toLongOrNull()
+            if (a != null) { from = a; if (b != null) to = minOf(b, size - 1); partial = true }
+            else if (b != null) { from = (size - b).coerceAtLeast(0L); partial = true }
+        }
+        if (from >= size || from > to) {
+            out.write("HTTP/1.1 416 Range Not Satisfiable\r\nContent-Range: bytes */$size\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray(Charsets.ISO_8859_1))
+            out.flush(); return
+        }
+        val len = to - from + 1
+        val sb = StringBuilder()
+        sb.append(if (partial) "HTTP/1.1 206 Partial Content\r\n" else "HTTP/1.1 200 OK\r\n")
+        sb.append("Content-Type: video/mp2t\r\nAccept-Ranges: bytes\r\nContent-Length: ").append(len).append("\r\n")
+        if (partial) sb.append("Content-Range: bytes ").append(from).append('-').append(to).append('/').append(size).append("\r\n")
+        sb.append("Connection: close\r\n\r\n")
+        out.write(sb.toString().toByteArray(Charsets.ISO_8859_1))
+        if (method == "GET") {
+            java.io.RandomAccessFile(file, "r").use { raf ->
+                raf.seek(from)
+                val buf = ByteArray(64 * 1024)
+                var left = len
+                while (left > 0) {
+                    val n = raf.read(buf, 0, minOf(buf.size.toLong(), left).toInt())
+                    if (n < 0) break
+                    out.write(buf, 0, n)
+                    left -= n
+                }
+            }
+        }
+        out.flush()
+    }
+
     /** True for a URL this proxy produced. */
     fun isProxyUrl(url: String?): Boolean {
         val s = socket ?: return false
@@ -143,6 +196,17 @@ object DvrProxy {
      * Call off the main thread.
      */
     fun container(server: TvhServer, upstreamUrl: String): String? = runCatching {
+        localFile(server, upstreamUrl)?.let { f ->   // M802: a downloaded recording
+            val b = ByteArray(189)
+            val n = java.io.RandomAccessFile(f, "r").use { it.read(b) }
+            fun u(i: Int) = b[i].toInt() and 0xFF
+            return@runCatching when {
+                n >= 4 && u(0) == 0x1A && u(1) == 0x45 && u(2) == 0xDF && u(3) == 0xA3 -> MKV
+                n >= 189 && u(0) == 0x47 && u(188) == 0x47 -> TS
+                n > 0 -> OTHER
+                else -> null
+            }
+        }
         val req = Request.Builder().url(MediaFactory.stripCreds(upstreamUrl)).header("Range", "bytes=0-188").build()
         client(server).newBuilder().callTimeout(5, TimeUnit.SECONDS).build().newCall(req).execute().use { resp ->
             if (resp.code != 200 && resp.code != 206) return@use null
@@ -167,6 +231,21 @@ object DvrProxy {
      * limit also returns null (the index then switches itself off). Call off the main thread.
      */
     internal fun rangeReader(server: TvhServer, upstreamUrl: String, viaHtsp: Boolean): suspend (Long, Int) -> TsTimeIndex.RangeRead? {
+        localFile(server, upstreamUrl)?.let { f ->   // M802: a downloaded recording
+            return { from, len ->
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    runCatching {
+                        java.io.RandomAccessFile(f, "r").use { raf ->
+                            val buf = ByteArray(len)
+                            raf.seek(from)
+                            var n = 0
+                            while (n < len) { val r = raf.read(buf, n, len - n); if (r < 0) break; n += r }
+                            if (n > 0) TsTimeIndex.RangeRead(buf, n, raf.length()) else null
+                        }
+                    }.getOrNull()
+                }
+            }
+        }
         if (viaHtsp) {
             val id = MediaFactory.stripCreds(upstreamUrl).substringAfter("/dvrfile/", "").substringBefore('?')
             return { from, len ->
@@ -355,6 +434,7 @@ object DvrProxy {
         // M739 (audit R10): only recordings — the proxy adds the account's login, so it must not
         // forward anything else (e.g. GET-callable /api calls) for whoever learned the token
         if (!rest.startsWith("/dvrfile/") || rest.contains("..")) { simple(403, "Forbidden"); return }
+        localFile(server, rest)?.let { serveLocal(it, method, range, out); return }   // M802: a downloaded recording
         if (token in htspTokens) { serveHtsp(server, rest, method, range, out, ::simple); return }   // M715
         val url = server.baseUrl.trimEnd('/') + rest
 

@@ -311,7 +311,7 @@
     <string name="reload_data_note">Törli a gyorsítótárat, és újra letölti a csatornalistát, az EPG-t és a piconokat. Használd, ha valami elavultnak tűnik.</string>
     <string name="reload_data_done">Újratöltés…</string>
     <string name="epg_recorded_badge">Felvéve</string>
-    <string name="set_sub_general">Nyelv, EPG, felvételek, megerősítések</string>
+    <string name="set_sub_general">Nyelv, EPG, megerősítések</string>
     <string name="set_sub_playback">Hang, feliratok, MPEG-2 minőség, képkockasebesség, viselkedés</string>
     <string name="set_sub_plock">PIN, zárolt csatornák és archívum</string>
     <string name="set_sub_servers">Tvheadend kapcsolatok, aktív szerver</string>
@@ -584,4 +584,29 @@
     <string name="comm_auto">Automatikus átugrás</string>
     <string name="comm_skip">Reklám átugrása</string>
     <string name="comm_skipped">Reklám átugorva</string>
+    <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
+    <string name="dl_downloads">Letöltve</string>
+    <string name="dl_download">Letöltés</string>
+    <string name="dl_setting_title">Felvételek letöltése az eszközre</string>
+    <string name="dl_setting_note">A felvételekhez Letöltés, az archívumhoz Letöltve részleg kerül; a letöltött felvételek a szerver elérése nélkül is lejátszhatók.</string>
+    <string name="dl_storage">Tárhely</string>
+    <string name="dl_storage_internal">Belső tárhely</string>
+    <string name="dl_storage_external">Külső lemez</string>
+    <string name="dl_free">%1$s szabad</string>
+    <string name="dl_storage_note">A leválasztott lemezen lévő letöltések nem érhetők el, amíg újra nem csatlakoztatod. Az alkalmazás eltávolítása törli a letöltéseket.</string>
+    <string name="dl_wifi_title">Letöltés csak Wi-Fin vagy kábelen</string>
+    <string name="dl_wifi_note">Mobiladaton a letöltés vár, és Wi-Fi-kapcsolatnál folytatódik.</string>
+    <string name="dl_state_running">Letöltés folyamatban</string>
+    <string name="dl_state_queued">Várakozik a sorban</string>
+    <string name="dl_state_waiting">Hálózatra vár</string>
+    <string name="dl_state_paused">Szüneteltetve</string>
+    <string name="dl_state_failed">A letöltés nem sikerült</string>
+    <string name="dl_no_space">Nincs elég szabad hely</string>
+    <string name="dl_disk_missing">A lemez nincs csatlakoztatva</string>
+    <string name="dl_pause">Szünet</string>
+    <string name="dl_resume">Folytatás</string>
+    <string name="dl_cancel">Letöltés megszakítása</string>
+    <string name="dl_delete_local">Törlés az eszközről</string>
+    <string name="dl_delete_server">Törlés a szerverről is</string>
+    <string name="set_sub_archive">Időzítők, oldalak, reklámok, letöltések</string>
 </resources>

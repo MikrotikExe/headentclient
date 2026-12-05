@@ -311,7 +311,7 @@
     <string name="reload_data_note">يمسح ذاكرة التخزين المؤقت ويعيد تنزيل قائمة القنوات وEPG والـ picons. استخدمه إذا بدا شيء قديمًا.</string>
     <string name="reload_data_done">جارٍ إعادة التحميل…</string>
     <string name="epg_recorded_badge">مسجّل</string>
-    <string name="set_sub_general">اللغة، دليل البرامج، التسجيلات، التأكيدات</string>
+    <string name="set_sub_general">اللغة، EPG، التأكيدات</string>
     <string name="set_sub_playback">الصوت، الترجمة، جودة MPEG-2، معدل الإطارات، السلوك</string>
     <string name="set_sub_plock">رمز PIN والقنوات المقفلة والأرشيف</string>
     <string name="set_sub_servers">اتصالات Tvheadend، الخادم النشط</string>
@@ -584,4 +584,29 @@
     <string name="comm_auto">تخطٍّ تلقائي</string>
     <string name="comm_skip">تخطي الإعلانات</string>
     <string name="comm_skipped">تم تخطي الإعلانات</string>
+    <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
+    <string name="dl_downloads">تم التنزيل</string>
+    <string name="dl_download">تنزيل</string>
+    <string name="dl_setting_title">تنزيل التسجيلات إلى الجهاز</string>
+    <string name="dl_setting_note">يضيف «تنزيل» إلى التسجيلات وقسم «تم التنزيل» إلى الأرشيف؛ تُشغَّل التسجيلات المنزَّلة بدون اتصال بالخادم.</string>
+    <string name="dl_storage">التخزين</string>
+    <string name="dl_storage_internal">الذاكرة الداخلية</string>
+    <string name="dl_storage_external">قرص خارجي</string>
+    <string name="dl_free">%1$s متاحة</string>
+    <string name="dl_storage_note">التنزيلات على قرص غير موصول لا تتوفر حتى يُعاد توصيله. إلغاء تثبيت التطبيق يحذف التنزيلات.</string>
+    <string name="dl_wifi_title">التنزيل عبر Wi-Fi أو الكابل فقط</string>
+    <string name="dl_wifi_note">مع بيانات الجوال ينتظر التنزيل ويتابع عند عودة Wi-Fi.</string>
+    <string name="dl_state_running">جارٍ التنزيل</string>
+    <string name="dl_state_queued">في قائمة الانتظار</string>
+    <string name="dl_state_waiting">في انتظار الشبكة</string>
+    <string name="dl_state_paused">متوقف مؤقتاً</string>
+    <string name="dl_state_failed">فشل التنزيل</string>
+    <string name="dl_no_space">لا توجد مساحة كافية</string>
+    <string name="dl_disk_missing">القرص غير موصول</string>
+    <string name="dl_pause">إيقاف مؤقت</string>
+    <string name="dl_resume">متابعة</string>
+    <string name="dl_cancel">إلغاء التنزيل</string>
+    <string name="dl_delete_local">حذف من الجهاز</string>
+    <string name="dl_delete_server">حذف من الخادم أيضاً</string>
+    <string name="set_sub_archive">المؤقتات، الصفحات، الإعلانات، التنزيلات</string>
 </resources>

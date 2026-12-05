@@ -311,7 +311,7 @@
     <string name="reload_data_note">Borra la caché y vuelve a descargar la lista de canales, el EPG y los picons. Úsalo si algo parece desactualizado.</string>
     <string name="reload_data_done">Recargando…</string>
     <string name="epg_recorded_badge">Grabado</string>
-    <string name="set_sub_general">Idioma, EPG, grabaciones, confirmaciones</string>
+    <string name="set_sub_general">Idioma, EPG, confirmaciones</string>
     <string name="set_sub_playback">Audio, subtítulos, calidad MPEG-2, frecuencia de imagen, comportamiento</string>
     <string name="set_sub_plock">PIN, canales bloqueados y archivo</string>
     <string name="set_sub_servers">Conexiones Tvheadend, servidor activo</string>
@@ -584,4 +584,29 @@
     <string name="comm_auto">Saltar automáticamente</string>
     <string name="comm_skip">Saltar anuncios</string>
     <string name="comm_skipped">Anuncios saltados</string>
+    <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
+    <string name="dl_downloads">Descargadas</string>
+    <string name="dl_download">Descargar</string>
+    <string name="dl_setting_title">Descargar grabaciones al dispositivo</string>
+    <string name="dl_setting_note">Añade Descargar a las grabaciones y una sección Descargadas al archivo; las grabaciones descargadas se reproducen sin conexión al servidor.</string>
+    <string name="dl_storage">Almacenamiento</string>
+    <string name="dl_storage_internal">Memoria interna</string>
+    <string name="dl_storage_external">Disco externo</string>
+    <string name="dl_free">%1$s libres</string>
+    <string name="dl_storage_note">Las descargas de un disco desconectado no están disponibles hasta que se vuelva a conectar. Al desinstalar la aplicación se eliminan las descargas.</string>
+    <string name="dl_wifi_title">Descargar solo por Wi-Fi o cable</string>
+    <string name="dl_wifi_note">Con datos móviles la descarga espera y continúa cuando vuelve el Wi-Fi.</string>
+    <string name="dl_state_running">Descargando</string>
+    <string name="dl_state_queued">En cola</string>
+    <string name="dl_state_waiting">Esperando la red</string>
+    <string name="dl_state_paused">En pausa</string>
+    <string name="dl_state_failed">Descarga fallida</string>
+    <string name="dl_no_space">No hay suficiente espacio libre</string>
+    <string name="dl_disk_missing">El disco no está conectado</string>
+    <string name="dl_pause">Pausar</string>
+    <string name="dl_resume">Reanudar</string>
+    <string name="dl_cancel">Cancelar descarga</string>
+    <string name="dl_delete_local">Eliminar del dispositivo</string>
+    <string name="dl_delete_server">Eliminar también del servidor</string>
+    <string name="set_sub_archive">Temporizadores, páginas, anuncios, descargas</string>
 </resources>

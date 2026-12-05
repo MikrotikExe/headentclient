@@ -311,7 +311,7 @@
     <string name="reload_data_note">Leert den Cache und lädt Senderliste, EPG und Picons erneut. Verwende es, wenn etwas veraltet wirkt.</string>
     <string name="reload_data_done">Wird neu geladen…</string>
     <string name="epg_recorded_badge">Aufgenommen</string>
-    <string name="set_sub_general">Sprache, EPG, Aufnahmen, Rückfragen</string>
+    <string name="set_sub_general">Sprache, EPG, Rückfragen</string>
     <string name="set_sub_playback">Ton, Untertitel, MPEG-2-Qualität, Bildrate, Verhalten</string>
     <string name="set_sub_plock">PIN, gesperrte Kanäle und Archiv</string>
     <string name="set_sub_servers">Tvheadend-Verbindungen, aktiver Server</string>
@@ -584,4 +584,29 @@
     <string name="comm_auto">Automatisch überspringen</string>
     <string name="comm_skip">Werbung überspringen</string>
     <string name="comm_skipped">Werbung übersprungen</string>
+    <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
+    <string name="dl_downloads">Heruntergeladen</string>
+    <string name="dl_download">Herunterladen</string>
+    <string name="dl_setting_title">Aufnahmen auf das Gerät herunterladen</string>
+    <string name="dl_setting_note">Fügt Aufnahmen „Herunterladen“ und dem Archiv den Bereich „Heruntergeladen“ hinzu; heruntergeladene Aufnahmen laufen ohne Verbindung zum Server.</string>
+    <string name="dl_storage">Speicher</string>
+    <string name="dl_storage_internal">Interner Speicher</string>
+    <string name="dl_storage_external">Externer Datenträger</string>
+    <string name="dl_free">%1$s frei</string>
+    <string name="dl_storage_note">Downloads auf einem getrennten Datenträger sind erst wieder verfügbar, wenn er angeschlossen ist. Beim Deinstallieren der App werden die Downloads gelöscht.</string>
+    <string name="dl_wifi_title">Nur über WLAN oder Kabel herunterladen</string>
+    <string name="dl_wifi_note">Über mobile Daten wartet der Download und läuft weiter, sobald WLAN da ist.</string>
+    <string name="dl_state_running">Wird heruntergeladen</string>
+    <string name="dl_state_queued">Wartet in der Warteschlange</string>
+    <string name="dl_state_waiting">Wartet auf das Netzwerk</string>
+    <string name="dl_state_paused">Angehalten</string>
+    <string name="dl_state_failed">Download fehlgeschlagen</string>
+    <string name="dl_no_space">Nicht genug freier Speicher</string>
+    <string name="dl_disk_missing">Datenträger nicht angeschlossen</string>
+    <string name="dl_pause">Anhalten</string>
+    <string name="dl_resume">Fortsetzen</string>
+    <string name="dl_cancel">Download abbrechen</string>
+    <string name="dl_delete_local">Vom Gerät löschen</string>
+    <string name="dl_delete_server">Auch vom Server löschen</string>
+    <string name="set_sub_archive">Timer, Seiten, Werbung, Downloads</string>
 </resources>

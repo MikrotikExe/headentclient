@@ -334,7 +334,7 @@
     <string name="reload_data_note">Vymaže cache a znova stiahne zoznam kanálov, EPG a picony. Použi, ak niečo vyzerá zastarané.</string>
     <string name="reload_data_done">Obnovujem…</string>
     <string name="epg_recorded_badge">Nahraté</string>
-    <string name="set_sub_general">Jazyk, EPG, nahrávky, potvrdzovacie otázky</string>
+    <string name="set_sub_general">Jazyk, EPG, potvrdzovacie otázky</string>
     <string name="set_sub_playback">Zvuk, titulky, kvalita MPEG-2, snímková frekvencia, správanie</string>
     <string name="set_sub_plock">PIN, zamknuté kanály a archív</string>
     <string name="set_sub_servers">Pripojenia k Tvheadendu, aktívny server</string>
@@ -584,4 +584,29 @@
     <string name="comm_auto">Preskakovať automaticky</string>
     <string name="comm_skip">Preskočiť reklamu</string>
     <string name="comm_skipped">Reklama preskočená</string>
+    <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
+    <string name="dl_downloads">Stiahnuté</string>
+    <string name="dl_download">Stiahnuť</string>
+    <string name="dl_setting_title">Sťahovanie nahrávok do zariadenia</string>
+    <string name="dl_setting_note">Pridá k nahrávkam Stiahnuť a do archívu sekciu Stiahnuté; stiahnuté nahrávky sa prehrajú aj bez pripojenia k serveru.</string>
+    <string name="dl_storage">Úložisko</string>
+    <string name="dl_storage_internal">Interná pamäť</string>
+    <string name="dl_storage_external">Externý disk</string>
+    <string name="dl_free">voľných %1$s</string>
+    <string name="dl_storage_note">Nahrávky na odpojenom disku nie sú dostupné, kým ho nepripojíš späť. Odinštalovaním aplikácie sa stiahnuté nahrávky zmažú.</string>
+    <string name="dl_wifi_title">Sťahovať len cez Wi-Fi alebo kábel</string>
+    <string name="dl_wifi_note">Cez mobilné dáta sťahovanie čaká a pokračuje po pripojení na Wi-Fi.</string>
+    <string name="dl_state_running">Sťahuje sa</string>
+    <string name="dl_state_queued">Čaká v poradí</string>
+    <string name="dl_state_waiting">Čaká na sieť</string>
+    <string name="dl_state_paused">Pozastavené</string>
+    <string name="dl_state_failed">Sťahovanie zlyhalo</string>
+    <string name="dl_no_space">Nedostatok voľného miesta</string>
+    <string name="dl_disk_missing">Disk nie je pripojený</string>
+    <string name="dl_pause">Pozastaviť</string>
+    <string name="dl_resume">Pokračovať</string>
+    <string name="dl_cancel">Zrušiť sťahovanie</string>
+    <string name="dl_delete_local">Zmazať zo zariadenia</string>
+    <string name="dl_delete_server">Zmazať aj zo servera</string>
+    <string name="set_sub_archive">Časovače, strany, reklamy, sťahovanie</string>
 </resources>

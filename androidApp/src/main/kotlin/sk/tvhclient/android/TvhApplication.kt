@@ -61,6 +61,7 @@ class TvhApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        runCatching { DownloadStore.init(this) }   // M802: downloaded recordings (and the proxy that serves them)
         // M440: version into the unified client identity (User-Agent, HTSP clientname)
         sk.tvhclient.shared.ClientIdent.version =
             runCatching { packageManager.getPackageInfo(packageName, 0).versionName }

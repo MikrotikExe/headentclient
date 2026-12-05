@@ -116,6 +116,24 @@ internal class ChannelSwitcher(
                 actions.pokeControls()
             }
         } else {
+            // M802 (issue #36): a downloaded recording plays from the device — the proxy serves the
+            // file under the recording's own URL, so the container check, the time index and
+            // seeking work as with the server, and no connection is needed
+            val localId = directUrl?.let { MediaFactory.stripCreds(it).substringAfter("/dvrfile/", "").substringBefore('?') }
+            if (!localId.isNullOrBlank() && DownloadStore.localFile(server.id, localId) != null) {
+                scope.launch {
+                    val proxied = withContext(Dispatchers.IO) { DvrProxy.urlFor(server, streamUrl) }
+                    val kind = withContext(Dispatchers.IO) { DvrProxy.container(server, streamUrl) }
+                    val url = proxied ?: streamUrl
+                    stream.avformatUrl = if (kind == DvrProxy.MKV) url else null
+                    stream.tsUrl = if (kind == DvrProxy.TS) url else null
+                    armTsIndex(server, streamUrl, kind == DvrProxy.TS, viaHtsp = false)
+                    stream.dvrViaFeeder = false
+                    actions.playHttp(url)
+                    actions.pokeControls()
+                }
+                return
+            }
             // the HTTP recording / live paths (M254, M701, M703, M706)
             val startHttpPath: () -> Unit = {
                 if (directUrl != null && server.username.isNotEmpty()) {

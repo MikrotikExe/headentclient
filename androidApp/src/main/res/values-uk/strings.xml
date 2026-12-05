@@ -311,7 +311,7 @@
     <string name="reload_data_note">Очищає кеш і повторно завантажує список каналів, EPG і пікони. Скористайтеся, якщо щось виглядає застарілим.</string>
     <string name="reload_data_done">Перезавантаження…</string>
     <string name="epg_recorded_badge">Записано</string>
-    <string name="set_sub_general">Мова, EPG, записи, підтвердження</string>
+    <string name="set_sub_general">Мова, EPG, підтвердження</string>
     <string name="set_sub_playback">Звук, субтитри, якість MPEG-2, частота кадрів, поведінка</string>
     <string name="set_sub_plock">PIN, заблоковані канали та архів</string>
     <string name="set_sub_servers">Підключення Tvheadend, активний сервер</string>
@@ -584,4 +584,29 @@
     <string name="comm_auto">Пропускати автоматично</string>
     <string name="comm_skip">Пропустити рекламу</string>
     <string name="comm_skipped">Рекламу пропущено</string>
+    <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
+    <string name="dl_downloads">Завантажені</string>
+    <string name="dl_download">Завантажити</string>
+    <string name="dl_setting_title">Завантаження записів на пристрій</string>
+    <string name="dl_setting_note">Додає до записів «Завантажити», а в архів розділ «Завантажені»; завантажені записи відтворюються без з\'єднання із сервером.</string>
+    <string name="dl_storage">Сховище</string>
+    <string name="dl_storage_internal">Внутрішня пам\'ять</string>
+    <string name="dl_storage_external">Зовнішній диск</string>
+    <string name="dl_free">%1$s вільно</string>
+    <string name="dl_storage_note">Завантаження на відключеному диску недоступні, доки його не буде підключено знову. Видалення застосунку видаляє завантаження.</string>
+    <string name="dl_wifi_title">Завантажувати лише через Wi-Fi або кабель</string>
+    <string name="dl_wifi_note">На мобільних даних завантаження чекає і продовжується, коли з\'явиться Wi-Fi.</string>
+    <string name="dl_state_running">Завантажується</string>
+    <string name="dl_state_queued">Чекає в черзі</string>
+    <string name="dl_state_waiting">Чекає на мережу</string>
+    <string name="dl_state_paused">Призупинено</string>
+    <string name="dl_state_failed">Не вдалося завантажити</string>
+    <string name="dl_no_space">Недостатньо вільного місця</string>
+    <string name="dl_disk_missing">Диск не підключено</string>
+    <string name="dl_pause">Призупинити</string>
+    <string name="dl_resume">Продовжити</string>
+    <string name="dl_cancel">Скасувати завантаження</string>
+    <string name="dl_delete_local">Видалити з пристрою</string>
+    <string name="dl_delete_server">Видалити і з сервера</string>
+    <string name="set_sub_archive">Таймери, сторінки, реклама, завантаження</string>
 </resources>

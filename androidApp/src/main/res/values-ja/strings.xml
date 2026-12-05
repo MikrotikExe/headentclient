@@ -311,7 +311,7 @@
     <string name="reload_data_note">キャッシュを消去し、チャンネル一覧、EPG、picon を再ダウンロードします。内容が古いと感じたら使用してください。</string>
     <string name="reload_data_done">再読み込み中…</string>
     <string name="epg_recorded_badge">録画済み</string>
-    <string name="set_sub_general">言語、EPG、録画、確認</string>
+    <string name="set_sub_general">言語、EPG、確認</string>
     <string name="set_sub_playback">音声、字幕、MPEG-2 画質、フレームレート、動作</string>
     <string name="set_sub_plock">PIN、ロックされたチャンネルとアーカイブ</string>
     <string name="set_sub_servers">Tvheadend接続、アクティブなサーバー</string>
@@ -584,4 +584,29 @@
     <string name="comm_auto">自動でスキップ</string>
     <string name="comm_skip">CMをスキップ</string>
     <string name="comm_skipped">CMをスキップしました</string>
+    <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
+    <string name="dl_downloads">ダウンロード済み</string>
+    <string name="dl_download">ダウンロード</string>
+    <string name="dl_setting_title">録画をデバイスにダウンロード</string>
+    <string name="dl_setting_note">録画に「ダウンロード」、アーカイブに「ダウンロード済み」を追加します。ダウンロードした録画はサーバーに接続せずに再生できます。</string>
+    <string name="dl_storage">保存先</string>
+    <string name="dl_storage_internal">内部ストレージ</string>
+    <string name="dl_storage_external">外部ディスク</string>
+    <string name="dl_free">空き %1$s</string>
+    <string name="dl_storage_note">取り外したディスクのダウンロードは、再接続するまで利用できません。アプリをアンインストールするとダウンロードは削除されます。</string>
+    <string name="dl_wifi_title">Wi-Fi または有線でのみダウンロード</string>
+    <string name="dl_wifi_note">モバイルデータではダウンロードを待機し、Wi-Fi に戻ると再開します。</string>
+    <string name="dl_state_running">ダウンロード中</string>
+    <string name="dl_state_queued">順番待ち</string>
+    <string name="dl_state_waiting">ネットワーク待ち</string>
+    <string name="dl_state_paused">一時停止中</string>
+    <string name="dl_state_failed">ダウンロードに失敗しました</string>
+    <string name="dl_no_space">空き容量が足りません</string>
+    <string name="dl_disk_missing">ディスクが接続されていません</string>
+    <string name="dl_pause">一時停止</string>
+    <string name="dl_resume">再開</string>
+    <string name="dl_cancel">ダウンロードをキャンセル</string>
+    <string name="dl_delete_local">デバイスから削除</string>
+    <string name="dl_delete_server">サーバーからも削除</string>
+    <string name="set_sub_archive">タイマー、ページ、CM、ダウンロード</string>
 </resources>

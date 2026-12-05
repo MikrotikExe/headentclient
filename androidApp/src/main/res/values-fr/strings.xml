@@ -311,7 +311,7 @@
     <string name="reload_data_note">Vide le cache et télécharge à nouveau la liste des chaînes, l\'EPG et les picons. À utiliser si quelque chose semble obsolète.</string>
     <string name="reload_data_done">Rechargement…</string>
     <string name="epg_recorded_badge">Enregistré</string>
-    <string name="set_sub_general">Langue, EPG, enregistrements, confirmations</string>
+    <string name="set_sub_general">Langue, EPG, confirmations</string>
     <string name="set_sub_playback">Audio, sous-titres, qualité MPEG-2, fréquence d\'images, comportement</string>
     <string name="set_sub_plock">PIN, chaînes verrouillées et archives</string>
     <string name="set_sub_servers">Connexions Tvheadend, serveur actif</string>
@@ -584,4 +584,29 @@
     <string name="comm_auto">Passer automatiquement</string>
     <string name="comm_skip">Passer la publicité</string>
     <string name="comm_skipped">Publicité passée</string>
+    <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
+    <string name="dl_downloads">Téléchargés</string>
+    <string name="dl_download">Télécharger</string>
+    <string name="dl_setting_title">Télécharger les enregistrements sur l\'appareil</string>
+    <string name="dl_setting_note">Ajoute Télécharger aux enregistrements et une section Téléchargés à l\'archive ; les enregistrements téléchargés se lisent sans connexion au serveur.</string>
+    <string name="dl_storage">Stockage</string>
+    <string name="dl_storage_internal">Mémoire interne</string>
+    <string name="dl_storage_external">Disque externe</string>
+    <string name="dl_free">%1$s libres</string>
+    <string name="dl_storage_note">Les téléchargements d\'un disque déconnecté sont indisponibles jusqu\'à ce qu\'il soit rebranché. Désinstaller l\'application supprime les téléchargements.</string>
+    <string name="dl_wifi_title">Télécharger en Wi-Fi ou par câble uniquement</string>
+    <string name="dl_wifi_note">Avec les données mobiles, le téléchargement attend et reprend au retour du Wi-Fi.</string>
+    <string name="dl_state_running">Téléchargement</string>
+    <string name="dl_state_queued">En file d\'attente</string>
+    <string name="dl_state_waiting">En attente du réseau</string>
+    <string name="dl_state_paused">En pause</string>
+    <string name="dl_state_failed">Échec du téléchargement</string>
+    <string name="dl_no_space">Espace libre insuffisant</string>
+    <string name="dl_disk_missing">Le disque n\'est pas connecté</string>
+    <string name="dl_pause">Pause</string>
+    <string name="dl_resume">Reprendre</string>
+    <string name="dl_cancel">Annuler le téléchargement</string>
+    <string name="dl_delete_local">Supprimer de l\'appareil</string>
+    <string name="dl_delete_server">Supprimer aussi du serveur</string>
+    <string name="set_sub_archive">Programmations, pages, publicités, téléchargements</string>
 </resources>

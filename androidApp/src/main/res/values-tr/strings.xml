@@ -311,7 +311,7 @@
     <string name="reload_data_note">Önbelleği temizler ve kanal listesini, EPG ve picon\'ları yeniden indirir. Bir şey eski görünüyorsa kullan.</string>
     <string name="reload_data_done">Yeniden yükleniyor…</string>
     <string name="epg_recorded_badge">Kaydedildi</string>
-    <string name="set_sub_general">Dil, EPG, kayıtlar, onaylar</string>
+    <string name="set_sub_general">Dil, EPG, onaylar</string>
     <string name="set_sub_playback">Ses, altyazı, MPEG-2 kalitesi, kare hızı, davranış</string>
     <string name="set_sub_plock">PIN, kilitli kanallar ve arşiv</string>
     <string name="set_sub_servers">Tvheadend bağlantıları, etkin sunucu</string>
@@ -584,4 +584,29 @@
     <string name="comm_auto">Otomatik atla</string>
     <string name="comm_skip">Reklamları atla</string>
     <string name="comm_skipped">Reklamlar atlandı</string>
+    <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
+    <string name="dl_downloads">İndirilenler</string>
+    <string name="dl_download">İndir</string>
+    <string name="dl_setting_title">Kayıtları cihaza indir</string>
+    <string name="dl_setting_note">Kayıtlara İndir seçeneğini, arşive İndirilenler bölümünü ekler; indirilen kayıtlar sunucuya bağlanmadan oynatılır.</string>
+    <string name="dl_storage">Depolama</string>
+    <string name="dl_storage_internal">Dahili depolama</string>
+    <string name="dl_storage_external">Harici disk</string>
+    <string name="dl_free">%1$s boş</string>
+    <string name="dl_storage_note">Bağlı olmayan diskteki indirmeler, disk yeniden bağlanana kadar kullanılamaz. Uygulama kaldırılınca indirmeler silinir.</string>
+    <string name="dl_wifi_title">Yalnızca Wi-Fi veya kabloyla indir</string>
+    <string name="dl_wifi_note">Mobil veride indirme bekler ve Wi-Fi geri gelince devam eder.</string>
+    <string name="dl_state_running">İndiriliyor</string>
+    <string name="dl_state_queued">Sırada bekliyor</string>
+    <string name="dl_state_waiting">Ağ bekleniyor</string>
+    <string name="dl_state_paused">Duraklatıldı</string>
+    <string name="dl_state_failed">İndirme başarısız</string>
+    <string name="dl_no_space">Yeterli boş alan yok</string>
+    <string name="dl_disk_missing">Disk bağlı değil</string>
+    <string name="dl_pause">Duraklat</string>
+    <string name="dl_resume">Devam et</string>
+    <string name="dl_cancel">İndirmeyi iptal et</string>
+    <string name="dl_delete_local">Cihazdan sil</string>
+    <string name="dl_delete_server">Sunucudan da sil</string>
+    <string name="set_sub_archive">Zamanlayıcılar, sayfalar, reklamlar, indirmeler</string>
 </resources>

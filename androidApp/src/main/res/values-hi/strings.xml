@@ -311,7 +311,7 @@
     <string name="reload_data_note">कैश साफ़ करता है और चैनल सूची, EPG और picon फिर से डाउनलोड करता है। यदि कुछ पुराना लगे तो इसका उपयोग करें।</string>
     <string name="reload_data_done">फिर से लोड हो रहा है…</string>
     <string name="epg_recorded_badge">रिकॉर्ड किया गया</string>
-    <string name="set_sub_general">भाषा, EPG, रिकॉर्डिंग, पुष्टियाँ</string>
+    <string name="set_sub_general">भाषा, EPG, पुष्टिकरण</string>
     <string name="set_sub_playback">ऑडियो, उपशीर्षक, MPEG-2 गुणवत्ता, फ़्रेम दर, व्यवहार</string>
     <string name="set_sub_plock">PIN, लॉक किए गए चैनल और संग्रह</string>
     <string name="set_sub_servers">Tvheadend कनेक्शन, सक्रिय सर्वर</string>
@@ -584,4 +584,29 @@
     <string name="comm_auto">अपने आप छोड़ें</string>
     <string name="comm_skip">विज्ञापन छोड़ें</string>
     <string name="comm_skipped">विज्ञापन छोड़े गए</string>
+    <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
+    <string name="dl_downloads">डाउनलोड किए गए</string>
+    <string name="dl_download">डाउनलोड करें</string>
+    <string name="dl_setting_title">रिकॉर्डिंग डिवाइस में डाउनलोड करें</string>
+    <string name="dl_setting_note">रिकॉर्डिंग में डाउनलोड और संग्रह में डाउनलोड किए गए अनुभाग जोड़ता है; डाउनलोड की गई रिकॉर्डिंग सर्वर से कनेक्शन के बिना चलती हैं।</string>
+    <string name="dl_storage">स्टोरेज</string>
+    <string name="dl_storage_internal">आंतरिक स्टोरेज</string>
+    <string name="dl_storage_external">बाहरी डिस्क</string>
+    <string name="dl_free">%1$s खाली</string>
+    <string name="dl_storage_note">अलग की गई डिस्क के डाउनलोड तब तक उपलब्ध नहीं होते जब तक उसे फिर से न जोड़ा जाए। ऐप हटाने पर डाउनलोड मिट जाते हैं।</string>
+    <string name="dl_wifi_title">केवल Wi-Fi या केबल पर डाउनलोड करें</string>
+    <string name="dl_wifi_note">मोबाइल डेटा पर डाउनलोड रुकता है और Wi-Fi लौटने पर जारी रहता है।</string>
+    <string name="dl_state_running">डाउनलोड हो रहा है</string>
+    <string name="dl_state_queued">कतार में प्रतीक्षारत</string>
+    <string name="dl_state_waiting">नेटवर्क की प्रतीक्षा</string>
+    <string name="dl_state_paused">रोका गया</string>
+    <string name="dl_state_failed">डाउनलोड विफल</string>
+    <string name="dl_no_space">पर्याप्त खाली जगह नहीं</string>
+    <string name="dl_disk_missing">डिस्क जुड़ी नहीं है</string>
+    <string name="dl_pause">रोकें</string>
+    <string name="dl_resume">जारी रखें</string>
+    <string name="dl_cancel">डाउनलोड रद्द करें</string>
+    <string name="dl_delete_local">डिवाइस से हटाएँ</string>
+    <string name="dl_delete_server">सर्वर से भी हटाएँ</string>
+    <string name="set_sub_archive">टाइमर, पृष्ठ, विज्ञापन, डाउनलोड</string>
 </resources>

@@ -311,7 +311,7 @@
     <string name="reload_data_note">حافظه پنهان را پاک می‌کند و فهرست کانال‌ها، EPG و picon‌ها را دوباره دانلود می‌کند. اگر چیزی قدیمی به نظر می‌رسد از آن استفاده کنید.</string>
     <string name="reload_data_done">در حال بارگذاری مجدد…</string>
     <string name="epg_recorded_badge">ضبط‌شده</string>
-    <string name="set_sub_general">زبان، EPG، ضبط‌ها، تأییدها</string>
+    <string name="set_sub_general">زبان، EPG، تأییدها</string>
     <string name="set_sub_playback">صدا، زیرنویس، کیفیت MPEG-2، نرخ فریم، رفتار</string>
     <string name="set_sub_plock">پین، کانال‌های قفل‌شده و آرشیو</string>
     <string name="set_sub_servers">اتصال‌های Tvheadend، سرور فعال</string>
@@ -584,4 +584,29 @@
     <string name="comm_auto">رد کردن خودکار</string>
     <string name="comm_skip">رد کردن تبلیغات</string>
     <string name="comm_skipped">تبلیغات رد شد</string>
+    <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
+    <string name="dl_downloads">بارگیری‌شده</string>
+    <string name="dl_download">بارگیری</string>
+    <string name="dl_setting_title">بارگیری ضبط‌ها در دستگاه</string>
+    <string name="dl_setting_note">گزینه بارگیری را به ضبط‌ها و بخش بارگیری‌شده را به بایگانی اضافه می‌کند؛ ضبط‌های بارگیری‌شده بدون اتصال به سرور پخش می‌شوند.</string>
+    <string name="dl_storage">محل ذخیره</string>
+    <string name="dl_storage_internal">حافظه داخلی</string>
+    <string name="dl_storage_external">دیسک خارجی</string>
+    <string name="dl_free">%1$s آزاد</string>
+    <string name="dl_storage_note">بارگیری‌های روی دیسک جداشده تا اتصال دوباره آن در دسترس نیستند. با حذف برنامه بارگیری‌ها پاک می‌شوند.</string>
+    <string name="dl_wifi_title">بارگیری فقط با Wi-Fi یا کابل</string>
+    <string name="dl_wifi_note">با داده همراه بارگیری منتظر می‌ماند و با برگشت Wi-Fi ادامه می‌یابد.</string>
+    <string name="dl_state_running">در حال بارگیری</string>
+    <string name="dl_state_queued">در صف انتظار</string>
+    <string name="dl_state_waiting">در انتظار شبکه</string>
+    <string name="dl_state_paused">متوقف</string>
+    <string name="dl_state_failed">بارگیری ناموفق بود</string>
+    <string name="dl_no_space">فضای آزاد کافی نیست</string>
+    <string name="dl_disk_missing">دیسک متصل نیست</string>
+    <string name="dl_pause">توقف</string>
+    <string name="dl_resume">ادامه</string>
+    <string name="dl_cancel">لغو بارگیری</string>
+    <string name="dl_delete_local">حذف از دستگاه</string>
+    <string name="dl_delete_server">حذف از سرور هم</string>
+    <string name="set_sub_archive">زمان‌سنج‌ها، صفحه‌ها، تبلیغات، بارگیری‌ها</string>
 </resources>

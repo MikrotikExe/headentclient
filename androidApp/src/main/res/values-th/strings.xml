@@ -311,7 +311,7 @@
     <string name="reload_data_note">ล้างแคชและดาวน์โหลดรายการช่อง, EPG และ picon ใหม่ ใช้เมื่อมีบางอย่างดูเก่า</string>
     <string name="reload_data_done">กำลังโหลดใหม่…</string>
     <string name="epg_recorded_badge">บันทึกแล้ว</string>
-    <string name="set_sub_general">ภาษา, EPG, รายการบันทึก, การยืนยัน</string>
+    <string name="set_sub_general">ภาษา EPG การยืนยัน</string>
     <string name="set_sub_playback">เสียง คำบรรยาย คุณภาพ MPEG-2 อัตราเฟรม พฤติกรรม</string>
     <string name="set_sub_plock">PIN ช่องที่ล็อกและคลังบันทึก</string>
     <string name="set_sub_servers">การเชื่อมต่อ Tvheadend เซิร์ฟเวอร์ที่ใช้งาน</string>
@@ -584,4 +584,29 @@
     <string name="comm_auto">ข้ามอัตโนมัติ</string>
     <string name="comm_skip">ข้ามโฆษณา</string>
     <string name="comm_skipped">ข้ามโฆษณาแล้ว</string>
+    <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
+    <string name="dl_downloads">ดาวน์โหลดแล้ว</string>
+    <string name="dl_download">ดาวน์โหลด</string>
+    <string name="dl_setting_title">ดาวน์โหลดรายการบันทึกลงอุปกรณ์</string>
+    <string name="dl_setting_note">เพิ่มปุ่มดาวน์โหลดในรายการบันทึกและส่วนดาวน์โหลดแล้วในคลัง รายการที่ดาวน์โหลดเล่นได้โดยไม่ต้องเชื่อมต่อเซิร์ฟเวอร์</string>
+    <string name="dl_storage">ที่เก็บข้อมูล</string>
+    <string name="dl_storage_internal">ที่เก็บข้อมูลภายใน</string>
+    <string name="dl_storage_external">ดิสก์ภายนอก</string>
+    <string name="dl_free">ว่าง %1$s</string>
+    <string name="dl_storage_note">รายการดาวน์โหลดบนดิสก์ที่ถอดออกจะใช้ไม่ได้จนกว่าจะเชื่อมต่ออีกครั้ง การถอนการติดตั้งแอปจะลบรายการดาวน์โหลด</string>
+    <string name="dl_wifi_title">ดาวน์โหลดผ่าน Wi-Fi หรือสายเท่านั้น</string>
+    <string name="dl_wifi_note">เมื่อใช้ข้อมูลมือถือ การดาวน์โหลดจะรอและทำต่อเมื่อมี Wi-Fi</string>
+    <string name="dl_state_running">กำลังดาวน์โหลด</string>
+    <string name="dl_state_queued">รออยู่ในคิว</string>
+    <string name="dl_state_waiting">กำลังรอเครือข่าย</string>
+    <string name="dl_state_paused">หยุดชั่วคราว</string>
+    <string name="dl_state_failed">ดาวน์โหลดไม่สำเร็จ</string>
+    <string name="dl_no_space">พื้นที่ว่างไม่พอ</string>
+    <string name="dl_disk_missing">ไม่ได้เชื่อมต่อดิสก์</string>
+    <string name="dl_pause">หยุดชั่วคราว</string>
+    <string name="dl_resume">ทำต่อ</string>
+    <string name="dl_cancel">ยกเลิกการดาวน์โหลด</string>
+    <string name="dl_delete_local">ลบออกจากอุปกรณ์</string>
+    <string name="dl_delete_server">ลบออกจากเซิร์ฟเวอร์ด้วย</string>
+    <string name="set_sub_archive">ตัวตั้งเวลา หน้า โฆษณา การดาวน์โหลด</string>
 </resources>

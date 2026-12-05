@@ -311,7 +311,7 @@
     <string name="reload_data_note">Vymaže cache a znovu stáhne seznam kanálů, EPG a picony. Použij, pokud něco vypadá zastarale.</string>
     <string name="reload_data_done">Obnovuji…</string>
     <string name="epg_recorded_badge">Nahráno</string>
-    <string name="set_sub_general">Jazyk, EPG, nahrávky, potvrzovací otázky</string>
+    <string name="set_sub_general">Jazyk, EPG, potvrzovací dotazy</string>
     <string name="set_sub_playback">Zvuk, titulky, kvalita MPEG-2, snímková frekvence, chování</string>
     <string name="set_sub_plock">PIN, zamčené kanály a archiv</string>
     <string name="set_sub_servers">Připojení k Tvheadendu, aktivní server</string>
@@ -584,4 +584,29 @@
     <string name="comm_auto">Přeskakovat automaticky</string>
     <string name="comm_skip">Přeskočit reklamu</string>
     <string name="comm_skipped">Reklama přeskočena</string>
+    <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
+    <string name="dl_downloads">Stažené</string>
+    <string name="dl_download">Stáhnout</string>
+    <string name="dl_setting_title">Stahování nahrávek do zařízení</string>
+    <string name="dl_setting_note">Přidá k nahrávkám Stáhnout a do archivu sekci Stažené; stažené nahrávky se přehrají i bez připojení k serveru.</string>
+    <string name="dl_storage">Úložiště</string>
+    <string name="dl_storage_internal">Interní paměť</string>
+    <string name="dl_storage_external">Externí disk</string>
+    <string name="dl_free">volných %1$s</string>
+    <string name="dl_storage_note">Nahrávky na odpojeném disku nejsou dostupné, dokud ho znovu nepřipojíš. Odinstalováním aplikace se stažené nahrávky smažou.</string>
+    <string name="dl_wifi_title">Stahovat jen přes Wi-Fi nebo kabel</string>
+    <string name="dl_wifi_note">Přes mobilní data stahování čeká a pokračuje po připojení k Wi-Fi.</string>
+    <string name="dl_state_running">Stahuje se</string>
+    <string name="dl_state_queued">Čeká ve frontě</string>
+    <string name="dl_state_waiting">Čeká na síť</string>
+    <string name="dl_state_paused">Pozastaveno</string>
+    <string name="dl_state_failed">Stahování selhalo</string>
+    <string name="dl_no_space">Nedostatek volného místa</string>
+    <string name="dl_disk_missing">Disk není připojen</string>
+    <string name="dl_pause">Pozastavit</string>
+    <string name="dl_resume">Pokračovat</string>
+    <string name="dl_cancel">Zrušit stahování</string>
+    <string name="dl_delete_local">Smazat ze zařízení</string>
+    <string name="dl_delete_server">Smazat i ze serveru</string>
+    <string name="set_sub_archive">Časovače, stránky, reklamy, stahování</string>
 </resources>

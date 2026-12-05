@@ -311,7 +311,7 @@
     <string name="reload_data_note">Golește cache-ul și descarcă din nou lista de canale, EPG-ul și picon-urile. Folosește-l dacă ceva pare învechit.</string>
     <string name="reload_data_done">Se reîncarcă…</string>
     <string name="epg_recorded_badge">Înregistrat</string>
-    <string name="set_sub_general">Limbă, EPG, înregistrări, confirmări</string>
+    <string name="set_sub_general">Limbă, EPG, confirmări</string>
     <string name="set_sub_playback">Audio, subtitrări, calitate MPEG-2, rată de cadre, comportament</string>
     <string name="set_sub_plock">PIN, canale blocate și arhivă</string>
     <string name="set_sub_servers">Conexiuni Tvheadend, server activ</string>
@@ -584,4 +584,29 @@
     <string name="comm_auto">Omite automat</string>
     <string name="comm_skip">Omite reclamele</string>
     <string name="comm_skipped">Reclame omise</string>
+    <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
+    <string name="dl_downloads">Descărcate</string>
+    <string name="dl_download">Descarcă</string>
+    <string name="dl_setting_title">Descarcă înregistrările pe dispozitiv</string>
+    <string name="dl_setting_note">Adaugă Descarcă la înregistrări și o secțiune Descărcate în arhivă; înregistrările descărcate se redau fără conexiune la server.</string>
+    <string name="dl_storage">Stocare</string>
+    <string name="dl_storage_internal">Memorie internă</string>
+    <string name="dl_storage_external">Disc extern</string>
+    <string name="dl_free">%1$s liberi</string>
+    <string name="dl_storage_note">Descărcările de pe un disc deconectat nu sunt disponibile până când este conectat din nou. Dezinstalarea aplicației șterge descărcările.</string>
+    <string name="dl_wifi_title">Descarcă doar prin Wi-Fi sau cablu</string>
+    <string name="dl_wifi_note">Pe date mobile descărcarea așteaptă și continuă când revine Wi-Fi.</string>
+    <string name="dl_state_running">Se descarcă</string>
+    <string name="dl_state_queued">Așteaptă la rând</string>
+    <string name="dl_state_waiting">Așteaptă rețeaua</string>
+    <string name="dl_state_paused">În pauză</string>
+    <string name="dl_state_failed">Descărcarea a eșuat</string>
+    <string name="dl_no_space">Spațiu liber insuficient</string>
+    <string name="dl_disk_missing">Discul nu este conectat</string>
+    <string name="dl_pause">Pauză</string>
+    <string name="dl_resume">Reia</string>
+    <string name="dl_cancel">Anulează descărcarea</string>
+    <string name="dl_delete_local">Șterge de pe dispozitiv</string>
+    <string name="dl_delete_server">Șterge și de pe server</string>
+    <string name="set_sub_archive">Temporizatoare, pagini, reclame, descărcări</string>
 </resources>
