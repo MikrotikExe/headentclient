@@ -22,7 +22,11 @@ class TeletextDecoder {
         val charset: Int,         // character set designation: region×8 + national option (TeletextCharset)
         val flags: Int,           // C4..C14 bits as in the header
         val links: IntArray,      // Fastext: 6 page numbers (hex) or -1
-        val receivedAt: Long
+        val receivedAt: Long,
+        // M810: second G0 set designation (X/28/0 or M/29/0, the set ESC switches to), -1 = not designated
+        val secondSet: Int = -1,
+        // M810: X/26 enhancement — G2 characters per row (40 bytes, 0 = none), null = the row has none
+        val g2: Array<ByteArray?>? = null
     ) {
         val isSubtitle: Boolean get() = (flags and FLAG_SUBTITLE) != 0
         val isNewsflash: Boolean get() = (flags and FLAG_NEWSFLASH) != 0
@@ -37,10 +41,20 @@ class TeletextDecoder {
         var x28Set: Int = -1
         /** M808: changed since it was last handed to [onSubtitlePage] (a new header or a row). */
         var dirty: Boolean = true
+        /** M810: X/28/0 — second G0 set designation, -1 = not present. */
+        var x28Second: Int = -1
+        /** M810: X/26 — G2 characters (see [Page.g2]) and the state of the triplet parser. */
+        val g2: Array<ByteArray?> = arrayOfNulls(25)
+        var x26Seen = false       // the first X/26 of this transmission wipes the inherited G2 characters
+        var x26Next = 0           // the designation code expected next (a gap = the active row is unknown)
+        var x26Row = -1           // active row, -1 = unknown
+        var x26Stop = false       // termination marker / an object definition reached
     }
 
     /** M555: M/29/0 — default set designation for the magazine (index 0..7, mag 8 = 0), -1 = not present. */
     private val magSet = IntArray(8) { -1 }
+    /** M810: M/29/0 — second G0 set designation for the magazine, -1 = not present. */
+    private val magSecond = IntArray(8) { -1 }
 
     // pages: number -> (subpage -> Page). Copy-on-write snapshot: a single thread
     // writes (the decoder), the UI reads — without a lock (common code, no synchronized).
@@ -74,6 +88,7 @@ class TeletextDecoder {
         pages = emptyMap()
         for (i in building.indices) building[i] = null
         for (i in magSet.indices) magSet[i] = -1
+        for (i in magSecond.indices) magSecond[i] = -1   // M810
         lastHeader = ""; lastHeaderPage = -1
     }
 
@@ -149,10 +164,11 @@ class TeletextDecoder {
         when {
             packet == 0 -> header(mag, d)
             packet in 1..24 -> row(mag, packet, d)
+            packet == 26 -> x26(mag, d)          // M810: G2 characters (Arabic needs them)
             packet == 27 -> fastext(mag, d)
             packet == 28 -> x28(mag, d)          // M555: page character set
             packet == 29 -> m29(mag, d)          // M555: magazine character set
-            // 26/30/31: extensions (Level 1.5+), broadcast service data — we ignore them
+            // 30/31: broadcast service data — we ignore them
         }
     }
 
@@ -194,7 +210,11 @@ class TeletextDecoder {
         for (i in 0 until 8) rows[0][i] = 0x20
         for (i in 8 until 40) rows[0][i] = parity(d[2 + i])
         present[0] = true
-        building[idx] = Building(number, subpage, natOpt, flags, rows, present, links)
+        val nb = Building(number, subpage, natOpt, flags, rows, present, links)
+        // M810: the G2 characters are kept like the rows (a new X/26 transmission replaces them all)
+        val pg2 = prev?.g2
+        if (pg2 != null) for (i in 1 until 25) nb.g2[i] = pg2[i]?.copyOf()
+        building[idx] = nb
         lastHeader = headerText(d, charset); lastHeaderPage = number
     }
 
@@ -237,6 +257,9 @@ class TeletextDecoder {
         if (unham(d[2]) != 0) return              // only designation code 0
         val t1 = unham24(d, 3) ?: return
         b.x28Set = (t1 shr 7) and 0x7F
+        // M810: second G0 set = bits 15–18 of triplet 1 + bits 1–3 of triplet 2
+        val t2 = unham24(d, 6) ?: return
+        b.x28Second = ((t1 shr 14) and 0xF) or ((t2 and 0x7) shl 4)
     }
 
     /** M/29/0: the same format, valid for the whole magazine (until an X/28/0 for the page arrives). */
@@ -244,6 +267,42 @@ class TeletextDecoder {
         if (unham(d[2]) != 0) return
         val t1 = unham24(d, 3) ?: return
         magSet[mag and 7] = (t1 shr 7) and 0x7F
+        val t2 = unham24(d, 6) ?: return      // M810: second G0 set, as in X/28/0
+        magSecond[mag and 7] = ((t1 shr 14) and 0xF) or ((t2 and 0x7) shl 4)
+    }
+
+    /**
+     * M810 — X/26 (EN 300 706 12.3): 13 triplets of address (6 bits), mode (5), data (7). We take only
+     * what Level 1.5 needs for the G2 set: row-address triplets (address 40–63) that move the active
+     * position, and the column triplet "character from the G2 set" (mode 0x0F). The Arabic G2 set holds
+     * letter forms that are missing from G0 (ain, heh, hamza carriers, Persian letters), so without it
+     * Arabic pages show the broadcaster's Level 1 fallback characters. Objects (Level 2.5) are skipped.
+     */
+    private fun x26(mag: Int, d: ByteArray) {
+        val b = building[mag and 7] ?: return
+        val dc = unham(d[2])
+        if (dc < 0) { b.x26Row = -1; return }
+        if (!b.x26Seen) { b.x26Seen = true; for (i in b.g2.indices) b.g2[i] = null }
+        if (b.x26Stop) return
+        if (dc != b.x26Next) b.x26Row = -1          // a packet was lost: wait for the next row address
+        b.x26Next = dc + 1
+        for (k in 0 until 13) {
+            val t = unham24(d, 3 + k * 3)
+            if (t == null) { b.x26Row = -1; continue }   // it may have been a row address
+            val addr = t and 0x3F
+            val mode = (t shr 6) and 0x1F
+            val data = (t shr 11) and 0x7F
+            if (addr >= 40) {
+                when (mode) {
+                    0x01, 0x04 -> b.x26Row = if (addr == 40) 24 else addr - 40   // full row colour / set active position
+                    0x07 -> if (addr == 63) b.x26Row = 0                         // address display row 0
+                    0x15, 0x16, 0x17, 0x1F -> { b.x26Stop = true; return }       // object definition / termination marker
+                }
+            } else if (mode == 0x0F && data >= 0x20 && b.x26Row in 0..24) {
+                val r = b.g2[b.x26Row] ?: ByteArray(40).also { b.g2[b.x26Row] = it }
+                r[addr] = data.toByte()
+            }
+        }
     }
 
     /**
@@ -271,7 +330,10 @@ class TeletextDecoder {
         val b = building[idx] ?: return
         building[idx] = null
         val charset = charsetOf(idx, b)   // M808: shared with flushSubtitles
-        val pg = Page(b.number, b.subpage, b.rows, b.rowPresent, charset, b.flags, b.links, now())
+        // M810: the second G0 set and the G2 characters travel with the page
+        val second = if (b.x28Second >= 0) b.x28Second else magSecond[idx]
+        val g2 = if (b.g2.any { it != null }) b.g2 else null
+        val pg = Page(b.number, b.subpage, b.rows, b.rowPresent, charset, b.flags, b.links, now(), second, g2)
         // M808: a subtitle page closed by a header inside the same PES packet (not flushed yet)
         if (b.dirty && pg.isSubtitle) { b.dirty = false; onSubtitlePage?.invoke(pg) }
         val m = LinkedHashMap(pages[b.number] ?: emptyMap())
@@ -354,14 +416,27 @@ object TeletextRenderer {
         var skipNext = false
         for (r in 0 until 25) {
             if (skipNext) { out[r] = null; skipNext = false; continue }
-            val cells = renderRow(page.rows[r], page.charset, reveal)
+            val cells = renderRow(page.rows[r], page.charset, reveal, page.g2?.get(r), page.secondSet)   // M810
             out[r] = cells
             if (cells.any { it.doubleHeight }) skipNext = true
         }
         return out
     }
 
-    fun renderRow(row: ByteArray, charset: Int, reveal: Boolean): Array<TeletextCell> {
+    /**
+     * M810: [g2] = the row's X/26 G2 characters (0 = none), used only when the designation has the
+     * Arabic G2 set; [secondSet] = the designated second G0 set (-1 = none), used only when the
+     * default G0 set is Arabic (ESC then switches between Arabic and Latin).
+     */
+    fun renderRow(
+        row: ByteArray, charset: Int, reveal: Boolean, g2: ByteArray? = null, secondSet: Int = -1
+    ): Array<TeletextCell> {
+        // M810: the other scripts keep the behaviour they had — ESC and G2 are evaluated only for Arabic
+        val arabicG0 = TeletextCharset.isArabicG0(charset)
+        val g2Row = if (g2 != null && TeletextCharset.hasArabicG2(charset)) g2 else null
+        val altSet = if (arabicG0) TeletextCharset.secondG0(charset, secondSet) else charset
+        var alt = false
+        var arabic = false
         var fg = 7; var bg = 0
         var mosaic = false; var separated = false; var dbl = false
         var hold = false; var conceal = false; var flash = false
@@ -394,17 +469,41 @@ object TeletextRenderer {
                     0x0D -> dbl = true
                     in 0x10..0x17 -> { fg = c - 0x10; mosaic = true; conceal = false }
                     0x1F -> hold = false
+                    0x1B -> alt = !alt        // M810: ESC toggles the default / second G0 set
                 }
+                continue
+            }
+            // M810: a G2 character addressed to this cell by X/26 replaces the Level 1 character
+            val g = if (g2Row != null) g2Row[i].toInt() and 0x7F else 0
+            if (g >= 0x20) {
+                val gc = if (conceal && !reveal) ' ' else TeletextCharset.arabicG2(g)
+                if (TeletextCharset.isArabic(gc)) arabic = true
+                cells.add(TeletextCell(gc, fg, bg, -1, false, dbl, conceal && !reveal, flash))
                 continue
             }
             if (mosaic && (c in 0x20..0x3F || c in 0x60..0x7F)) {
                 heldChar = c; heldSeparated = separated
                 cells.add(cell(c, fg, bg, true, separated, dbl, conceal, flash, charset, reveal))
             } else {
-                cells.add(cell(c, fg, bg, false, false, dbl, conceal, flash, charset, reveal))
+                val tc = cell(c, fg, bg, false, false, dbl, conceal, flash, if (alt) altSet else charset, reveal)
+                if (TeletextCharset.isArabic(tc.ch)) arabic = true
+                cells.add(tc)
             }
         }
+        if (arabic) shapeArabic(cells)   // M810
         return cells.toTypedArray()
+    }
+
+    /** M810: contextual letter forms of the row, see [TeletextCharset.shapeArabic]. */
+    private fun shapeArabic(cells: ArrayList<TeletextCell>) {
+        val chars = CharArray(cells.size) { cells[it].ch }
+        TeletextCharset.shapeArabic(chars)
+        for (i in chars.indices) {
+            val o = cells[i]
+            if (o.ch != chars[i]) {
+                cells[i] = TeletextCell(chars[i], o.fg, o.bg, o.mosaic, o.separated, o.doubleHeight, o.conceal, o.flash)
+            }
+        }
     }
 
     private fun cell(
@@ -425,8 +524,15 @@ object TeletextRenderer {
  * Set value = region (bits 6..3, from X/28/0 or M/29/0, otherwise 0) × 8 + national option
  * (bits 2..0, C12–C14 from the header or from X/28/0). All European teletexts are covered:
  * Latin with 13 national subsets, Cyrillic (Serbian/Croatian, Russian/Bulgarian,
- * Ukrainian), Greek, Hebrew. Arabic (letter shapes depending on context, RTL) is
- * displayed in Latin.
+ * Ukrainian), Greek, Hebrew.
+ *
+ * M810 — Arabic (G0 table 44, G2 table 45). Teletext has no notion of writing direction: the
+ * broadcaster places every character into its cell, so Arabic arrives in VISUAL order (the first
+ * letter of a word in the rightmost cell) and already as positional glyphs (isolated / initial /
+ * medial / final) — the G0 set is a repertoire of presentation forms, not of abstract letters. The
+ * set is therefore mapped to Unicode Arabic Presentation Forms (one shaped glyph per cell), the cells
+ * are never reordered and no bidi algorithm is applied. The only context-dependent step is
+ * [shapeArabic]: several teletext glyphs stand for two forms at once and the neighbours decide.
  */
 object TeletextCharset {
     fun compose(regionSet: Int, natOpt: Int): Int =
@@ -467,6 +573,7 @@ object TeletextCharset {
     private const val G_CYR_UKRAINIAN = 102
     private const val G_GREEK = 103
     private const val G_HEBREW = 104
+    private const val G_ARABIC = 105   // M810
 
     /** Table 32: region (bits 14..11) × national option (10..8) → Latin subset or a non-Latin set. */
     private fun resolve(set: Int): Int {
@@ -479,8 +586,8 @@ object TeletextCharset {
             3 -> intArrayOf(L_ENGLISH, L_ENGLISH, L_ENGLISH, L_ENGLISH, L_ENGLISH, L_SERBIAN_LAT, L_ENGLISH, L_RUMANIAN)[n]
             4 -> intArrayOf(G_CYR_SERBIAN, L_GERMAN, L_ESTONIAN, L_LETTISH, G_CYR_RUSSIAN, G_CYR_UKRAINIAN, L_CZECH, L_ENGLISH)[n]
             6 -> if (n == 7) G_GREEK else if (n == 6) L_TURKISH else L_ENGLISH
-            8 -> if (n == 4) L_FRENCH else L_ENGLISH          // 7 = Arabic -> Latin
-            10 -> if (n == 5) G_HEBREW else L_ENGLISH          // 7 = Arabic -> Latin
+            8 -> if (n == 7) G_ARABIC else if (n == 4) L_FRENCH else L_ENGLISH              // M810: 7 = Arabic
+            10 -> if (n == 7) G_ARABIC else if (n == 5) G_HEBREW else L_ENGLISH             // M810: 7 = Arabic
             else -> L_ENGLISH
         }
     }
@@ -495,6 +602,144 @@ object TeletextCharset {
     private const val GREEK_UP = "ΐΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩΪΫάέήίΰ"
     private const val GREEK_LO = "ΰαβγδεζηθικλμνξοπρςστυφχψωϊϋόύώ"
     private const val HEBREW_LO = "אבגדהוזחטיךכלםמןנסעףפץצקרשת"
+
+    // M810: Arabic G0 (table 44), 0x20..0x7F, as Arabic Presentation Forms-B. The brackets and the
+    // angle brackets are stored the way the table draws them (0x28 = ")", 0x29 = "(", 0x3C = ">",
+    // 0x3E = "<") — the text is in visual order, so nothing is mirrored at display time.
+    // Unverified cells: 0x26 (the code chart glyph could not be identified with certainty; taken as
+    // alef maksura final, the way tuxtxt maps it) and the isolated/final pairing of 0x27, 0x69, 0x70.
+    private const val ARABIC_G0 =
+        " !\"£\$%\uFEF0\uFEF1)(*+\u060C-./" +
+        "0123456789:\u061B>=<\u061F" +
+        "\uFE94\uFE80\uFE92\uFE8F\uFE98\uFE95\uFE8E\uFE8D\uFE91\uFE93\uFE97\uFE9B\uFE9F\uFEA3\uFEA7\uFEA9" +
+        "\uFEAB\uFEAD\uFEAF\uFEB3\uFEB7\uFEBB\uFEBF\uFEC3\uFEC7\uFECB\uFECF\uFE9C\uFEA0\uFEA4\uFEA8#" +
+        "\u0640\uFED3\uFED7\uFEDB\uFEDF\uFEE3\uFEE7\uFEEB\uFEED\uFEEF\uFEF3\uFE99\uFE9D\uFEA1\uFEA5\uFEF4" +
+        "\uFEF0\uFECC\uFED0\uFED4\uFED1\uFED8\uFED5\uFED9\uFEE0\uFEDD\uFEE4\uFEE1\uFEE8\uFEE5\uFEFB█"
+
+    // M810: Arabic G2 (table 45), 0x20..0x7F: the remaining letter forms (ain, ghain, heh, hamza
+    // carriers, lam-alef final), Persian letters, Arabic-Indic digits and the Latin letters.
+    private const val ARABIC_G2 =
+        " \uFEC9\uFE81\uFE83\uFE85\uFE87\uFE8B\uFE89\uFB7C\uFB7D\uFB7A\uFB58\uFB59\uFB56\uFB8A\uFB94" +
+        "\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669\uFECE\uFECD\uFEFC\uFEEC\uFEEA\uFEE9" +
+        "àABCDEFGHIJKLMNO" +
+        "PQRSTUVWXYZëêùî\uFECA" +
+        "éabcdefghijklmno" +
+        "pqrstuvwxyzâôûç█"
+
+    /** M810: is the default G0 set of this designation Arabic? */
+    fun isArabicG0(set: Int): Boolean = resolve(set) == G_ARABIC
+
+    /** M810: table 32 — the designations whose G2 set is the Arabic one (0x40, 0x44, 0x47, 0x55, 0x57). */
+    fun hasArabicG2(set: Int): Boolean {
+        val n = set and 7
+        return when ((set shr 3) and 0xF) {
+            8 -> n == 0 || n == 4 || n == 7
+            10 -> n == 5 || n == 7
+            else -> false
+        }
+    }
+
+    /**
+     * M810: the G0 set ESC switches to. [second] = the designation from X/28/0 or M/29/0; without it
+     * (a Level 1 service) an Arabic page falls back to the Latin set of its own region, the way the
+     * two-language decoders for these regions behave.
+     */
+    fun secondG0(set: Int, second: Int): Int = if (second >= 0) second and 0x7F else set and 0x78
+
+    /** M810: a character of the Arabic G2 set (X/26, mode 0x0F). */
+    fun arabicG2(c: Int): Char = if (c < 0x20 || c > 0x7F) ' ' else ARABIC_G2[c - 0x20]
+
+    /** M810: a character the overlay must draw cell by cell (Arabic letters, signs and digits). */
+    fun isArabic(ch: Char): Boolean {
+        val c = ch.code
+        return c in 0x0600..0x06FF || c in 0xFB50..0xFDFF || c in 0xFE70..0xFEFC
+    }
+
+    // M810: the layout of the presentation forms. Every letter owns a block of consecutive code
+    // points in the order isolated, final[, initial, medial]; a block of 2 = a letter that joins only
+    // to the preceding letter. AR_BLOCKS = the block sizes from U+FE80 (hamza) to U+FEFC.
+    private const val AR_BLOCKS = "1222242424444422224444444444444442242222"
+    private val AR_START = IntArray(0x7D)      // index = code - 0xFE80 -> first code of the block
+    private val AR_SIZE = IntArray(0x7D)
+
+    init {
+        var c = 0
+        for (ch in AR_BLOCKS) {
+            val n = ch - '0'
+            for (k in 0 until n) { AR_START[c + k] = 0xFE80 + c; AR_SIZE[c + k] = n }
+            c += n
+        }
+    }
+
+    private fun arStart(c: Int): Int = when (c) {
+        in 0xFE80..0xFEFC -> AR_START[c - 0xFE80]
+        in 0xFB56..0xFB59 -> 0xFB56      // peh
+        in 0xFB7A..0xFB7D -> 0xFB7A      // tcheh
+        in 0xFB8A..0xFB8B -> 0xFB8A      // jeh
+        in 0xFB92..0xFB95 -> 0xFB92      // gaf
+        else -> -1
+    }
+
+    private fun arSize(c: Int): Int = when (c) {
+        in 0xFE80..0xFEFC -> AR_SIZE[c - 0xFE80]
+        in 0xFB8A..0xFB8B -> 2
+        in 0xFB56..0xFB59, in 0xFB7A..0xFB7D, in 0xFB92..0xFB95 -> 4
+        else -> 0
+    }
+
+    /**
+     * M810: the sides on which an Arabic glyph connects to its neighbour cell — bit 0 = to the cell
+     * on the right (the preceding letter; final and medial forms), bit 1 = to the cell on the left
+     * (the following letter; initial and medial forms). The overlay uses it to place the glyph in
+     * its cell so that the connecting strokes of neighbouring cells meet.
+     */
+    fun arabicJoin(ch: Char): Int {
+        val c = ch.code
+        if (c == 0x0640) return 3            // tatweel
+        val s = arStart(c)
+        if (s < 0) return 0
+        return when (c - s) { 1 -> 1; 2 -> 2; 3 -> 3; else -> 0 }
+    }
+
+    /**
+     * M810 — contextual forms on the fixed grid, in place. [row] holds the cells of one row in
+     * display order (index 0 = the leftmost cell), i.e. the cell to the RIGHT is the preceding letter.
+     *
+     * The broadcaster transmits positional glyphs, but the teletext repertoire is smaller than
+     * Unicode's: one glyph serves as isolated and final form (beh, dal, waw…), one as initial and
+     * medial form (seen, sheen, sad, dad, tah, zah…). Unicode has a code point for each, so the form
+     * is completed from the neighbours — the glyph that was transmitted is never contradicted:
+     *  A. isolated → final and initial → medial, when the cell on the right carries a glyph that
+     *     connects to the left (an initial or medial form, tatweel);
+     *  B. seen, sheen, sad, dad, tah, zah have no isolated/final glyph in G0 or G2 at all: their
+     *     initial/medial glyph becomes isolated/final when the cell on the left cannot take the
+     *     connection (not an Arabic letter).
+     * Nothing is reordered.
+     */
+    fun shapeArabic(row: CharArray) {
+        var prev = ' '                       // the transmitted glyph of the cell on the left
+        for (i in row.indices) {
+            val cur = row[i]
+            val c = cur.code
+            val s = arStart(c)
+            if (s >= 0) {
+                val size = arSize(c)
+                var form = c - s
+                val right = if (i + 1 < row.size) row[i + 1] else ' '
+                if ((arabicJoin(right) and 2) != 0) {
+                    if (form == 0 && size >= 2) form = 1 else if (form == 2) form = 3
+                }
+                if (s in 0xFEB1..0xFEC5 && form >= 2) {
+                    val p = prev.code
+                    // a letter takes the connection unless it is itself the start of a joined group
+                    val takes = p == 0x0640 || (arSize(p) >= 2 && p - arStart(p) != 2)
+                    if (!takes) form -= 2
+                }
+                row[i] = (s + form).toChar()
+            }
+            prev = cur
+        }
+    }
 
     fun g0(c: Int, set: Int): Char {
         if (c < 0x20 || c > 0x7F) return ' '
@@ -517,6 +762,7 @@ object TeletextCharset {
                 c in 0x60..0x7A -> HEBREW_LO[c - 0x60]
                 else -> { val idx = POS.indexOf(c); if (idx >= 0) NATIONAL[L_ENGLISH][idx] else c.toChar() }
             }
+            G_ARABIC -> ARABIC_G0[c - 0x20]      // M810
             else -> c.toChar()
         }
     }

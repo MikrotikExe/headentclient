@@ -43,6 +43,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sk.tvhclient.shared.teletext.TeletextCell
+import sk.tvhclient.shared.teletext.TeletextCharset
 import sk.tvhclient.shared.teletext.TeletextRenderer
 
 /**
@@ -89,7 +90,8 @@ fun TeletextOverlay(
         else -> null
     }
 
-    val measurer = rememberTextMeasurer()
+    // M810: Arabic is measured glyph by glyph — a cache that holds the letter forms of a page
+    val measurer = rememberTextMeasurer(cacheSize = 160)
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
@@ -294,6 +296,40 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawTextRun(
 ) {
     val x = col * cw; val y = row * ch
     if (bg != null) drawRect(bg, Offset(x, y), Size(text.length * cw, ch * sy))
+    // M810: a run with Arabic is drawn cell by cell. Teletext Arabic arrives in visual order as one
+    // positional glyph per cell (Presentation Forms), so the string must not go through the text
+    // layout as a whole: bidi would reverse it and the Arabic fallback font is not monospaced.
+    if (text.any { TeletextCharset.isArabic(it) }) {
+        val monoBase = measurer.measure("M", style).firstBaseline
+        for (i in text.indices) {
+            val chr = text[i]
+            if (chr == ' ') continue
+            val cx = x + i * cw
+            if (!TeletextCharset.isArabic(chr)) {
+                scale(sx, sy, pivot = Offset(cx, y)) {
+                    drawText(measurer, chr.toString(), Offset(cx, y + textTop), style.copy(color = color))
+                }
+                continue
+            }
+            val lay = measurer.measure(chr.toString(), style)
+            val gw = lay.size.width.toFloat().coerceAtLeast(1f)
+            val join = TeletextCharset.arabicJoin(chr)
+            // a glyph connected on both sides fills the cell exactly; the others keep the stretch of
+            // the Latin glyphs (at most the cell width) and lean on the side where they connect
+            val gsx = if (join == 3) cw / gw else minOf(sx, cw / gw)
+            val gx = when (join) {
+                1 -> cx + cw - gw * gsx           // connects to the right neighbour
+                2, 3 -> cx                        // connects to the left neighbour / both
+                else -> cx + (cw - gw * gsx) / 2f
+            }
+            // the Arabic baseline sits on the baseline of the Latin glyphs
+            val gy = y + textTop + monoBase - lay.firstBaseline
+            scale(gsx, sy, pivot = Offset(gx, y)) {
+                drawText(lay, color = color, topLeft = Offset(gx, gy))
+            }
+        }
+        return
+    }
     scale(sx, sy, pivot = Offset(x, y)) {
         drawText(measurer, text, Offset(x, y + textTop), style.copy(color = color))
     }
