@@ -1073,6 +1073,9 @@ fun EpgGridScreen(
                     loader = loader,
                     onBack = { detail = null },
                     onPlay = {
+                        // M813: a channel started from the grid — BACK in the grid must no longer
+                        // return to the channel the player had when it opened the guide
+                        if (d is GridDetail.Epg || d is GridDetail.InProgress) TabController.clearEpgOrigin()
                         when (d) {
                             is GridDetail.Epg ->
                                 if (radioMode && onPlayRadio != null) onPlayRadio(d.row, d.ev)

@@ -111,6 +111,14 @@ object TabController {
         epgPending = true
         epgGrid.value = epgGrid.value + 1
     }
+    // M813: forget where the guide was opened from (the player's channel, the radio group). Until now
+    // only the grid's BACK did it, so after leaving the grid another way the next opening still
+    // focused on / returned to the old player channel or stayed in the radio group.
+    fun clearEpgOrigin() {
+        epgFromPlayer = false
+        epgReturnUuid = null
+        epgRadio = false
+    }
     // INFO key -> detail of the selected programme (in the grid)
     val infoKey = mutableStateOf(0)
     fun pressInfo() { infoKey.value = infoKey.value + 1 }
@@ -319,7 +327,12 @@ private fun TvHomeHost() {
     // M601: when the player asks for the TV guide (even from radio), we start right in the grid.
     // Until now the signal was handled only in the body of the composition, so when the host started
     // (e.g. after playing radio, when the screen was being composed anew) the intro flashed up.
-    var section by remember { mutableStateOf(if (TabController.epgPending) "epg" else "") }
+    var section by remember {
+        // M813: the host starts outside the grid (e.g. after a recreation of the activity) -> an origin
+        // left over from the player is stale
+        if (!TabController.epgPending) TabController.clearEpgOrigin()
+        mutableStateOf(if (TabController.epgPending) "epg" else "")
+    }
     // The player asks for the TV guide (open_epg intent) -> open the grid in the TV launcher too (M323)
     val epgSigTv by TabController.epgGrid
     // M397: we consume the signal ALREADY DURING composition — LaunchedEffect only ran after
@@ -363,6 +376,7 @@ private fun TvHomeHost() {
         // the changes would be lost without the "leave without saving?" question BACK asks
         if (section == "settings" && t != 3 &&
             TabController.settingsDirtyUnsaved.value) return@LaunchedEffect
+        TabController.clearEpgOrigin()   // M813: a coloured key leaves the grid without its BACK
         when (t) {
             0 -> {   // Channels: the player with the last channel (the same as the tile)
                 lastTile = "channels"; section = ""
@@ -765,7 +779,7 @@ private fun TvHomeHost() {
                         onProgram = { uuid, name -> chEpg = uuid to name; section = "chepg" },   // M723
                         onChannels = { lastTile = "channels"; openChannelsTile() },   // M531, M605, M723
                         onRadio = { lastTile = "radio"; openRadioTile() },   // M531, M605-fix, M723
-                        onTvProgram = { lastTile = "epg"; section = "epg" },
+                        onTvProgram = { TabController.clearEpgOrigin(); lastTile = "epg"; section = "epg" },   // M813: not from the player
                         onArchive = { lastTile = "archive"; section = "archive" },
                         onSettings = { lastTile = "settings"; section = "settings" },
                     )
@@ -774,7 +788,7 @@ private fun TvHomeHost() {
                     focusKey = lastTile,
                     onChannels = { lastTile = "channels"; openChannelsTile() },   // M531, M605, M723
                     onRadio = { lastTile = "radio"; openRadioTile() },   // M531, M605-fix, M723
-                    onTvProgram = { lastTile = "epg"; section = "epg" },
+                    onTvProgram = { TabController.clearEpgOrigin(); lastTile = "epg"; section = "epg" },   // M813: not from the player
                     onArchive = { lastTile = "archive"; section = "archive" },
                     onSettings = { lastTile = "settings"; section = "settings" },
                 )
@@ -1026,9 +1040,10 @@ fun AppMain(initialTab: Int = 0, onExitToHome: (() -> Unit)? = null) {
             // M740 (audit R12): the coloured keys go through the same "unsaved changes" guard as the tabs
             val go: () -> Unit = when (reqTab) {
                 0 -> { { resetCh++; tab = chIdx } }
-                1 -> { { resetRadio++; tab = radioIdx } }
-                2 -> { { resetDvr++; tab = dvrIdx } }
-                else -> { { resetSet++; tab = setIdx } }
+                // M813: leaving the Channels tab (and with it a grid opened from the player)
+                1 -> { { TabController.clearEpgOrigin(); resetRadio++; tab = radioIdx } }
+                2 -> { { TabController.clearEpgOrigin(); resetDvr++; tab = dvrIdx } }
+                else -> { { TabController.clearEpgOrigin(); resetSet++; tab = setIdx } }
             }
             if (reqTab == 3) go() else guardLeave(go)
             TabController.requested.value = -1
@@ -1128,7 +1143,7 @@ fun AppMain(initialTab: Int = 0, onExitToHome: (() -> Unit)? = null) {
                 if (modernPhone) {
                     NavigationBarItem(
                         selected = tab == 0,
-                        onClick = { guardLeave { tab = 0 } },
+                        onClick = { guardLeave { TabController.clearEpgOrigin(); tab = 0 } },   // M813
                         icon = { androidx.compose.material3.Icon(
                             Icons.Default.Home, contentDescription = null) },
                         label = { TabLabel(Color(0xFF1D9E75), stringResource(R.string.mh_home)) }
@@ -1144,14 +1159,14 @@ fun AppMain(initialTab: Int = 0, onExitToHome: (() -> Unit)? = null) {
                 )
                 NavigationBarItem(
                     selected = tab == radioIdx,
-                    onClick = { guardLeave { resetRadio++; tab = radioIdx } },
+                    onClick = { guardLeave { TabController.clearEpgOrigin(); resetRadio++; tab = radioIdx } },   // M813
                     icon = { androidx.compose.material3.Icon(
                         Icons.Default.Radio, contentDescription = null) },
                     label = { TabLabel(green, stringResource(R.string.tab_radio)) }
                 )
                 NavigationBarItem(
                     selected = tab == dvrIdx,
-                    onClick = { guardLeave { resetDvr++; tab = dvrIdx } },
+                    onClick = { guardLeave { TabController.clearEpgOrigin(); resetDvr++; tab = dvrIdx } },   // M813
                     icon = { androidx.compose.material3.Icon(
                         Icons.AutoMirrored.Filled.Dvr, contentDescription = null) },
                     label = { TabLabel(yellow, stringResource(R.string.tab_dvr)) }
@@ -1160,7 +1175,7 @@ fun AppMain(initialTab: Int = 0, onExitToHome: (() -> Unit)? = null) {
                     selected = tab == setIdx,
                     onClick = {
                         if (tab == setIdx) guardLeave { resetSet++ }   // re-tap: back to the root of the settings
-                        else tab = setIdx
+                        else { TabController.clearEpgOrigin(); tab = setIdx }   // M813
                     },
                     icon = { androidx.compose.material3.Icon(
                         Icons.Default.Dns, contentDescription = null) },
