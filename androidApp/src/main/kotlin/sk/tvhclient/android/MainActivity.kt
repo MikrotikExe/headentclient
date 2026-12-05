@@ -353,14 +353,20 @@ private fun TvHomeHost() {
     // M605: the option "tiles open the list" — the player opens with the list open
     // over the last channel playing (the TV channels / Radios tiles, the restore after startup)
     var tileListFirst by remember { mutableStateOf(false) }
+    // M814: a start that is given up (timeout, error, no server, the user went elsewhere) must take the
+    // requested channel and the list-first flag with it — they used to survive and leak into the next
+    // start (the Radio tile then ignored the last station, a deep link opened with the list)
+    fun resetPlay() { play = ""; LastPlayback.pendingUuid = null; tileListFirst = false }
     // M723 (issue #14): the TV channels / Radio tile by the three-way option (TileListPref):
     // the player with the last channel, the player with the list over it, or the list screen only
     fun openChannelsTile() {
-        if (TileListPref.listOnly(ctx)) { play = ""; chVm.loadIfNeeded(); section = "channels" }
+        LastPlayback.pendingUuid = null   // M814: a tile plays the last channel, not a leftover request
+        if (TileListPref.listOnly(ctx)) { resetPlay(); chVm.loadIfNeeded(); section = "channels" }
         else { tileListFirst = TileListPref.get(ctx); chVm.loadIfNeeded(); play = "tv" }
     }
     fun openRadioTile() {
-        if (TileListPref.listOnly(ctx)) { play = ""; raVm.load(); chVm.loadIfNeeded(); section = "radio" }
+        LastPlayback.pendingUuid = null   // M814
+        if (TileListPref.listOnly(ctx)) { resetPlay(); raVm.load(); chVm.loadIfNeeded(); section = "radio" }
         else { tileListFirst = TileListPref.get(ctx); raVm.load(); chVm.loadIfNeeded(); play = "radio" }
     }
     // M613: coloured buttons on the remote on TV as well — red Channels, green Radio,
@@ -386,8 +392,8 @@ private fun TvHomeHost() {
                 lastTile = "radio"; section = ""
                 openRadioTile()
             }
-            2 -> { lastTile = "archive"; play = ""; section = "archive" }
-            3 -> { lastTile = "settings"; play = ""; section = "settings" }
+            2 -> { lastTile = "archive"; resetPlay(); section = "archive" }   // M814
+            3 -> { lastTile = "settings"; resetPlay(); section = "settings" }
         }
     }
     // M599: a pending start (restoring the last channel after startup, autostart) is CANCELLED
@@ -396,8 +402,7 @@ private fun TvHomeHost() {
     // and on weaker boxes it even crashed.
     LaunchedEffect(section) {
         if (section.isNotEmpty() && play.isNotEmpty()) {
-            play = ""
-            LastPlayback.pendingUuid = null
+            resetPlay()   // M814
             LastPlayback.pendingKind = null
         }
     }
@@ -410,7 +415,7 @@ private fun TvHomeHost() {
     LaunchedEffect(play) {
         if (play.isNotEmpty()) {
             kotlinx.coroutines.delay(20_000)
-            play = ""
+            resetPlay()   // M814
         }
     }
     // M496: restoring the last playback after the app starts (TV).
@@ -508,8 +513,7 @@ private fun TvHomeHost() {
                             favs = if (sid != null) Favorites.list(ctx, sid) else emptyList(), hidden = hiddenList
                         )
                     } else {
-                        LastPlayback.pendingUuid = null
-                        play = ""
+                        resetPlay()   // M814
                         return@LaunchedEffect
                     }
                 }
@@ -526,7 +530,7 @@ private fun TvHomeHost() {
                     playUuid(target, LivePlaylist.channels.firstOrNull { it.uuid == target }?.name ?: "", listFirst = listFirst)
                 }
             } else if (st is ChannelsState.Error || st is ChannelsState.NoServer) {
-                play = ""
+                resetPlay()   // M814
             }
         }
     }
@@ -578,8 +582,7 @@ private fun TvHomeHost() {
                             favs = if (sid != null) Favorites.list(ctx, sid) else emptyList(), hidden = hiddenListR
                         )
                     } else {
-                        LastPlayback.pendingUuid = null
-                        play = ""
+                        resetPlay()   // M814
                         return@LaunchedEffect
                     }
                 }
@@ -596,7 +599,7 @@ private fun TvHomeHost() {
                     playUuid(target, LivePlaylist.channels.firstOrNull { it.uuid == target }?.name ?: "", "radio", listFirst = listFirstR)
                 }
             } else if (st is RadioState.Error || st is RadioState.NoServer) {
-                play = ""
+                resetPlay()   // M814
             }
         }
     }
