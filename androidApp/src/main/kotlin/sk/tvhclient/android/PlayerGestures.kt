@@ -46,6 +46,8 @@ internal fun Modifier.playerGestures(
         var startVol = 0
         var startBright = 0.5f
         val guardTop = 48.dp.toPx()              // inset from the top edge (system bar/shade)
+        val guardBottom = guardTop               // inset from the bottom edge (system gesture/navigation bar)
+        val inGuardZone = down.position.y <= guardTop || down.position.y >= size.height - guardBottom
         while (true) {
             val ev = awaitPointerEvent()
             val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
@@ -63,8 +65,8 @@ internal fun Modifier.playerGestures(
                     if (seekable || timeshiftEngaged) 1 else 0   // seek only when there is something to seek
                 } else if (isTvGest) {
                     0                                            // no gestures on TV
-                } else if (down.position.y <= guardTop) {
-                    0                                            // top edge (system bar/wifi) -> no vertical gesture
+                } else if (inGuardZone) {
+                    0                                            // top/bottom edge -> no vertical gesture
                 } else if (down.position.x < size.width * 0.25f) {
                     val cur = act?.window?.attributes?.screenBrightness ?: -1f
                     startBright = if (cur in 0f..1f) cur else 0.5f; 3                              // left 25% = brightness
