@@ -138,7 +138,9 @@ class HtspSession internal constructor(
         fun upsert(map: LinkedHashMap<Long, MutableMap<String, Any?>>, key: String, merge: Boolean) {
             val id = m[key] as? Long ?: return
             val existing = map[id]
-            if (merge && existing != null) existing.putAll(m) else map[id] = HashMap(m)
+            // M799: copy on write — a stored entry is never changed in place, so [metadata] can hand
+            // the entries out without copying each of them (see there)
+            if (merge && existing != null) map[id] = HashMap(existing).apply { putAll(m) } else map[id] = HashMap(m)
         }
         fun remove(map: LinkedHashMap<Long, MutableMap<String, Any?>>, key: String) {
             (m[key] as? Long)?.let { map.remove(it) }
@@ -172,7 +174,7 @@ class HtspSession internal constructor(
                 // first — they are sent only when set, so a cleared error or a removed file stays stale.
                 "dvrEntryUpdate" -> if (m.containsKey("enabled")) upsert(dvr, "id", merge = false) else {
                     (m["id"] as? Long)?.let { id ->
-                        dvr[id]?.let { e -> for (k in DVR_VOLATILE) e.remove(k) }
+                        dvr[id]?.let { e -> dvr[id] = HashMap(e).also { c -> for (k in DVR_VOLATILE) c.remove(k) } }   // M799: copy on write
                     }
                     upsert(dvr, "id", merge = true)
                 }
@@ -266,10 +268,15 @@ class HtspSession internal constructor(
         if (!alive) throw IllegalStateException("HTSP: connection closed")
         return lock.withLock {
             HtspClient.Metadata(
-                channels = channels.values.map { HashMap(it) },
-                tags = tags.values.map { HashMap(it) },
+                // M799: the entries themselves are shared, not copied — they are replaced, never
+                // changed in place (applyMetadata). Measured on a box with 44 000 recordings
+                // (5 Dec 2026): every call copied 44 000 maps, several screens call this at the
+                // start, and the garbage collector then ran flat out for about 30 s (HeapTaskDaemon
+                // at 100 %) before the archive or the "continue watching" row could appear.
+                channels = channels.values.toList(),
+                tags = tags.values.toList(),
                 events = emptyList(),
-                dvr = dvr.values.map { HashMap(it) },
+                dvr = dvr.values.toList(),
                 syncDone = true,
                 access = client.access
             )
