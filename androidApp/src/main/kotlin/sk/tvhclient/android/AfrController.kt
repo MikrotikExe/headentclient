@@ -160,9 +160,15 @@ class AfrController(
             if (kr < 1f || kotlin.math.abs(k - kr) > 0.02f * kr) return Int.MIN_VALUE
             return when (kr.toInt()) { 2 -> 3; 1 -> 2; else -> 1 }  // 2x (50 Hz for 25 fps) > 1x > higher
         }
+        // The current mode already fits the frame rate (an integer multiple): leave the display
+        // alone. Asking for "the best" mode instead could pick another mode of the same rate (a box
+        // can list one rate several times, e.g. per colour format) or a higher multiple (100 Hz for
+        // 50 fps): an HDMI resync, a black screen, for a picture that was already smooth.
+        if (score(cur) != Int.MIN_VALUE) return
         val best = candidates.maxByOrNull { score(it) } ?: return
         if (score(best) == Int.MIN_VALUE) return
         if (best.modeId == cur.modeId) return
+        DisplayRatePref.logSwitch(activity, "AFR ${fps} fps", cur, best, candidates)
         // Switching to HDR is disabled -> no hard mode switch (that triggers an
         // HDMI re-sync and an HDR flip in the firmware). Instead only a smooth request
         // for the frame rate; the system grants it only if the panel can do it without a re-sync.
