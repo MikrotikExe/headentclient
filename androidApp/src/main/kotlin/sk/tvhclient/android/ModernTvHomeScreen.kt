@@ -114,7 +114,19 @@ fun ModernTvHomeScreen(
     val piconLoader = remember(server?.id) { PiconImageLoader.get(ctx, server) }
     val favRev by Favorites.revision.collectAsState()   // M723 (issue #7): refresh in place
     val favUuids = remember(rows, favRev) { Favorites.list(ctx, sid) }   // M541: in order
-    val lastUuid = remember(rows) { LastChannel.get(ctx, sid) }
+    // M820: the last channel is re-read whenever the home screen comes back (from the player) —
+    // remembered by the rows alone, the card and its Watch button stayed on the channel that was
+    // started, not on the one the user zapped to, until the channels were loaded again.
+    var lastTick by remember { mutableStateOf(0) }
+    val homeLifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(homeLifecycle) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) lastTick++
+        }
+        homeLifecycle.lifecycle.addObserver(obs)
+        onDispose { homeLifecycle.lifecycle.removeObserver(obs) }
+    }
+    val lastUuid = remember(rows, lastTick) { LastChannel.get(ctx, sid) }
 
     // hero channel: last watched -> first favourite -> first in the list
     val hero: ChannelRow? = remember(rows, lastUuid) {
