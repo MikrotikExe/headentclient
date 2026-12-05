@@ -102,21 +102,29 @@ class AfrController(
     }
 
     /**
-     * M775 / M776: three readings of the shown-picture counter two seconds apart -> the nearest usual
+     * M775 / M776: three readings of the shown-picture counter three seconds apart (M819) -> the nearest usual
      * frame rate. Both intervals must give the same rate: right after the start fewer pictures are
      * shown, and one interval alone once read 50 fps as 24 (the display went to 24 Hz and then to 50).
      */
     private fun measureFps(mp: MediaPlayer) {
         if (measuring) return
         measuring = true
-        fun usual(count: Int): Float? {
-            val raw = count / (MEASURE_MS / 1000f)
+        // M819: the rate comes from the real length of the interval (the reading is posted and
+        // answered off the main thread, so it is never exactly MEASURE_MS) and only from an interval
+        // without dropped pictures. Measured over ADB on 6 Dec 2026: a 25 fps channel that lost one
+        // or two pictures in each 2 s interval was read as 24 fps, the display went from 50 Hz to
+        // 23.976 Hz half a minute into the programme and stayed there (a repeated picture about
+        // once a second), and the wrong rate was then assumed for the next channel too.
+        fun usual(a: Triple<Int, Int, Long>, b: Triple<Int, Int, Long>): Float? {
+            val ms = b.third - a.third
+            if (ms < MEASURE_MS / 2 || b.second != a.second) return null
+            val raw = (b.first - a.first) * 1000f / ms
             val fps = USUAL_FPS.minByOrNull { kotlin.math.abs(it - raw) } ?: return null
-            return if (kotlin.math.abs(fps - raw) > 0.08f * fps) null else fps
+            return if (kotlin.math.abs(fps - raw) > MEASURE_TOLERANCE * fps) null else fps
         }
-        fun read(after: Long, then: (Int?) -> Unit) {
+        fun read(after: Long, then: (Triple<Int, Int, Long>?) -> Unit) {
             activity.window.decorView.postDelayed({
-                if (player() !== mp) then(null) else VlcEngine.displayedPicturesAsync(mp) { then(if (player() === mp) it else null) }
+                if (player() !== mp) then(null) else VlcEngine.pictureStatsAsync(mp) { then(if (player() === mp) it else null) }
             }, after)
         }
         read(0L) { a ->
@@ -126,8 +134,8 @@ class AfrController(
                 read(MEASURE_MS) { c ->
                     measuring = false
                     if (c == null || !mp.isPlaying) return@read
-                    val first = usual(b - a)
-                    val second = usual(c - b)
+                    val first = usual(a, b)
+                    val second = usual(b, c)
                     if (first == null || first != second) return@read
                     resolved = true
                     applyFps(mp, first)
@@ -216,7 +224,8 @@ class AfrController(
     }
 
     private companion object {
-        const val MEASURE_MS = 2000L
+        const val MEASURE_MS = 3000L   // M819: 2 s could not tell 24 from 25 fps (one picture = 2 %)
+        const val MEASURE_TOLERANCE = 0.015f
         const val MAX_UNKNOWN_TRIES = 45
         const val PREFS = "app_prefs"
         const val KEY_LAST_FPS = "afr_last_fps"

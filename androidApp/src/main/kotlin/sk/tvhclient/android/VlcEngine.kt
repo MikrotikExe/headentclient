@@ -348,6 +348,30 @@ internal class VlcEngine(
             }
         }
 
+        /**
+         * M819: the shown and the lost picture counters together with the moment they were read
+         * (elapsedRealtime, ms) — the frame-rate measurement of the AFR needs the real length of
+         * its interval and must not trust an interval in which pictures were dropped.
+         */
+        fun pictureStatsAsync(mp: MediaPlayer, onResult: (Triple<Int, Int, Long>?) -> Unit) {
+            runCatching {
+                queryExec.execute {
+                    val rl = nativeCallLock.readLock()
+                    rl.lock()
+                    val n = try {
+                        runCatching {
+                            val m = mp.media ?: return@runCatching null
+                            try {
+                                val st = m.stats ?: return@runCatching null
+                                Triple(st.displayedPictures, st.lostPictures, android.os.SystemClock.elapsedRealtime())
+                            } finally { runCatching { m.release() } }
+                        }.getOrNull()
+                    } finally { rl.unlock() }
+                    mainHandler.post { onResult(n) }
+                }
+            }
+        }
+
         /** M724: the current audio track and the demux bitrate for the info window. */
         data class AudioInfo(val codec: String?, val channels: Int, val rate: Int, val bitrateKbps: Int)
 
