@@ -17,7 +17,10 @@ sealed class ChannelsState {
     data object Loading : ChannelsState()
     data class Loaded(
         val categories: List<ChannelCategory>,
-        val allRows: List<ChannelRow>
+        val allRows: List<ChannelRow>,
+        // M809: the radio stations of the same load (from the repository's cache, no extra request) —
+        // the favourites shortcuts and the deep link need them without the Radio tab being opened
+        val radioRows: List<ChannelRow> = emptyList()
     ) : ChannelsState()
     data class Error(val message: String) : ChannelsState()
     data object NoServer : ChannelsState()
@@ -125,9 +128,10 @@ class ChannelsViewModel(app: Application) : AndroidViewModel(app) {
                     val repo = Tvh.channelRepository(server, a)
                     val cats = repo.load(force)
                     val all = repo.allRows(false)
-                    cats to all
+                    val radio = repo.radioRows(false)   // M809
+                    Triple(cats, all, radio)
                 }
-                _state.value = ChannelsState.Loaded(result.first, result.second)
+                _state.value = ChannelsState.Loaded(result.first, result.second, result.third)   // M809
                 loadedOnce = true
                 startLive(server)   // M720: now/next from the live EPG window (HTSP push / HTTP comet)
 

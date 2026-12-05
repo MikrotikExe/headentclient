@@ -52,7 +52,7 @@ object TvHomeChannel {
      * Rewrites the row according to [favs] (in order). [epg] = now/next map (uuid -> programmes),
      * may be empty — then the now from [ChannelRow] is used. Call from an IO thread.
      */
-    suspend fun publish(app: Context, favs: List<ChannelRow>, epg: Map<String, List<EpgEvent>>) {
+    suspend fun publish(app: Context, favs: List<ChannelRow>, epg: Map<String, List<EpgEvent>>, radio: Set<String> = emptySet()) {   // M809: [radio] = uuids of radio stations in [favs]
         if (!supported(app)) return
         val server = sk.tvhclient.shared.Tvh.store.active() ?: return
         val resolver = app.contentResolver
@@ -98,7 +98,7 @@ object TvHomeChannel {
 
             val poster = posterUri(app, server, row)
             // intent bound to this app (not a bare deep link that another app could take over)
-            val intent = Intent(Intent.ACTION_VIEW, DeepLink.channelUri(row.channel.uuid, server.id), app, MainActivity::class.java)
+            val intent = Intent(Intent.ACTION_VIEW, DeepLink.channelUri(row.channel.uuid, server.id, radio = row.channel.uuid in radio), app, MainActivity::class.java)   // M809: radio
             val b = PreviewProgram.Builder()
                 .setChannelId(channelId)
                 .setType(TvContractCompat.PreviewPrograms.TYPE_CHANNEL)

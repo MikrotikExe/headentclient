@@ -66,7 +66,7 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
             <!-- M573: deep link to a channel (favourites shortcuts, launchers, adb):
-                 headentclient://channel/<uuid>[?srv=<server id>]
+                 headentclient://channel/<uuid>[?srv=<server id>][&kind=radio]   (M809: kind=radio = a radio station)
                  M743 (audit R3): no BROWSABLE — a web page must not be able to start playback;
                  shortcuts, the TV home row, launchers and adb use DEFAULT and keep working -->
             <intent-filter>

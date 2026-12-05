@@ -43,6 +43,10 @@ import sk.tvhclient.shared.model.TvhServer
  * before loading) it waits for the next load.
  *
  * The standard Google TV launcher does not show app shortcuts — nothing changes there.
+ *
+ * M809: favourite radio stations are published too (the favourites list is shared per server for
+ * TV and radio) — after the TV favourites, in the user's order, within the same limit. Their
+ * link carries `kind=radio`, so that they start as radio.
  */
 object FavoriteShortcuts {
 
@@ -52,6 +56,8 @@ object FavoriteShortcuts {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var job: Job? = null
     @Volatile private var rows: Map<String, ChannelRow> = emptyMap()
+    /** M809: the radio stations of the same load as [rows]. */
+    @Volatile private var radioRows: Map<String, ChannelRow> = emptyMap()
     /** M580: now/next EPG for the row on the TV home screen. */
     @Volatile private var epg: Map<String, List<EpgEvent>> = emptyMap()
     @Volatile private var lastTvSignature: String? = null
@@ -61,8 +67,12 @@ object FavoriteShortcuts {
     @Volatile private var lastComplete = false
 
     /** The TV channel list has loaded — remember it and publish the shortcuts. */
-    fun rowsLoaded(ctx: Context, serverId: String?, all: List<ChannelRow>, epgMap: Map<String, List<EpgEvent>> = emptyMap()) {
+    fun rowsLoaded(
+        ctx: Context, serverId: String?, all: List<ChannelRow>, epgMap: Map<String, List<EpgEvent>> = emptyMap(),
+        radio: List<ChannelRow> = emptyList()   // M809
+    ) {
         rows = all.associateBy { it.channel.uuid }
+        radioRows = radio.associateBy { it.channel.uuid }   // M809
         if (epgMap.isNotEmpty()) epg = epgMap
         schedule(ctx.applicationContext, serverId)
     }
@@ -77,6 +87,7 @@ object FavoriteShortcuts {
         val app = ctx.applicationContext
         job?.cancel()
         rows = emptyMap(); epg = emptyMap()
+        radioRows = emptyMap()   // M809
         lastSignature = null; lastTvSignature = null; lastComplete = false
         scope.launch {
             if (android.os.Build.VERSION.SDK_INT >= 25) runCatching { ShortcutManagerCompat.removeAllDynamicShortcuts(app) }
@@ -106,15 +117,24 @@ object FavoriteShortcuts {
         val favs = Favorites.list(app, serverId)
         val snapshot = rows
         val favRows = favs.mapNotNull { snapshot[it] }
-        publishTvHome(app, favRows.take(MAX))   // M580 (independent of the shortcut limit)
-        val picked = favRows.take(minOf(MAX, ShortcutManagerCompat.getMaxShortcutCountPerActivity(app)))
+        // M809: favourite radio stations follow the TV favourites (each part in the user's order)
+        val radioSnapshot = radioRows
+        val favRadio = favs.mapNotNull { u -> if (u in snapshot) null else radioSnapshot[u] }
+        val radioIds = favRadio.mapTo(HashSet()) { it.channel.uuid }
+        publishTvHome(app, (favRows + favRadio).take(MAX), radioIds)   // M580 (independent of the shortcut limit)
+        val limit = minOf(MAX, ShortcutManagerCompat.getMaxShortcutCountPerActivity(app))
+        // M809: TV channels first exactly as before, radio fills what is left of the limit
+        val picked = (favRows.take(limit) + favRadio).take(limit)
         if (picked.isEmpty()) {
             if (lastSignature != "") { ShortcutManagerCompat.removeAllDynamicShortcuts(app); lastSignature = ""; lastComplete = true }
             return
         }
         // Cheap signature first — the channel list is refreshed on every EPG tick and
         // picons need not be loaded when nothing has changed (and last time they were all there)
-        val sig = picked.joinToString("|", prefix = serverId) { it.channel.uuid + ":" + it.channel.name + ":" + (it.piconUrl ?: "") }
+        // M809: + the radio mark (a channel that turns out to be a radio gets a new link)
+        val sig = picked.joinToString("|", prefix = serverId) {
+            it.channel.uuid + ":" + it.channel.name + ":" + (it.piconUrl ?: "") + (if (it.channel.uuid in radioIds) ":r" else "")
+        }
         if (sig == lastSignature && lastComplete) return
         val list = ArrayList<ShortcutInfoCompat>(picked.size)
         var complete = true
@@ -126,7 +146,8 @@ object FavoriteShortcuts {
                 android.os.Build.VERSION.SDK_INT >= 26 -> IconCompat.createWithAdaptiveBitmap(squareIcon(picon, adaptive = true))
                 else -> IconCompat.createWithBitmap(squareIcon(picon, adaptive = false))
             }
-            val intent = Intent(Intent.ACTION_VIEW, DeepLink.channelUri(row.channel.uuid, serverId), app, MainActivity::class.java)
+            val isRadio = row.channel.uuid in radioIds   // M809
+            val intent = Intent(Intent.ACTION_VIEW, DeepLink.channelUri(row.channel.uuid, serverId, radio = isRadio), app, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             list += ShortcutInfoCompat.Builder(app, "ch:" + row.channel.uuid)
                 .setShortLabel(row.channel.name.ifBlank { "#" + (row.channel.number ?: 0) })
@@ -157,7 +178,7 @@ object FavoriteShortcuts {
      * M580: row on the Android TV home screen. The signature also includes the current
      * programmes so that the "Now / Next" text is rewritten on every new now/next.
      */
-    private suspend fun publishTvHome(app: Context, picked: List<ChannelRow>) {
+    private suspend fun publishTvHome(app: Context, picked: List<ChannelRow>, radio: Set<String> = emptySet()) {   // M809: radio
         if (!TvHomeChannel.supported(app)) return
         val e = epg
         val nowSec = System.currentTimeMillis() / 1000
@@ -166,11 +187,12 @@ object FavoriteShortcuts {
             val cur = ev.firstOrNull { it.isCurrentAt(nowSec) }
             val curStop = cur?.stop ?: r.nowStop
             val next = ev.firstOrNull { it.start >= (if (curStop > 0) curStop else nowSec) }
-            r.channel.uuid + ":" + r.channel.name + ":" + (cur?.title ?: r.nowTitle.orEmpty()) + ":" + curStop + ":" + (next?.title ?: "")
+            r.channel.uuid + ":" + r.channel.name + ":" + (cur?.title ?: r.nowTitle.orEmpty()) + ":" + curStop + ":" + (next?.title ?: "") +
+                (if (r.channel.uuid in radio) ":r" else "")   // M809
         }
         if (sig == lastTvSignature) return
         currentCoroutineContext().ensureActive()
-        val ok = try { TvHomeChannel.publish(app, picked, e); true }
+        val ok = try { TvHomeChannel.publish(app, picked, e, radio); true }   // M809: radio
             catch (ce: CancellationException) { throw ce }
             catch (t: Throwable) { CrashLogger.report(app, "TvHomeChannel", t); false }
         if (ok) lastTvSignature = sig
@@ -217,13 +239,20 @@ object DeepLink {
 
     val pending = mutableStateOf<String?>(null)
 
+    /** M809: the pending link is a radio station (`kind=radio`) — read by the TV home, which has to
+     *  choose the list to wait for before the channels load; the phone finds the station by its list. */
+    @Volatile var pendingRadio = false
+    private const val PARAM_KIND = "kind"
+    private const val KIND_RADIO = "radio"
+
     /** M743 (audit R3): the link carries the server it belongs to — a shortcut made on server A would
      *  otherwise start a different channel with the same id on server B. */
     private const val PARAM_SERVER = "srv"
 
-    fun channelUri(uuid: String, serverId: String? = null): Uri {
+    fun channelUri(uuid: String, serverId: String? = null, radio: Boolean = false): Uri {   // M809: radio
         val b = Uri.Builder().scheme(SCHEME).authority(HOST_CHANNEL).appendPath(uuid)
         if (!serverId.isNullOrBlank()) b.appendQueryParameter(PARAM_SERVER, serverId)
+        if (radio) b.appendQueryParameter(PARAM_KIND, KIND_RADIO)   // M809
         return b.build()
     }
 
@@ -238,6 +267,7 @@ object DeepLink {
         // parameter (older shortcuts, adb, other apps) keep working on the active server as before
         val srv = runCatching { d.getQueryParameter(PARAM_SERVER) }.getOrNull()
         if (!srv.isNullOrBlank() && srv != sk.tvhclient.shared.Tvh.store.active()?.id) return true
+        pendingRadio = runCatching { d.getQueryParameter(PARAM_KIND) }.getOrNull() == KIND_RADIO   // M809
         pending.value = uuid
         return true
     }

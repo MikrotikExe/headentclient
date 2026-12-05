@@ -415,6 +415,8 @@ private fun TvHomeHost() {
     }
     // M573: a deep link to a channel (a favourite's shortcut) goes the same way — it waits
     // for the channels, populates LivePlaylist and plays exactly that channel
+    // M809: the station a radio deep link asked for (the radio start below must play exactly it)
+    var deepRadio by remember { mutableStateOf<String?>(null) }
     val deepUuid = DeepLink.pending.value
     androidx.compose.runtime.LaunchedEffect(deepUuid) {
         if (deepUuid != null) {
@@ -422,13 +424,15 @@ private fun TvHomeHost() {
             LastPlayback.pendingUuid = deepUuid
             section = ""
             chVm.loadIfNeeded()
-            play = "tv"
+            // M809: a favourite radio station's shortcut goes the radio way (the Radios tile's path)
+            if (DeepLink.pendingRadio) { deepRadio = deepUuid; raVm.loadIfNeeded(); play = "radio" }
+            else play = "tv"
         }
     }
     // M573: favourites shortcuts from the current channel list
     LaunchedEffect(chState, epgMap) {
         (chState as? ChannelsState.Loaded)?.let {
-            FavoriteShortcuts.rowsLoaded(ctx, sk.tvhclient.shared.Tvh.store.active()?.id, it.allRows, epgMap)   // M573 / M580
+            FavoriteShortcuts.rowsLoaded(ctx, sk.tvhclient.shared.Tvh.store.active()?.id, it.allRows, epgMap, it.radioRows)   // M573 / M580 / M809
         }
     }
     var showExit by remember { mutableStateOf(false) }
@@ -544,6 +548,24 @@ private fun TvHomeHost() {
                     fullR, grpsR, LastTag.toGroupKey(LastTag.get(ctx, sid, radio = true)),
                     favs = if (sid != null) Favorites.list(ctx, sid) else emptyList(), hidden = hiddenListR
                 )
+                // M809: the station from a deep link (a favourite's shortcut) — the same rule as for TV
+                // (M573): if it is not in the restored group, switch to All; if the server does not have
+                // it (hidden / deleted), play nothing instead of the last or the first station.
+                // Only for a deep link — the tile and the restore after startup behave as before.
+                val wantR = LastPlayback.pendingUuid?.takeIf { it == deepRadio }
+                deepRadio = null
+                if (wantR != null && LivePlaylist.channels.none { it.uuid == wantR }) {
+                    if (fullR.any { it.uuid == wantR }) {
+                        LivePlaylist.setChannels(
+                            fullR, grpsR, null,
+                            favs = if (sid != null) Favorites.list(ctx, sid) else emptyList(), hidden = hiddenListR
+                        )
+                    } else {
+                        LastPlayback.pendingUuid = null
+                        play = ""
+                        return@LaunchedEffect
+                    }
+                }
                 // M497: the station being restored takes precedence over the last one
                 val target = (LastPlayback.pendingUuid ?: LastRadio.get(ctx, sid))
                     ?.takeIf { u -> LivePlaylist.channels.any { it.uuid == u } }
@@ -1027,6 +1049,23 @@ fun AppMain(initialTab: Int = 0, onExitToHome: (() -> Unit)? = null) {
                 DeepLink.pending.value = null
                 val sid = sk.tvhclient.shared.Tvh.store.active()?.id
                 val hidden = HiddenChannels.all(homeCtx, sid)
+                // M809: a radio station (a favourite's shortcut) starts the way the Radio tab starts it —
+                // the mini player on a phone, the full player on TV / for a PIN-locked station (playRadio
+                // decides). Found by the station list, so a link without the kind parameter works too.
+                if (st.radioRows.any { it.channel.uuid == deepUuid && it.channel.uuid !in hidden }) {
+                    val radio = RadioNumberingPref.apply(homeCtx, st.radioRows)
+                    val rrow = radio.first { it.channel.uuid == deepUuid }
+                    val ev = deepVm.epgMap.value[deepUuid]?.firstOrNull { it.isCurrentAt(System.currentTimeMillis() / 1000) }
+                    runCatching {
+                        playRadio(
+                            homeCtx, radio, rrow,
+                            epgTitle = ev?.title ?: rrow.nowTitle ?: "",
+                            epgStart = ev?.start ?: rrow.nowStart,
+                            epgStop = ev?.stop ?: rrow.nowStop
+                        )
+                    }
+                    return@LaunchedEffect
+                }
                 val row = st.allRows.firstOrNull { it.channel.uuid == deepUuid && it.channel.uuid !in hidden }
                     ?: return@LaunchedEffect   // unknown or hidden channel -> nothing
                 val full = st.allRows.filter { it.channel.uuid !in hidden }.map { r ->
