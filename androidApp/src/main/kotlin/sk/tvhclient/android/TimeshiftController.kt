@@ -25,6 +25,10 @@ internal class TimeshiftController(
 ) {
     val offsetMs = mutableStateOf(0L)
     val engaged = mutableStateOf(false)
+    /** Buffer depth as Compose state (refreshed every second while engaged) — the seek bar of the
+     *  timeshift navigation mode follows the growing buffer without waiting for another recomposition. */
+    val bufferMs = mutableStateOf(0L)
+    private var bufferJob: Job? = null
 
     private var accumMs = 0L
     private var pauseStartedAt = 0L
@@ -65,6 +69,7 @@ internal class TimeshiftController(
         pauseStartedAt = System.currentTimeMillis()
         startTicker()
         startSync()
+        startBufferTicker()
         return first
     }
 
@@ -77,6 +82,7 @@ internal class TimeshiftController(
     fun engageAtStart() {
         engaged.value = true
         startSync()
+        startBufferTicker()
     }
 
     /**
@@ -109,6 +115,16 @@ internal class TimeshiftController(
         offsetMs.value = shiftMs
     }
 
+    private fun startBufferTicker() {
+        if (bufferJob?.isActive == true) return
+        bufferJob = scope.launch {
+            while (true) {
+                bufferMs.value = maxRewindMs()
+                delay(1000)
+            }
+        }
+    }
+
     fun onResumed() {
         if (pauseStartedAt > 0L) {
             accumMs += System.currentTimeMillis() - pauseStartedAt
@@ -139,6 +155,8 @@ internal class TimeshiftController(
     fun reset() {
         stopTicker()
         syncJob?.cancel(); syncJob = null
+        bufferJob?.cancel(); bufferJob = null
+        bufferMs.value = 0L
         skipFlushJob?.cancel(); skipFlushJob = null
         pendingSkipMs = 0L
         pendingEdge = 0
@@ -197,6 +215,31 @@ internal class TimeshiftController(
         }
     }
 
+    /**
+     * Timeshift navigation mode: jump to an absolute position behind live ([targetMs], 0 = live)
+     * chosen with the seek cursor of the overlay. The overlay already waited for the user to stop
+     * pressing, so the jump is sent at once (no extra 350 ms debounce).
+     */
+    fun seekToOffset(targetMs: Long) {
+        if (pauseStartedAt > 0L) {
+            accumMs += System.currentTimeMillis() - pauseStartedAt
+            pauseStartedAt = 0L
+            stopTicker()
+            onResumePlayback()
+        }
+        val max = maxRewindMs().coerceAtLeast(0L)
+        val target = targetMs.coerceIn(0L, max)
+        val deltaMs = target - accumMs
+        if (deltaMs == 0L) { offsetMs.value = accumMs; return }
+        // the cursor stopped at the start (its limit was the depth at the last press) or at live
+        pendingEdge = edgeOf(targetMs, max)
+        accumMs = target
+        offsetMs.value = accumMs
+        pendingSkipMs += deltaMs
+        skipFlushJob?.cancel(); skipFlushJob = null
+        flushSkip()
+    }
+
     private fun flushSkip() {
         val net = pendingSkipMs
         pendingSkipMs = 0L
@@ -213,5 +256,5 @@ internal class TimeshiftController(
         }
     }
 
-    fun destroy() { stopTicker(); skipFlushJob?.cancel(); syncJob?.cancel() }
+    fun destroy() { stopTicker(); skipFlushJob?.cancel(); syncJob?.cancel(); bufferJob?.cancel() }
 }

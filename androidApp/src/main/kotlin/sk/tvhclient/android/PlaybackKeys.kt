@@ -35,6 +35,12 @@ internal class PlaybackKeys(
         fun showZapBar()
         fun openModernOverlayAtCurrent()
         fun openModernOverlay()
+        /** Timeshift navigation mode: left/right in plain playback -> overlay opened on the seek bar, cursor moved. */
+        fun openModernOverlayForSeek(dir: Int, event: KeyEvent)
+        /** Timeshift seeking is possible now. */
+        fun timeshiftAvailable(): Boolean
+        /** Timeshift navigation mode, classic UI: one timeshift step (TimeshiftTuningPref.stepSec) in [dir]. */
+        fun timeshiftStep(dir: Int)
         fun showControlsFocused()
         fun pokeControls()
         fun activateControl(id: String?)
@@ -55,6 +61,28 @@ internal class PlaybackKeys(
         if (!ZapOverlayPref.get(ctx)) actions.showZapBar()
         else if (modernTvActive()) actions.openModernOverlayAtCurrent()
         else actions.showControlsFocused()
+    }
+
+    /** Timeshift navigation mode (TimeshiftTuningPref.navMode): the D-pad never switches channel. */
+    private fun navMode(): Boolean = TimeshiftTuningPref.navMode(ctx)
+
+    /**
+     * Left/right on live with the controls hidden. Timeshift navigation mode: browse the timeshift
+     * buffer (modern overlay: it opens on the seek bar and the cursor moves; classic: one step + the
+     * bar). Otherwise, or without timeshift, it only opens the controls, as before.
+     */
+    private fun liveLeftRight(dir: Int, event: KeyEvent) {
+        if (!navMode()) {
+            if (modernTvActive()) actions.openModernOverlay() else actions.showControlsFocused()
+            return
+        }
+        if (modernTvActive()) {
+            if (actions.timeshiftAvailable()) actions.openModernOverlayForSeek(dir, event)
+            else actions.openModernOverlay()
+        } else {
+            if (actions.timeshiftAvailable() && event.repeatCount == 0) actions.timeshiftStep(dir)
+            actions.showControlsFocused()
+        }
     }
 
     fun handleKey(kc: Int, down: Boolean, event: KeyEvent): Boolean? {
@@ -78,11 +106,14 @@ internal class PlaybackKeys(
         // it stops, so switching stays brisk even with the bar shown and also
         // when held / clicked rapidly. D-pad up/down stays on the first press
         // (repeatCount==0), because there it collides with navigation in the bar.
+        // Timeshift navigation mode: the D-pad never switches channel (it lost the timeshift buffer
+        // by accident) — only CH+/CH- (and Page+/-), or OK on a channel card / in the channel list.
+        val dpadZap = canZap && !navMode()
         val zapDelta = when (kc) {
             KeyEvent.KEYCODE_CHANNEL_UP, KeyEvent.KEYCODE_PAGE_UP -> if (down && canZap) +1 else 0
-            KeyEvent.KEYCODE_DPAD_UP -> if (down && canZap && event.repeatCount == 0) +1 else 0
+            KeyEvent.KEYCODE_DPAD_UP -> if (down && dpadZap && event.repeatCount == 0) +1 else 0
             KeyEvent.KEYCODE_CHANNEL_DOWN, KeyEvent.KEYCODE_PAGE_DOWN -> if (down && canZap) -1 else 0
-            KeyEvent.KEYCODE_DPAD_DOWN -> if (down && canZap && event.repeatCount == 0) -1 else 0
+            KeyEvent.KEYCODE_DPAD_DOWN -> if (down && dpadZap && event.repeatCount == 0) -1 else 0
             else -> 0
         }
         if (zapDelta != 0) {
@@ -154,8 +185,13 @@ internal class PlaybackKeys(
                     }
                 }
             } else {
-                // live: left/right navigate the panel (up/down switch the channel — handled above)
+                // live: left/right navigate the panel (up/down switch the channel — handled above;
+                // in the timeshift navigation mode they do nothing)
                 when (kc) {
+                    KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> if (navMode()) {
+                        if (down) actions.pokeControls()
+                        return true
+                    }
                     KeyEvent.KEYCODE_DPAD_LEFT -> if (down) {
                         controlNav.value = (controlNav.value - 1 + n) % n
                         actions.pokeControls(); return true
@@ -211,7 +247,7 @@ internal class PlaybackKeys(
                     }
                     return true
                 }
-                if (modernTvActive()) actions.openModernOverlay() else actions.showControlsFocused(); return true
+                liveLeftRight(-1, event); return true
             }
             KeyEvent.KEYCODE_DPAD_RIGHT -> if (down) {
                 if (seekablePlayback) {
@@ -221,11 +257,18 @@ internal class PlaybackKeys(
                     }
                     return true
                 }
-                if (modernTvActive()) actions.openModernOverlay() else actions.showControlsFocused(); return true
+                liveLeftRight(+1, event); return true
             }
-            // up/down only get here when zapping is not possible (e.g. DVR) -> open the panel
+            // up/down get here when zapping is not possible (e.g. DVR) or in the timeshift navigation
+            // mode -> open the controls (modern overlay on the control bar, play/pause focused)
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN ->
-                if (down) { actions.showControlsFocused(); return true }
+                if (down) {
+                    if (!navMode()) { actions.showControlsFocused(); return true }
+                    if (event.repeatCount == 0) {
+                        if (modernTvActive()) actions.openModernOverlay() else actions.showControlsFocused()
+                    }
+                    return true
+                }
         }
         return null
     }

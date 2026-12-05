@@ -153,9 +153,15 @@ class PlayerActivity : ComponentActivity() {
 
     // ===== Modern TV overlay (channel cards + control bar) — ModernOverlayController.kt (M642) =====
     private val modernOv: ModernOverlayController by lazy {
-        ModernOverlayController(live,
+        ModernOverlayController(live, lifecycleScope,
             seekable = { seekablePlayback },
             timeshiftEngaged = { timeshift.engaged.value },
+            navMode = { TimeshiftTuningPref.navMode(this) },
+            seekAvailable = { timeshiftSeekAvailable() },
+            tsOffsetMs = { timeshift.offsetMs.value },
+            tsMaxMs = { timeshift.maxRewindMs() },
+            stepSec = { TimeshiftTuningPref.stepSec(this) },
+            commitDelayMs = { TimeshiftTuningPref.commitDelayMs(this) },
             profileSwitchAvailable = { profileSwitchAvailable() },
             dvrRecordVisible = { dvrRecordVisible() },
             teletextVisible = { teletextVisible() },
@@ -163,6 +169,12 @@ class PlayerActivity : ComponentActivity() {
                 override fun hideZapBar() = zapBar.hide()
                 override fun togglePlayPause() = this@PlayerActivity.togglePlayPause()
                 override fun timeshiftSkip(seconds: Int) = this@PlayerActivity.timeshiftSkip(seconds)
+                override fun timeshiftSeekTo(offsetMs: Long) {
+                    if (!stream.htspLive) return
+                    TsSeekLog.event(this@PlayerActivity, "jump to -${offsetMs / 1000}s")
+                    timeshift.seekToOffset(offsetMs)
+                }
+                override fun seekKeyPressed(what: String) = TsSeekLog.keyPressed(this@PlayerActivity, what)
                 override fun switchLive(dir: Int) = this@PlayerActivity.switchLive(dir)
                 override fun openChannelList() = this@PlayerActivity.openChannelList()
                 override fun openSleepMenu() = this@PlayerActivity.openSleepMenu()
@@ -178,6 +190,10 @@ class PlayerActivity : ComponentActivity() {
     }
 
     private val isTvBox by lazy { isTvUiMode(this) }   // M679
+
+    /** Timeshift seeking is possible now (live HTSP with timeshift engaged). */
+    private fun timeshiftSeekAvailable(): Boolean =
+        !seekablePlayback && stream.htspLive && timeshift.engaged.value
 
     /** The modern overlay only makes sense on TV, in modern mode, on live with a channel list. */
     private fun modernTvActive(): Boolean =
@@ -991,6 +1007,12 @@ class PlayerActivity : ComponentActivity() {
                 override fun showZapBar() { this@PlayerActivity.showZapBar() }
                 override fun openModernOverlayAtCurrent() { modernOv.openAtCurrent() }
                 override fun openModernOverlay() { modernOv.open() }
+                override fun openModernOverlayForSeek(dir: Int, event: android.view.KeyEvent) { modernOv.openForSeek(dir, event) }
+                override fun timeshiftAvailable(): Boolean = timeshiftSeekAvailable()
+                override fun timeshiftStep(dir: Int) {
+                    TsSeekLog.keyPressed(this@PlayerActivity, if (dir > 0) "right (classic)" else "left (classic)")
+                    timeshift.skip(dir * TimeshiftTuningPref.stepSec(this@PlayerActivity))
+                }
                 override fun showControlsFocused() { this@PlayerActivity.showControlsFocused() }
                 override fun pokeControls() { this@PlayerActivity.pokeControls() }
                 override fun activateControl(id: String?) { this@PlayerActivity.activateControl(id) }
@@ -1595,7 +1617,7 @@ class PlayerActivity : ComponentActivity() {
                     playing = isPlayingState.value,
                     sleepDeadline = sleep.deadlineState.value,
                     timeshiftEngaged = timeshift.engaged.value,
-                    tsMaxMs = timeshift.maxRewindMs(),
+                    tsMaxMs = maxOf(timeshift.bufferMs.value, timeshift.maxRewindMs()),
                     timeshiftOffsetMs = timeshift.offsetMs.value,
                     returnLiveOnBack = returnLiveUuid != null,
                 ),
@@ -1778,6 +1800,9 @@ class PlayerActivity : ComponentActivity() {
                     execId = modernOv.execId.value,
                     recNames = recInProgressByChan.value.keys,
                     stripIds = modernOv.stripIds(),
+                    navMode = TimeshiftTuningPref.navMode(this),
+                    seekCursorMs = modernOv.seekCursorMs.value,
+                    seekRow = timeshiftSeekAvailable(),
                     moreVisible = modernOv.moreVisible.value,
                     moreIndex = modernOv.moreIdx.value,
                     onMorePick = { i -> modernOv.morePick(i) },
@@ -3351,6 +3376,9 @@ private fun PlayerUi(
                 tsOffsetMs = flags.timeshiftOffsetMs,
                 tsMaxMs = flags.tsMaxMs,
                 imageLoader = ovLoader,
+                navMode = modern.navMode,
+                seekRow = modern.seekRow,
+                seekCursorMs = modern.seekCursorMs,
             )
         }
 
