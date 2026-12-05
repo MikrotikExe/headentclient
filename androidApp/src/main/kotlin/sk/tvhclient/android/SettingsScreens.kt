@@ -608,6 +608,9 @@ internal fun GeneralSettings(ctx: android.content.Context) {
             checked = timers.value,
             onChange = { v -> TimersPref.set(ctx, v) }
         )
+    }
+    // M796: everything about the archive in one group (by profile, pages, the position on the server)
+    SettingsGroup(stringResource(R.string.dvr_archive)) {
         // M707 (issue #18): "By profile" in the archive — off by default, see ArchiveProfilePref
         val byProfile = ArchiveProfilePref.stateOf(ctx)
         SettingsSwitchRow(
@@ -630,6 +633,14 @@ internal fun GeneralSettings(ctx: android.content.Context) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+        )
+        // M796 (issue #27): the resume position shared through the server — see PlayPosSync
+        var posSync by remember { mutableStateOf(PlayPosSync.enabled(ctx)) }
+        SettingsSwitchRow(
+            label = stringResource(R.string.playpos_sync_title),
+            note = stringResource(R.string.playpos_sync_note),
+            checked = posSync,
+            onChange = { v -> posSync = v; PlayPosSync.setEnabled(ctx, v) }
         )
     }
     // M702 (issue #18): the confirmation questions can be switched off

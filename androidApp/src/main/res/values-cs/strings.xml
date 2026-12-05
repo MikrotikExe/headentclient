@@ -573,4 +573,7 @@
     <string name="arch_prev">Předchozí</string>
     <string name="arch_next">Další</string>
     <string name="arch_loading_all">Načítá se celý archiv…</string>
+    <!-- M796 (issue #27): the resume position kept on the server -->
+    <string name="playpos_sync_title">Synchronizovat pozici sledování se serverem</string>
+    <string name="playpos_sync_note">Místo, kde jsi nahrávku zastavil, se uloží i na server Tvheadend, takže můžeš pokračovat na jiném zařízení nebo v Kodi. Vyžaduje právo spravovat nahrávky; vypni, pokud jeden účet používá více lidí.</string>
 </resources>

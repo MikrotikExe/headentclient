@@ -573,4 +573,7 @@
     <string name="arch_prev">前へ</string>
     <string name="arch_next">次へ</string>
     <string name="arch_loading_all">アーカイブ全体を読み込み中…</string>
+    <!-- M796 (issue #27): the resume position kept on the server -->
+    <string name="playpos_sync_title">視聴位置をサーバーと同期</string>
+    <string name="playpos_sync_note">録画を止めた位置が Tvheadend サーバーにも保存され、別のデバイスや Kodi で続きを見られます。録画を管理する権限が必要です。複数の人が1つのアカウントを共有している場合はオフにしてください。</string>
 </resources>

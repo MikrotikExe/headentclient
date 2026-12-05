@@ -260,6 +260,10 @@ object DvrController {
         return r
     }
 
+    /** M796 (issue #27): the resume position of a recording on the server (see PlayPosSync). */
+    suspend fun setPlayPosition(server: TvhServer, commandId: String, positionSec: Long, watched: Boolean, knownPlayCount: Long): DvrResult =
+        ioResult { serviceFor(server).setPlayPosition(commandId, positionSec, watched, knownPlayCount) }
+
     suspend fun delete(server: TvhServer, id: String): DvrResult {
         val r = ioResult { serviceFor(server).delete(id) }
         if (r.success) invalidateScheduled(server.id)

@@ -97,6 +97,7 @@ class DvrViewModel : ViewModel() {
                             idx = (r.second - 1) / size
                             r = api.dvrFinishedPage(idx * size, size)
                         }
+                        PlayPosSync.absorb(appCtx, server.id, r.first)   // M796
                         ArchivePage(idx, size, r.second, r.first)
                     } finally {
                         api.close()
@@ -182,6 +183,7 @@ class DvrViewModel : ViewModel() {
                     val api = Tvh.apiFor(server)
                     try {
                         val e = if (light) lightEntries(server, api) else Tvh.fetchDvrFinished(server, api)
+                        PlayPosSync.absorb(appCtx, server.id, e)   // M796 (issue #27)
                         val rec = Tvh.fetchDvrInProgress(server, api)
                         val channels = Tvh.fetchChannels(server, api)
                         val order = channels

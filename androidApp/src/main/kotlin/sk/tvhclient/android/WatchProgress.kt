@@ -51,6 +51,12 @@ object WatchProgress {
             .edit().putString(key(serverId, uuid), v).apply()
     }
 
+    /** M796: forget the position (it was reset on the server from another device). */
+    fun clear(context: Context, serverId: String, uuid: String) {
+        if (uuid.isBlank()) return
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(key(serverId, uuid)).apply()
+    }
+
     /** Mark as fully watched (e.g. on EndReached). */
     fun markCompleted(context: Context, serverId: String, uuid: String, durMs: Long) {
         if (uuid.isBlank()) return

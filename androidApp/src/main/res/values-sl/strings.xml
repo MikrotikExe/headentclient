@@ -573,4 +573,7 @@
     <string name="arch_prev">Prejšnja</string>
     <string name="arch_next">Naslednja</string>
     <string name="arch_loading_all">Nalaganje celotnega arhiva…</string>
+    <!-- M796 (issue #27): the resume position kept on the server -->
+    <string name="playpos_sync_title">Sinhroniziraj položaj gledanja s strežnikom</string>
+    <string name="playpos_sync_note">Mesto, kjer si ustavil posnetek, se shrani tudi na strežnik Tvheadend, da lahko nadaljuješ na drugi napravi ali v Kodiju. Potrebna je pravica za upravljanje posnetkov; izklopi, če si en račun deli več oseb.</string>
 </resources>

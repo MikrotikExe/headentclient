@@ -69,6 +69,16 @@ class HtspDvrService(private val server: TvhServer) : DvrService {
         reply(session().request("deleteDvrEntry", mapOf("id" to n)))
     } catch (e: Throwable) { DvrResult.fail(e.message) }
 
+    override suspend fun setPlayPosition(id: String, positionSec: Long, watched: Boolean, knownPlayCount: Long): DvrResult = try {   // M796
+        val n = id.toLongOrNull() ?: return DvrResult.fail("Invalid recording ID")
+        val args = HashMap<String, Any?>()
+        args["id"] = n
+        args["playposition"] = if (watched) 0L else positionSec.coerceIn(0L, Int.MAX_VALUE.toLong())
+        // htsp_server.h: HTSP_DVR_PLAYCOUNT_INCR = INT32_MAX; without the field the count is kept
+        if (watched) args["playcount"] = Int.MAX_VALUE.toLong()
+        reply(session().request("updateDvrEntry", args))
+    } catch (e: Throwable) { DvrResult.fail(e.message) }
+
     // ---- M696: recording rules over HTSP (add/update/delete{Autorec,Timerec}Entry) ----
     //
     // The list is not requested: with enableAsyncMetadata the server pushes every rule as

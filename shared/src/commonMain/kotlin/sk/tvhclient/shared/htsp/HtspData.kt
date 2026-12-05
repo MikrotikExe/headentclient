@@ -544,7 +544,9 @@ object HtspData {
             // M483: the numeric id for cancelDvrEntry/deleteDvrEntry — uuid stays
             // hex (for /dvrfile), otherwise a finished recording could not be deleted.
             dvrId = id.toString(),
-            configId = strOf(d, "configId")   // M707
+            configId = strOf(d, "configId"),   // M707
+            playPosition = longOf(d, "playposition") ?: 0,   // M796
+            playCount = longOf(d, "playcount") ?: 0
         )
     }
 

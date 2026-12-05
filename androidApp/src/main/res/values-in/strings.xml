@@ -573,4 +573,7 @@
     <string name="arch_prev">Sebelumnya</string>
     <string name="arch_next">Berikutnya</string>
     <string name="arch_loading_all">Memuat seluruh arsip…</string>
+    <!-- M796 (issue #27): the resume position kept on the server -->
+    <string name="playpos_sync_title">Sinkronkan posisi menonton dengan server</string>
+    <string name="playpos_sync_note">Titik tempat Anda menghentikan rekaman juga disimpan di server Tvheadend, sehingga Anda dapat melanjutkan di perangkat lain atau di Kodi. Memerlukan hak mengelola rekaman; matikan jika satu akun dipakai beberapa orang.</string>
 </resources>

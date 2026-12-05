@@ -573,4 +573,7 @@
     <string name="arch_prev">Poprzednia</string>
     <string name="arch_next">Następna</string>
     <string name="arch_loading_all">Wczytywanie całego archiwum…</string>
+    <!-- M796 (issue #27): the resume position kept on the server -->
+    <string name="playpos_sync_title">Synchronizuj pozycję oglądania z serwerem</string>
+    <string name="playpos_sync_note">Miejsce, w którym zatrzymano nagranie, jest zapisywane także na serwerze Tvheadend, więc można kontynuować na innym urządzeniu lub w Kodi. Wymaga prawa do zarządzania nagraniami; wyłącz, jeśli z jednego konta korzysta kilka osób.</string>
 </resources>

@@ -573,4 +573,7 @@
     <string name="arch_prev">Önceki</string>
     <string name="arch_next">Sonraki</string>
     <string name="arch_loading_all">Tüm arşiv yükleniyor…</string>
+    <!-- M796 (issue #27): the resume position kept on the server -->
+    <string name="playpos_sync_title">İzleme konumunu sunucuyla eşitle</string>
+    <string name="playpos_sync_note">Bir kaydı durdurduğunuz yer Tvheadend sunucusunda da saklanır; böylece başka bir cihazda veya Kodi\'de devam edebilirsiniz. Kayıtları yönetme yetkisi gerekir; bir hesabı birden çok kişi kullanıyorsa kapatın.</string>
 </resources>

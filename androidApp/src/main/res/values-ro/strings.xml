@@ -573,4 +573,7 @@
     <string name="arch_prev">Anterioara</string>
     <string name="arch_next">Următoarea</string>
     <string name="arch_loading_all">Se încarcă întreaga arhivă…</string>
+    <!-- M796 (issue #27): the resume position kept on the server -->
+    <string name="playpos_sync_title">Sincronizează poziția de vizionare cu serverul</string>
+    <string name="playpos_sync_note">Locul în care ai oprit o înregistrare este păstrat și pe serverul Tvheadend, ca să poți continua pe alt dispozitiv sau în Kodi. Necesită dreptul de a gestiona înregistrările; dezactivează dacă mai multe persoane folosesc același cont.</string>
 </resources>

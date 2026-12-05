@@ -573,4 +573,7 @@
     <string name="arch_prev">上一页</string>
     <string name="arch_next">下一页</string>
     <string name="arch_loading_all">正在加载整个存档…</string>
+    <!-- M796 (issue #27): the resume position kept on the server -->
+    <string name="playpos_sync_title">与服务器同步观看位置</string>
+    <string name="playpos_sync_note">停止观看录像的位置也会保存在 Tvheadend 服务器上，以便在其他设备或 Kodi 中继续观看。需要管理录像的权限；如果多人共用一个账户，请关闭。</string>
 </resources>

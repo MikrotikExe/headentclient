@@ -573,4 +573,7 @@
     <string name="arch_prev">আগের</string>
     <string name="arch_next">পরের</string>
     <string name="arch_loading_all">পুরো আর্কাইভ লোড হচ্ছে…</string>
+    <!-- M796 (issue #27): the resume position kept on the server -->
+    <string name="playpos_sync_title">দেখার অবস্থান সার্ভারের সাথে সিঙ্ক করুন</string>
+    <string name="playpos_sync_note">যেখানে রেকর্ডিং থামিয়েছেন তা Tvheadend সার্ভারেও সংরক্ষিত হয়, যাতে অন্য ডিভাইসে বা Kodi-তে চালিয়ে যেতে পারেন। রেকর্ডিং পরিচালনার অধিকার প্রয়োজন; একাধিক ব্যক্তি একটি অ্যাকাউন্ট ব্যবহার করলে বন্ধ রাখুন।</string>
 </resources>

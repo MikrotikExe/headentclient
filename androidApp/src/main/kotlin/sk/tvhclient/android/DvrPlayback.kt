@@ -12,6 +12,8 @@ import org.videolan.libvlc.MediaPlayer
  */
 internal class DvrPlayback(private val ctx: Context) {
     var uuid: String? = null
+    /** M796: the id DVR commands take (HTSP: the numeric id) — for the position kept on the server. */
+    var commandId: String? = null
     var serverId: String? = null
     var durationMs: Long = 0
     // Programme in progress: we extrapolate the length relative to the start of the PROGRAMME (not the file),
@@ -39,6 +41,7 @@ internal class DvrPlayback(private val ctx: Context) {
         if (dur <= 0) return
         if (reachedEnd && !recording) {
             WatchProgress.markCompleted(ctx, sid, uuid, dur)
+            PlayPosSync.push(ctx, sid, uuid, commandId, dur, watched = true)   // M796
             return
         }
         // The programme-relative time from the playhead clock is the only reliable source:
@@ -53,6 +56,10 @@ internal class DvrPlayback(private val ctx: Context) {
             // do not overwrite a good position with zero (e.g. when the media has not loaded yet)
             if (pos > 0.001f && pos <= 1f) (pos * dur).toLong() else return
         }
-        if (posMs > 0) WatchProgress.save(ctx, sid, uuid, posMs, dur)
+        if (posMs > 0) {
+            WatchProgress.save(ctx, sid, uuid, posMs, dur)
+            // M796: a recording in progress has no final length yet, its position stays local
+            if (!recording) PlayPosSync.push(ctx, sid, uuid, commandId, posMs, watched = false)
+        }
     }
 }

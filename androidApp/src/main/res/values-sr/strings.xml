@@ -573,4 +573,7 @@
     <string name="arch_prev">Претходна</string>
     <string name="arch_next">Следећа</string>
     <string name="arch_loading_all">Учитава се цела архива…</string>
+    <!-- M796 (issue #27): the resume position kept on the server -->
+    <string name="playpos_sync_title">Синхронизуј позицију гледања са сервером</string>
+    <string name="playpos_sync_note">Место на ком си зауставио снимак чува се и на Tvheadend серверу, па можеш да наставиш на другом уређају или у Kodi-ју. Потребно је право управљања снимцима; искључи ако више особа дели један налог.</string>
 </resources>

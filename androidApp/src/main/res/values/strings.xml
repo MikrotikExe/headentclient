@@ -573,4 +573,7 @@
     <string name="arch_prev">Previous</string>
     <string name="arch_next">Next</string>
     <string name="arch_loading_all">Loading the whole archive…</string>
+    <!-- M796 (issue #27): the resume position kept on the server -->
+    <string name="playpos_sync_title">Sync watch position with the server</string>
+    <string name="playpos_sync_note">Where you stopped a recording is also stored on the Tvheadend server, so you can continue on another device or in Kodi. Needs the right to manage recordings; turn it off if several people share one account.</string>
 </resources>

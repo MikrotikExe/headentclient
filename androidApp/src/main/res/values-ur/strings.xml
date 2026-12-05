@@ -573,4 +573,7 @@
     <string name="arch_prev">پچھلا</string>
     <string name="arch_next">اگلا</string>
     <string name="arch_loading_all">پورا آرکائیو لوڈ ہو رہا ہے…</string>
+    <!-- M796 (issue #27): the resume position kept on the server -->
+    <string name="playpos_sync_title">دیکھنے کی جگہ سرور کے ساتھ ہم وقت کریں</string>
+    <string name="playpos_sync_note">جہاں آپ نے ریکارڈنگ روکی وہ جگہ Tvheadend سرور پر بھی محفوظ ہوتی ہے، تاکہ آپ کسی دوسرے آلے یا Kodi میں جاری رکھ سکیں۔ ریکارڈنگز کے انتظام کا حق درکار ہے؛ اگر ایک اکاؤنٹ کئی لوگ استعمال کرتے ہیں تو بند کر دیں۔</string>
 </resources>

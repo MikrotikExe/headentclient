@@ -573,4 +573,7 @@
     <string name="arch_prev">Előző</string>
     <string name="arch_next">Következő</string>
     <string name="arch_loading_all">A teljes archívum betöltése…</string>
+    <!-- M796 (issue #27): the resume position kept on the server -->
+    <string name="playpos_sync_title">Lejátszási pozíció szinkronizálása a szerverrel</string>
+    <string name="playpos_sync_note">A felvétel megállításának helye a Tvheadend szerveren is tárolódik, így egy másik eszközön vagy a Kodiban folytathatod. A felvételek kezelésének joga szükséges; kapcsold ki, ha egy fiókot többen használnak.</string>
 </resources>

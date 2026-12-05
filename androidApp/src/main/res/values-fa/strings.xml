@@ -573,4 +573,7 @@
     <string name="arch_prev">قبلی</string>
     <string name="arch_next">بعدی</string>
     <string name="arch_loading_all">در حال بارگیری کل بایگانی…</string>
+    <!-- M796 (issue #27): the resume position kept on the server -->
+    <string name="playpos_sync_title">همگام‌سازی موقعیت تماشا با سرور</string>
+    <string name="playpos_sync_note">جایی که ضبط را متوقف کرده‌اید در سرور Tvheadend هم ذخیره می‌شود تا بتوانید در دستگاه دیگر یا در Kodi ادامه دهید. به مجوز مدیریت ضبط‌ها نیاز دارد؛ اگر چند نفر از یک حساب استفاده می‌کنند آن را خاموش کنید.</string>
 </resources>

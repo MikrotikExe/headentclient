@@ -909,7 +909,7 @@ internal fun playDvr(context: Context, entry: DvrEntry) {
 private fun RecordingCard(entry: DvrEntry, context: Context, progressTick: Int, onPlay: ((DvrEntry) -> Unit)? = null) {
     val play: () -> Unit = { if (onPlay != null) onPlay(entry) else playDvr(context, entry) }   // M728
     val server = remember { Tvh.store.active() }
-    val info = remember(entry.uuid, progressTick) {
+    val info = remember(entry.uuid, progressTick, PlayPosSync.tick.value) {
         server?.let { WatchProgress.get(context, it.id, entry.uuid, entry.dvrId) }
     }
     val modernRec = isModernUi()
@@ -1002,7 +1002,7 @@ object DvrViewPref {
 private fun RecordingRow(entry: DvrEntry, context: Context, progressTick: Int, onPlay: ((DvrEntry) -> Unit)? = null) {
     val play: () -> Unit = { if (onPlay != null) onPlay(entry) else playDvr(context, entry) }   // M728
     val server = remember { Tvh.store.active() }
-    val info = remember(entry.uuid, progressTick) {
+    val info = remember(entry.uuid, progressTick, PlayPosSync.tick.value) {
         server?.let { WatchProgress.get(context, it.id, entry.uuid, entry.dvrId) }
     }
     val modernRec = isModernUi()
@@ -2075,7 +2075,7 @@ private fun ArcPicon(picon: String?, fallback: String, loader: coil.ImageLoader,
 private fun ArcRecCard(e: DvrEntry, picon: String?, loader: coil.ImageLoader, context: Context, progressTick: Int,
                        onFocus: () -> Unit, onClick: () -> Unit, onLong: () -> Unit) {
     val server = remember { Tvh.store.active() }
-    val info = remember(e.uuid, progressTick) { server?.let { WatchProgress.get(context, it.id, e.uuid, e.dvrId) } }
+    val info = remember(e.uuid, progressTick, PlayPosSync.tick.value) { server?.let { WatchProgress.get(context, it.id, e.uuid, e.dvrId) } }
     val seen = info?.completed == true
     var longFired by remember { mutableStateOf(false) }
     Column(

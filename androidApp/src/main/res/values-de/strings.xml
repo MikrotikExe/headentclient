@@ -573,4 +573,7 @@
     <string name="arch_prev">Zurück</string>
     <string name="arch_next">Weiter</string>
     <string name="arch_loading_all">Das ganze Archiv wird geladen…</string>
+    <!-- M796 (issue #27): the resume position kept on the server -->
+    <string name="playpos_sync_title">Wiedergabeposition mit dem Server abgleichen</string>
+    <string name="playpos_sync_note">Die Stelle, an der du eine Aufnahme angehalten hast, wird auch auf dem Tvheadend-Server gespeichert, sodass du auf einem anderen Gerät oder in Kodi weiterschauen kannst. Benötigt das Recht, Aufnahmen zu verwalten; ausschalten, wenn mehrere Personen ein Konto teilen.</string>
 </resources>

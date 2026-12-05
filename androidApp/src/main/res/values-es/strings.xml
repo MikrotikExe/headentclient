@@ -573,4 +573,7 @@
     <string name="arch_prev">Anterior</string>
     <string name="arch_next">Siguiente</string>
     <string name="arch_loading_all">Cargando todo el archivo…</string>
+    <!-- M796 (issue #27): the resume position kept on the server -->
+    <string name="playpos_sync_title">Sincronizar la posición de reproducción con el servidor</string>
+    <string name="playpos_sync_note">El punto donde detuviste una grabación también se guarda en el servidor Tvheadend, para continuar en otro dispositivo o en Kodi. Requiere el permiso de gestionar grabaciones; desactívalo si varias personas comparten una cuenta.</string>
 </resources>

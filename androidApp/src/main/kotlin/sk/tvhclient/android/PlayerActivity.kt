@@ -1443,6 +1443,7 @@ class PlayerActivity : ComponentActivity() {
         val progStop = args.progStop
         val progTitle = args.progTitle
         dvr.uuid = args.dvrUuid
+        dvr.commandId = intent.getStringExtra(EXTRA_DVR_CMD_ID)   // M796
         val progStartFrac = args.progStartFrac
         val progStopFrac = args.progStopFrac
         dvr.durationMs = durationMs
@@ -2541,7 +2542,10 @@ class PlayerActivity : ComponentActivity() {
             intent.putExtra(EXTRA_DVR_DESCRIPTION, e.dispDescription)
             intent.putExtra(EXTRA_DVR_SUBTITLE, e.dispSubtitle)
             intent.putExtra(EXTRA_DVR_FILE_SIZE, e.fileSize)
+            intent.putExtra(EXTRA_DVR_CMD_ID, e.commandId)   // M796
         }
+        /** M796: the id DVR commands take for this recording (HTSP: the numeric id, HTTP: the uuid). */
+        const val EXTRA_DVR_CMD_ID = "dvr_cmd_id"
         const val EXTRA_PROG_START_FRAC = "prog_start_frac"
         const val EXTRA_PROG_STOP_FRAC = "prog_stop_frac"
         const val EXTRA_REQUIRE_PIN = "require_pin"

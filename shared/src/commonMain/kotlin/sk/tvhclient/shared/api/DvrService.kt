@@ -48,6 +48,14 @@ interface DvrService {
     /** Deletes the recording together with its file. */
     suspend fun delete(id: String): DvrResult
 
+    /**
+     * M796 (issue #27): stores on the server where the recording was left ([positionSec] from the
+     * start of the file) — what Kodi and other clients read as the resume point. [watched]: played
+     * to the end — the position goes back to 0 and the play count rises by one ([knownPlayCount] is
+     * the count the app saw last; HTSP lets the server add one itself).
+     */
+    suspend fun setPlayPosition(id: String, positionSec: Long, watched: Boolean, knownPlayCount: Long): DvrResult
+
     // ---- M696: recording rules (Kodi "timer rules") ----
 
     /** "Record by EPG" rules on the server. */

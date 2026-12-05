@@ -573,4 +573,7 @@
     <string name="arch_prev">ก่อนหน้า</string>
     <string name="arch_next">ถัดไป</string>
     <string name="arch_loading_all">กำลังโหลดทั้งคลัง…</string>
+    <!-- M796 (issue #27): the resume position kept on the server -->
+    <string name="playpos_sync_title">ซิงค์ตำแหน่งการรับชมกับเซิร์ฟเวอร์</string>
+    <string name="playpos_sync_note">ตำแหน่งที่คุณหยุดรายการบันทึกจะถูกเก็บไว้บนเซิร์ฟเวอร์ Tvheadend ด้วย เพื่อให้ดูต่อบนอุปกรณ์อื่นหรือใน Kodi ได้ ต้องมีสิทธิ์จัดการรายการบันทึก ปิดไว้หากหลายคนใช้บัญชีเดียวกัน</string>
 </resources>

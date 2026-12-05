@@ -573,4 +573,7 @@
     <string name="arch_prev">Trước</string>
     <string name="arch_next">Sau</string>
     <string name="arch_loading_all">Đang tải toàn bộ kho lưu trữ…</string>
+    <!-- M796 (issue #27): the resume position kept on the server -->
+    <string name="playpos_sync_title">Đồng bộ vị trí xem với máy chủ</string>
+    <string name="playpos_sync_note">Vị trí bạn dừng bản ghi cũng được lưu trên máy chủ Tvheadend, để bạn có thể xem tiếp trên thiết bị khác hoặc trong Kodi. Cần quyền quản lý bản ghi; hãy tắt nếu nhiều người dùng chung một tài khoản.</string>
 </resources>

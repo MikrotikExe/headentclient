@@ -573,4 +573,7 @@
     <string name="arch_prev">Vorige</string>
     <string name="arch_next">Volgende</string>
     <string name="arch_loading_all">Het hele archief wordt geladen…</string>
+    <!-- M796 (issue #27): the resume position kept on the server -->
+    <string name="playpos_sync_title">Kijkpositie synchroniseren met de server</string>
+    <string name="playpos_sync_note">Waar je een opname hebt gestopt, wordt ook op de Tvheadend-server bewaard, zodat je op een ander apparaat of in Kodi verder kunt kijken. Vereist het recht om opnamen te beheren; zet uit als meerdere mensen één account delen.</string>
 </resources>

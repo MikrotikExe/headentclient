@@ -42,7 +42,11 @@ data class DvrEntry(
     val dvrId: String = "",
     // M707 (issue #18): the uuid of the recording's DVR profile — HTTP grid "config_name",
     // HTSP "configId". "" = unknown (older servers).
-    @SerialName("config_name") val configId: String = ""
+    @SerialName("config_name") val configId: String = "",
+    // M796 (issue #27): where the recording was left (seconds from the start of the file) and how
+    // many times it was played, as the server keeps them (shared with Kodi and other devices).
+    @SerialName("playposition") val playPosition: Long = 0,
+    @SerialName("playcount") val playCount: Long = 0
 ) {
     val title: String get() = dispTitle.ifBlank { "—" }
 

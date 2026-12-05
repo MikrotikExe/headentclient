@@ -573,4 +573,7 @@
     <string name="arch_prev">Προηγούμενη</string>
     <string name="arch_next">Επόμενη</string>
     <string name="arch_loading_all">Φόρτωση ολόκληρου του αρχείου…</string>
+    <!-- M796 (issue #27): the resume position kept on the server -->
+    <string name="playpos_sync_title">Συγχρονισμός θέσης αναπαραγωγής με τον διακομιστή</string>
+    <string name="playpos_sync_note">Το σημείο όπου σταματήσατε μια εγγραφή αποθηκεύεται και στον διακομιστή Tvheadend, ώστε να συνεχίσετε σε άλλη συσκευή ή στο Kodi. Απαιτεί δικαίωμα διαχείρισης εγγραφών· απενεργοποιήστε το αν πολλά άτομα μοιράζονται έναν λογαριασμό.</string>
 </resources>

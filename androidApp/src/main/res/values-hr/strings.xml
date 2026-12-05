@@ -573,4 +573,7 @@
     <string name="arch_prev">Prethodna</string>
     <string name="arch_next">Sljedeća</string>
     <string name="arch_loading_all">Učitava se cijela arhiva…</string>
+    <!-- M796 (issue #27): the resume position kept on the server -->
+    <string name="playpos_sync_title">Sinkroniziraj poziciju gledanja s poslužiteljem</string>
+    <string name="playpos_sync_note">Mjesto na kojem si zaustavio snimku sprema se i na Tvheadend poslužitelj pa možeš nastaviti na drugom uređaju ili u Kodiju. Potrebno je pravo upravljanja snimkama; isključi ako više osoba dijeli jedan račun.</string>
 </resources>

@@ -92,6 +92,17 @@ class HttpDvrService(private val server: TvhServer) : DvrService {
         DvrResult.fail(httpMessage(e.httpCode))
     } catch (e: Throwable) { DvrResult.fail(e.message) }
 
+    override suspend fun setPlayPosition(id: String, positionSec: Long, watched: Boolean, knownPlayCount: Long): DvrResult = try {   // M796
+        val node = HashMap<String, JsonElement>()
+        node["uuid"] = JsonPrimitive(id)
+        node["playposition"] = JsonPrimitive(if (watched) 0L else positionSec.coerceIn(0L, Int.MAX_VALUE.toLong()))
+        if (watched) node["playcount"] = JsonPrimitive(knownPlayCount.coerceAtLeast(0L) + 1)
+        api.apiPostJson("api/idnode/save", "node", JsonObject(node))
+        DvrResult.OK
+    } catch (e: TvhHttpException) {
+        DvrResult.fail(httpMessage(e.httpCode))
+    } catch (e: Throwable) { DvrResult.fail(e.message) }
+
     // ---- M696: recording rules over the JSON API ----
     //
     // Field ids are the idnode class properties (dvr_autorec.c / dvr_timerec.c): the grid returns
