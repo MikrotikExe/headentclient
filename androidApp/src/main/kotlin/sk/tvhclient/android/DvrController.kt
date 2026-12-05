@@ -86,8 +86,48 @@ object DvrController {
     private class Pending {
         val added = ArrayList<sk.tvhclient.shared.model.DvrEntry>()
         val removed = HashSet<String>()
+        /** M817: when each [added] entry was put in (ms), by identity — see [expireAdded]. */
+        val addedAt = java.util.IdentityHashMap<sk.tvhclient.shared.model.DvrEntry, Long>()
     }
     private val pendingOps = HashMap<String, Pending>()
+
+    /**
+     * M817: how long an addition the server has not confirmed is still believed. The overlay bridges
+     * the metadata lag described above (120 s), so several times that is plenty; an entry that is still
+     * unconfirmed after it does not exist on the server (the recording was deleted elsewhere) and
+     * used to stay as a phantom scheduled entry / red dot until the app was killed.
+     */
+    private const val ADDED_TTL_MS = 10 * 60_000L
+
+    /** M817: drops additions that are too old to be a metadata lag or whose programme has ended. */
+    private fun expireAdded(serverId: String) {
+        val p = pendingOps[serverId] ?: return
+        if (p.added.isNotEmpty()) {
+            val nowMs = System.currentTimeMillis()
+            p.added.removeAll { a ->
+                val at = p.addedAt[a]
+                a.stop <= nowMs / 1000 || (at != null && nowMs - at > ADDED_TTL_MS)
+            }
+        }
+        // the entries confirmed / cancelled meanwhile (reconcile, forgetEntry) leave the times too
+        if (p.addedAt.size != p.added.size) p.addedAt.keys.removeAll { k -> p.added.none { it === k } }
+        if (p.added.isEmpty() && p.removed.isEmpty()) pendingOps.remove(serverId)
+    }
+
+    /**
+     * M817: forget everything held for a server (rights, the list of scheduled recordings, the
+     * overlay, the series rules) — after the server was edited or deleted and after a backup import
+     * (null = all servers). The rights cache has no expiry, so changed account rights or another
+     * account used to apply only after the app was killed.
+     */
+    fun reset(serverId: String? = null) {
+        if (serverId == null) {
+            accessCache.clear(); schedCache.clear(); pendingOps.clear(); rulesCache.clear()
+        } else {
+            accessCache.remove(serverId); schedCache.remove(serverId)
+            pendingOps.remove(serverId); rulesCache.remove(serverId)
+        }
+    }
 
     /** The same programme? Same channel and time overlap — a DVR entry has no eventId. */
     private fun sameSlot(
@@ -114,6 +154,7 @@ object DvrController {
     private fun overlay(
         serverId: String, list: List<sk.tvhclient.shared.model.DvrEntry>
     ): List<sk.tvhclient.shared.model.DvrEntry> {
+        expireAdded(serverId)   // M817
         val p = pendingOps[serverId] ?: return list
         val kept = list.filterNot { p.removed.contains(it.commandId) }
         if (p.added.isEmpty()) return kept
@@ -130,6 +171,7 @@ object DvrController {
     fun overlayInProgress(
         serverId: String, list: List<sk.tvhclient.shared.model.DvrEntry>
     ): List<sk.tvhclient.shared.model.DvrEntry> {
+        expireAdded(serverId)   // M817
         val p = pendingOps[serverId] ?: return list
         val nowSec = System.currentTimeMillis() / 1000
         val kept = list.filterNot { p.removed.contains(it.commandId) }
@@ -217,13 +259,15 @@ object DvrController {
                 // the state must match, otherwise the detail would report "Scheduled"
                 val nowSec = System.currentTimeMillis() / 1000
                 val live = nowSec in start until stop
-                pendingOps.getOrPut(server.id) { Pending() }.added.add(
-                    sk.tvhclient.shared.model.DvrEntry(
-                        uuid = id, dvrId = id, dispTitle = title,
-                        channelUuid = channelUuid, start = start, stop = stop,
-                        status = if (live) "recording" else "scheduled"
-                    )
+                val added = sk.tvhclient.shared.model.DvrEntry(
+                    uuid = id, dvrId = id, dispTitle = title,
+                    channelUuid = channelUuid, start = start, stop = stop,
+                    status = if (live) "recording" else "scheduled"
                 )
+                pendingOps.getOrPut(server.id) { Pending() }.let { p ->
+                    p.added.add(added)
+                    p.addedAt[added] = System.currentTimeMillis()   // M817
+                }
             }
         }
         return r

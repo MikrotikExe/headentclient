@@ -949,6 +949,7 @@ fun BackupControls(compact: Boolean = false, onImported: () -> Unit = {}) {
             ).show()
             if (ok) {
                 LivePlaylist.reset()                   // M738: the player's list belonged to the old data
+                DvrController.reset()                  // M817: so did the cached rights and recording lists
                 TabController.dataReload.value++
                 onImported()
                 // redraw the app (loads the refreshed servers and language), without killing the process

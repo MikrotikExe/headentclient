@@ -76,6 +76,7 @@ class ServersViewModel : ViewModel() {
         sk.tvhclient.shared.htsp.HtspData.reset(server.id)   // M721
         forgetLiveEpg(server.id)   // M720: the live window belongs to the old configuration
         DvrProfileAsk.clear(server.id)   // M738: the DVR profiles may differ after the edit
+        DvrController.reset(server.id)   // M817: the rights and the recording lists belong to the old configuration
         // M557: a different connection method = different channel identifiers (HTSP channelId vs HTTP
         // uuid) -> the player's process playlist and the remembered "last watched" are invalid
         if (old != null && old.connectionMode != server.connectionMode) {
@@ -94,6 +95,7 @@ class ServersViewModel : ViewModel() {
         val wasActive = store.activeId == id
         sk.tvhclient.shared.htsp.HtspData.reset(id)   // M721
         forgetLiveEpg(id)   // M720
+        DvrController.reset(id)   // M817
         store.delete(id)
         // M738 (audit B21): everything kept under the deleted server's id; its shortcuts / TV home row
         runCatching {
