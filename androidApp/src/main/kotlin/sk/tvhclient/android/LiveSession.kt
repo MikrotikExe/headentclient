@@ -33,6 +33,17 @@ internal class LiveSession {
     /** M407: an increment = a new channel/preview — PlayerUi restarts the zapping bar timer. */
     val zapPokeState = mutableStateOf(0)
 
+    /**
+     * M826 (B3): the switching list as a whole — the rows ([channelsState]) and the [uuids] / [names]
+     * derived from them are set together, so an index is valid in all three. The index is the
+     * caller's business (it depends on why the list changed).
+     */
+    fun setList(list: List<LivePlaylist.LiveChannel>) {
+        channelsState.value = list
+        uuids = list.map { it.uuid }
+        names = list.map { it.name }
+    }
+
     /** M652: now/next programme of channel [ch] into the compose states (null = unknown programme, hide the progress). */
     fun showProgramme(ch: LivePlaylist.LiveChannel?) {
         progStartState.value = ch?.nowStart ?: 0L

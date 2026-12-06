@@ -80,9 +80,7 @@ internal class LiveGroups(
             if (key == LivePlaylist.GROUP_ALL || key == LivePlaylist.GROUP_HIDDEN) null else LastTag.fromGroupKey(key)
         )
         LivePlaylist.channels = filtered
-        live.channelsState.value = filtered
-        live.uuids = filtered.map { it.uuid }
-        live.names = filtered.map { it.name }
+        live.setList(filtered)   // M826: rows + uuids + names together
         val ni = live.uuids.indexOf(live.uuidState.value)
         live.index = if (ni >= 0) ni else 0     // if the current channel is not in the group, CH+/- starts from 0
         live.indexState.value = live.index

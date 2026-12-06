@@ -159,10 +159,8 @@ internal class ChannelContextMenu(
             val cur = live.channelsState.value.toMutableList()
             if (idx in cur.indices) {
                 cur.removeAt(idx)
-                live.channelsState.value = cur
                 LivePlaylist.channels = cur
-                live.uuids = cur.map { it.uuid }
-                live.names = cur.map { it.name }
+                live.setList(cur)   // M826: rows + uuids + names together
                 if (idx < live.index) live.index--
                 live.indexState.value = live.index
                 navIndex.value = navIndex.value.coerceIn(0, (cur.size - 1).coerceAtLeast(0))
