@@ -60,6 +60,25 @@ internal fun downloadOf(uuid: String): DlItem? {
 }
 
 /** Phone: the button at the end of a recording's row — download / progress / downloaded (a tap opens the options). */
+/**
+ * M835: asks for the notification permission (Android 13+, phones) the first time a download is
+ * started — without it the download ran with no progress notification at all (the app never asked).
+ * A refusal changes nothing: the download runs and the list shows its progress.
+ */
+@Composable
+private fun rememberAskNotifications(): () -> Unit {
+    val ctx = LocalContext.current
+    val launcher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { }
+    return {
+        if (android.os.Build.VERSION.SDK_INT >= 33 && !isTvUiMode(ctx) &&
+            ctx.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) runCatching { launcher.launch(android.Manifest.permission.POST_NOTIFICATIONS) }
+    }
+}
+
 @Composable
 internal fun DownloadButton(entry: DvrEntry) {
     val ctx = LocalContext.current
@@ -67,10 +86,11 @@ internal fun DownloadButton(entry: DvrEntry) {
     val item = downloadOf(entry.uuid)
     var menu by remember { mutableStateOf(false) }
     val cs = MaterialTheme.colorScheme
+    val askNotifications = rememberAskNotifications()   // M835
     Box(
         Modifier.padding(start = 6.dp).size(40.dp).clip(CircleShape)
             .clickable {
-                if (item == null) Tvh.store.active()?.let { DownloadStore.enqueue(ctx, it, entry) } else menu = true
+                if (item == null) { askNotifications(); Tvh.store.active()?.let { DownloadStore.enqueue(ctx, it, entry) } } else menu = true
             },
         contentAlignment = Alignment.Center
     ) {
@@ -114,8 +134,9 @@ internal fun downloadActions(entry: DvrEntry): List<DlAction> {
     val lResume = stringResource(R.string.dl_resume)
     val lCancel = stringResource(R.string.dl_cancel)
     val lDelete = stringResource(R.string.dl_delete_local)
+    val askNotifications = rememberAskNotifications()   // M835
     return when {
-        item == null -> listOf(DlAction(lDownload, false) { Tvh.store.active()?.let { DownloadStore.enqueue(ctx, it, entry) } })
+        item == null -> listOf(DlAction(lDownload, false) { askNotifications(); Tvh.store.active()?.let { DownloadStore.enqueue(ctx, it, entry) } })
         item.state == DownloadStore.DONE -> listOf(DlAction(lDelete, true) { DownloadStore.remove(ctx, item.key) })
         item.pending -> listOf(
             DlAction(lPause, false) { DownloadStore.pause(ctx, item.key) },

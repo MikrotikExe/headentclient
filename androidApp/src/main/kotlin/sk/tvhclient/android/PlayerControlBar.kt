@@ -352,12 +352,18 @@ internal fun PlayerControlsOverlay(
                             modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
                             contentAlignment = Alignment.Center
                         ) {
+                            // M835: the value of the gesture itself. A TAP calls onValueChange and
+                            // onValueChangeFinished in the same frame, before the recomposition that
+                            // would deliver the new dragValue — the finish lambda then still saw the
+                            // value of the PREVIOUS gesture, so a tap jumped to where the last tap had
+                            // been (the first one to 0:00). Dragging hid it (it recomposes on the way).
+                            val gestureValue = remember { floatArrayOf(0f) }
                             androidx.compose.material3.Slider(
                                 value = frac.coerceIn(0f, 1f),
-                                onValueChange = { onDraggingSet(true); onDragValueSet(it) },
+                                onValueChange = { gestureValue[0] = it; onDraggingSet(true); onDragValueSet(it) },
                                 onValueChangeFinished = {
                                     // target within the programme time (within the reachable range)
-                                    val progMs = (dragValue.coerceIn(0f, 1f) * barLengthMs).toLong()
+                                    val progMs = (gestureValue[0].coerceIn(0f, 1f) * barLengthMs).toLong()
                                         .coerceIn(0L, barLengthMs)
                                     onPosTimeMsSet(progMs)           // immediate UI feedback
                                     onPosFractionSet(if (lengthMs > 0)
