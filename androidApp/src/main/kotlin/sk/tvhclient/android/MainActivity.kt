@@ -477,26 +477,12 @@ private fun TvHomeHost() {
             if (st is ChannelsState.Loaded) {
                 val sid = sk.tvhclient.shared.Tvh.store.active()?.id
                 val hidden = HiddenChannels.all(ctx, sid)
-                val full = st.allRows.filter { it.channel.uuid !in hidden }.map { r ->
-                    LivePlaylist.LiveChannel(
-                        uuid = r.channel.uuid, name = r.channel.name,
-                        number = r.channel.number ?: 0, numberMinor = r.channel.numberMinor, piconUrl = r.piconUrl,
-                        nowTitle = r.nowTitle ?: "", nowStart = r.nowStart, nowStop = r.nowStop
-                    )
-                }
-                val grps = st.categories.mapNotNull { cat ->
-                    val t = cat.tag ?: return@mapNotNull null
-                    val u = cat.rows.map { it.channel.uuid }.filter { it !in hidden }.toSet()
-                    if (u.isEmpty()) null else LivePlaylist.Group(t.uuid, t.name, u)
-                }
+                // M825: built in one place (LivePlaylistBuilder.kt)
+                val pl = buildLivePlaylist(st.allRows, st.categories, hidden)
+                val full = pl.full
+                val grps = pl.groups
                 // M541: hidden channels separately (a pseudo-group in the player for unhiding)
-                val hiddenList = st.allRows.filter { it.channel.uuid in hidden }.map { r ->
-                    LivePlaylist.LiveChannel(
-                        uuid = r.channel.uuid, name = r.channel.name,
-                        number = r.channel.number ?: 0, numberMinor = r.channel.numberMinor, piconUrl = r.piconUrl,
-                        nowTitle = r.nowTitle ?: "", nowStart = r.nowStart, nowStop = r.nowStop
-                    )
-                }
+                val hiddenList = pl.hidden
                 // M506: restore the last selected group (the same as in the Channels tab)
                 LivePlaylist.setChannels(
                     full, grps, LastTag.toGroupKey(LastTag.get(ctx, sid, radio = false)),
@@ -556,15 +542,18 @@ private fun TvHomeHost() {
                     )
                 }
                 // M602: numbering of radios 1…n by their order (excluding hidden ones), if the option is on
-                val fullR = RadioNumberingPref.apply(ctx, st.rows.filter { it.channel.uuid !in hiddenR }).map { radioCh(it) }
-                val grpsR = st.categories.mapNotNull { cat ->
-                    val t = cat.tag ?: return@mapNotNull null
-                    val u = cat.rows.map { it.channel.uuid }.filter { it !in hiddenR }.toSet()
-                    if (u.isEmpty()) null else LivePlaylist.Group(t.uuid, t.name, u)
-                }
+                // M825: built in one place (LivePlaylistBuilder.kt); the numbering applies to the visible
+                // and to the hidden stations separately, "now" comes from the shared map for both
+                val plR = buildLivePlaylist(
+                    st.rows, st.categories, hiddenR,
+                    renumber = { RadioNumberingPref.apply(ctx, it) },
+                    hiddenChannel = { radioCh(it) }, channel = { radioCh(it) }
+                )
+                val fullR = plR.full
+                val grpsR = plR.groups
                 // M582: hidden radios separately (a pseudo-group in the player for unhiding) — parity with TV
                 // M602-fix: hidden ones are numbered 1…n too (until now they kept the server numbers)
-                val hiddenListR = RadioNumberingPref.apply(ctx, st.rows.filter { it.channel.uuid in hiddenR }).map { radioCh(it) }
+                val hiddenListR = plR.hidden
                 LivePlaylist.setChannels(
                     fullR, grpsR, LastTag.toGroupKey(LastTag.get(ctx, sid, radio = true)),
                     favs = if (sid != null) Favorites.list(ctx, sid) else emptyList(), hidden = hiddenListR
@@ -746,29 +735,15 @@ private fun TvHomeHost() {
                             (chState as? ChannelsState.Loaded)?.let { st ->
                                 val sid2 = sk.tvhclient.shared.Tvh.store.active()?.id
                                 val hidden = HiddenChannels.all(ctx, sid2)
-                                val full = st.allRows.filter { it.channel.uuid !in hidden }.map { r ->
-                                    LivePlaylist.LiveChannel(
-                                        uuid = r.channel.uuid, name = r.channel.name,
-                                        number = r.channel.number ?: 0, numberMinor = r.channel.numberMinor, piconUrl = r.piconUrl,
-                                        nowTitle = r.nowTitle ?: "", nowStart = r.nowStart, nowStop = r.nowStop
-                                    )
-                                }
-                                val grps = st.categories.mapNotNull { cat ->
-                                    val t = cat.tag ?: return@mapNotNull null
-                                    val u = cat.rows.map { it.channel.uuid }.filter { it !in hidden }.toSet()
-                                    if (u.isEmpty()) null else LivePlaylist.Group(t.uuid, t.name, u)
-                                }
+                                // M825: built in one place (LivePlaylistBuilder.kt)
+                                val pl = buildLivePlaylist(st.allRows, st.categories, hidden)
+                                val full = pl.full
+                                val grps = pl.groups
                                 // M506: restore the group, but only if the selected channel belongs
                                 // to it — otherwise the user would click a channel and would not have
                                 // it in the CH+/- list
                                 val favs2 = if (sid2 != null) Favorites.list(ctx, sid2) else emptyList()
-                                val hiddenList2 = st.allRows.filter { it.channel.uuid in hidden }.map { r ->
-                                    LivePlaylist.LiveChannel(
-                                        uuid = r.channel.uuid, name = r.channel.name,
-                                        number = r.channel.number ?: 0, numberMinor = r.channel.numberMinor, piconUrl = r.piconUrl,
-                                        nowTitle = r.nowTitle ?: "", nowStart = r.nowStart, nowStop = r.nowStop
-                                    )
-                                }
+                                val hiddenList2 = pl.hidden
                                 val saved = LastTag.toGroupKey(LastTag.get(ctx, sid2, radio = false))
                                     ?.takeIf { k ->
                                         (k == LivePlaylist.GROUP_FAV && uuid in favs2) ||   // M541
@@ -1090,18 +1065,10 @@ fun AppMain(initialTab: Int = 0, onExitToHome: (() -> Unit)? = null) {
                 }
                 val row = st.allRows.firstOrNull { it.channel.uuid == deepUuid && it.channel.uuid !in hidden }
                     ?: return@LaunchedEffect   // unknown or hidden channel -> nothing
-                val full = st.allRows.filter { it.channel.uuid !in hidden }.map { r ->
-                    LivePlaylist.LiveChannel(
-                        uuid = r.channel.uuid, name = r.channel.name,
-                        number = r.channel.number ?: 0, numberMinor = r.channel.numberMinor, piconUrl = r.piconUrl,
-                        nowTitle = r.nowTitle ?: "", nowStart = r.nowStart, nowStop = r.nowStop
-                    )
-                }
-                val grps = st.categories.mapNotNull { cat ->
-                    val t = cat.tag ?: return@mapNotNull null
-                    val u = cat.rows.map { it.channel.uuid }.filter { it !in hidden }.toSet()
-                    if (u.isEmpty()) null else LivePlaylist.Group(t.uuid, t.name, u)
-                }
+                // M825: built in one place (LivePlaylistBuilder.kt); the deep link passes no hidden list
+                val pl = buildLivePlaylist(st.allRows, st.categories, hidden, withHidden = false)
+                val full = pl.full
+                val grps = pl.groups
                 LivePlaylist.setChannels(
                     full, grps, LastTag.toGroupKey(LastTag.get(homeCtx, sid, radio = false)),
                     favs = if (sid != null) Favorites.list(homeCtx, sid) else emptyList()

@@ -176,35 +176,38 @@ fun ChannelsScreen(vm: ChannelsViewModel = viewModel(), resetSignal: Int = 0, on
             FavoriteShortcuts.rowsLoaded(ctx, srv?.id, st.allRows, epgMap, st.radioRows)   // M573 / M580 / M809
             val nowS = System.currentTimeMillis() / 1000
             val hidden = HiddenChannels.all(ctx, srv?.id)
-            val full = st.allRows.filter { it.channel.uuid !in hidden }.map { r ->
-                val (nt, ns, ne) = currentNow(r, epgMap[r.channel.uuid], nowS)
-                val nx = epgMap[r.channel.uuid]?.firstOrNull { it.start >= (if (ne > 0) ne else nowS) }
-                LivePlaylist.LiveChannel(
-                    uuid = r.channel.uuid,
-                    name = r.channel.name,
-                    number = r.channel.number ?: 0, numberMinor = r.channel.numberMinor,
-                    piconUrl = r.piconUrl,
-                    nowTitle = nt ?: "",
-                    nowStart = ns,
-                    nowStop = ne,
-                    nextTitle = nx?.title ?: "",
-                    nextStart = nx?.start ?: 0,
-                    nextStop = nx?.stop ?: 0
-                )
-            }
-            val grps = st.categories.mapNotNull { cat ->
-                val t = cat.tag ?: return@mapNotNull null
-                val u = cat.rows.map { it.channel.uuid }.filter { it !in hidden }.toSet()
-                if (u.isEmpty()) null else LivePlaylist.Group(t.uuid, t.name, u)
-            }
+            // M825: built in one place (LivePlaylistBuilder.kt); this screen adds now/next from the
+            // EPG to the visible channels and leaves the hidden ones without a programme
+            val pl = buildLivePlaylist(
+                st.allRows, st.categories, hidden,
+                hiddenChannel = { r ->
+                    LivePlaylist.LiveChannel(
+                        uuid = r.channel.uuid, name = r.channel.name,
+                        number = r.channel.number ?: 0, numberMinor = r.channel.numberMinor, piconUrl = r.piconUrl,
+                        nowTitle = "", nowStart = 0, nowStop = 0
+                    )
+                },
+                channel = { r ->
+                    val (nt, ns, ne) = currentNow(r, epgMap[r.channel.uuid], nowS)
+                    val nx = epgMap[r.channel.uuid]?.firstOrNull { it.start >= (if (ne > 0) ne else nowS) }
+                    LivePlaylist.LiveChannel(
+                        uuid = r.channel.uuid,
+                        name = r.channel.name,
+                        number = r.channel.number ?: 0, numberMinor = r.channel.numberMinor,
+                        piconUrl = r.piconUrl,
+                        nowTitle = nt ?: "",
+                        nowStart = ns,
+                        nowStop = ne,
+                        nextTitle = nx?.title ?: "",
+                        nextStart = nx?.start ?: 0,
+                        nextStop = nx?.stop ?: 0
+                    )
+                }
+            )
+            val full = pl.full
+            val grps = pl.groups
             // M541: hidden channels and the order of favourites for the player on a phone too
-            val hiddenList = st.allRows.filter { it.channel.uuid in hidden }.map { r ->
-                LivePlaylist.LiveChannel(
-                    uuid = r.channel.uuid, name = r.channel.name,
-                    number = r.channel.number ?: 0, numberMinor = r.channel.numberMinor, piconUrl = r.piconUrl,
-                    nowTitle = "", nowStart = 0, nowStop = 0
-                )
-            }
+            val hiddenList = pl.hidden
             val favList = srv?.id?.let { Favorites.list(ctx, it) } ?: emptyList()
             // M566: the player's group = the current selection in the list (Favourites / tag / All)
             val restore = when {
