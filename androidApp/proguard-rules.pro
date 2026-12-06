@@ -90,3 +90,9 @@
 -keep class sk.tvhclient.android.TvHomeRefreshWorker {
     public <init>(android.content.Context, androidx.work.WorkerParameters);
 }
+
+# M822-fix: WorkManager creates its Room database by reflection (WorkDatabase_Impl()). With R8 the
+# no-argument constructor was removed and every start of the release build crashed in
+# androidx.startup (NoSuchMethodException: androidx.work.impl.WorkDatabase_Impl.<init> []).
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
+-keep class androidx.work.impl.WorkDatabase_Impl { *; }
