@@ -89,6 +89,12 @@ class ServersViewModel : ViewModel() {
         }
         refresh()
         TabController.dataReload.value++
+        syncTvHomeRefresh()   // M822: the first server -> the background refresh can be scheduled
+    }
+
+    /** M822: the background refresh of the TV home row follows the server list (none = cancelled). */
+    private fun syncTvHomeRefresh() {
+        runCatching { TvHomeRefresh.sync(sk.tvhclient.shared.storage.AppContextHolder.context) }
     }
 
     fun delete(id: String) {
@@ -109,6 +115,7 @@ class ServersViewModel : ViewModel() {
         }
         refresh()
         TabController.dataReload.value++
+        syncTvHomeRefresh()   // M822: no server left -> nothing to refresh
     }
 
     fun setActive(id: String) {

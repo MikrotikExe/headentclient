@@ -39,10 +39,22 @@ class StreamLocks(context: Context, private val tag: String) {
             }
             if (cpuLock?.isHeld == false) cpuLock?.acquire()
         }
+        synchronized(holders) { if (!counted) { counted = true; holders[0]++ } }   // M822
     }
 
     fun release() {
         runCatching { if (wifiLock?.isHeld == true) wifiLock?.release() }
         runCatching { if (cpuLock?.isHeld == true) cpuLock?.release() }
+        synchronized(holders) { if (counted) { counted = false; if (holders[0] > 0) holders[0]-- } }   // M822
+    }
+
+    /** M822: this owner is between [acquire] and [release] (guarded by [holders]). */
+    private var counted = false
+
+    companion object {
+        private val holders = IntArray(1)
+        /** M822: some owner holds its locks = a stream is playing (the player or the radio service),
+         *  whatever the connection mode. The background refresh of the TV home row keeps away then. */
+        val anyHeld: Boolean get() = synchronized(holders) { holders[0] > 0 }
     }
 }

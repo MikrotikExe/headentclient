@@ -639,4 +639,6 @@
     <string name="mtv_hint_bar_seek">▲ الشريط الزمني</string>
     <string name="ts_seconds_fmt">%1$d s</string>
     <string name="ts_ms_fmt">%1$d ms</string>
+    <string name="tv_home_refresh_title">تحديث صف المفضلة في الخلفية</string>
+    <string name="tv_home_refresh_note">يُبقي البرامج في صف المفضلة على الشاشة الرئيسية لـ Android TV محدَّثة. يتصل التطبيق بالخادم لفترة وجيزة كل 30 دقيقة تقريبًا، حتى عندما يكون مغلقًا.</string>
 </resources>

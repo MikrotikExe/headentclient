@@ -93,6 +93,10 @@ class TvhApplication : Application() {
         // access (M512 recovery included), which rethrows exactly as it did until now.
         Thread({
             runCatching { sk.tvhclient.shared.Tvh.store.list() }
+            // M822: the background refresh of the TV home row — (re)schedule it while the option is
+            // on, cancel it when the row or the server is gone. Here, because it reads the server
+            // store, which must not be opened on the main thread (above).
+            runCatching { if (TvHomeRefreshPref.get(this)) TvHomeRefresh.sync(this) }
         }, "HeadentClient:storeWarmup").apply { isDaemon = true }.start()
         // M743 (Play vitals 1.0.6: ANR in PlayerActivity.createPlayer / libvlc init): the first
         // `LibVLC(...)` loads the native libraries (libvlc.so is tens of MB) on the main thread.
@@ -120,8 +124,8 @@ class TvhApplication : Application() {
             }
             override fun onActivityPaused(a: android.app.Activity) { if (resumedActivities > 0) resumedActivities-- }
             override fun onActivityCreated(a: android.app.Activity, b: android.os.Bundle?) {}
-            override fun onActivityStarted(a: android.app.Activity) {}
-            override fun onActivityStopped(a: android.app.Activity) {}
+            override fun onActivityStarted(a: android.app.Activity) { AppForeground.startedActivities++ }   // M822
+            override fun onActivityStopped(a: android.app.Activity) { if (AppForeground.startedActivities > 0) AppForeground.startedActivities-- }   // M822
             override fun onActivitySaveInstanceState(a: android.app.Activity, b: android.os.Bundle) {}
             override fun onActivityDestroyed(a: android.app.Activity) {}
         })
@@ -135,6 +139,9 @@ class TvhApplication : Application() {
 object AppForeground {
     @Volatile var resumedActivities = 0
     val isForeground: Boolean get() = resumedActivities > 0
+    /** M822: activities started and not yet stopped — also counts a visible but not resumed one
+     *  (picture-in-picture, a dialog of another app over it); the background refresh keeps away. */
+    @Volatile var startedActivities = 0
 }
 
 /**

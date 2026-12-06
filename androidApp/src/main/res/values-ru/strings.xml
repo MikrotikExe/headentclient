@@ -639,4 +639,6 @@
     <string name="mtv_hint_bar_seek">▲ Полоса времени</string>
     <string name="ts_seconds_fmt">%1$d s</string>
     <string name="ts_ms_fmt">%1$d ms</string>
+    <string name="tv_home_refresh_title">Обновлять ряд избранного в фоне</string>
+    <string name="tv_home_refresh_note">Передачи в ряду избранного на главном экране Android TV остаются актуальными. Приложение примерно каждые 30 минут ненадолго подключается к серверу, даже когда оно закрыто.</string>
 </resources>

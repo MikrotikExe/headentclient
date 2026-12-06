@@ -639,4 +639,6 @@
     <string name="mtv_hint_bar_seek">▲ টাইম বার</string>
     <string name="ts_seconds_fmt">%1$d s</string>
     <string name="ts_ms_fmt">%1$d ms</string>
+    <string name="tv_home_refresh_title">পটভূমিতে প্রিয় সারি রিফ্রেশ করুন</string>
+    <string name="tv_home_refresh_note">Android TV হোম স্ক্রিনের প্রিয় সারিতে অনুষ্ঠানগুলো হালনাগাদ রাখে। অ্যাপ বন্ধ থাকলেও এটি প্রায় প্রতি 30 মিনিটে অল্প সময়ের জন্য সার্ভারে সংযুক্ত হয়।</string>
 </resources>

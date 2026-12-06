@@ -639,4 +639,6 @@
     <string name="mtv_hint_bar_seek">▲ Времева лента</string>
     <string name="ts_seconds_fmt">%1$d s</string>
     <string name="ts_ms_fmt">%1$d ms</string>
+    <string name="tv_home_refresh_title">Обновяване на реда с любими във фонов режим</string>
+    <string name="tv_home_refresh_note">Предаванията в реда с любими на началния екран на Android TV остават актуални. Приложението се свързва за кратко със сървъра приблизително на всеки 30 минути, дори когато е затворено.</string>
 </resources>

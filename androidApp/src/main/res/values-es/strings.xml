@@ -639,4 +639,6 @@
     <string name="mtv_hint_bar_seek">▲ Barra de tiempo</string>
     <string name="ts_seconds_fmt">%1$d s</string>
     <string name="ts_ms_fmt">%1$d ms</string>
+    <string name="tv_home_refresh_title">Actualizar la fila de favoritos en segundo plano</string>
+    <string name="tv_home_refresh_note">Mantiene al día los programas de la fila de favoritos en la pantalla de inicio de Android TV. La aplicación se conecta brevemente al servidor cada 30 minutos aproximadamente, incluso cuando está cerrada.</string>
 </resources>

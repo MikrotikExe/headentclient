@@ -639,4 +639,6 @@
     <string name="mtv_hint_bar_seek">▲ Časová lišta</string>
     <string name="ts_seconds_fmt">%1$d s</string>
     <string name="ts_ms_fmt">%1$d ms</string>
+    <string name="tv_home_refresh_title">Obnovovat řádek oblíbených na pozadí</string>
+    <string name="tv_home_refresh_note">Pořady v řádku oblíbených na domovské obrazovce Android TV zůstanou aktuální. Aplikace se přibližně každých 30 minut krátce připojí k serveru, i když je zavřená.</string>
 </resources>

@@ -78,6 +78,33 @@ object FavoriteShortcuts {
     }
 
     /**
+     * M822: the background refresh ([TvHomeRefreshWorker]) loaded the channels and now/next of the
+     * favourites while the app is closed — the same publishing as after [rowsLoaded], but awaited
+     * (the worker must not finish before the row is written). It runs as [job], so a change coming
+     * from the app itself replaces it exactly like any other pending publish. [epgMap] only holds
+     * the favourites — all the row needs; the running app hands over its full map again with its
+     * next [rowsLoaded].
+     */
+    suspend fun refreshFromBackground(
+        ctx: Context, serverId: String, all: List<ChannelRow>, radio: List<ChannelRow>,
+        epgMap: Map<String, List<EpgEvent>>
+    ) {
+        val app = ctx.applicationContext
+        rows = all.associateBy { it.channel.uuid }
+        radioRows = radio.associateBy { it.channel.uuid }
+        if (epgMap.isNotEmpty()) epg = epgMap
+        job?.cancel()
+        val j = scope.launch {
+            try { publish(app, serverId) }
+            catch (e: CancellationException) { throw e }
+            catch (e: Throwable) { CrashLogger.report(app, "FavoriteShortcuts", e) }
+        }
+        job = j
+        try { j.join() }
+        catch (e: CancellationException) { j.cancel(); throw e }   // the worker was stopped
+    }
+
+    /**
      * M738 (audit B21): the server the shortcuts and the TV home row were made for is gone — the
      * launcher shortcuts and the row are removed (publish() returned early without an active server,
      * so they stayed, pointing at channels that no longer exist). The next active server publishes

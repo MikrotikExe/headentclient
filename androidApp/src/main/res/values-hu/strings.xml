@@ -639,4 +639,6 @@
     <string name="mtv_hint_bar_seek">▲ Idősáv</string>
     <string name="ts_seconds_fmt">%1$d s</string>
     <string name="ts_ms_fmt">%1$d ms</string>
+    <string name="tv_home_refresh_title">Kedvencek sorának frissítése a háttérben</string>
+    <string name="tv_home_refresh_note">Naprakészen tartja a műsorokat az Android TV kezdőképernyőjén lévő kedvencek sorában. Az alkalmazás körülbelül 30 percenként rövid időre csatlakozik a szerverhez, akkor is, ha be van zárva.</string>
 </resources>

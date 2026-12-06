@@ -639,4 +639,6 @@
     <string name="mtv_hint_bar_seek">▲ Bilah waktu</string>
     <string name="ts_seconds_fmt">%1$d s</string>
     <string name="ts_ms_fmt">%1$d ms</string>
+    <string name="tv_home_refresh_title">Segarkan baris favorit di latar belakang</string>
+    <string name="tv_home_refresh_note">Menjaga acara di baris favorit pada layar utama Android TV tetap terbaru. Aplikasi terhubung sebentar ke server kira-kira setiap 30 menit, bahkan saat ditutup.</string>
 </resources>

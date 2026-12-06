@@ -639,4 +639,6 @@
     <string name="mtv_hint_bar_seek">▲ Временска трака</string>
     <string name="ts_seconds_fmt">%1$d s</string>
     <string name="ts_ms_fmt">%1$d ms</string>
+    <string name="tv_home_refresh_title">Освежавај ред омиљених у позадини</string>
+    <string name="tv_home_refresh_note">Емисије у реду омиљених на почетном екрану Android TV-а остају ажурне. Апликација се отприлике сваких 30 минута накратко повезује са сервером, чак и када је затворена.</string>
 </resources>

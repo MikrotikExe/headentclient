@@ -639,4 +639,6 @@
     <string name="mtv_hint_bar_seek">▲ Смуга часу</string>
     <string name="ts_seconds_fmt">%1$d s</string>
     <string name="ts_ms_fmt">%1$d ms</string>
+    <string name="tv_home_refresh_title">Оновлювати ряд обраного у фоні</string>
+    <string name="tv_home_refresh_note">Передачі в ряду обраного на головному екрані Android TV залишаються актуальними. Застосунок приблизно кожні 30 хвилин ненадовго підключається до сервера, навіть коли його закрито.</string>
 </resources>

@@ -500,6 +500,18 @@ internal fun AppearanceSettings(ctx: android.content.Context) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.dpadReadable().padding(horizontal = 8.dp, vertical = 4.dp)
             )
+            // M822: background refresh of the favourites row on the Android TV home screen —
+            // off by default, see TvHomeRefreshPref (only where the row exists)
+            if (TvHomeChannel.supported(ctx)) {
+                SettingsGroupDivider()
+                var bgRefresh by remember { mutableStateOf(TvHomeRefreshPref.get(ctx)) }
+                SettingsSwitchRow(
+                    label = stringResource(R.string.tv_home_refresh_title),
+                    note = stringResource(R.string.tv_home_refresh_note),
+                    checked = bgRefresh,
+                    onChange = { v -> bgRefresh = v; TvHomeRefreshPref.set(ctx, v) }
+                )
+            }
         }
     }
     // M602: radio numbering from 1

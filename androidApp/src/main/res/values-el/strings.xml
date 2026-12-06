@@ -639,4 +639,6 @@
     <string name="mtv_hint_bar_seek">▲ Γραμμή χρόνου</string>
     <string name="ts_seconds_fmt">%1$d s</string>
     <string name="ts_ms_fmt">%1$d ms</string>
+    <string name="tv_home_refresh_title">Ανανέωση της σειράς αγαπημένων στο παρασκήνιο</string>
+    <string name="tv_home_refresh_note">Διατηρεί ενημερωμένα τα προγράμματα στη σειρά αγαπημένων στην αρχική οθόνη του Android TV. Η εφαρμογή συνδέεται για λίγο στον διακομιστή περίπου κάθε 30 λεπτά, ακόμη και όταν είναι κλειστή.</string>
 </resources>

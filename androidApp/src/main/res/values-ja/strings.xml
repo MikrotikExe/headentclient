@@ -639,4 +639,6 @@
     <string name="mtv_hint_bar_seek">▲ 時間バー</string>
     <string name="ts_seconds_fmt">%1$d s</string>
     <string name="ts_ms_fmt">%1$d ms</string>
+    <string name="tv_home_refresh_title">お気に入りの行をバックグラウンドで更新</string>
+    <string name="tv_home_refresh_note">Android TV のホーム画面にあるお気に入りの行の番組を最新に保ちます。アプリは閉じているときも、約 30 分ごとにサーバーへ短時間接続します。</string>
 </resources>

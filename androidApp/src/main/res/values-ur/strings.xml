@@ -639,4 +639,6 @@
     <string name="mtv_hint_bar_seek">▲ ٹائم بار</string>
     <string name="ts_seconds_fmt">%1$d s</string>
     <string name="ts_ms_fmt">%1$d ms</string>
+    <string name="tv_home_refresh_title">پس منظر میں پسندیدہ قطار تازہ کریں</string>
+    <string name="tv_home_refresh_note">Android TV ہوم اسکرین کی پسندیدہ قطار میں پروگرام تازہ رکھتا ہے۔ ایپ بند ہونے پر بھی تقریباً ہر 30 منٹ بعد مختصر وقت کے لیے سرور سے جڑتی ہے۔</string>
 </resources>

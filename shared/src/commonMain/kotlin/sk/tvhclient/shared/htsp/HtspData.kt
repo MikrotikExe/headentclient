@@ -388,6 +388,78 @@ object HtspData {
         }
     }
 
+    // ---- M822: one short connection for the background refresh of the TV home row ----
+
+    /** M822: what [nowNextOnce] loaded — the channels and tags, and now/next of the channels asked for. */
+    class OnceResult(
+        val channels: List<Channel>,
+        val tags: List<ChannelTag>,
+        val epg: Map<String, List<EpgEvent>>
+    )
+
+    /**
+     * M822: the channel list and now/next of [channelIds] over ONE short connection of its own, which
+     * is closed before this returns — for the background refresh of the favourites row while the app
+     * is closed (the shared session would stay connected for minutes). null = nothing was loaded.
+     *
+     * Older servers count every HTSP connection against the account's connection limit, so:
+     *  - nothing is opened while a stream of ours runs, while the shared connection is alive (it
+     *    already holds the account's slot) or inside a connlimit backoff,
+     *  - one attempt only, no retries; a refusal is neither reported nor counted into the backoff
+     *    (it says nothing about the app's own connection),
+     *  - the programmes are asked for FIRST and the metadata last: after enableAsyncMetadata the
+     *    server sends every recording, and the getEvents replies would wait behind them. The dump is
+     *    read only up to the first recording (channels and tags are complete by then),
+     *  - everything is bounded by [timeoutMs].
+     */
+    suspend fun nowNextOnce(
+        server: TvhServer, channelIds: List<String>, nowSec: Long, timeoutMs: Long = 20_000
+    ): OnceResult? {
+        if (streaming || connLimitActive(server) || HtspSessions.peek(server.id) != null) return null
+        val client = HtspClient(server.host, server.htspPort, server.username, server.password)
+        return try {
+            kotlinx.coroutines.withTimeoutOrNull<OnceResult?>(timeoutMs) {
+                client.connect()
+                val raw = LinkedHashMap<Long, List<EpgEvent>>()
+                for (id in channelIds) {
+                    val cid = id.toLongOrNull() ?: continue
+                    // M398: some builds answer with the events of all channels -> only this channel's
+                    fun clean(l: List<Map<String, Any?>>) = l.mapNotNull { mapEvent(it) }.filter { it.channelUuid == cid.toString() }
+                    var evs = clean(client.getEvents(cid, numFollowing = 4))
+                    // M551-fix2 / M619: no (or a stale) now pointer -> a time window instead
+                    if (evs.none { it.stop > nowSec }) {
+                        evs = evs + clean(client.getEvents(cid, numFollowing = 0, maxTime = nowSec + 12 * 3600L))
+                    }
+                    raw[cid] = evs
+                }
+                val meta = client.fetchMetadata(
+                    withEpg = false, channelsOnly = true, nowSec = nowSec, overallTimeoutMs = timeoutMs
+                )
+                // a dump cut short would drop favourites from the row -> nothing rather than a part
+                if (!meta.syncDone || meta.channels.isEmpty()) return@withTimeoutOrNull null
+                val out = HashMap<String, List<EpgEvent>>()
+                for ((cid, evs) in raw) {
+                    // M715: the server's "now" pointer keeps an overrunning programme current
+                    val nowId = meta.channels.firstOrNull { longOf(it, "channelId") == cid }
+                        ?.let { longOf(it, "eventId") }?.takeIf { it > 0 }
+                    val list = markOverrun(evs, nowId, nowSec)
+                        .filter { it.stop > nowSec || it.running }
+                        .distinctBy { it.eventId ?: "${it.start}-${it.title}" }
+                        .sortedBy { it.start }
+                        .take(4)
+                    if (list.isNotEmpty()) out[cid.toString()] = list
+                }
+                OnceResult(channels(meta), tags(meta), out)
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            null   // unreachable, refused (connlimit), wrong password...: the caller keeps what it has
+        } finally {
+            client.close()
+        }
+    }
+
     /**
      * Drops the cached snapshots (a forced reload). M721: it no longer closes the shared connection —
      * since M693 one session serves every screen, so a refresh on the archive screen closed the

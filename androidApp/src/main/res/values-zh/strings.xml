@@ -639,4 +639,6 @@
     <string name="mtv_hint_bar_seek">▲ 时间条</string>
     <string name="ts_seconds_fmt">%1$d s</string>
     <string name="ts_ms_fmt">%1$d ms</string>
+    <string name="tv_home_refresh_title">在后台刷新收藏行</string>
+    <string name="tv_home_refresh_note">让 Android TV 主屏幕上收藏行中的节目保持最新。即使应用已关闭，也会大约每 30 分钟短暂连接一次服务器。</string>
 </resources>

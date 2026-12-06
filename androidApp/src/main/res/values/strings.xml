@@ -639,4 +639,6 @@
     <string name="mtv_hint_seek">&#9664;&#9654; Move in time &#183; OK Jump &#183; &#9650; Channels</string>
     <string name="mtv_hint_bar">&#9650; Channels</string>
     <string name="mtv_hint_bar_seek">&#9650; Time bar</string>
+    <string name="tv_home_refresh_title">Refresh the favourites row in the background</string>
+    <string name="tv_home_refresh_note">Keeps the programmes in the favourites row on the Android TV home screen current. The app briefly connects to the server about every 30 minutes, even when it is closed.</string>
 </resources>

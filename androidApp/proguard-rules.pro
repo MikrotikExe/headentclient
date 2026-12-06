@@ -82,3 +82,11 @@
 
 # --- Compose (R8-friendly, just to be safe with tooling) -------------------
 -dontwarn androidx.compose.**
+
+# --- WorkManager (M822) ----------------------------------------------------
+# WorkManager stores the worker's class name in its database and creates the worker from it by
+# reflection. The library's own consumer rules keep ListenableWorker subclasses; this states it
+# explicitly for our worker, so a scheduled work always finds its class after an update.
+-keep class sk.tvhclient.android.TvHomeRefreshWorker {
+    public <init>(android.content.Context, androidx.work.WorkerParameters);
+}

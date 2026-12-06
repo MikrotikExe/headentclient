@@ -639,4 +639,6 @@
     <string name="mtv_hint_seek">&#9664;&#9654; Se déplacer dans le temps &#183; OK Sauter &#183; &#9650; Chaînes</string>
     <string name="mtv_hint_bar">&#9650; Chaînes</string>
     <string name="mtv_hint_bar_seek">&#9650; Barre de temps</string>
+    <string name="tv_home_refresh_title">Actualiser la rangée des favoris en arrière-plan</string>
+    <string name="tv_home_refresh_note">Garde à jour les programmes de la rangée des favoris sur l\'écran d\'accueil d\'Android TV. L\'application se connecte brièvement au serveur environ toutes les 30 minutes, même lorsqu\'elle est fermée.</string>
 </resources>

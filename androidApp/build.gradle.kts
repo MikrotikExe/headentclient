@@ -145,6 +145,7 @@ dependencies {
     implementation(project(":shared"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.tvprovider)   // M580: favourites row on the Android TV home screen
+    implementation(libs.androidx.work.runtime.ktx)   // M822: background refresh of that row (WorkManager)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)

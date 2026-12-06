@@ -639,4 +639,6 @@
     <string name="mtv_hint_bar_seek">▲ Barra del tempo</string>
     <string name="ts_seconds_fmt">%1$d s</string>
     <string name="ts_ms_fmt">%1$d ms</string>
+    <string name="tv_home_refresh_title">Aggiorna la riga dei preferiti in background</string>
+    <string name="tv_home_refresh_note">Mantiene aggiornati i programmi nella riga dei preferiti sulla schermata Home di Android TV. L\'app si collega brevemente al server ogni 30 minuti circa, anche quando è chiusa.</string>
 </resources>

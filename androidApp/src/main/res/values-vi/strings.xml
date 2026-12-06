@@ -639,4 +639,6 @@
     <string name="mtv_hint_bar_seek">▲ Thanh thời gian</string>
     <string name="ts_seconds_fmt">%1$d s</string>
     <string name="ts_ms_fmt">%1$d ms</string>
+    <string name="tv_home_refresh_title">Làm mới hàng yêu thích trong nền</string>
+    <string name="tv_home_refresh_note">Giữ cho chương trình trong hàng yêu thích trên màn hình chính Android TV luôn cập nhật. Ứng dụng sẽ kết nối nhanh tới máy chủ khoảng 30 phút một lần, ngay cả khi đã đóng.</string>
 </resources>

@@ -639,4 +639,6 @@
     <string name="mtv_hint_bar_seek">▲ Bara de timp</string>
     <string name="ts_seconds_fmt">%1$d s</string>
     <string name="ts_ms_fmt">%1$d ms</string>
+    <string name="tv_home_refresh_title">Actualizează rândul de favorite în fundal</string>
+    <string name="tv_home_refresh_note">Păstrează la zi programele din rândul de favorite de pe ecranul de pornire Android TV. Aplicația se conectează pentru scurt timp la server aproximativ la fiecare 30 de minute, chiar și când este închisă.</string>
 </resources>
