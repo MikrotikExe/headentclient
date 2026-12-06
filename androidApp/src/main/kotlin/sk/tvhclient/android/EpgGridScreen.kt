@@ -151,6 +151,22 @@ private fun collapseDvrOverlaps(
     return out
 }
 
+/**
+ * M830: the finished recordings of the guide's days, per channel (uuid, the name as a fallback),
+ * with overlapping copies of one programme collapsed. Only the recordings inside [from, to) are
+ * grouped — in HTSP mode the list is the whole archive and all of it used to be grouped and sorted.
+ */
+private fun dvrByChannelFor(
+    entries: List<sk.tvhclient.shared.model.DvrEntry>?,
+    from: Long,
+    to: Long
+): Map<String, List<sk.tvhclient.shared.model.DvrEntry>> {
+    if (entries == null) return emptyMap()
+    return entries.filter { it.stop > from && it.start < to }
+        .groupBy { it.channelUuid.ifBlank { it.channelName } }
+        .mapValues { (_, list) -> collapseDvrOverlaps(list) }
+}
+
 /** A single merged recording block for the grid (finished = green, in progress = red). */
 private data class RecBlock(
     val start: Long,
@@ -368,7 +384,9 @@ fun EpgGridScreen(
     val epgLoading by epgVm.loading.collectAsState()
     val epgGen by epgVm.gen.collectAsState()
     // HTSP: one connection, progressively all channels (a no-op for HTTP)
-    LaunchedEffect(epgGen) { epgVm.loadHtsp() }
+    // M830: also on every opening from the player and about once a minute while the guide is shown —
+    // the ViewModel then retries a failed load / reloads a stale one (a no-op otherwise)
+    LaunchedEffect(epgGen, openToken, now / 60) { epgVm.loadHtsp() }
     val epg = remember(epgFull, seed) {
         // the seed (now/next) as a basis so that something shows at once; per-channel EPG
         // (progressive) overwrites the channels where we already have full data
@@ -398,18 +416,31 @@ fun EpgGridScreen(
             dvrVm.refresh()
         }
     }
-    val dvrByChannel = remember(dvrState) {
-        // In the grid we want one block per programme. The same programme may be
-        // recorded several times with slightly different times (padding) -> we merge
-        // recordings with the same title that overlap in time, and keep
-        // the one with the largest file (the most complete copy to play).
-        // The archive (DvrScreen) stays untouched — all recordings are visible there.
-        // We match to a channel by UUID (not by name), the name is only a fallback — otherwise
-        // the block would appear on all identically named channels (e.g. regional ITV1 HD).
-        (dvrState as? DvrState.Loaded)?.entries
-            ?.groupBy { it.channelUuid.ifBlank { it.channelName } }
-            ?.mapValues { (_, list) -> collapseDvrOverlaps(list) }
-            ?: emptyMap()
+    // In the grid we want one block per programme. The same programme may be
+    // recorded several times with slightly different times (padding) -> we merge
+    // recordings with the same title that overlap in time, and keep
+    // the one with the largest file (the most complete copy to play).
+    // The archive (DvrScreen) stays untouched — all recordings are visible there.
+    // We match to a channel by UUID (not by name), the name is only a fallback — otherwise
+    // the block would appear on all identically named channels (e.g. regional ITV1 HD).
+    // M830: only the days the guide can show (the range from Settings, one more day on each side so
+    // that a copy overlapping the edge still joins its cluster). The first value is computed in
+    // place — the marks and the D-pad cells are there in the first frame, as before — every later
+    // DVR refresh (every 2.5 min, after a recording...) is computed off the main thread and the
+    // previous marks stay until it is done.
+    val dvrFrom = remember(EpgRangePref.backStateOf(context).value, now / 3600) {
+        dayStartSec(-EpgRangePref.backStateOf(context).value) - 86400L
+    }
+    val dvrTo = remember(EpgRangePref.fwdStateOf(context).value, now / 3600) {
+        dayStartSec(EpgRangePref.fwdStateOf(context).value) + 2 * 86400L
+    }
+    val dvrInitial = remember { dvrByChannelFor((dvrState as? DvrState.Loaded)?.entries, dvrFrom, dvrTo) }
+    val dvrByChannel by androidx.compose.runtime.produceState(dvrInitial, dvrState, dvrFrom, dvrTo) {
+        val entries = (dvrState as? DvrState.Loaded)?.entries
+        value = if (entries == null) emptyMap()
+            else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                dvrByChannelFor(entries, dvrFrom, dvrTo)
+            }
     }
     val recordingList = remember(dvrState) {
         (dvrState as? DvrState.Loaded)?.recording ?: emptyList()
@@ -426,7 +457,6 @@ fun EpgGridScreen(
             .mapValues { (_, list) -> collapseDvrOverlaps(list) }
     }
 
-    val hScroll = rememberScrollState()
     val density = androidx.compose.ui.platform.LocalDensity.current
     val configuration = LocalConfiguration.current
     // M388: compact density (phone <600dp only), toggled by a button in the header
@@ -435,6 +465,16 @@ fun EpgGridScreen(
     val epgCompact = configuration.smallestScreenWidthDp < 600 &&
         EpgDensityPref.compactStateOf(ctxDen).value
     val pxMin = if (epgCompact) 3 else PX_PER_MIN
+    // M830: the grid starts AT the "now" position. It used to start at 0, composed every visible row
+    // for the early morning, and only then the effect below jumped to "now" and all rows were built
+    // again. The same formula as in the effect (today, "now" centred in the visible timeline).
+    val initialNowPx = remember {
+        val nowMin = ((currentTimeSeconds() - dayStart) / 60).toInt()
+        val halfVisMin = ((configuration.screenWidthDp - chanColFor(configuration.screenWidthDp, epgCompact)) / 2) / pxMin
+        with(density) { ((nowMin - halfVisMin).coerceIn(0, DAY_MIN) * pxMin).dp.toPx() }.toInt()
+    }
+    val hScroll = rememberScrollState(initial = initialNowPx)
+    val firstJump = remember { booleanArrayOf(true) }   // M830
 
     // The visible time window (in minutes) — the rows render only the blocks nearby,
     // not all ~40. We bucket by 30 min, so that there is no redraw on every
@@ -446,8 +486,20 @@ fun EpgGridScreen(
     val winBucket by remember(pxPerMinPx) {
         androidx.compose.runtime.derivedStateOf { (hScroll.value / pxPerMinPx / 30f).toInt() }
     }
-    val visStartMin = winBucket * 30 - screenWMin
-    val visEndMin = winBucket * 30 + screenWMin * 2 + 30
+    // M830: the window was [bucket - screen, bucket + 2 x screen + 30] with the FULL screen width
+    // (the channel column included) — about four times what is visible, in every row. The scroll
+    // position lies in [bucket, bucket + 30), so the visible part ends at most at bucket + 30 + the
+    // timeline width. Margins on top of that:
+    //  - before: a quarter of the screen, but at least the widest focus bubble (M377, 340 dp) — a
+    //    selected short block just left of the edge must stay composed, its bubble reaches into view;
+    //  - after: half a screen, but at least 90 min, so that a fast fling on a narrow phone does not
+    //    outrun the window (there the result stays close to the old one; the gain is on TV / tablets:
+    //    960 dp -> 430 min instead of 750).
+    // The D-pad selection (navCells / selectRowAt / moveHorizontal) does not depend on this window;
+    // the centring scroll puts the selected block into the visible part, which is always inside it.
+    val visWMin = screenWMin - chanColFor(configuration.screenWidthDp, epgCompact) / pxMin
+    val visStartMin = winBucket * 30 - maxOf(screenWMin / 4, 340 / pxMin + 5)
+    val visEndMin = winBucket * 30 + 30 + visWMin + maxOf(screenWMin / 2, 90)
 
     // Smooth scrolling across the day boundary: at the edge of the timeline, switch the day.
     // Detection outside nested-scroll: we observe the finger movement directly (Initial pass,
@@ -466,7 +518,9 @@ fun EpgGridScreen(
         val targetPx = when (pendingJump) {
             DayJump.END -> hScroll.maxValue
             DayJump.START -> 0
-            null -> {
+            // M830: the first run after opening — the position was already set as the initial scroll
+            // value (not computed again: a minute later it would shift by a few pixels)
+            null -> if (firstJump[0] && dayOffset == 0) initialNowPx.coerceAtMost(hScroll.maxValue) else {
                 val nowMin = if (dayOffset == 0)
                     (((currentTimeSeconds() - dayStart) / 60).toInt()) else 0
                 // centre "now" in the middle of the visible part of the timeline (the screen width
@@ -477,7 +531,9 @@ fun EpgGridScreen(
                     .coerceAtMost(hScroll.maxValue)
             }
         }
-        hScroll.scroll(androidx.compose.foundation.MutatePriority.PreventUserInput) {
+        firstJump[0] = false
+        // M830: nothing to do when it already stands there (the first run, or a state restored elsewhere)
+        if (targetPx != hScroll.value) hScroll.scroll(androidx.compose.foundation.MutatePriority.PreventUserInput) {
             scrollBy((targetPx - hScroll.value).toFloat())
         }
         pendingJump = null
@@ -974,9 +1030,6 @@ fun EpgGridScreen(
             val onInProgressClick: (ChannelRow, sk.tvhclient.shared.model.DvrEntry) -> Unit = remember {
                 { r, rec -> detail = GridDetail.InProgress(r, rec) }
             }
-            val onFocusDetailCallback: (GridDetail) -> Unit = remember {
-                { lastFocused = it }
-            }
 
             // The channel rows
             LazyColumn(
@@ -1021,7 +1074,12 @@ fun EpgGridScreen(
                 ) { idx, row ->
                     val uuid = row.channel.uuid
                     // Progressive: load the EPG for this channel when the row is visible
-                    LaunchedEffect(uuid, epgGen) { epgVm.ensureChannel(uuid) }
+                    // M830: a short wait first — a row that only flies past during a fast scroll
+                    // leaves the composition before it and is not downloaded at all
+                    LaunchedEffect(uuid, epgGen) {
+                        kotlinx.coroutines.delay(150)
+                        epgVm.ensureChannel(uuid)
+                    }
                     val rowDvr = remember(uuid, dvrByChannel, dayStart, dayEnd) {
                         (dvrByChannel[row.channel.uuid] ?: dvrByChannel[row.channel.name] ?: emptyList())
                             .filter { it.stop > dayStart && it.start < dayEnd }
@@ -1053,8 +1111,7 @@ fun EpgGridScreen(
                         playing = uuid == focusUuid && !didLeavePlaying,   // M593
                         onEventClick = onEventClick,
                         onDvrClick = onDvrClick,
-                        onInProgressClick = onInProgressClick,
-                        onFocusDetail = onFocusDetailCallback
+                        onInProgressClick = onInProgressClick
                     )
                 }
             }
@@ -1668,8 +1725,7 @@ private fun EpgGridRow(
     playing: Boolean = false,   // M593: the channel/station that is currently playing in the player
     onEventClick: (ChannelRow, EpgEvent) -> Unit,
     onDvrClick: (ChannelRow, sk.tvhclient.shared.model.DvrEntry) -> Unit,
-    onInProgressClick: (ChannelRow, sk.tvhclient.shared.model.DvrEntry) -> Unit,
-    onFocusDetail: (GridDetail) -> Unit = {}
+    onInProgressClick: (ChannelRow, sk.tvhclient.shared.model.DvrEntry) -> Unit
 ) {
     val context = LocalContext.current
     val modern = isModernUi()
@@ -1691,6 +1747,12 @@ private fun EpgGridRow(
     }
         else if (epgCompact) ((if (modern) 62 else 54) * k).toInt()
         else (((if (modern) ROW_H_M + 6 else ROW_H + 16)) * k).toInt()
+    // M830: the row is recomposed on every window shift / tick — the picon request and the blocks'
+    // time labels were built again each time (two formatTimeHm per block). The labels are keyed on
+    // what they depend on: the times, the 12/24 h pattern (M423) and the time zone.
+    val piconRequest = remember(context, row.piconUrl) { ImageRequest.Builder(context).data(row.piconUrl).build() }
+    val hmPattern = sk.tvhclient.shared.TimeFormatConfig.hm
+    val tzId = java.util.TimeZone.getDefault().id
     Row(Modifier.height(rowH.dp)) {
         // The channel column. M377: on wide screens (TV/tablet)
         // picon → number → name in a row (as in the Tvheadend web UI) for both modes;
@@ -1732,7 +1794,7 @@ private fun EpgGridRow(
                 ) {
                     if (row.piconUrl != null) {
                         AsyncImage(
-                            model = ImageRequest.Builder(context).data(row.piconUrl).build(),
+                            model = piconRequest,
                             contentDescription = row.channel.name,
                             imageLoader = loader,
                             contentScale = ContentScale.Fit,
@@ -1814,7 +1876,7 @@ private fun EpgGridRow(
                 ) {
                     if (row.piconUrl != null) {
                         AsyncImage(
-                            model = ImageRequest.Builder(context).data(row.piconUrl).build(),
+                            model = piconRequest,
                             contentDescription = row.channel.name,
                             imageLoader = loader,
                             contentScale = ContentScale.Fit,
@@ -1885,13 +1947,16 @@ private fun EpgGridRow(
                     val endMin = (((vStop - dayStart) / 60).toInt()).coerceAtMost(DAY_MIN)
                     if (endMin <= visStartMin || startMin >= visEndMin || startMin >= endMin) return@forEachIndexed
                     androidx.compose.runtime.key(rb.start) {   // M750 (U4)
+                    val timeLabel = remember(rb.start, rb.stop, hmPattern, tzId) {   // M830
+                        formatTimeHm(rb.start) + " - " + formatTimeHm(rb.stop)
+                    }
                     if (rb.inProgress) {
                         if (modern) ModernGridBlock(
                             startMin = startMin,
                             endMin = endMin,
                             rowH = rowH, pxMin = pxMin, compact = epgCompact,
                             title = rb.title,
-                            timeLabel = formatTimeHm(rb.start) + " - " + formatTimeHm(rb.stop),
+                            timeLabel = timeLabel,
                             kind = MgKind.REC,
                             progressFrac = ((now - vStart).toFloat() / (vStop - vStart).coerceAtLeast(1)).coerceIn(0f, 1f),
                             selected = selectedStart == rb.start,
@@ -1901,15 +1966,14 @@ private fun EpgGridRow(
                             startMin = startMin,
                             endMin = endMin,
                             title = rb.title,
-                            timeLabel = formatTimeHm(rb.start) + " - " + formatTimeHm(rb.stop),
+                            timeLabel = timeLabel,
                             bg = Color(0x2EEF5350),       // lighter = not recorded yet (past the line)
                             recorded = false,
                             progressMin = ((now - vStart) / 60).toInt(),
                             progressColor = Color(0x80EF5350),  // darker = already recorded (before the line)
                             prefix = "\u25CF ",
                             selected = selectedStart == rb.start,
-                            onClick = { onInProgressClick(row, rb.entry) },
-                            onFocused = { onFocusDetail(GridDetail.InProgress(row, rb.entry)) }
+                            onClick = { onInProgressClick(row, rb.entry) }
                         )
                     } else {
                         if (modern) ModernGridBlock(
@@ -1917,7 +1981,7 @@ private fun EpgGridRow(
                             endMin = endMin,
                             rowH = rowH, pxMin = pxMin, compact = epgCompact,
                             title = rb.title,
-                            timeLabel = formatTimeHm(rb.start) + " - " + formatTimeHm(rb.stop),
+                            timeLabel = timeLabel,
                             kind = MgKind.RECORDED,
                             selected = selectedStart == rb.start,
                             onClick = { onDvrClick(row, rb.entry) }
@@ -1926,12 +1990,11 @@ private fun EpgGridRow(
                             startMin = startMin,
                             endMin = endMin,
                             title = rb.title,
-                            timeLabel = formatTimeHm(rb.start) + " - " + formatTimeHm(rb.stop),
+                            timeLabel = timeLabel,
                             bg = if (isLightTheme()) Color(0xA643A047) else Color(0x5C43A047),  // green = recorded
                             recorded = true,
                             selected = selectedStart == rb.start,
-                            onClick = { onDvrClick(row, rb.entry) },
-                            onFocused = { onFocusDetail(GridDetail.Dvr(row, rb.entry)) }
+                            onClick = { onDvrClick(row, rb.entry) }
                         )
                     }
                     }
@@ -1950,6 +2013,9 @@ private fun EpgGridRow(
                     // M750 (performance audit U4): a stable identity per programme — when the visible window
                     // shifts, the following blocks no longer land in another slot and redraw
                     androidx.compose.runtime.key(ev.start) {
+                    val timeLabel = remember(ev.start, ev.stop, hmPattern, tzId) {   // M830
+                        formatTimeHm(ev.start) + " - " + formatTimeHm(ev.stop)
+                    }
                     val isNow = ev.start <= now && now < ev.stop
                     val isPast = ev.stop <= now
                     if (modern) ModernGridBlock(
@@ -1957,7 +2023,7 @@ private fun EpgGridRow(
                         endMin = endMin,
                         rowH = rowH, pxMin = pxMin, compact = epgCompact,
                         title = ev.title.ifBlank { "—" },
-                        timeLabel = formatTimeHm(ev.start) + " - " + formatTimeHm(ev.stop),
+                        timeLabel = timeLabel,
                         kind = when { isNow -> MgKind.NOW; isPast -> MgKind.PAST; else -> MgKind.FUTURE },
                         progressFrac = if (isNow)
                             ((now - ev.start).toFloat() / (ev.stop - ev.start).coerceAtLeast(1)).coerceIn(0f, 1f)
@@ -1969,7 +2035,7 @@ private fun EpgGridRow(
                         startMin = startMin,
                         endMin = endMin,
                         title = ev.title.ifBlank { "—" },
-                        timeLabel = formatTimeHm(ev.start) + " - " + formatTimeHm(ev.stop),
+                        timeLabel = timeLabel,
                         bg = when {
                             isNow -> if (isLightTheme())
                                 MaterialTheme.colorScheme.primaryContainer
@@ -1989,8 +2055,7 @@ private fun EpgGridRow(
                         fg = if (isNow) MaterialTheme.colorScheme.onPrimaryContainer else null,
                         fgDim = if (isNow) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f) else null,
                         selected = selectedStart == ev.start,
-                        onClick = { onEventClick(row, ev) },
-                        onFocused = { onFocusDetail(GridDetail.Epg(row, ev)) }
+                        onClick = { onEventClick(row, ev) }
                     )
                     }
                 }
@@ -2034,13 +2099,16 @@ private fun GridBlock(
     fg: Color? = null,
     fgDim: Color? = null,
     selected: Boolean = false,
-    onClick: () -> Unit,
-    onFocused: () -> Unit = {}
+    onClick: () -> Unit
 ) {
     val titleColor = fg ?: MaterialTheme.colorScheme.onSurface
     val timeColor = fgDim ?: MaterialTheme.colorScheme.onSurfaceVariant
     val wMin = endMin - startMin
     if (wMin <= 0) return
+    // M830: pointerInput(Unit) keeps the lambda it was started with. The block is keyed by the
+    // programme's start, so after an EPG refresh replaced the programme at the same start a tap still
+    // opened the OLD one (and Record sent the old eventId). The tap now always calls the current lambda.
+    val currentOnClick by androidx.compose.runtime.rememberUpdatedState(onClick)
     val cellW = wMin * pxMin
     val fullTitle = (prefix ?: if (recorded) "\u25B6 " else "") + title
     // M377: focus-expansion — only measure the selected item. Measuring every card title
@@ -2070,7 +2138,7 @@ private fun GridBlock(
                     if (selected && !expand) Modifier.border(2.5.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(4.dp))
                     else Modifier
                 )
-                .pointerInput(Unit) { detectTapGestures { onClick() } }
+                .pointerInput(Unit) { detectTapGestures { currentOnClick() } }
         ) {
             // Progress from the left: for a live programme the lighter primary colour, for a recording the darker red
             if (progressMin > 0) {
@@ -2109,7 +2177,7 @@ private fun GridBlock(
                     .clip(RoundedCornerShape(6.dp))
                     .background(MaterialTheme.colorScheme.surface)
                     .border(2.5.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(6.dp))
-                    .pointerInput(Unit) { detectTapGestures { onClick() } }
+                    .pointerInput(Unit) { detectTapGestures { currentOnClick() } }
             ) {
                 Column(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
                     Text(
@@ -2213,6 +2281,7 @@ private fun ModernGridBlock(
     val light = isLightTheme()
     val wMin = endMin - startMin
     if (wMin <= 0) return
+    val currentOnClick by androidx.compose.runtime.rememberUpdatedState(onClick)   // M830: see GridBlock
     val cellW = wMin * pxMin
     // M377: focus-expansion of short cards — only measure when the current card is selected.
     val mTitleStyle = MaterialTheme.typography.bodyMedium
@@ -2270,7 +2339,7 @@ private fun ModernGridBlock(
                         else -> Modifier.border(1.dp, cs.outlineVariant, RoundedCornerShape(12.dp))
                     }
                 )
-                .pointerInput(Unit) { detectTapGestures { onClick() } }
+                .pointerInput(Unit) { detectTapGestures { currentOnClick() } }
         ) {
             if (stripColor != null) {
                 Box(
@@ -2369,7 +2438,7 @@ private fun ModernGridBlock(
                     .clip(RoundedCornerShape(12.dp))
                     .background(if (light) cs.surfaceContainerLowest else cs.surfaceContainer)
                     .border(2.5.dp, cs.primary, RoundedCornerShape(12.dp))
-                    .pointerInput(Unit) { detectTapGestures { onClick() } }
+                    .pointerInput(Unit) { detectTapGestures { currentOnClick() } }
             ) {
                 Column(
                     Modifier.fillMaxSize().padding(start = 8.dp, end = 8.dp, top = 5.dp, bottom = 5.dp)

@@ -6,7 +6,10 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import sk.tvhclient.shared.Tvh
 import sk.tvhclient.shared.model.EpgEvent
@@ -35,15 +38,42 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app) {
     // on the main thread — ANR with a large EPG). Fresh data takes precedence, the cache fills in the gaps.
     private val _epg = MutableStateFlow<Map<String, List<EpgEvent>>>(emptyMap())
     val epg: StateFlow<Map<String, List<EpgEvent>>> = _epg
+    // M830: the channels that got network data since the grid was last emptied / refreshed. The disk
+    // read used to be merged with "disk + _epg.value", which replaced the WHOLE list of every channel
+    // whose fresh data had already arrived (usually the first visible ones) — their past days were
+    // gone from the grid and the next persist() wrote the truncated map back to disk. Now those
+    // channels are merged per channel (EpgCacheCodec.mergeChannel, M690: fresh is authoritative for
+    // its span, the cached past stays); the others take the disk list as before.
+    private val freshUuids: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+    // M830: disk reads in progress (main thread only) — a save in that window would write the grid
+    // without the history that is still being read, so it waits for the read to finish
+    private var diskLoads = 0
+    private var persistAfterDisk: String? = null
     private fun loadDiskAsync(replace: Boolean) {
         val sid = serverId()
+        diskLoads++
         viewModelScope.launch {
-            val disk = withContext(Dispatchers.IO) {
-                runCatching { EpgCache.load(appCtx, sid, nowSec(), daysBack()) }.getOrDefault(emptyMap())
+            try {
+                val disk = withContext(Dispatchers.IO) {
+                    runCatching { EpgCache.load(appCtx, sid, nowSec(), daysBack()) }.getOrDefault(emptyMap())
+                }
+                if (serverId() != sid) return@launch   // M738: the server changed meanwhile
+                if (!replace && disk.isEmpty()) return@launch
+                _epg.update { cur ->
+                    var m = disk
+                    // replace: only what the network delivered since refresh() / ensureServer() survives
+                    val keep = if (replace) freshUuids.toList() else cur.keys
+                    for (u in keep) {
+                        val evs = cur[u] ?: continue
+                        m = EpgCacheCodec.mergeChannel(m, u, evs)
+                    }
+                    m
+                }
+            } finally {
+                diskLoads--
+                val p = persistAfterDisk
+                if (diskLoads == 0 && p != null) { persistAfterDisk = null; persist(p) }
             }
-            if (serverId() != sid) return@launch   // M738: the server changed meanwhile
-            if (replace) _epg.value = disk
-            else if (disk.isNotEmpty()) _epg.value = disk + _epg.value
         }
     }
     init { loadDiskAsync(replace = false) }
@@ -62,8 +92,11 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app) {
         if (key == forKey) return
         forKey = key
         _epg.value = emptyMap()
+        freshUuids.clear()   // M830
         inFlight.clear()
-        htspStarted = false
+        resetHttp()   // M830
+        closeHttpApi()
+        resetHtsp()   // M830
         loadDiskAsync(replace = true)
         _gen.value = _gen.value + 1
     }
@@ -77,6 +110,56 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app) {
 
     private val inFlight = HashSet<String>()
     private var htspStarted = false
+    // M830: htspStarted used to stay true for the life of the activity — after a failed load (server
+    // unreachable, connlimit backoff) the grid showed only now/next until a manual refresh, and on a
+    // box running for days the far end of the guide stayed at the day it was first opened.
+    // All of this is touched on the main thread only.
+    private var htspRun = 0            // the current load; an older one must not touch the state below
+    private var htspLoadedAt = 0L      // elapsedRealtime of the last successful load, 0 = none / running
+    private var htspLoadedDay = 0      // the calendar day of that load
+    private var htspFailedAt = 0L      // elapsedRealtime of the last failed load, 0 = none
+    private var htspFails = 0
+    private fun today(): Int = java.util.Calendar.getInstance().let {
+        it.get(java.util.Calendar.YEAR) * 1000 + it.get(java.util.Calendar.DAY_OF_YEAR)
+    }
+    /** M830: a new server / a manual refresh — the next loadHtsp() starts at once, as before. */
+    private fun resetHtsp() {
+        htspStarted = false
+        htspRun++
+        htspLoadedAt = 0L
+        htspFailedAt = 0L
+        htspFails = 0
+    }
+
+    // M830: HTTP mode. Every row entering the viewport used to download its whole EPG again (up to
+    // 8 pages of 500 events), each time through a NEW TvhApi (its own HTTP client), all rows at once.
+    // Now: a channel loaded less than 10 min ago is skipped, one TvhApi serves the server, and at most
+    // two downloads run at a time. All of this is touched on the main thread only.
+    private val loadedAt = HashMap<String, Long>()   // uuid -> elapsedRealtime of the last full load
+    private var loadEpoch = 0                        // bumped by refresh() / a server change
+    private val httpGate = Semaphore(2)
+    private var httpApi: sk.tvhclient.shared.api.TvhApi? = null
+    private var httpApiServer: sk.tvhclient.shared.model.TvhServer? = null
+    private fun httpApiFor(server: sk.tvhclient.shared.model.TvhServer): sk.tvhclient.shared.api.TvhApi {
+        val cur = httpApi
+        if (cur != null && httpApiServer == server) return cur
+        closeHttpApi()   // the server's settings changed
+        val api = Tvh.apiFor(server)
+        httpApi = api
+        httpApiServer = server
+        return api
+    }
+    private fun closeHttpApi() {
+        val api = httpApi ?: return
+        httpApi = null
+        httpApiServer = null
+        runCatching { api.close() }
+    }
+    /** M830: a manual refresh / a new server — every row loads again, as before. */
+    private fun resetHttp() {
+        loadedAt.clear()
+        loadEpoch++
+    }
 
     /** HTTP: loads the EPG for a single channel if we do not have it yet (called when the row is shown). */
     fun ensureChannel(uuid: String) {
@@ -84,19 +167,37 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app) {
         val server = Tvh.store.active() ?: return
         if (server.connectionMode == "htsp") return   // HTSP goes through loadHtsp()
         if (inFlight.contains(uuid)) return
+        // M830: loaded a moment ago (the row only scrolled out and back)
+        val at = loadedAt[uuid]
+        if (at != null && android.os.SystemClock.elapsedRealtime() - at < HTTP_FRESH_MS) return
         inFlight.add(uuid)
         _loading.value = true
+        val epoch = loadEpoch
+        val api = httpApiFor(server)
         viewModelScope.launch {
             try {
-                val evs = withContext(Dispatchers.IO) {
-                    val api = Tvh.apiFor(server)
-                    try { Tvh.fetchEpgForChannel(server, api, uuid) } finally { api.close() }
+                httpGate.withPermit {
+                    // M830: queued before a refresh / server change — the new round loads it itself
+                    if (epoch != loadEpoch) return@withPermit
+                    val evs = withContext(Dispatchers.IO) { Tvh.fetchEpgForChannel(server, api, uuid) }
+                    if (Tvh.store.active()?.id == server.id) {
+                        freshUuids.add(uuid)   // M830
+                        _epg.update { EpgCacheCodec.mergeChannel(it, uuid, evs) }
+                        // M830: remembered only when the download itself delivered programmes. A failed
+                        // one returns an empty list, and the live window (M720) is merged into the
+                        // result — so only an event starting beyond that window proves it. A channel
+                        // with a shorter EPG is simply asked again next time, as before.
+                        val far = nowSec() + sk.tvhclient.shared.epg.LiveEpg.WINDOW_SEC + 1200
+                        if (epoch == loadEpoch && evs.any { it.start >= far }) {
+                            loadedAt[uuid] = android.os.SystemClock.elapsedRealtime()
+                        }
+                    }
                 }
-                if (Tvh.store.active()?.id == server.id) _epg.value = EpgCacheCodec.mergeChannel(_epg.value, uuid, evs)
             } catch (e: Exception) {
                 CrashLogger.report(getApplication(), "EpgGridViewModel", e)
             } finally {
-                inFlight.remove(uuid)
+                // M830: after a refresh the entry belongs to the new round's request
+                if (epoch == loadEpoch) inFlight.remove(uuid)
                 if (inFlight.isEmpty()) {
                     _loading.value = false
                     schedulePersist(server.id)   // M750
@@ -110,39 +211,67 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app) {
         ensureServer()
         val server = Tvh.store.active() ?: return
         if (server.connectionMode != "htsp") return
-        if (htspStarted) return
+        // M830: called when the guide is shown and then about once a minute while it stays visible
+        val hd = sk.tvhclient.shared.htsp.HtspData
+        val nowMs = android.os.SystemClock.elapsedRealtime()
+        if (htspStarted) {
+            if (htspLoadedAt == 0L) return   // still running
+            // reload when the last good load is older than 3 h or the day changed (the far end of
+            // the guide moves on) — but never by itself during a running stream or inside a
+            // connlimit backoff (M595 / M692); the next call tries again
+            if (nowMs - htspLoadedAt < HTSP_RELOAD_MS && today() == htspLoadedDay) return
+            if (hd.streaming || hd.connLimitActive(server)) return
+        } else if (htspFailedAt != 0L) {
+            // an automatic retry after a failure: 60 s, 120 s, 240 s, then every 5 min, with the same guards
+            val wait = (60_000L shl (htspFails - 1).coerceIn(0, 3)).coerceAtMost(300_000L)
+            if (nowMs - htspFailedAt < wait) return
+            if (hd.streaming || hd.connLimitActive(server)) return
+        }
         htspStarted = true
+        htspLoadedAt = 0L
+        val run = ++htspRun
+        var ok = false
         _loading.value = true
         viewModelScope.launch {
             try {
-                withContext(Dispatchers.IO) {
+                ok = withContext(Dispatchers.IO) {
                     // M750 (performance audit U2): channels arrive one by one (~300 in ~15 s); publishing
                     // a new map for each redrew the grid 10-50x a second. They are collected and
                     // published at most every 400 ms, and once more at the end (also after a failure).
                     val pending = LinkedHashMap<String, List<sk.tvhclient.shared.model.EpgEvent>>()
                     var lastPub = 0L
+                    var calls = 0   // M830
                     fun flush() {
                         if (pending.isEmpty()) return
                         if (Tvh.store.active()?.id == server.id) {
-                            var m = _epg.value
-                            for ((u, evs) in pending) m = EpgCacheCodec.mergeChannel(m, u, evs)
-                            _epg.value = m
+                            freshUuids.addAll(pending.keys)   // M830
+                            // M830: atomic — this runs on the IO thread while the disk read merges on main
+                            _epg.update { cur ->
+                                var m = cur
+                                for ((u, evs) in pending) m = EpgCacheCodec.mergeChannel(m, u, evs)
+                                m
+                            }
                         }
                         pending.clear()
                         lastPub = android.os.SystemClock.elapsedRealtime()
                     }
                     try {
                         Tvh.fetchEpgGridProgressive(server) { uuid, evs ->
+                            calls++
                             pending[uuid] = evs
                             if (android.os.SystemClock.elapsedRealtime() - lastPub >= 400L) flush()
                         }
                     } finally {
                         flush()
                     }
+                    // M830: a load counts as good when the channels were really asked — not when there
+                    // were none yet, most of them failed (a connection lost on the way) or the account's
+                    // connection limit was hit (those channels are skipped without being counted as
+                    // failed). A server that simply has no EPG is good: no point in asking it again soon.
+                    calls > 0 && hd.lastGridFailed.size * 2 <= calls && !hd.connLimitActive(server)
                 }
                 // M697: into the diagnostic log — which channels came back empty or failed,
                 // so a sparse grid can be told apart from a server without data
-                val hd = sk.tvhclient.shared.htsp.HtspData
                 if (hd.lastGridFailed.isNotEmpty() || hd.lastGridEmpty.isNotEmpty()) {
                     CrashLogger.report(getApplication(), "EpgGrid.htsp",
                         "grid EPG (${hd.epgDaysForward} days): failed=${hd.lastGridFailed.size} ${hd.lastGridFailed.take(20)}, " +
@@ -153,6 +282,19 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app) {
             } finally {
                 _loading.value = false
                 persist(server.id)
+                // M830: not when a refresh / server change / newer load took over meanwhile
+                if (run == htspRun) {
+                    if (ok) {
+                        htspLoadedAt = android.os.SystemClock.elapsedRealtime()
+                        htspLoadedDay = today()
+                        htspFailedAt = 0L
+                        htspFails = 0
+                    } else {
+                        htspStarted = false   // the next loadHtsp() may retry
+                        htspFailedAt = android.os.SystemClock.elapsedRealtime()
+                        htspFails++
+                    }
+                }
             }
         }
     }
@@ -175,8 +317,10 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     override fun onCleared() {
+        closeHttpApi()   // M830
         val sid = pendingPersist
-        if (sid != null && serverId() == sid) {
+        // M830: not while the disk history is still being read — the snapshot would be without it
+        if (sid != null && serverId() == sid && diskLoads == 0) {
             val snapshot = _epg.value
             val db = daysBack()
             val n = nowSec()
@@ -188,6 +332,7 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun persist(forServerId: String) {
         if (serverId() != forServerId) return
+        if (diskLoads > 0) { persistAfterDisk = forServerId; return }   // M830
         val snapshot = _epg.value
         val sid = forServerId
         val db = daysBack()
@@ -199,9 +344,16 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Forced refresh — reloads the remembered days from disk and downloads fresh data. */
     fun refresh() {
+        freshUuids.clear()   // M830
         loadDiskAsync(replace = true)   // M611
         inFlight.clear()
-        htspStarted = false
+        resetHttp()   // M830
+        resetHtsp()   // M830
         _gen.value = _gen.value + 1
+    }
+
+    private companion object {
+        const val HTSP_RELOAD_MS = 3 * 3600_000L   // M830
+        const val HTTP_FRESH_MS = 10 * 60_000L     // M830
     }
 }
