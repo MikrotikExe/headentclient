@@ -100,7 +100,7 @@ class HtspTsFeeder(
     @Volatile var hasTeletext: Boolean = false
         private set
     /** M552: teletext PES payload for TeletextSession. M808: + its time on the player's timeline (ms; TeletextSubtitles.NO_TIME = unknown). */
-    @Volatile var onTeletext: ((ByteArray, Long) -> Unit)? = null
+    @Volatile var onTeletext: ((ByteArray, Int, Int, Long) -> Unit)? = null   // M833: a slice (array, offset, length), valid as long as it is held
     /** M808: the languages of the channel's teletext subtitle pages (TEXTSUB streams of subscriptionStart). */
     @Volatile var teletextSubLangs: List<String> = emptyList()
         private set
@@ -353,7 +353,7 @@ class HtspTsFeeder(
                             }
                         }
                     },
-                    onTeletext = { es, ms -> onTeletext?.invoke(es, ms) },   // M808: + the time
+                    onTeletext = { es, off, len, ms -> onTeletext?.invoke(es, off, len, ms) },   // M808: + the time
                     onTeletextSubLangs = { l -> teletextSubLangs = l },   // M808
                     // M714: no free tuner before the start -> end with the reason (the server would
                     // keep retrying silently and the player would wait on a black screen)

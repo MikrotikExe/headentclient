@@ -13,6 +13,11 @@ package sk.tvhclient.shared.htsp
  */
 class TsMuxer(streams: List<Stream>) {
 
+    private companion object {
+        /** M833: the shared empty result (nothing to send, no descriptor). */
+        private val EMPTY = ByteArray(0)
+    }
+
     data class Stream(
         val index: Int,
         val type: String,
@@ -136,11 +141,13 @@ class TsMuxer(streams: List<Stream>) {
         tracks.clear(); pendingSubs.clear()
         buildTracks(streams)
         pmtVersion = (pmtVersion + 1) and 0x1F
+        pmtSection = null   // M833: the version is part of the cached section
         return true
     }
 
     private fun buildTracks(streams: List<Stream>) {
         layout = streams
+        pmtSection = null   // M833: rebuilt for the new tracks on the next PAT/PMT
         var nextPid = 0x1001
         for (s in streams) {
             if (s.type == "DVBSUB") {
@@ -213,8 +220,10 @@ class TsMuxer(streams: List<Stream>) {
      * (the ADTS wrapper) copy the slice, they are small packets.
      */
     fun mux(esIndex: Int, buf: ByteArray, off: Int, len: Int, pts: Long?, dts: Long?, randomAccess: Boolean): ByteArray {
-        val t = trackByEs[esIndex] ?: return ByteArray(0)   // unsupported type or a DVB subtitle track (M829)
-        val (op, od) = remap(pts, dts)
+        val t = trackByEs[esIndex] ?: return EMPTY   // unsupported type or a DVB subtitle track (M829)
+        remap(pts, dts)   // M833: the result in remapPts / remapDts (no Pair per packet)
+        val op = remapPts
+        val od = remapDts
         // M732 (audit R3): the input A/V offset for the diagnostic log (issue #25)
         if (pts != null) { if (t.isVideo) lastVideoPtsIn = pts else lastAudioPtsIn = pts }
         // M763: the newest audio time on the output timeline (the PCR stays behind it)
@@ -383,8 +392,9 @@ class TsMuxer(streams: List<Stream>) {
     private val maxRebaseWaitMs = 10_000L
 
     /** Remap the input pts/dts onto a continuous rising output timeline. */
-    private fun remap(pts: Long?, dts: Long?): Pair<Long?, Long?> {
-        val ref = pts ?: dts ?: return Pair(pts, dts)
+    private fun remap(pts: Long?, dts: Long?) {
+        val ref = pts ?: dts
+        if (ref == null) { remapPts = pts; remapDts = dts; return }
         if (!hasOffset) { hasOffset = true; tsOffset = ref - START_BASE; lastOut = START_BASE }   // M659
         var out = ref - tsOffset
         val forced = rebasePending
@@ -399,14 +409,27 @@ class TsMuxer(streams: List<Stream>) {
             out = ref - tsOffset
         }
         if (out > lastOut) lastOut = out
-        val outPts = pts?.let { (it - tsOffset).coerceAtLeast(0L) }
-        val outDts = dts?.let { (it - tsOffset).coerceAtLeast(0L) }
-        return Pair(outPts, outDts)
+        remapPts = pts?.let { (it - tsOffset).coerceAtLeast(0L) }
+        remapDts = dts?.let { (it - tsOffset).coerceAtLeast(0L) }
     }
+    /** M833: the output of the last [remap] call. */
+    private var remapPts: Long? = null
+    private var remapDts: Long? = null
 
     // ---- PSI ----
 
+    // M833: PAT/PMT go out after every [siInterval] packets, yet their sections change only with the
+    // track layout / the PMT version. The section bytes (CRC included) are built once and kept until
+    // [buildTracks] / [replaceStreams] drop them; only the continuity counters differ per emission.
+    private var patSection: ByteArray? = null
+    private var pmtSection: ByteArray? = null
+
     private fun pat(): ByteArray {
+        val sec = patSection ?: patSectionBytes().also { patSection = it }
+        return psiToTs(patPid, sec) { val c = patCc; patCc = (patCc + 1) and 0x0F; c }
+    }
+
+    private fun patSectionBytes(): ByteArray {
         val body = ArrayList<Byte>()
         body.add(0x00)                                  // table_id PAT
         val sectionLen = 5 + 4 + 4
@@ -420,7 +443,7 @@ class TsMuxer(streams: List<Stream>) {
         body.add((0xE0 or ((pmtPid ushr 8) and 0x1F)).toByte())
         body.add((pmtPid and 0xFF).toByte())
         appendCrc(body)
-        return psiToTs(patPid, body.toByteArray()) { val c = patCc; patCc = (patCc + 1) and 0x0F; c }
+        return body.toByteArray()
     }
 
     /** ES_info for a track: audio -> ISO_639_language_descriptor (0x0A). */
@@ -439,10 +462,15 @@ class TsMuxer(streams: List<Stream>) {
         if (t.isVideo && t.streamType == 0x24) {
             return byteArrayOf(0x05, 0x04, 0x48, 0x45, 0x56, 0x43)   // "HEVC"
         }
-        return ByteArray(0)
+        return EMPTY
     }
 
     private fun pmt(): ByteArray {
+        val sec = pmtSection ?: pmtSectionBytes().also { pmtSection = it }
+        return psiToTs(pmtPid, sec) { val c = pmtCc; pmtCc = (pmtCc + 1) and 0x0F; c }
+    }
+
+    private fun pmtSectionBytes(): ByteArray {
         val body = ArrayList<Byte>()
         body.add(0x02)                                  // table_id PMT
         // a section is at most 1021 bytes long (section_length): tracks beyond it are left out of the PMT
@@ -475,7 +503,7 @@ class TsMuxer(streams: List<Stream>) {
             for (b in info) body.add(b)
         }
         appendCrc(body)
-        return psiToTs(pmtPid, body.toByteArray()) { val c = pmtCc; pmtCc = (pmtCc + 1) and 0x0F; c }
+        return body.toByteArray()
     }
 
     private fun appendCrc(body: ArrayList<Byte>) {

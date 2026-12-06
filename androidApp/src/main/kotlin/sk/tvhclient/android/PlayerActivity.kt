@@ -382,7 +382,7 @@ class PlayerActivity : ComponentActivity() {
                 override fun engageTimeshiftAtStart() { timeshift.engageAtStart() }
                 override fun resetTeletext() { closeTeletext(); teletext.reset() }   // M552/M553
                 override fun teletextSetHtspAvailable(available: Boolean) { teletext.setHtspAvailable(available) }
-                override fun teletextFeedHtsp(es: ByteArray, targetMs: Long) { teletext.feedHtsp(es, targetMs) }   // M808: + the time
+                override fun teletextFeedHtsp(es: ByteArray, off: Int, len: Int, targetMs: Long) { teletext.feedHtsp(es, off, len, targetMs) }   // M808: + the time
                 override fun teletextAttachFeeder(feeder: HttpTsFeeder) { teletext.attachFeeder(feeder) }   // M713
                 override fun subtitlePage(page: sk.tvhclient.shared.htsp.DvbSubtitleDecoder.DecodedPage, ms: Long) { subOverlay?.onPage(page, ms) }
                 override fun subtitleReset() { subOverlay?.reset() }
@@ -1642,7 +1642,7 @@ class PlayerActivity : ComponentActivity() {
                     returnLiveOnBack = returnLiveUuid != null,
                 ),
                 dvr = DvrSeekArgs(
-                    knownDurationMs = dvr.durationState.value,  // duration from the DVR entry; for a recording in progress it grows towards the live edge
+                    knownDurationMs = dvr.durationState,  // M833: passed as a State; duration from the DVR entry; for a recording in progress it grows towards the live edge
                     resumeMs = resumeMs,
                     uuid = dvr.uuid,
                     onSkipBack = { timeshiftSkip(-30) },
@@ -1652,8 +1652,7 @@ class PlayerActivity : ComponentActivity() {
                     seekHint = dvrSeek.hint.value,
                     scrubFrac = scrub.fraction.value,
                     recordingLive = dvr.recording,
-                    recordingOffsetMs = if (dvr.progStartSec > 0 && dvr.realStartSec in 1 until dvr.progStartSec)
-                        (dvr.progStartSec - dvr.realStartSec) * 1000 else 0L,
+                    recordingOffsetMs = dvrFileOffsetMs(),   // M833: the one helper instead of an inline copy
                     onPlayheadMs = { dvr.playheadMsState.value = it },
                     seekSeedMs = dvr.seekSeedState.value,
                     onSeekSeedHandled = { dvr.seekSeedState.value = -1L },
@@ -2183,8 +2182,7 @@ class PlayerActivity : ComponentActivity() {
         val url = stream.currentStreamUrl ?: return
         if (!engine.ready) return
         if (stopOnConnLimit()) return   // M694
-        val offsetMs = if (dvr.progStartSec > 0 && dvr.realStartSec in 1 until dvr.progStartSec)
-            (dvr.progStartSec - dvr.realStartSec) * 1000 else 0L
+        val offsetMs = dvrFileOffsetMs()   // M833
         // position in the file = offset + the programme's played time, a few seconds back as a margin
         val startSec = ((offsetMs + dvr.playheadMsState.value) / 1000 - 3).coerceAtLeast(0)
         val fileDurMs = if (dvr.durationMs > 0) offsetMs + dvr.durationMs else 0L   // M706: TS starts by position
@@ -2457,9 +2455,10 @@ class PlayerActivity : ComponentActivity() {
                 override fun refreshPipIfActive() { pip.refreshIfActive() }
                 override fun onPlayingForSeek() { dvrSeek.onPlaying() }
                 override fun onPlayingForStall() { stall.onPlaying() }
-                override fun applyPendingSpuRestore() { lifecycleScope.launch { this@PlayerActivity.applyPendingSpuRestore() } }
-                override fun restoreSessionAudio() { lifecycleScope.launch { tracks.restoreSessionAudio() } }   // M784
-                override fun applyDesiredSpu() { lifecycleScope.launch { tracks.applyDesiredSpu(); trackMenu.applyAutoHtsp() } }   // M772: + closed captions
+                // M833: the three restores are coalesced into one run per burst of events (syncTracks)
+                override fun applyPendingSpuRestore() { tracks.requestSync(TrackState.SYNC_SPU_RESTORE, this@PlayerActivity::syncTracks) }
+                override fun restoreSessionAudio() { tracks.requestSync(TrackState.SYNC_AUDIO, this@PlayerActivity::syncTracks) }   // M784
+                override fun applyDesiredSpu() { tracks.requestSync(TrackState.SYNC_DESIRED_SPU, this@PlayerActivity::syncTracks) }   // M772: + closed captions
                 override fun maybeApplyAfr() { afr.apply(); probeVideoCodec() }   // M722: the codec too
                 override fun keepScreenOn(on: Boolean) { this@PlayerActivity.keepScreenOn(on) }
                 override fun hideSeekSpinner() { this@PlayerActivity.hideSeekSpinner() }
@@ -2476,6 +2475,14 @@ class PlayerActivity : ComponentActivity() {
                 override fun onStreamActivity() { liveStartGen++ }   // M714: disarms the start watchdog
                 override fun onNoPictureFromHardware() { this@PlayerActivity.onNoPictureFromHardware() }   // M730 (issue #37)
             })
+    }
+
+    /** M833: the collected restores of one burst of libVLC events, in the order the events ran them. */
+    private fun syncTracks(mask: Int) {
+        if (isDestroyed || engine.quiet) return
+        if (mask and TrackState.SYNC_DESIRED_SPU != 0) { tracks.applyDesiredSpu(); trackMenu.applyAutoHtsp() }
+        if (mask and TrackState.SYNC_SPU_RESTORE != 0) applyPendingSpuRestore()
+        if (mask and TrackState.SYNC_AUDIO != 0) tracks.restoreSessionAudio()
     }
 
     // M539 / M649: the stalled audio output watchdog in StallWatchdog.kt
@@ -2974,7 +2981,8 @@ private fun PlayerUi(
     LaunchedEffect(volPctState) { if (volPctState >= 0) { kotlinx.coroutines.delay(700); volPctState = -1 } }
     LaunchedEffect(brightPctState) { if (brightPctState >= 0) { kotlinx.coroutines.delay(700); brightPctState = -1 } }
     LaunchedEffect(scrubSecState) { if (scrubSecState != Int.MIN_VALUE) { kotlinx.coroutines.delay(700); scrubSecState = Int.MIN_VALUE } }
-    var isPlaying by remember { mutableStateOf(true) }
+    // M833: was a remembered copy of flags.playing set by an effect (one frame late, no other writer)
+    val isPlaying = flags.playing
     // Live window: the measured position of the preview box in the EPG browser (for moving the video surface)
     var previewRect by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     val density = LocalDensity.current
@@ -3030,8 +3038,6 @@ private fun PlayerUi(
     LaunchedEffect(signals.openSpu) { if (signals.openSpu > 0) { menu = "spu"; controlsVisible = false } }
     LaunchedEffect(profile.openSignal) { if (profile.openSignal > 0) { menu = "profile"; controlsVisible = false } }
     LaunchedEffect(signals.closeMenu) { if (signals.closeMenu > 0) menu = null }
-    // play/pause icon per the player's real state
-    LaunchedEffect(flags.playing) { isPlaying = flags.playing }
     // seek state (DVR only). A TS file carries no duration, so we use:
     //  - the duration from the DVR entry (knownDurationMs), fallback player.length
     //  - position (a fraction 0..1) for both display and seeking (more reliable on TS than setTime)
@@ -3058,11 +3064,20 @@ private fun PlayerUi(
     // We do not use player.length for the scale - VLC reports it for a growing TS in coarse
     // jumps, which threw the left-hand side of the timer off. Fall back to the VLC length only when
     // we have no EPG time.
-    val lengthMs = if (dvr.knownDurationMs > 0) dvr.knownDurationMs
-        else if (dvrActivity?.engineQuiet() == true) 0L else player.length.coerceAtLeast(0L)   // M737
-    // A fresh duration for the ticker (otherwise LaunchedEffect(Unit) captures the value from start and
-    // the left-hand side would not fit above the live-edge level at start).
-    val lengthMsLive = androidx.compose.runtime.rememberUpdatedState(lengthMs)
+    // M833: the length (it grows every second for a recording in progress) and the position are no
+    // longer read in the PlayerUi body — that recomposed the whole player every second of recording
+    // playback, controls shown or not. The ticker and the control bar read them through this State.
+    val knownDurationState = dvr.knownDurationMs
+    val lengthMsLive = remember(knownDurationState, player, dvrActivity) {
+        object : androidx.compose.runtime.State<Long> {
+            override val value: Long
+                get() {
+                    val known = knownDurationState.value
+                    return if (known > 0) known
+                        else if (dvrActivity?.engineQuiet() == true) 0L else player.length.coerceAtLeast(0L)   // M737
+                }
+        }
+    }
     val offsetMsLive = androidx.compose.runtime.rememberUpdatedState(dvr.recordingOffsetMs)
     // M495-fix: the same applies to the seed from a seek. The ticker runs in LaunchedEffect(Unit),
     // so it remembers the parameter's value at the FIRST composition and never sees a new one —
@@ -3078,7 +3093,13 @@ private fun PlayerUi(
     val liveMarginMs = 45_000L
     // Length for the seekbar = the reachable range (without the 45 s margin for a recording in progress).
     // That way the playhead reaches the end of the bar with no visible gap/"barrier" - the margin is hidden.
-    val barLengthMs = if (dvr.recordingLive) (lengthMs - liveMarginMs).coerceAtLeast(1L) else lengthMs
+    val recordingLiveBar = dvr.recordingLive
+    val barLengthMsOf: () -> Long = remember(lengthMsLive, recordingLiveBar) {
+        {
+            val lengthMs = lengthMsLive.value
+            if (recordingLiveBar) (lengthMs - liveMarginMs).coerceAtLeast(1L) else lengthMs
+        }
+    }
 
     // Position restore (DVR only): ask, and after confirmation seek once the
     // media is loaded
@@ -3302,8 +3323,8 @@ private fun PlayerUi(
             nextStop = nextStop,
             sleepLeftMin = sleepLeftMin,
             timeshiftOffsetMs = flags.timeshiftOffsetMs,
-            barLengthMs = barLengthMs,
-            lengthMs = lengthMs,
+            barLengthMsOf = barLengthMsOf,
+            lengthMsLive = lengthMsLive,
             recordingOffsetMs = dvr.recordingOffsetMs,
             scrubFrac = dvr.scrubFrac,
             progStartFrac = programme.startFrac,
@@ -3312,7 +3333,7 @@ private fun PlayerUi(
             onDraggingSet = { dragging = it },
             dragValue = dragValue,
             onDragValueSet = { dragValue = it },
-            posTimeMs = posTimeMs,
+            posTimeMsOf = { posTimeMs },
             onPosTimeMsSet = { posTimeMs = it },
             onPosFractionSet = { posFraction = it },
             onSeekToMs = dvr.onSeekToMs,

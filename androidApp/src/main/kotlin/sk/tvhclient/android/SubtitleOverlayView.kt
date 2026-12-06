@@ -26,7 +26,9 @@ class SubtitleOverlayView(context: Context) : View(context) {
     private class Timed(
         val targetMs: Long, val timeoutMs: Int,
         val w: Int, val h: Int, val pixels: IntArray?, val empty: Boolean,
-        val cue: TeletextSubtitles.Cue? = null   // M808: a teletext subtitle (text) instead of a bitmap
+        val cue: TeletextSubtitles.Cue? = null,   // M808: a teletext subtitle (text) instead of a bitmap
+        // M833: [pixels] is the rectangle pw × ph at (px, py) of the w × h subtitle display
+        val px: Int = 0, val py: Int = 0, val pw: Int = w, val ph: Int = h
     )
 
     private val queue = ArrayList<Timed>()   // sorted by targetMs
@@ -42,6 +44,12 @@ class SubtitleOverlayView(context: Context) : View(context) {
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
     private val src = Rect()
     private val dst = Rect()
+    /** M833: where the bitmap sits in the subtitle display (px, py) and the display's size — set with [bitmap]. */
+    private val dstF = android.graphics.RectF()
+    private var bmpX = 0
+    private var bmpY = 0
+    private var pageW = 0
+    private var pageH = 0
     private val handler = Handler(Looper.getMainLooper())
     private var running = false
     /** M761: [start] was called and [stopTicker] not yet — the ticker may run when there is work. */
@@ -84,7 +92,8 @@ class SubtitleOverlayView(context: Context) : View(context) {
         val t = Timed(
             targetMs,
             if (page.timeoutMs in 1..30000) page.timeoutMs else 12000,
-            page.width, page.height, page.pixels, page.isEmpty
+            page.width, page.height, page.pixels, page.isEmpty,
+            px = page.pixX, py = page.pixY, pw = page.pixW, ph = page.pixH   // M833
         )
         synchronized(lock) {
             queue.add(t)
@@ -142,8 +151,10 @@ class SubtitleOverlayView(context: Context) : View(context) {
         bitmap = if (c.empty || c.pixels == null || expired) {
             null
         } else {
-            src.set(0, 0, c.w, c.h)
-            runCatching { Bitmap.createBitmap(c.pixels, c.w, c.h, Bitmap.Config.ARGB_8888) }.getOrNull()
+            // M833: the bitmap is only the regions' bounding box, not the whole display
+            src.set(0, 0, c.pw, c.ph)
+            bmpX = c.px; bmpY = c.py; pageW = c.w; pageH = c.h
+            runCatching { Bitmap.createBitmap(c.pixels, c.pw, c.ph, Bitmap.Config.ARGB_8888) }.getOrNull()
         }
         invalidate()
     }
@@ -163,9 +174,17 @@ class SubtitleOverlayView(context: Context) : View(context) {
         if (rh > vh) { rh = vh; rw = vh * va }
         val ox = ((vw - rw) / 2f).toInt()
         val oy = ((vh - rh) / 2f).toInt()
-        if (bmp != null) {
+        if (bmp != null && pageW > 0 && pageH > 0) {
+            // M833: the whole display maps onto this rectangle (as before); the bitmap covers only
+            // its part (bmpX, bmpY, src.width × src.height) and is drawn at the same mapping
             dst.set(ox, oy, ox + rw.toInt(), oy + rh.toInt())
-            canvas.drawBitmap(bmp, src, dst, paint)
+            val sx = dst.width().toFloat() / pageW
+            val sy = dst.height().toFloat() / pageH
+            dstF.set(
+                dst.left + bmpX * sx, dst.top + bmpY * sy,
+                dst.left + (bmpX + src.width()) * sx, dst.top + (bmpY + src.height()) * sy
+            )
+            canvas.drawBitmap(bmp, src, dstF, paint)
         }
         if (cue != null) drawCue(canvas, cue, ox.toFloat(), oy.toFloat(), rw, rh)   // M808
     }

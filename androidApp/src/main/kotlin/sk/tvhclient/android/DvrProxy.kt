@@ -199,13 +199,7 @@ object DvrProxy {
         localFile(server, upstreamUrl)?.let { f ->   // M802: a downloaded recording
             val b = ByteArray(189)
             val n = java.io.RandomAccessFile(f, "r").use { it.read(b) }
-            fun u(i: Int) = b[i].toInt() and 0xFF
-            return@runCatching when {
-                n >= 4 && u(0) == 0x1A && u(1) == 0x45 && u(2) == 0xDF && u(3) == 0xA3 -> MKV
-                n >= 189 && u(0) == 0x47 && u(188) == 0x47 -> TS
-                n > 0 -> OTHER
-                else -> null
-            }
+            return@runCatching classify(b, 0, n)   // M833: the shared check
         }
         val req = Request.Builder().url(MediaFactory.stripCreds(upstreamUrl)).header("Range", "bytes=0-188").build()
         client(server).newBuilder().callTimeout(5, TimeUnit.SECONDS).build().newCall(req).execute().use { resp ->
@@ -214,13 +208,7 @@ object DvrProxy {
             val src = resp.body?.byteStream() ?: return@use null
             var n = 0
             while (n < b.size) { val r = src.read(b, n, b.size - n); if (r < 0) break; n += r }
-            fun u(i: Int) = b[i].toInt() and 0xFF
-            when {
-                n >= 4 && u(0) == 0x1A && u(1) == 0x45 && u(2) == 0xDF && u(3) == 0xA3 -> MKV
-                n >= 189 && u(0) == 0x47 && u(188) == 0x47 -> TS
-                n > 0 -> OTHER
-                else -> null
-            }
+            classify(b, 0, n)   // M833
         }
     }.getOrNull()
 

@@ -11,14 +11,22 @@ package sk.tvhclient.shared.htsp
  */
 class DvbSubtitleDecoder {
 
-    /** Composed subtitle page. pixels==null or isEmpty=true means "hide the subtitle". */
+    /**
+     * Composed subtitle page. pixels==null or isEmpty=true means "hide the subtitle".
+     * M833: [width] × [height] is the subtitle display (the whole picture); [pixels] holds only the
+     * rectangle [pixW] × [pixH] placed at ([pixX], [pixY]) inside it — the regions' bounding box.
+     */
     class DecodedPage(
         val pts: Long,
         val timeoutMs: Int,
         val width: Int,
         val height: Int,
         val pixels: IntArray?,
-        val isEmpty: Boolean
+        val isEmpty: Boolean,
+        val pixX: Int = 0,
+        val pixY: Int = 0,
+        val pixW: Int = width,
+        val pixH: Int = height
     )
 
     private class Clut {
@@ -435,7 +443,30 @@ class DvbSubtitleDecoder {
         if (pageDisplays.isEmpty()) {
             return DecodedPage(pts, pageTimeOut * 1000, w, h, null, true)
         }
-        val out = IntArray(w * h)
+        // M833: only the bounding box of the regions (clipped to the display) is composed — a
+        // full-display array was 8.3 MB per subtitle page at 1920×1080. The box is widened by
+        // [COMPOSE_PAD] transparent pixels so the scaled drawing filters its edges against
+        // transparency exactly as the full-display bitmap did.
+        var x0 = w; var y0 = h; var x1 = 0; var y1 = 0
+        for (pd in pageDisplays) {
+            val region = regions[pd.regionId] ?: continue
+            if (region.width == 0 || region.height == 0) continue
+            val l = maxOf(ddsX + pd.xPos, 0)
+            val t = maxOf(ddsY + pd.yPos, 0)
+            val r = minOf(ddsX + pd.xPos + region.width, w)
+            val b = minOf(ddsY + pd.yPos + region.height, h)
+            if (l >= r || t >= b) continue
+            if (l < x0) x0 = l
+            if (t < y0) y0 = t
+            if (r > x1) x1 = r
+            if (b > y1) y1 = b
+        }
+        if (x0 >= x1 || y0 >= y1) return DecodedPage(pts, pageTimeOut * 1000, w, h, null, true)
+        x0 = maxOf(x0 - COMPOSE_PAD, 0); y0 = maxOf(y0 - COMPOSE_PAD, 0)
+        x1 = minOf(x1 + COMPOSE_PAD, w); y1 = minOf(y1 + COMPOSE_PAD, h)
+        val bw = x1 - x0
+        val bh = y1 - y0
+        val out = IntArray(bw * bh)
         var painted = false
         for (pd in pageDisplays) {
             val region = regions[pd.regionId] ?: continue
@@ -448,7 +479,7 @@ class DvbSubtitleDecoder {
                 val oy = baseY + ry
                 if (oy < 0 || oy >= h) continue
                 val rowR = ry * region.width
-                val rowO = oy * w
+                val rowO = (oy - y0) * bw - x0   // M833: relative to the box
                 for (rx in 0 until region.width) {
                     val ox = baseX + rx
                     if (ox < 0 || ox >= w) continue
@@ -458,8 +489,11 @@ class DvbSubtitleDecoder {
                 }
             }
         }
-        return DecodedPage(pts, pageTimeOut * 1000, w, h, if (painted) out else null, !painted)
+        return DecodedPage(pts, pageTimeOut * 1000, w, h, if (painted) out else null, !painted, x0, y0, bw, bh)
     }
+
+    /** M833: transparent pixels kept around the composed box (bilinear filtering reads one neighbour). */
+    private val COMPOSE_PAD = 2
 
     // ---- colours ----
 

@@ -266,11 +266,56 @@ internal class TrackState(
     }
 
     /** New channel -> allow a one-off track re-parse. */
-    fun resetReparse() { reparseDone = false; reparseHandler.removeCallbacksAndMessages(null) }
+    fun resetReparse() { reparseDone = false; reparseHandler.removeCallbacksAndMessages(null); cancelSync() }
+
+    // ---- M833: one run per burst of libVLC track events ----
+    // Playing and every ESAdded / ESDeleted / ESSelected used to run the subtitle and audio restore
+    // at once, each reading the track lists over JNI on the main thread; a zap delivers 5-15 such
+    // events within a second. The requests are now collected and run together [SYNC_DELAY_MS] after
+    // the FIRST event of a burst (the delay is not pushed back by later events, so a long burst
+    // cannot starve it), and an event arriving after a run schedules the next one — the last state
+    // is always processed.
+    private val syncHandler = Handler(Looper.getMainLooper())
+    private val syncLock = Any()
+    private var syncMask = 0
+    private var syncPosted = false
+
+    /** Asks for the [what] part (SYNC_* bits) of the restore; [run] gets all the parts collected meanwhile. */
+    fun requestSync(what: Int, run: (Int) -> Unit) {
+        synchronized(syncLock) {
+            syncMask = syncMask or what
+            if (syncPosted) return
+            syncPosted = true
+        }
+        syncHandler.postDelayed({
+            val mask = synchronized(syncLock) {
+                syncPosted = false
+                val m = syncMask
+                syncMask = 0
+                m
+            }
+            if (mask != 0) run(mask)
+        }, SYNC_DELAY_MS)
+    }
+
+    /** M833: drops a pending run (a new channel, the end of the player). */
+    fun cancelSync() {
+        synchronized(syncLock) { syncMask = 0; syncPosted = false }
+        syncHandler.removeCallbacksAndMessages(null)
+    }
 
     fun destroy() {
         refreshHandler.removeCallbacksAndMessages(null)
         reparseHandler.removeCallbacksAndMessages(null)
+        cancelSync()   // M833
+    }
+
+    companion object {
+        // M833: the parts of the coalesced restore
+        const val SYNC_SPU_RESTORE = 1
+        const val SYNC_AUDIO = 2
+        const val SYNC_DESIRED_SPU = 4
+        private const val SYNC_DELAY_MS = 100L
     }
 }
 

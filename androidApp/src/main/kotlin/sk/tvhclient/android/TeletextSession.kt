@@ -140,9 +140,9 @@ class TeletextSession(private val ctx: Context) {
     fun setHtspAvailable(a: Boolean) { mainHandler.post { availableState.value = a } }
 
     /** M808: [targetMs] = when this packet's content belongs on the screen (ms on the player's timeline, NO_TIME = unknown). */
-    fun feedHtsp(payload: ByteArray, targetMs: Long = TeletextSubtitles.NO_TIME) {
+    fun feedHtsp(payload: ByteArray, off: Int, len: Int, targetMs: Long = TeletextSubtitles.NO_TIME) {   // M833: a slice
         feedMs = targetMs
-        decoder.feedPes(payload)
+        decoder.feedPes(payload, off, len)
     }
 
     // ---- HTTP: the player's own stream (M713) ----

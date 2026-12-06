@@ -72,7 +72,7 @@ internal data class ProfileArgs(
 /** M667: DVR / seek — length, resume, scrub, seek callbacks. */
 @Immutable
 internal data class DvrSeekArgs(
-    val knownDurationMs: Long,
+    val knownDurationMs: androidx.compose.runtime.State<Long>,   // M833: read where it is used, not in the caller
     val resumeMs: Long = 0,
     val uuid: String? = null,
     val scrubFrac: Float = 0f,

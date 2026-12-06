@@ -193,7 +193,7 @@ class HtspSubscription internal constructor(
          * M808: + when its content belongs on the screen, in ms on the player's timeline (as the
          * target time of [onSubtitlePage]); TeletextSubtitles.NO_TIME = unknown / a jump in progress.
          */
-        onTeletext: (ByteArray, Long) -> Unit = { _, _ -> },
+        onTeletext: (ByteArray, Int, Int, Long) -> Unit = { _, _, _, _ -> },   // M833: a slice (array, offset, length) + the time
         /**
          * M808: the languages of the channel's teletext subtitle pages (subscriptionStart: Tvheadend
          * announces every subtitle page of the PMT's teletext descriptor as a TEXTSUB stream).
@@ -291,7 +291,7 @@ class HtspSubscription internal constructor(
                             } else {
                                 sk.tvhclient.shared.teletext.TeletextSubtitles.targetMs(pts, lastAvPts, mx.timelineOriginPts())
                             }
-                            onTeletext(esBin.toByteArray(), ttxMs)
+                            onTeletext(esBin.data, esBin.offset, esBin.length, ttxMs)   // M833: the slice, no copy
                             continue
                         }
                         if (streamIdx == subDecodeEs) {

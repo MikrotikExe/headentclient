@@ -108,12 +108,34 @@ internal fun TvChannelListOverlay(
         epgT = emptyList()
         onLoadChannelEpg(uuid) { list -> epgT = list }
     }
-    val nowT = liveNowSec.value
-    val curT = epgT.firstOrNull { it.isCurrentAt(nowT) }
+    // M833: the one-second tick is read only inside derived states, so the overlay recomposes when a
+    // derived value really changes (the programme, the minute) and not every second.
+    val curT = remember(epgT, liveNowSec) {
+        androidx.compose.runtime.derivedStateOf {
+            val nowT = liveNowSec.value
+            epgT.firstOrNull { it.isCurrentAt(nowT) }
+        }
+    }.value
     // M715: during an overrun the next programme has already "started" by the schedule — list from the current's end
-    val nextT = epgT.filter { it !== curT && it.start >= (curT?.stop ?: nowT) }.sortedBy { it.start }.take(4)
-    val dateStr = java.text.SimpleDateFormat("EEEE d. MMMM", java.util.Locale.getDefault())
-        .format(java.util.Date(nowT * 1000)).replaceFirstChar { it.uppercase() }
+    val nextT = remember(epgT, liveNowSec) {
+        androidx.compose.runtime.derivedStateOf {
+            val nowT = liveNowSec.value
+            val cur = epgT.firstOrNull { it.isCurrentAt(nowT) }
+            epgT.filter { it !== cur && it.start >= (cur?.stop ?: nowT) }.sortedBy { it.start }.take(4)
+        }
+    }.value
+    // M833: the date can only change on a minute boundary — format it once per minute
+    val nowMinT by remember(liveNowSec) {
+        androidx.compose.runtime.derivedStateOf { liveNowSec.value / 60 }
+    }
+    val dateStr = remember(nowMinT) {
+        // (not liveNowSec.value here: remember is inline, the read would subscribe the whole overlay)
+        java.text.SimpleDateFormat("EEEE d. MMMM", java.util.Locale.getDefault())
+            .format(java.util.Date(nowMinT * 60 * 1000)).replaceFirstChar { it.uppercase() }
+    }
+    val clockStr by remember(liveNowSec) {
+        androidx.compose.runtime.derivedStateOf { fmtClock(liveNowSec.value) }
+    }
     val accentC = playerAccent()
     val borderC = playerBorder()
     val cardC = playerCard()
@@ -231,7 +253,7 @@ internal fun TvChannelListOverlay(
                 )
                 Spacer(Modifier.width(12.dp))
             }
-            Text(fmtClock(nowT), color = playerFg(),
+            Text(clockStr, color = playerFg(),
                 style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         }
         Row(Modifier.fillMaxWidth().weight(1f)) {

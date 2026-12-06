@@ -58,7 +58,13 @@ class TeletextDecoder {
 
     // pages: number -> (subpage -> Page). Copy-on-write snapshot: a single thread
     // writes (the decoder), the UI reads — without a lock (common code, no synchronized).
-    @Volatile private var pages: Map<Int, Map<Int, Page>> = emptyMap()
+    // M833: the outer map is copied only when a NEW page number appears; a new version of a known
+    // page replaces the (immutable) subpage map in its [Slot] through a volatile field. Copying the
+    // whole map (hundreds of entries) for every decoded page was the decoder's main garbage source.
+    @Volatile private var pages: Map<Int, Slot> = emptyMap()
+    private class Slot(initial: Map<Int, Page>) {
+        @Volatile var subs: Map<Int, Page> = initial
+    }
     private val building = arrayOfNulls<Building>(8)
 
     /** Called (from the decoder thread!) once a complete page has been received. */
@@ -93,13 +99,13 @@ class TeletextDecoder {
     }
 
     fun page(number: Int, subpage: Int = -1): Page? {
-        val m = pages[number] ?: return null
+        val m = pages[number]?.subs ?: return null
         if (subpage >= 0) return m[subpage]
         // no subpages / unspecified: the last one received
         return m.values.lastOrNull()
     }
 
-    fun subpages(number: Int): List<Int> = pages[number]?.keys?.sorted() ?: emptyList()
+    fun subpages(number: Int): List<Int> = pages[number]?.subs?.keys?.sorted() ?: emptyList()
 
     fun knownPages(): List<Int> = pages.keys.sorted()
 
@@ -151,9 +157,13 @@ class TeletextDecoder {
     private fun charsetOf(idx: Int, b: Building): Int =
         if (b.x28Set >= 0) b.x28Set else TeletextCharset.compose(magSet[idx], b.natOpt)
 
+    /** M833: scratch buffers of the single decoder thread (one VBI line with the bits reversed; the header's hamming nibbles). */
+    private val lineBuf = ByteArray(42)
+    private val hdrBuf = IntArray(8)
+
     /** 42 bytes of a VBI line (2 B address + 40 B of data), bits in transmission order (LSB first). */
     private fun feedLine(buf: ByteArray, off: Int) {
-        val d = ByteArray(42)
+        val d = lineBuf   // M833: a scratch buffer — nothing below keeps a reference to it
         for (i in 0 until 42) d[i] = REV[buf[off + i].toInt() and 0xFF].toByte()
         val h1 = unham(d[0]); val h2 = unham(d[1])
         if (h1 < 0 || h2 < 0) return
@@ -173,7 +183,7 @@ class TeletextDecoder {
     }
 
     private fun header(mag: Int, d: ByteArray) {
-        val h = IntArray(8)
+        val h = hdrBuf   // M833: scratch, fully rewritten below
         for (i in 0 until 8) { h[i] = unham(d[2 + i]); if (h[i] < 0) return }
         val units = h[0]; val tens = h[1]
         val idx = mag and 7
@@ -336,13 +346,14 @@ class TeletextDecoder {
         val pg = Page(b.number, b.subpage, b.rows, b.rowPresent, charset, b.flags, b.links, now(), second, g2)
         // M808: a subtitle page closed by a header inside the same PES packet (not flushed yet)
         if (b.dirty && pg.isSubtitle) { b.dirty = false; onSubtitlePage?.invoke(pg) }
-        val m = LinkedHashMap(pages[b.number] ?: emptyMap())
+        val slot = pages[b.number]
+        val m = LinkedHashMap(slot?.subs ?: emptyMap())
         m.remove(b.subpage)
         m[b.subpage] = pg
         // we keep at most 80 subpages per page
         if (m.size > 80) m.remove(m.keys.first())
-        val np = HashMap(pages); np[b.number] = m
-        pages = np
+        if (slot != null) slot.subs = m   // M833: a known page number — no copy of the outer map
+        else { val np = HashMap(pages); np[b.number] = Slot(m); pages = np }
         pagesSeen++
         onPageUpdated?.invoke(b.number)
     }

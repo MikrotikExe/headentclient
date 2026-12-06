@@ -91,8 +91,9 @@ internal object Htsmsg {
     }
 
     private fun deser(data: ByteArray, isList: Boolean): Any {
-        val resMap = LinkedHashMap<String, Any?>()
-        val resList = ArrayList<Any?>()
+        // M833: only the container this call fills (both used to be allocated for every message)
+        val resMap = if (isList) null else LinkedHashMap<String, Any?>()
+        val resList = if (isList) ArrayList<Any?>() else null
         var pos = 0
         val n = data.size
         while (pos + 6 <= n) {
@@ -130,8 +131,8 @@ internal object Htsmsg {
                 LIST -> deser(data.copyOfRange(start, start + dlInt), true)
                 else -> data.copyOfRange(start, start + dlInt)
             }
-            if (isList) resList.add(v) else resMap[name] = v
+            if (resList != null) resList.add(v) else resMap!![name] = v
         }
-        return if (isList) resList else resMap
+        return resList ?: resMap!!
     }
 }

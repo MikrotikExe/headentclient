@@ -105,11 +105,9 @@ internal class ChannelSwitcher(
                 if (actions.playHtspLive(server, cid, ts)) {
                     stream.htspStream = true
                     stream.htspLive = ts
-                    stream.htspLiveState.value = ts
                 } else {
                     stream.htspStream = false
                     stream.htspLive = false
-                    stream.htspLiveState.value = false
                     actions.playLiveAuto(server, streamUrl)
                 }
                 actions.setHtspInitDone(true)
@@ -352,9 +350,9 @@ internal class ChannelSwitcher(
                 }
                 if (live.index != i) return@launch   // M739 (audit B8): zapped on meanwhile
                 if (actions.playHtspLive(srv, cid, ts)) {
-                    stream.htspStream = true; stream.htspLive = ts; stream.htspLiveState.value = ts
+                    stream.htspStream = true; stream.htspLive = ts
                 } else {
-                    stream.htspStream = false; stream.htspLive = false; stream.htspLiveState.value = false
+                    stream.htspStream = false; stream.htspLive = false
                     actions.playLiveAuto(srv, url)
                 }
                 if (poke) actions.pokeControls()

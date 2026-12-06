@@ -98,8 +98,8 @@ internal fun PlayerControlsOverlay(
     nextStop: Long,
     sleepLeftMin: Long,
     timeshiftOffsetMs: Long,
-    barLengthMs: Long,
-    lengthMs: Long,
+    barLengthMsOf: () -> Long,   // M833: read where it is drawn
+    lengthMsLive: androidx.compose.runtime.State<Long>,   // M833
     recordingOffsetMs: Long,
     scrubFrac: Float,
     progStartFrac: Float,
@@ -108,7 +108,7 @@ internal fun PlayerControlsOverlay(
     onDraggingSet: (Boolean) -> Unit,
     dragValue: Float,
     onDragValueSet: (Float) -> Unit,
-    posTimeMs: Long,
+    posTimeMsOf: () -> Long,   // M833
     onPosTimeMsSet: (Long) -> Unit,
     onPosFractionSet: (Float) -> Unit,
     onSeekToMs: (Long) -> Unit,
@@ -321,6 +321,10 @@ internal fun PlayerControlsOverlay(
                 }
                 Spacer(Modifier.height((4 * k).dp))
                 // DVR: seek bar (highlighted when "seek" is selected)
+                // M833: the every-second position / length are read here (recordings only), not in PlayerUi
+                val barLengthMs = if (seekable) barLengthMsOf() else 0L
+                val lengthMs = if (seekable) lengthMsLive.value else 0L
+                val posTimeMs = if (seekable) posTimeMsOf() else 0L
                 if (seekable && barLengthMs > 0) {
                     val seekFocused = selCtrl == "seek"
                     val frac = when {

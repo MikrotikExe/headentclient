@@ -12,14 +12,17 @@ internal class StreamState {
     var httpFeeder: HttpTsFeeder? = null
     /** The DVR recording goes through HttpTsFeeder (digest-only server), not directly via the URL. */
     var dvrViaFeeder = false
-    /** HTSP subscription with timeshift (the server supports it and it is enabled). */
-    var htspLive = false
     val htspStreamState = mutableStateOf(false)
     /** The current stream goes through HTSP (feeder), not HTTP. */
     var htspStream: Boolean
         get() = htspStreamState.value
         set(v) { htspStreamState.value = v }
     val htspLiveState = mutableStateOf(false)
+    /** HTSP subscription with timeshift (the server supports it and it is enabled). */
+    // M833: a property over the state (like htspStream) — the flag and the state were always set together
+    var htspLive: Boolean
+        get() = htspLiveState.value
+        set(v) { htspLiveState.value = v }
     var currentStreamUrl: String? = null
     /**
      * M703 (issue #19): the URL of a Matroska recording, demuxed by libavformat instead of libVLC's
@@ -50,6 +53,5 @@ internal class StreamState {
         if (!keepHttpFeeder) httpFeeder = null
         htspStream = false
         htspLive = false
-        htspLiveState.value = false
     }
 }
