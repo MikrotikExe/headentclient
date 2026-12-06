@@ -32,7 +32,7 @@ internal class ZapDebounce(
         live.indexState.value = i
         live.titleState.value = live.names.getOrElse(i) { "" }
         live.uuidState.value = live.uuids.getOrNull(i) ?: live.uuidState.value
-        live.showProgramme(LivePlaylist.channels.getOrNull(i))
+        live.showProgramme(live.channelsState.value.getOrNull(i))   // M824: the list [i] indexes
     }
 
     /** Switches to the neighbouring live channel (delta +1 / -1) with a debounce. */

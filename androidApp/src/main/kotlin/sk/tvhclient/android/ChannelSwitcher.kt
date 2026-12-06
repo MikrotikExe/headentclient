@@ -220,7 +220,9 @@ internal class ChannelSwitcher(
         val idx = actions.archiveChoiceIdx()
         actions.setArchiveChoiceIdx(-1)
         if (idx < 0) return
-        val ch = live.channelsState.value.getOrNull(idx) ?: LivePlaylist.channels.getOrNull(idx) ?: return
+        // M824: only the player's own list — [idx] was picked in it; the global list can meanwhile
+        // belong to another screen
+        val ch = live.channelsState.value.getOrNull(idx) ?: return
         if (!fromStart) {
             if (idx != live.index) switchToIndex(idx) else actions.pokeControls()
             return
@@ -279,7 +281,7 @@ internal class ChannelSwitcher(
         live.indexState.value = i
         live.titleState.value = live.names.getOrElse(i) { "" }
         live.uuids.getOrNull(i)?.let { live.uuidState.value = it }
-        live.showProgramme(LivePlaylist.channels.getOrNull(i))
+        live.showProgramme(live.channelsState.value.getOrNull(i))   // M824: the list [i] indexes
     }
 
     fun saveLastLive(serverId: String?, uuid: String?) {
@@ -327,7 +329,8 @@ internal class ChannelSwitcher(
         // power cycle the box resumed the channel the user had left.
         rememberPlayback()
         // a new channel = an unknown programme; hide the progress bar of the old programme
-        live.showProgramme(LivePlaylist.channels.getOrNull(i))   // M652
+        // M824: from the player's own list (the one live.uuids / [i] belong to), not the global one
+        live.showProgramme(live.channelsState.value.getOrNull(i))   // M652
         // M383: the profile is uniform for the whole server (the per-channel override was removed)
         val prof = srv.profile.ifBlank { "pass" }
         val url = Tvh.liveUrl(srv, uuid, name, prof)

@@ -363,7 +363,8 @@ class PlayerActivity : ComponentActivity() {
     // Entering a channel by digits from the remote (M635: ChannelNumberEntry.kt)
     private val numEntry: ChannelNumberEntry by lazy {
         ChannelNumberEntry(lifecycleScope) { typed ->
-            val idx = LivePlaylist.channels.indexOfFirst { it.number == typed }
+            // M824: searched in the player's own list — the index is then used in live.uuids
+            val idx = live.channelsState.value.indexOfFirst { it.number == typed }
             if (idx in live.uuids.indices) { switcher.switchToIndex(idx); pokeControls() }
         }
     }
@@ -1453,7 +1454,8 @@ class PlayerActivity : ComponentActivity() {
         if (seekablePlayback) return live.progTitleState.value.ifBlank { null }
         val playing = live.uuids.getOrNull(live.index) ?: return null
         if (live.uuidState.value == playing) return live.progTitleState.value.ifBlank { null }
-        return LivePlaylist.channels.firstOrNull { it.uuid == playing }?.nowTitle?.ifBlank { null }
+        // M824: the playing channel by its index in the player's own list
+        return live.channelsState.value.getOrNull(live.index)?.nowTitle?.ifBlank { null }
     }
 
     /** M772: a new programme (an episode ends, the next show starts) gets its own subtitle choice. */
