@@ -35,6 +35,27 @@ class PlayerEpgStore(
     // M271: we read the time of the last refresh from the process cache so that a reopen does not fetch again
     private var epgLastOkMs = LivePlaylist.epgLastOkMs
 
+    /**
+     * M838: the recordings in progress by channel (uuid, or the name when the uuid is blank), stored
+     * in [recInProgress] and returned.
+     */
+    private suspend fun loadRecInProgress(srv: sk.tvhclient.shared.model.TvhServer): Map<String, sk.tvhclient.shared.model.DvrEntry> {
+        val recList: List<sk.tvhclient.shared.model.DvrEntry> =
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                val api = Tvh.apiFor(srv)
+                try { Tvh.fetchDvrInProgress(srv, api) }
+                catch (e: Exception) { emptyList() }
+                finally { api.close() }
+            }.let { DvrController.overlayInProgress(srv.id, it) }   // M608
+        val recMap = recList.associateBy { it.channelUuid.ifBlank { it.channelName } }
+        recInProgress.value = recMap
+        // M526: the map has only arrived now — recompute the state of the recording button.
+        // On the FIRST load refreshDvrState runs before the map is available,
+        // so the button stayed empty until the first channel switch.
+        onDvrStateChanged()
+        return recMap
+    }
+
     /** Refreshes now/next for all channels in the list (while it is open). */
     suspend fun refreshOverlayEpg() {
         val srv = liveServer() ?: return
@@ -45,19 +66,7 @@ class PlayerEpgStore(
         var epgSkipped = false   // M603
         try {
             // recordings in progress -> which channels are being recorded right now (red dot/cassette + archive selection)
-            val recList: List<sk.tvhclient.shared.model.DvrEntry> =
-                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    val api = Tvh.apiFor(srv)
-                    try { Tvh.fetchDvrInProgress(srv, api) }
-                    catch (e: Exception) { emptyList() }
-                    finally { api.close() }
-                }.let { DvrController.overlayInProgress(srv.id, it) }   // M608
-            val recMap = recList.associateBy { it.channelUuid.ifBlank { it.channelName } }
-            recInProgress.value = recMap
-            // M526: the map has only arrived now — recompute the state of the recording button.
-            // On the FIRST load refreshDvrState runs before the map is available,
-            // so the button stayed empty until the first channel switch.
-            onDvrStateChanged()
+            val recMap = loadRecInProgress(srv)
             if (srv.connectionMode == "htsp") {
                 sk.tvhclient.shared.htsp.HtspData.lastEpgError = null
                 sk.tvhclient.shared.htsp.HtspData.lastEpgFailed = 0
@@ -200,16 +209,7 @@ class PlayerEpgStore(
     fun refreshRecordingOnly() {
         val srv = liveServer() ?: return
         activity.lifecycleScope.launch {
-            val recList: List<sk.tvhclient.shared.model.DvrEntry> =
-                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    val api = Tvh.apiFor(srv)
-                    try { Tvh.fetchDvrInProgress(srv, api) }
-                    catch (e: Exception) { emptyList() }
-                    finally { api.close() }
-                }.let { DvrController.overlayInProgress(srv.id, it) }   // M608
-            val recMap = recList.associateBy { it.channelUuid.ifBlank { it.channelName } }
-            recInProgress.value = recMap
-            onDvrStateChanged()   // M526: the same on the quick refresh too
+            val recMap = loadRecInProgress(srv)   // M526: the recording button on the quick refresh too
             val cur = liveChannels.value
             if (cur.isNotEmpty()) {
                 val updated = cur.map { it.copy(recording = (it.uuid in recMap || it.name in recMap)) }

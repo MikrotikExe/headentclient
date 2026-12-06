@@ -8,7 +8,6 @@ import okhttp3.Request
 import sk.tvhclient.shared.model.TvhServer
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
-import java.io.InputStream
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
@@ -55,7 +54,7 @@ object DvrProxy {
         socket?.takeIf { !it.isClosed }?.let { return it.localPort }
         val s = ServerSocket(0, 16, InetAddress.getByName("127.0.0.1"))
         socket = s
-        Thread({ acceptLoop(s) }, "HeadentClient:dvrProxyAccept").apply { isDaemon = true }.start()
+        Thread({ LoopbackHttp.acceptLoop(s, pool) { handle(it) } }, "HeadentClient:dvrProxyAccept").apply { isDaemon = true }.start()
         return s.localPort
     }
 
@@ -282,24 +281,6 @@ object DvrProxy {
         }
     }
 
-    private fun acceptLoop(s: ServerSocket) {
-        while (!s.isClosed) {
-            val c = try { s.accept() } catch (_: Throwable) { break }
-            pool.execute { runCatching { handle(c) }; runCatching { c.close() } }
-        }
-    }
-
-    private fun readLine(input: InputStream): String? {
-        val sb = StringBuilder()
-        while (true) {
-            val b = input.read()
-            if (b < 0) return if (sb.isEmpty()) null else sb.toString()
-            if (b == '\n'.code) return sb.toString().trimEnd('\r')
-            sb.append(b.toChar())
-            if (sb.length > 8192) return null
-        }
-    }
-
     private fun client(server: TvhServer): OkHttpClient {
         val key = server.id + "|" + server.username + "|" + server.password.hashCode() + "|" + server.authMode
         return clients.getOrPut(key) {
@@ -398,18 +379,15 @@ object DvrProxy {
         sock.tcpNoDelay = true
         val input = BufferedInputStream(sock.getInputStream())
         val out = BufferedOutputStream(sock.getOutputStream(), 64 * 1024)
-        fun simple(code: Int, msg: String) {
-            out.write("HTTP/1.1 $code $msg\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray(Charsets.ISO_8859_1))
-            out.flush()
-        }
-        val reqLine = readLine(input) ?: return
+        fun simple(code: Int, msg: String) = LoopbackHttp.simple(out, code, msg)   // M838
+        val reqLine = LoopbackHttp.readLine(input) ?: return
         val parts = reqLine.split(' ')
         if (parts.size < 2) { simple(400, "Bad Request"); return }
         val method = parts[0].uppercase()
         val target = parts[1]
         var range: String? = null
         while (true) {
-            val h = readLine(input) ?: break
+            val h = LoopbackHttp.readLine(input) ?: break
             if (h.isEmpty()) break
             val i = h.indexOf(':')
             if (i > 0 && h.substring(0, i).trim().equals("Range", ignoreCase = true)) range = h.substring(i + 1).trim()

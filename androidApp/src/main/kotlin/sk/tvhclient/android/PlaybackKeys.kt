@@ -149,32 +149,20 @@ internal class PlaybackKeys(
             }
             if (seekablePlayback) {
                 val onSeek = order.getOrNull(controlNav.value) == "seek"
+                // M838: one branch per axis; up / left = -1, down / right = +1
+                val dir = if (kc == KeyEvent.KEYCODE_DPAD_UP || kc == KeyEvent.KEYCODE_DPAD_LEFT) -1 else +1
                 when (kc) {
-                    KeyEvent.KEYCODE_DPAD_UP -> if (down) {
+                    KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> if (down) {
                         scrub.cancelAuto()   // M597
-                        moveNav(-1)
+                        moveNav(dir)
                         actions.pokeControls(); return true
                     }
-                    KeyEvent.KEYCODE_DPAD_DOWN -> if (down) {
-                        scrub.cancelAuto()   // M597
-                        moveNav(+1)
-                        actions.pokeControls(); return true
-                    }
-                    KeyEvent.KEYCODE_DPAD_LEFT -> if (down) {
+                    KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> if (down) {
                         if (onSeek) {
-                            if (event.repeatCount == 0) scrub.tapOrHold(-1)   // M598-fix2/fix4: click + smooth hold
+                            if (event.repeatCount == 0) scrub.tapOrHold(dir)   // M598-fix2/fix4: click + smooth hold
                         } else {
                             scrub.cancelAuto()
-                            moveNav(-1)
-                        }
-                        actions.pokeControls(); return true
-                    }
-                    KeyEvent.KEYCODE_DPAD_RIGHT -> if (down) {
-                        if (onSeek) {
-                            if (event.repeatCount == 0) scrub.tapOrHold(+1)   // M598-fix2/fix4: click + smooth hold
-                        } else {
-                            scrub.cancelAuto()
-                            moveNav(+1)
+                            moveNav(dir)
                         }
                         actions.pokeControls(); return true
                     }
@@ -196,12 +184,10 @@ internal class PlaybackKeys(
                         if (down) actions.pokeControls()
                         return true
                     }
-                    KeyEvent.KEYCODE_DPAD_LEFT -> if (down) {
-                        controlNav.value = (controlNav.value - 1 + n) % n
-                        actions.pokeControls(); return true
-                    }
-                    KeyEvent.KEYCODE_DPAD_RIGHT -> if (down) {
-                        controlNav.value = (controlNav.value + 1) % n
+                    // M838: one branch for both directions (the two index formulas are kept as they were)
+                    KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> if (down) {
+                        controlNav.value = if (kc == KeyEvent.KEYCODE_DPAD_LEFT) (controlNav.value - 1 + n) % n
+                                           else (controlNav.value + 1) % n
                         actions.pokeControls(); return true
                     }
                     KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
@@ -243,25 +229,17 @@ internal class PlaybackKeys(
                 }
                 if (down) return true
             }
-            KeyEvent.KEYCODE_DPAD_LEFT -> if (down) {
+            // M838: one branch for both directions
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> if (down) {
+                val dir = if (kc == KeyEvent.KEYCODE_DPAD_LEFT) -1 else +1
                 if (seekablePlayback) {
                     if (event.repeatCount == 0) {
-                        if (!scrub.continues(-1)) actions.beginScrub(-1)   // M598-fix4
-                        scrub.startHold(-1)
+                        if (!scrub.continues(dir)) actions.beginScrub(dir)   // M598-fix4
+                        scrub.startHold(dir)
                     }
                     return true
                 }
-                liveLeftRight(-1, event); return true
-            }
-            KeyEvent.KEYCODE_DPAD_RIGHT -> if (down) {
-                if (seekablePlayback) {
-                    if (event.repeatCount == 0) {
-                        if (!scrub.continues(+1)) actions.beginScrub(+1)   // M598-fix4
-                        scrub.startHold(+1)
-                    }
-                    return true
-                }
-                liveLeftRight(+1, event); return true
+                liveLeftRight(dir, event); return true
             }
             // up/down get here when zapping is not possible (e.g. DVR) or in the timeshift navigation
             // mode -> open the controls (modern overlay on the control bar, play/pause focused)

@@ -299,6 +299,24 @@ internal class VlcEngine(
         }
 
         /**
+         * M838: runs [read] on the query thread under the M708 read lock (so releaseVlc cannot free
+         * the player inside the native call) and hands its result to [onResult] on the main thread;
+         * null = [read] returned nothing or threw.
+         */
+        private fun <T> queryAsync(onResult: (T?) -> Unit, read: () -> T?) {
+            runCatching {
+                queryExec.execute {
+                    val rl = nativeCallLock.readLock()
+                    rl.lock()
+                    val v = try {
+                        runCatching { read() }.getOrNull()
+                    } finally { rl.unlock() }
+                    mainHandler.post { onResult(v) }
+                }
+            }
+        }
+
+        /**
          * M708: reads the current video track OFF the main thread and hands the result to
          * [onResult] on the main thread (null = no video track / not readable).
          *
@@ -308,18 +326,9 @@ internal class VlcEngine(
          * -> vlc_mutex_lock, arm64 and armeabi-v7a).
          */
         fun videoInfoAsync(mp: MediaPlayer, onResult: (VideoInfo?) -> Unit) {
-            runCatching {
-                queryExec.execute {
-                    val rl = nativeCallLock.readLock()
-                    rl.lock()
-                    val info = try {
-                        runCatching {
-                            mp.currentVideoTrack?.let {
-                                VideoInfo(it.width, it.height, it.sarNum, it.sarDen, it.frameRateNum, it.frameRateDen, it.codec)
-                            }
-                        }.getOrNull()
-                    } finally { rl.unlock() }
-                    mainHandler.post { onResult(info) }
+            queryAsync(onResult) {
+                mp.currentVideoTrack?.let {
+                    VideoInfo(it.width, it.height, it.sarNum, it.sarDen, it.frameRateNum, it.frameRateDen, it.codec)
                 }
             }
         }
@@ -330,21 +339,12 @@ internal class VlcEngine(
          * its interval and must not trust an interval in which pictures were dropped.
          */
         fun pictureStatsAsync(mp: MediaPlayer, onResult: (Triple<Int, Int, Long>?) -> Unit) {
-            runCatching {
-                queryExec.execute {
-                    val rl = nativeCallLock.readLock()
-                    rl.lock()
-                    val n = try {
-                        runCatching {
-                            val m = mp.media ?: return@runCatching null
-                            try {
-                                val st = m.stats ?: return@runCatching null
-                                Triple(st.displayedPictures, st.lostPictures, android.os.SystemClock.elapsedRealtime())
-                            } finally { runCatching { m.release() } }
-                        }.getOrNull()
-                    } finally { rl.unlock() }
-                    mainHandler.post { onResult(n) }
-                }
+            queryAsync(onResult) {
+                val m = mp.media ?: return@queryAsync null
+                try {
+                    val st = m.stats ?: return@queryAsync null
+                    Triple(st.displayedPictures, st.lostPictures, android.os.SystemClock.elapsedRealtime())
+                } finally { runCatching { m.release() } }
             }
         }
 
@@ -356,31 +356,22 @@ internal class VlcEngine(
          * OFF the main thread (the same locking as [videoInfoAsync]); null = not readable.
          */
         fun audioInfoAsync(mp: MediaPlayer, onResult: (AudioInfo?) -> Unit) {
-            runCatching {
-                queryExec.execute {
-                    val rl = nativeCallLock.readLock()
-                    rl.lock()
-                    val info = try {
-                        runCatching {
-                            val m = mp.media ?: return@runCatching null
-                            try {
-                                val id = mp.audioTrack
-                                var codec: String? = null; var ch = 0; var rate = 0
-                                for (i in 0 until m.trackCount) {
-                                    val t = m.getTrack(i) ?: continue
-                                    if (t.type != org.videolan.libvlc.interfaces.IMedia.Track.Type.Audio) continue
-                                    val at = t as? org.videolan.libvlc.interfaces.IMedia.AudioTrack ?: continue
-                                    if (id >= 0 && t.id != id && codec != null) continue
-                                    codec = t.codec; ch = at.channels; rate = at.rate
-                                    if (t.id == id) break
-                                }
-                                val kbps = runCatching { (m.stats?.demuxBitrate ?: 0f) * 8000f }.getOrDefault(0f).toInt()
-                                AudioInfo(codec, ch, rate, kbps)
-                            } finally { runCatching { m.release() } }
-                        }.getOrNull()
-                    } finally { rl.unlock() }
-                    mainHandler.post { onResult(info) }
-                }
+            queryAsync(onResult) {
+                val m = mp.media ?: return@queryAsync null
+                try {
+                    val id = mp.audioTrack
+                    var codec: String? = null; var ch = 0; var rate = 0
+                    for (i in 0 until m.trackCount) {
+                        val t = m.getTrack(i) ?: continue
+                        if (t.type != org.videolan.libvlc.interfaces.IMedia.Track.Type.Audio) continue
+                        val at = t as? org.videolan.libvlc.interfaces.IMedia.AudioTrack ?: continue
+                        if (id >= 0 && t.id != id && codec != null) continue
+                        codec = t.codec; ch = at.channels; rate = at.rate
+                        if (t.id == id) break
+                    }
+                    val kbps = runCatching { (m.stats?.demuxBitrate ?: 0f) * 8000f }.getOrDefault(0f).toInt()
+                    AudioInfo(codec, ch, rate, kbps)
+                } finally { runCatching { m.release() } }
             }
         }
 

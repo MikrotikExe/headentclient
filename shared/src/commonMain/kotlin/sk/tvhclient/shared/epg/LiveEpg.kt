@@ -45,6 +45,8 @@ class LiveEpgStore internal constructor(val serverId: String) {
     private val events = HashMap<Long, EpgEvent>()
     private val byChannel = HashMap<String, HashSet<Long>>()
     private val nowPointer = HashMap<String, Long>()
+    // M838: one channelUuid instance per channel, shared by the events held here
+    private val channelKeys = HashMap<String, String>()
 
     /** channelUuid -> programmes in the window sorted by start (immutable, replaced as a whole). */
     @Volatile var snapshot: Map<String, List<EpgEvent>> = emptyMap()
@@ -110,13 +112,25 @@ class LiveEpgStore internal constructor(val serverId: String) {
                 if (e.start > maxStart) continue
                 if (e.stop < nowSec - PAST_KEEP_SEC && !(nowPointer[ch] == id && e.stop >= nowSec - EpgEvent.MAX_OVERRUN_SEC)) continue
                 burstSeen?.add(id)
-                val old = events.put(id, e)
+                val old = events.put(id, slim(e, ch))
                 if (old != null && old.channelUuid != ch) byChannel[old.channelUuid]?.remove(id)
                 byChannel.getOrPut(ch) { HashSet() }.add(id)
                 dirty = true
             }
         }
         scheduleFlush()
+    }
+
+    /**
+     * M838: the event as it is kept — the channelUuid string shared per channel instead of one
+     * copy per event, and without the summary when there is a description (its only reader,
+     * EpgEvent.bestDescription, takes the description then). Called under the mutex.
+     */
+    private fun slim(e: EpgEvent, ch: String): EpgEvent {
+        val key = channelKeys.getOrPut(ch) { ch }
+        val dropSummary = e.summary.isNotEmpty() && e.description.isNotBlank()
+        if (key === ch && !dropSummary) return e
+        return e.copy(channelUuid = key, summary = if (dropSummary) "" else e.summary)
     }
 
     suspend fun delete(ids: Collection<Long>) {
@@ -214,7 +228,7 @@ class LiveEpgStore internal constructor(val serverId: String) {
 
     /** Everything away (server changed / data reset). */
     suspend fun clear() {
-        mutex.withLock { events.clear(); byChannel.clear(); nowPointer.clear(); dirty = true }
+        mutex.withLock { events.clear(); byChannel.clear(); nowPointer.clear(); channelKeys.clear(); dirty = true }
         feedAlive = false
         loadedUntil = 0L
         _syncedAt.value = 0L

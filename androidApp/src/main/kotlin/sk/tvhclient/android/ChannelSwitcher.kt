@@ -81,6 +81,33 @@ internal class ChannelSwitcher(
         }
     }
 
+    /** M838: the container of a recording decides the demuxer / seek path (M703, M706) and the time index (M727). */
+    private fun applyContainer(server: sk.tvhclient.shared.model.TvhServer, upstreamUrl: String, playUrl: String, kind: String?, viaHtsp: Boolean) {
+        stream.avformatUrl = if (kind == DvrProxy.MKV) playUrl else null
+        stream.tsUrl = if (kind == DvrProxy.TS) playUrl else null
+        armTsIndex(server, upstreamUrl, kind == DvrProxy.TS, viaHtsp)
+    }
+
+    /** M838: timeshift features only if the pref is on and the server supports it. */
+    private suspend fun timeshiftWanted(server: sk.tvhclient.shared.model.TvhServer): Boolean =
+        TimeshiftPref.get(ctx) && withContext(Dispatchers.IO) {
+            runCatching {
+                HtspData.timeshiftAvailable(server, System.currentTimeMillis() / 1000)
+            }.getOrDefault(false)
+        }
+
+    /** M838: the HTSP subscription, or the HTTP stream when it cannot be started. */
+    private fun startHtspOrHttp(server: sk.tvhclient.shared.model.TvhServer, cid: Long, ts: Boolean, url: String) {
+        if (actions.playHtspLive(server, cid, ts)) {
+            stream.htspStream = true
+            stream.htspLive = ts
+        } else {
+            stream.htspStream = false
+            stream.htspLive = false
+            actions.playLiveAuto(server, url)
+        }
+    }
+
     /**
      * M658: the first start after the activity starts (originally doPlay in the onStart lambda of PlayerUi).
      * HTSP channel -> subscription (with timeshift according to the pref + server support), otherwise HTTP;
@@ -94,22 +121,11 @@ internal class ChannelSwitcher(
             stream.currentStreamUrl = streamUrl  // HTTP fallback for the reconnect/reparse stop
             val startIndex = live.index
             scope.launch {
-                val ts = TimeshiftPref.get(ctx) && withContext(Dispatchers.IO) {
-                    runCatching {
-                        HtspData.timeshiftAvailable(server, System.currentTimeMillis() / 1000)
-                    }.getOrDefault(false)
-                }
+                val ts = timeshiftWanted(server)
                 // M739 (audit B8): a channel switch during the check started its own subscription —
                 // the first channel must not replace it
                 if (live.index != startIndex && actions.htspInitDone()) return@launch
-                if (actions.playHtspLive(server, cid, ts)) {
-                    stream.htspStream = true
-                    stream.htspLive = ts
-                } else {
-                    stream.htspStream = false
-                    stream.htspLive = false
-                    actions.playLiveAuto(server, streamUrl)
-                }
+                startHtspOrHttp(server, cid, ts, streamUrl)
                 actions.setHtspInitDone(true)
                 actions.pokeControls()
             }
@@ -123,9 +139,7 @@ internal class ChannelSwitcher(
                     val proxied = withContext(Dispatchers.IO) { DvrProxy.urlFor(server, streamUrl) }
                     val kind = withContext(Dispatchers.IO) { DvrProxy.container(server, streamUrl) }
                     val url = proxied ?: streamUrl
-                    stream.avformatUrl = if (kind == DvrProxy.MKV) url else null
-                    stream.tsUrl = if (kind == DvrProxy.TS) url else null
-                    armTsIndex(server, streamUrl, kind == DvrProxy.TS, viaHtsp = false)
+                    applyContainer(server, streamUrl, url, kind, viaHtsp = false)
                     stream.dvrViaFeeder = false
                     actions.playHttp(url)
                     actions.pokeControls()
@@ -154,9 +168,7 @@ internal class ChannelSwitcher(
                         val kind = if (proxied != FEEDER) withContext(Dispatchers.IO) {
                             DvrProxy.container(server, streamUrl)
                         } else null
-                        stream.avformatUrl = if (kind == DvrProxy.MKV) url else null
-                        stream.tsUrl = if (kind == DvrProxy.TS) url else null
-                        armTsIndex(server, streamUrl, kind == DvrProxy.TS, viaHtsp = false)   // M727
+                        applyContainer(server, streamUrl, url, kind, viaHtsp = false)   // M727
                         when (proxied) {
                             null -> { stream.dvrViaFeeder = false; actions.playHttp(streamUrl) }
                             FEEDER -> { stream.dvrViaFeeder = true; actions.playDvrViaFeeder(server, streamUrl) }
@@ -169,9 +181,7 @@ internal class ChannelSwitcher(
                     stream.dvrViaFeeder = false
                     scope.launch {
                         val kind = withContext(Dispatchers.IO) { DvrProxy.container(server, streamUrl) }
-                        stream.avformatUrl = if (kind == DvrProxy.MKV) streamUrl else null
-                        stream.tsUrl = if (kind == DvrProxy.TS) streamUrl else null   // M706
-                        armTsIndex(server, streamUrl, kind == DvrProxy.TS, viaHtsp = false)   // M727
+                        applyContainer(server, streamUrl, streamUrl, kind, viaHtsp = false)   // M706, M727
                         actions.playLiveAuto(server, streamUrl)
                         actions.pokeControls()
                     }
@@ -190,9 +200,7 @@ internal class ChannelSwitcher(
                     }
                     if (proxied != null) {
                         val kind = withContext(Dispatchers.IO) { DvrProxy.containerHtsp(server, streamUrl) }
-                        stream.avformatUrl = if (kind == DvrProxy.MKV) proxied else null
-                        stream.tsUrl = if (kind == DvrProxy.TS) proxied else null
-                        armTsIndex(server, streamUrl, kind == DvrProxy.TS, viaHtsp = true)   // M727
+                        applyContainer(server, streamUrl, proxied, kind, viaHtsp = true)   // M727
                         stream.dvrViaFeeder = false
                         actions.playHttp(proxied)
                         actions.pokeControls()
@@ -343,18 +351,9 @@ internal class ChannelSwitcher(
         if (srv.connectionMode == "htsp" && cid != null && !actions.htspInitDone()) {
             actions.setHtspInitDone(true)
             scope.launch {
-                val ts = TimeshiftPref.get(ctx) && withContext(Dispatchers.IO) {
-                    runCatching {
-                        HtspData.timeshiftAvailable(srv, System.currentTimeMillis() / 1000)
-                    }.getOrDefault(false)
-                }
+                val ts = timeshiftWanted(srv)
                 if (live.index != i) return@launch   // M739 (audit B8): zapped on meanwhile
-                if (actions.playHtspLive(srv, cid, ts)) {
-                    stream.htspStream = true; stream.htspLive = ts
-                } else {
-                    stream.htspStream = false; stream.htspLive = false
-                    actions.playLiveAuto(srv, url)
-                }
+                startHtspOrHttp(srv, cid, ts, url)
                 if (poke) actions.pokeControls()
             }
             return

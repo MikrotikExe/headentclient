@@ -81,7 +81,10 @@ class HtspSession internal constructor(
     @kotlin.concurrent.Volatile private var openFiles = 0
     internal suspend fun fileOpened() { lock.withLock { openFiles++ } }
     internal suspend fun fileClosed() { lock.withLock { if (openFiles > 0) openFiles-- } }
-    internal fun hasActiveSubscriptions(): Boolean = subs.isNotEmpty() || openFiles > 0
+    // M838: the size of [subs], written under the lock with every change of the map — the readers
+    // below are not suspending and must not touch the HashMap while a writer rehashes it
+    @kotlin.concurrent.Volatile private var subCount = 0
+    internal fun hasActiveSubscriptions(): Boolean = subCount > 0 || openFiles > 0
 
     internal fun start() {
         scope.launch(Dispatchers.Default) { readLoop() }
@@ -389,7 +392,7 @@ class HtspSession internal constructor(
         if (!alive) throw IllegalStateException("HTSP: connection closed")
         val sub = lock.withLock {
             val id = nextSubId++
-            HtspSubscription(this, id).also { subs[id] = it }
+            HtspSubscription(this, id).also { subs[id] = it; subCount = subs.size }   // M838
         }
         val args = HashMap<String, Any?>()
         args["channelId"] = channelId
@@ -428,7 +431,7 @@ class HtspSession internal constructor(
     /** Called by the subscription when it ends; never suspends (it runs in `finally`). */
     internal fun endSubscription(sub: HtspSubscription, unsubscribe: Boolean = true) {
         scope.launch {
-            val removed = lock.withLock { subs.remove(sub.subscriptionId) }
+            val removed = lock.withLock { subs.remove(sub.subscriptionId).also { subCount = subs.size } }   // M838
             removed?.inbox?.close()
             if (unsubscribe && alive) {
                 runCatching {
@@ -452,7 +455,7 @@ class HtspSession internal constructor(
         scope.launch {
             val (ps, ss) = lock.withLock {
                 val p = pending.values.toList(); pending.clear()
-                val s = subs.values.toList(); subs.clear()
+                val s = subs.values.toList(); subs.clear(); subCount = 0   // M838
                 p to s
             }
             val err = IllegalStateException("HTSP: connection lost (${cause.message ?: cause::class.simpleName})")
@@ -493,6 +496,10 @@ class HtspSession internal constructor(
 object HtspSessions {
     private val mutex = Mutex()
     private val sessions = HashMap<String, HtspSession>()
+    // M838: what [peek] reads without the mutex — an immutable copy of [sessions], replaced under
+    // the mutex after every change of the map
+    @kotlin.concurrent.Volatile private var view: Map<String, HtspSession> = emptyMap()
+    private fun publish() { view = HashMap(sessions) }
     private val janitorScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var janitor: Job? = null
 
@@ -505,29 +512,31 @@ object HtspSessions {
         if (existing != null && existing.alive && sameTarget(existing.server, server)) return@withLock existing
         existing?.close()
         sessions.remove(server.id)
+        publish()   // M838
         val client = HtspData.connectWithRetry(server, ignoreBackoff)
         val s = HtspSession(server, client)
         s.start()
         sessions[server.id] = s
+        publish()   // M838
         ensureJanitor()
         s
     }
 
     /** The live session for the server without connecting (null = none). */
-    fun peek(serverId: String): HtspSession? = sessions[serverId]?.takeIf { it.alive }
+    fun peek(serverId: String): HtspSession? = view[serverId]?.takeIf { it.alive }
 
     /** M720: marks the server's live session as in use (a reader of the EPG window is in front). */
     fun keepAlive(serverId: String) { peek(serverId)?.keepAlive() }
 
     internal fun forget(s: HtspSession) {
         janitorScope.launch {
-            mutex.withLock { if (sessions[s.server.id] === s) sessions.remove(s.server.id) }
+            mutex.withLock { if (sessions[s.server.id] === s) { sessions.remove(s.server.id); publish() } }   // M838
         }
     }
 
     /** Closes the server's session (e.g. after the server was edited or removed). */
     fun close(serverId: String) {
-        janitorScope.launch { mutex.withLock { sessions.remove(serverId) }?.close() }
+        janitorScope.launch { mutex.withLock { sessions.remove(serverId).also { publish() } }?.close() }   // M838
     }
 
     private fun ensureJanitor() {
@@ -539,7 +548,7 @@ object HtspSessions {
                 val idle = mutex.withLock {
                     sessions.values.filter {
                         !it.hasActiveSubscriptions() && now - it.lastUseSec >= HtspSession.IDLE_CLOSE_SEC
-                    }.onEach { sessions.remove(it.server.id) }
+                    }.onEach { sessions.remove(it.server.id) }.also { publish() }   // M838
                 }
                 idle.forEach { it.close() }
             }

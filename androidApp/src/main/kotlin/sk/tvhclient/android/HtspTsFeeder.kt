@@ -154,40 +154,17 @@ class HtspTsFeeder(
     fun start(channelId: Long, scope: CoroutineScope, profile: String? = null): FileDescriptor {
         this.scope = scope
         if (!streamMarked) { streamMarked = true; sk.tvhclient.shared.htsp.HtspData.streamStarted() }   // M595
-        val pipe = ParcelFileDescriptor.createPipe()
-        val read = pipe[0]
-        val write = pipe[1]
+        // M838: the pipe and its writer thread (M458) are built by [TsPipe]; this pipe is still
+        // closed by [stop] / [startPipeCloser] / the feed's finish below, step by step as before
+        val pipe = TsPipe()
+        val read = pipe.read
         readPfd = read
-        writePfd = write
-        val os = ParcelFileDescriptor.AutoCloseOutputStream(write)
+        writePfd = pipe.write
+        val os = pipe.os
         out = os
-
-        // M458: the write into the pipe runs on its OWN thread with a queue.
-        //
-        // A Linux pipe has a 64 kB buffer. A 10-bit HEVC key frame commonly has
-        // 70-100 kB, so it does not fit into the pipe at once and `os.write(bytes)`
-        // blocks until libVLC reads the other end out. The receiving HTSP loop
-        // stands still meanwhile — and the picture stuttered ONCE PER GOP, i.e. once a second.
-        // That is why it only affected HEVC (H.264 has smaller key frames),
-        // why the audio was smooth (small packets) and why the HTTP path does not have the problem
-        // (libVLC reads straight off the network there, no pipe). In `top` it did
-        // not show up — a blocked write consumes no CPU.
-        val queue = java.util.concurrent.LinkedBlockingQueue<ByteArray>(256)
+        val queue = pipe.queue
         tsQueue = queue
-        val writer = Thread({
-            try {
-                while (!Thread.currentThread().isInterrupted) {
-                    val b = queue.take()
-                    if (b.isEmpty()) break          // signal to finish
-                    os.write(b)
-                }
-            } catch (_: InterruptedException) {
-            } catch (_: Throwable) {
-            }
-        }, "HeadentClient:tsWriter")
-        writer.isDaemon = true
-        writer.priority = Thread.MAX_PRIORITY
-        writer.start()
+        val writer = pipe.writer
         tsWriter = writer
         launchFeed(channelId, scope, profile,
             // clean jump: once a jump has swapped in a new pipe, the stream goes into that one
@@ -203,16 +180,17 @@ class HtspTsFeeder(
     }
 
     /**
-     * Clean jump (timeshift): a pipe opened by [skipClean] to replace the one of [start], with the
-     * same writer thread as there (M458). [close] ends the writer and closes the write end (libVLC
-     * sees the end of the stream), the read end through LateFdClose (M759). Idempotent.
+     * M838: a pipe into libVLC with its writer thread — the one of [start] and the ones a clean
+     * jump (timeshift, [skipClean]) swaps in for it. [close] is used by the jump pipes only: it ends
+     * the writer and closes the write end (libVLC sees the end of the stream), the read end through
+     * LateFdClose (M759). Idempotent. The pipe of [start] keeps its own closing steps.
      */
-    private class JumpPipe {
+    private class TsPipe {
         val read: ParcelFileDescriptor
-        private val write: ParcelFileDescriptor
-        private val os: OutputStream
+        val write: ParcelFileDescriptor
+        val os: OutputStream
         val queue = java.util.concurrent.LinkedBlockingQueue<ByteArray>(256)
-        private val writer: Thread
+        val writer: Thread
         private val closed = java.util.concurrent.atomic.AtomicBoolean(false)
 
         init {
@@ -220,11 +198,21 @@ class HtspTsFeeder(
             read = p[0]
             write = p[1]
             os = ParcelFileDescriptor.AutoCloseOutputStream(write)
+            // M458: the write into the pipe runs on its OWN thread with a queue.
+            //
+            // A Linux pipe has a 64 kB buffer. A 10-bit HEVC key frame commonly has
+            // 70-100 kB, so it does not fit into the pipe at once and `os.write(bytes)`
+            // blocks until libVLC reads the other end out. The receiving HTSP loop
+            // stands still meanwhile — and the picture stuttered ONCE PER GOP, i.e. once a second.
+            // That is why it only affected HEVC (H.264 has smaller key frames),
+            // why the audio was smooth (small packets) and why the HTTP path does not have the problem
+            // (libVLC reads straight off the network there, no pipe). In `top` it did
+            // not show up — a blocked write consumes no CPU.
             writer = Thread({
                 try {
                     while (!Thread.currentThread().isInterrupted) {
                         val b = queue.take()
-                        if (b.isEmpty()) break
+                        if (b.isEmpty()) break          // signal to finish
                         os.write(b)
                     }
                 } catch (_: InterruptedException) {
@@ -248,7 +236,7 @@ class HtspTsFeeder(
     }
 
     /** Clean jump: the pipe the stream goes into after the last jump (null = still the one of [start]). */
-    @Volatile private var jumpPipe: JumpPipe? = null
+    @Volatile private var jumpPipe: TsPipe? = null
     /** Clean jump: closers of the pipes replaced by a jump that libVLC may still be reading. */
     private val retiring = java.util.concurrent.ConcurrentLinkedQueue<() -> Unit>()
 
@@ -282,7 +270,7 @@ class HtspTsFeeder(
         val prev = jumpPipe
         val closeOld: () -> Unit = if (prev != null) { { prev.close() } } else startPipeCloser()
         c.beginCleanSkip()
-        val fresh = JumpPipe()
+        val fresh = TsPipe()
         jumpPipe = fresh
         onSkipEvent?.invoke("clean jump sent ${seconds}s")
         scope?.launch { runCatching { c.skip(seconds) } }
