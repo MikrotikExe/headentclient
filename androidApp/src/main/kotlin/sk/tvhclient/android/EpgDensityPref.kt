@@ -2,7 +2,6 @@ package sk.tvhclient.android
 
 import android.content.Context
 import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.mutableStateOf
 
 /**
  * M388: the density of the EPG grid on a phone (<600dp).
@@ -12,18 +11,11 @@ import androidx.compose.runtime.mutableStateOf
  * We also hold a live state (MutableState), so that a switch takes effect immediately.
  */
 object EpgDensityPref {
-    private const val PREFS = "app_prefs"
-    private const val KEY = "epg_compact"
+    private val pref = BoolPref("epg_compact", true)   // M834
 
-    private var state: MutableState<Boolean>? = null
-
-    private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-
-    fun compactStateOf(c: Context): MutableState<Boolean> =
-        state ?: mutableStateOf(prefs(c).getBoolean(KEY, true)).also { state = it }
+    fun compactStateOf(c: Context): MutableState<Boolean> = pref.stateOf(c)
 
     fun set(c: Context, v: Boolean) {
-        compactStateOf(c).value = v
-        prefs(c).edit().putBoolean(KEY, v).apply()
+        pref.set(c, v)
     }
 }

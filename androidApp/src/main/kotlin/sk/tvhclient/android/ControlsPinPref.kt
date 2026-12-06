@@ -10,14 +10,11 @@ import android.content.Context
  * D-pad navigation relies on the panel hiding. Off by default; stored globally in SharedPreferences.
  */
 object ControlsPinPref {
-    private const val PREFS = "app_prefs"
-    private const val KEY = "controls_pinned"
+    private val pref = BoolPref("controls_pinned", false)   // M834
 
-    fun get(context: Context): Boolean =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY, false)
+    fun get(context: Context): Boolean = pref.get(context)
 
     fun set(context: Context, pinned: Boolean) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putBoolean(KEY, pinned).apply()
+        pref.set(context, pinned)
     }
 }

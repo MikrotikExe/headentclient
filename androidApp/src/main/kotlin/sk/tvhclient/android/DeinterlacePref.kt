@@ -12,9 +12,6 @@ import android.content.Context
  * Stored globally in SharedPreferences.
  */
 object DeinterlacePref {
-    private const val PREFS = "app_prefs"
-    private const val KEY = "deinterlace_mode"
-
     const val AUTO = "auto"
     const val OFF = "off"
     const val BOB = "bob"
@@ -22,14 +19,13 @@ object DeinterlacePref {
     const val YADIF2X = "yadif2x"
     const val X = "x"
 
+    private val pref = StringPref("deinterlace_mode", AUTO)   // M834
+
     val options = listOf(AUTO, OFF, BOB, YADIF, YADIF2X, X)
 
-    fun get(context: Context): String =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getString(KEY, AUTO) ?: AUTO
+    fun get(context: Context): String = pref.get(context)
 
     fun set(context: Context, value: String) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putString(KEY, value).apply()
+        pref.set(context, value)
     }
 }

@@ -98,7 +98,10 @@ object PiconImageLoader {
                 // M761: a smaller share on devices with little memory (largeHeap makes 15 % tens of MB)
                 val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
                 val small = am != null && (am.isLowRamDevice || am.memoryClass <= 128)
-                MemoryCache.Builder(context).maxSizePercent(if (small) 0.08 else 0.15).build()
+                val byShare = MemoryCache.Builder(context).maxSizePercent(if (small) 0.08 else 0.15).build()
+                // M834: and never more than 32 MB — with largeHeap the share alone came to 40–75 MB
+                val cap = 32 * 1024 * 1024
+                if (byShare.maxSize <= cap) byShare else MemoryCache.Builder(context).maxSizeBytes(cap).build()
             }
             .diskCache {
                 disk ?: DiskCache.Builder()

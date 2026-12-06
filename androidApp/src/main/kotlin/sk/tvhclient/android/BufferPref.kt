@@ -8,21 +8,18 @@ import android.content.Context
  *  MEDIUM (default) is a safe compromise for wifi and mobile alike; LARGE for weaker
  *  or fluctuating networks; SMALL for fast LANs, where the lowest latency matters. */
 object BufferPref {
-    private const val PREFS = "app_prefs"
-    private const val KEY = "net_buffer"
-
     const val SMALL = "small"
     const val MEDIUM = "medium"
     const val LARGE = "large"
+
+    private val pref = StringPref("net_buffer", MEDIUM)   // M834
+
     val options = listOf(SMALL, MEDIUM, LARGE)
 
-    fun get(context: Context): String =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getString(KEY, MEDIUM) ?: MEDIUM
+    fun get(context: Context): String = pref.get(context)
 
     fun set(context: Context, value: String) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putString(KEY, value).apply()
+        pref.set(context, value)
     }
 
     /** Buffer depth in ms for the HTTP path (the server assembles a finished stream — it can be full). */

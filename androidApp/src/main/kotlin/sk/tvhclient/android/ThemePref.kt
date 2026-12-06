@@ -2,7 +2,6 @@ package sk.tvhclient.android
 
 import android.content.Context
 import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.mutableStateOf
 
 /**
  * App theme mode.
@@ -13,29 +12,20 @@ import androidx.compose.runtime.mutableStateOf
  * without needing a restart. Stored globally in SharedPreferences.
  */
 object ThemePref {
-    private const val PREFS = "app_prefs"
-    private const val KEY = "app_theme"
-
     const val AUTO = "auto"
     const val LIGHT = "light"
     const val DARK = "dark"
 
     val options = listOf(AUTO, LIGHT, DARK)
 
-    private var state: MutableState<String>? = null
-
-    private fun load(context: Context): String =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, AUTO) ?: AUTO
+    private val pref = StringPref("app_theme", AUTO)   // M834
 
     /** Live state of the mode — reading .value in a @Composable refreshes the theme on change. */
-    fun stateOf(context: Context): MutableState<String> =
-        state ?: mutableStateOf(load(context)).also { state = it }
+    fun stateOf(context: Context): MutableState<String> = pref.stateOf(context)
 
     fun get(context: Context): String = stateOf(context).value
 
     fun set(context: Context, value: String) {
-        stateOf(context).value = value
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putString(KEY, value).apply()
+        pref.set(context, value)
     }
 }

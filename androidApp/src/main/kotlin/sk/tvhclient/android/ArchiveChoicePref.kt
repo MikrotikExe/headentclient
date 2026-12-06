@@ -8,15 +8,11 @@ import android.content.Context
  * channel switches straight to live (no question). Stored globally in SharedPreferences.
  */
 object ArchiveChoicePref {
-    private const val PREFS = "app_prefs"
-    private const val KEY = "archive_choice"
+    private val pref = BoolPref("archive_choice", false)   // M834
 
-    fun get(context: Context): Boolean =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getBoolean(KEY, false)
+    fun get(context: Context): Boolean = pref.get(context)
 
     fun set(context: Context, enabled: Boolean) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putBoolean(KEY, enabled).apply()
+        pref.set(context, enabled)
     }
 }

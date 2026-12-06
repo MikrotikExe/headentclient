@@ -12,11 +12,10 @@ import android.content.Context
  * Maps to MediaPlayer.setAudioOutput. Stored globally in SharedPreferences.
  */
 object AudioModulePref {
-    private const val PREFS = "app_prefs"
-    private const val KEY = "audio_output_module"
-
     const val AUTO = "auto"
     const val OPENSLES = "opensles"
+
+    private val pref = StringPref("audio_output_module", AUTO)   // M834
 
     val options = listOf(AUTO, OPENSLES)
 
@@ -24,12 +23,9 @@ object AudioModulePref {
     fun module(context: Context): String? =
         if (get(context) == OPENSLES) "opensles" else null
 
-    fun get(context: Context): String =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getString(KEY, AUTO) ?: AUTO
+    fun get(context: Context): String = pref.get(context)
 
     fun set(context: Context, value: String) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putString(KEY, value).apply()
+        pref.set(context, value)
     }
 }

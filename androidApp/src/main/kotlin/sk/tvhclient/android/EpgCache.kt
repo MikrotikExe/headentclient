@@ -57,9 +57,10 @@ object EpgCache {
         return out
     }
 
-    fun load(ctx: Context, serverId: String, nowSec: Long, daysBack: Int): Map<String, List<EpgEvent>> {
+    // M834: one implementation for both caches; kind "" = the EPG grid cache, "live" = the player's
+    private fun loadKind(ctx: Context, serverId: String, kind: String, nowSec: Long, daysBack: Int): Map<String, List<EpgEvent>> {
         return try {
-            val f = file(ctx, serverId)
+            val f = file(ctx, serverId, kind)
             if (!f.exists()) emptyMap()
             else EpgCacheCodec.prune(readStreamed(f), nowSec, daysBack)
         } catch (e: Throwable) {
@@ -67,33 +68,30 @@ object EpgCache {
         }
     }
 
-    fun save(ctx: Context, serverId: String, data: Map<String, List<EpgEvent>>, nowSec: Long, daysBack: Int) {
+    // M834
+    private fun saveKind(ctx: Context, serverId: String, kind: String, data: Map<String, List<EpgEvent>>, nowSec: Long, daysBack: Int) {
         try {
             val pruned = EpgCacheCodec.prune(data, nowSec, daysBack)
-            writeStreamed(file(ctx, serverId), pruned)
+            writeStreamed(file(ctx, serverId, kind), pruned)
         } catch (e: Throwable) {
             // the cache is only an optimisation — a write failure (including OOM) is ignored, it must not bring the app down
         }
     }
 
-    // M275: a separate "live" cache for the player (now/next + detail), so that it does not overwrite
-    // the richer EPG grid cache (that one uses the base file without a suffix).
-    fun loadLive(ctx: Context, serverId: String, nowSec: Long, daysBack: Int): Map<String, List<EpgEvent>> {
-        return try {
-            val f = file(ctx, serverId, "live")
-            if (!f.exists()) emptyMap()
-            else EpgCacheCodec.prune(readStreamed(f), nowSec, daysBack)
-        } catch (e: Throwable) {
-            emptyMap()
-        }
+    fun load(ctx: Context, serverId: String, nowSec: Long, daysBack: Int): Map<String, List<EpgEvent>> =
+        loadKind(ctx, serverId, "", nowSec, daysBack)
+
+    fun save(ctx: Context, serverId: String, data: Map<String, List<EpgEvent>>, nowSec: Long, daysBack: Int) {
+        saveKind(ctx, serverId, "", data, nowSec, daysBack)
     }
 
+    // M275: a separate "live" cache for the player (now/next + detail), so that it does not overwrite
+    // the richer EPG grid cache (that one uses the base file without a suffix).
+    fun loadLive(ctx: Context, serverId: String, nowSec: Long, daysBack: Int): Map<String, List<EpgEvent>> =
+        loadKind(ctx, serverId, "live", nowSec, daysBack)
+
     fun saveLive(ctx: Context, serverId: String, data: Map<String, List<EpgEvent>>, nowSec: Long, daysBack: Int) {
-        try {
-            val pruned = EpgCacheCodec.prune(data, nowSec, daysBack)
-            writeStreamed(file(ctx, serverId, "live"), pruned)
-        } catch (e: Throwable) {
-        }
+        saveKind(ctx, serverId, "live", data, nowSec, daysBack)
     }
 
     /** M275: the time of the last save of the live cache (the file's lastModified), 0 if it does not exist. */

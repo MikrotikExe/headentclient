@@ -8,18 +8,14 @@ import android.content.Context
  * the manual PiP button in the controls still works. Stored globally in SharedPreferences.
  */
 object ZapOverlayPref {
-    private const val PREFS = "app_prefs"
-    private const val KEY = "zap_overlay"
+    private val pref = BoolPref("zap_overlay", false)   // M834
 
     /** M430-fix: false (the default) = on CH+/CH- the compact zap bar is shown
      *  (picon, number, channel, programme, progress) — the behaviour of a classic TV set;
      *  true = the overlay/controls open (whoever wants it turns it on). */
-    fun get(context: Context): Boolean =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getBoolean(KEY, false)
+    fun get(context: Context): Boolean = pref.get(context)
 
     fun set(context: Context, enabled: Boolean) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putBoolean(KEY, enabled).apply()
+        pref.set(context, enabled)
     }
 }

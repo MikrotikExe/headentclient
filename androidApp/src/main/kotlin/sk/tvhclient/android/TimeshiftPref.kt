@@ -9,15 +9,11 @@ import android.content.Context
  * Stored globally in SharedPreferences.
  */
 object TimeshiftPref {
-    private const val PREFS = "app_prefs"
-    private const val KEY = "timeshift_enabled"
+    private val pref = BoolPref("timeshift_enabled", true)   // M834
 
-    fun get(context: Context): Boolean =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getBoolean(KEY, true)
+    fun get(context: Context): Boolean = pref.get(context)
 
     fun set(context: Context, enabled: Boolean) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putBoolean(KEY, enabled).apply()
+        pref.set(context, enabled)
     }
 }

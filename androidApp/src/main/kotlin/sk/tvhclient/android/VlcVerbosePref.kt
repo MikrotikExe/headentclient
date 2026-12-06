@@ -14,15 +14,11 @@ import android.content.Context
  * Having it on costs performance (a lot of writes), so it is turned off after the diagnosis.
  */
 object VlcVerbosePref {
-    private const val PREFS = "app_prefs"
-    private const val KEY = "vlc_verbose"
+    private val pref = BoolPref("vlc_verbose", false)   // M834
 
-    fun get(context: Context): Boolean =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getBoolean(KEY, false)
+    fun get(context: Context): Boolean = pref.get(context)
 
     fun set(context: Context, enabled: Boolean) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putBoolean(KEY, enabled).apply()
+        pref.set(context, enabled)
     }
 }

@@ -1010,7 +1010,8 @@ fun BackupControls(compact: Boolean = false, onImported: () -> Unit = {}) {
 }
 
 @Composable
-private fun TabLabel(dot: Color, text: String) {
+// M834: the unused dot colour parameter removed
+private fun TabLabel(text: String) {
     AutoSizeText(
         text,
         maxLines = 1,
@@ -1132,10 +1133,6 @@ fun AppMain(initialTab: Int = 0, onExitToHome: (() -> Unit)? = null) {
         }
     }
 
-    val red = Color(0xFFE53935)
-    val green = Color(0xFF43A047)
-    val yellow = Color(0xFFFDD835)
-    val blue = Color(0xFF1E88E5)
 
     Scaffold(
         bottomBar = {
@@ -1148,7 +1145,7 @@ fun AppMain(initialTab: Int = 0, onExitToHome: (() -> Unit)? = null) {
                         onClick = { guardLeave { TabController.clearEpgOrigin(); tab = 0 } },   // M813
                         icon = { androidx.compose.material3.Icon(
                             Icons.Default.Home, contentDescription = null) },
-                        label = { TabLabel(Color(0xFF1D9E75), stringResource(R.string.mh_home)) }
+                        label = { TabLabel(stringResource(R.string.mh_home)) }
                     )
                 }
                 NavigationBarItem(
@@ -1156,7 +1153,7 @@ fun AppMain(initialTab: Int = 0, onExitToHome: (() -> Unit)? = null) {
                     onClick = { guardLeave { resetCh++; tab = chIdx } },
                     icon = { androidx.compose.material3.Icon(
                         Icons.Default.LiveTv, contentDescription = null) },
-                    label = { TabLabel(red, stringResource(R.string.tab_channels)) },
+                    label = { TabLabel(stringResource(R.string.tab_channels)) },
                     modifier = Modifier.focusRequester(navFocus)
                 )
                 NavigationBarItem(
@@ -1164,14 +1161,14 @@ fun AppMain(initialTab: Int = 0, onExitToHome: (() -> Unit)? = null) {
                     onClick = { guardLeave { TabController.clearEpgOrigin(); resetRadio++; tab = radioIdx } },   // M813
                     icon = { androidx.compose.material3.Icon(
                         Icons.Default.Radio, contentDescription = null) },
-                    label = { TabLabel(green, stringResource(R.string.tab_radio)) }
+                    label = { TabLabel(stringResource(R.string.tab_radio)) }
                 )
                 NavigationBarItem(
                     selected = tab == dvrIdx,
                     onClick = { guardLeave { TabController.clearEpgOrigin(); resetDvr++; tab = dvrIdx } },   // M813
                     icon = { androidx.compose.material3.Icon(
                         Icons.AutoMirrored.Filled.Dvr, contentDescription = null) },
-                    label = { TabLabel(yellow, stringResource(R.string.tab_dvr)) }
+                    label = { TabLabel(stringResource(R.string.tab_dvr)) }
                 )
                 NavigationBarItem(
                     selected = tab == setIdx,
@@ -1181,7 +1178,7 @@ fun AppMain(initialTab: Int = 0, onExitToHome: (() -> Unit)? = null) {
                     },
                     icon = { androidx.compose.material3.Icon(
                         Icons.Default.Dns, contentDescription = null) },
-                    label = { TabLabel(blue, stringResource(R.string.tab_settings)) }
+                    label = { TabLabel(stringResource(R.string.tab_settings)) }
                 )
             }
             }
@@ -1323,18 +1320,9 @@ fun ServerList(vm: ServersViewModel, resetSignal: Int = 0) {
     var restoreFocusSignal by remember { mutableStateOf(0) }
     val editRestoreFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     val addRestoreFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+    // M834: one focus requester per category of the single list (SettingsCats)
     val catFocus = remember {
-        mapOf(
-            "general" to androidx.compose.ui.focus.FocusRequester(),
-            "vzhlad" to androidx.compose.ui.focus.FocusRequester(),
-            "playback" to androidx.compose.ui.focus.FocusRequester(),
-            "archive" to androidx.compose.ui.focus.FocusRequester(),   // M802
-            "plock" to androidx.compose.ui.focus.FocusRequester(),
-            "servers" to androidx.compose.ui.focus.FocusRequester(),
-            "remote" to androidx.compose.ui.focus.FocusRequester(),
-            "advanced" to androidx.compose.ui.focus.FocusRequester(),   // M724
-            "info" to androidx.compose.ui.focus.FocusRequester()
-        )
+        SettingsCats.all.associate { it.key to androidx.compose.ui.focus.FocusRequester() }
     }
     val sectionFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     var legalDoc by remember { mutableStateOf<LegalDoc?>(null) }
@@ -1411,20 +1399,19 @@ fun ServerList(vm: ServersViewModel, resetSignal: Int = 0) {
         }
     }
 
+    // M834: the only per-category values that depend on live state (server count, app version)
+    val catBadge: (String) -> String? = { key ->
+        when (key) {
+            "servers" -> servers.size.takeIf { it > 0 }?.toString()
+            "info" -> BuildConfig.VERSION_NAME
+            else -> null
+        }
+    }
+
     val title = if (legalDoc != null) legalDoc!!.title
         else if (wide) stringResource(R.string.tab_settings)
-        else when (section) {
-            "general" -> stringResource(R.string.set_cat_general)
-            "vzhlad" -> stringResource(R.string.set_cat_appearance)
-            "playback" -> stringResource(R.string.set_cat_playback)
-            "archive" -> stringResource(R.string.dvr_archive)   // M802
-            "plock" -> stringResource(R.string.plock_title)
-            "servers" -> stringResource(R.string.set_cat_servers)
-            "remote" -> stringResource(R.string.set_cat_remote)
-            "advanced" -> stringResource(R.string.set_cat_advanced)   // M724
-            "info" -> stringResource(R.string.set_cat_info)
-            else -> stringResource(R.string.tab_settings)
-        }
+        // M834: the section title comes from the same list as the category items
+        else stringResource(SettingsCats.all.firstOrNull { it.key == section }?.titleRes ?: R.string.tab_settings)
 
     Scaffold(
         // M788: the outer Scaffold (MainActivity) already insets the content by the system bars; a
@@ -1467,44 +1454,17 @@ fun ServerList(vm: ServersViewModel, resetSignal: Int = 0) {
                         .focusGroup()
                         .padding(horizontal = 12.dp, vertical = 12.dp)
                 ) {
-                    SettingsNavItem(Icons.Filled.Tune, stringResource(R.string.set_cat_general), effective == "general", catFocus["general"],
-                        subtitle = stringResource(R.string.set_sub_general),
-                        chipBgL = 0xFFE0F2EF, chipFgL = 0xFF0F8A63, chipBgD = 0xFF0F2E22, chipFgD = 0xFF7FE3BF
-                    ) { lastSection = "general"; section = "general" }
-                    SettingsNavItem(Icons.Filled.PlayArrow, stringResource(R.string.set_cat_playback), effective == "playback", catFocus["playback"],
-                        subtitle = stringResource(R.string.set_sub_playback),
-                        chipBgL = 0xFFD8F0FB, chipFgL = 0xFF1877A8, chipBgD = 0xFF12283A, chipFgD = 0xFF7CC4E8
-                    ) { lastSection = "playback"; section = "playback" }
-                    SettingsNavItem(Icons.Filled.VideoLibrary, stringResource(R.string.dvr_archive), effective == "archive", catFocus["archive"],   // M802
-                        subtitle = stringResource(R.string.set_sub_archive),
-                        chipBgL = 0xFFFDEBD3, chipFgL = 0xFFB3611A, chipBgD = 0xFF3A2812, chipFgD = 0xFFF0B46A
-                    ) { lastSection = "archive"; section = "archive" }
-                    SettingsNavItem(Icons.Filled.Palette, stringResource(R.string.set_cat_appearance), effective == "vzhlad", catFocus["vzhlad"],
-                        subtitle = stringResource(R.string.set_sub_appearance),
-                        chipBgL = 0xFFEDE7FE, chipFgL = 0xFF534AB7, chipBgD = 0xFF241F45, chipFgD = 0xFFAFA9EC
-                    ) { lastSection = "vzhlad"; section = "vzhlad" }
-                    SettingsNavItem(Icons.Filled.Lock, stringResource(R.string.plock_title), effective == "plock", catFocus["plock"],
-                        subtitle = stringResource(R.string.set_sub_plock),
-                        chipBgL = 0xFFFFE1E1, chipFgL = 0xFFD64545, chipBgD = 0xFF3A1D20, chipFgD = 0xFFEF8A88
-                    ) { lastSection = "plock"; section = "plock" }
-                    SettingsNavItem(Icons.Filled.Dns, stringResource(R.string.set_cat_servers), effective == "servers", catFocus["servers"],
-                        subtitle = stringResource(R.string.set_sub_servers),
-                        badge = servers.size.takeIf { it > 0 }?.toString(),
-                        chipBgL = 0xFFE3E0FB, chipFgL = 0xFF6A5AD8, chipBgD = 0xFF241F45, chipFgD = 0xFFA99BF5
-                    ) { lastSection = "servers"; section = "servers" }
-                    if (isTvSettings) SettingsNavItem(Icons.Filled.SettingsRemote, stringResource(R.string.set_cat_remote), effective == "remote", catFocus["remote"],
-                        subtitle = stringResource(R.string.set_sub_remote),
-                        chipBgL = 0xFFFFECCC, chipFgL = 0xFFC07A17, chipBgD = 0xFF3A2B12, chipFgD = 0xFFE8B96A
-                    ) { lastSection = "remote"; section = "remote" }
-                    SettingsNavItem(Icons.Filled.Build, stringResource(R.string.set_cat_advanced), effective == "advanced", catFocus["advanced"],   // M724
-                        subtitle = stringResource(R.string.set_sub_advanced),
-                        chipBgL = 0xFFECEFF4, chipFgL = 0xFF5A6678, chipBgD = 0xFF262C36, chipFgD = 0xFFB4BFCF
-                    ) { lastSection = "advanced"; section = "advanced" }
-                    SettingsNavItem(Icons.Filled.Info, stringResource(R.string.set_cat_info), effective == "info", catFocus["info"],
-                        subtitle = stringResource(R.string.set_sub_info),
-                        badge = BuildConfig.VERSION_NAME,
-                        chipBgL = 0xFFE0F2EF, chipFgL = 0xFF0F8A63, chipBgD = 0xFF0F2E22, chipFgD = 0xFF7FE3BF
-                    ) { lastSection = "info"; section = "info" }
+                    // M834: the categories come from the single ordered list
+                    for (cat in SettingsCats.all) {
+                        // M393: a TV-only category is left out on a phone
+                        if (!cat.tvOnly || isTvSettings) androidx.compose.runtime.key(cat.key) {
+                            SettingsNavItem(cat.icon, stringResource(cat.titleRes), effective == cat.key, catFocus[cat.key],
+                                subtitle = stringResource(cat.subtitleRes),
+                                badge = catBadge(cat.key),
+                                chipBgL = cat.chipBgL, chipFgL = cat.chipFgL, chipBgD = cat.chipBgD, chipFgD = cat.chipFgD
+                            ) { lastSection = cat.key; section = cat.key }
+                        }
+                    }
                 }
                 Box(
                     Modifier
@@ -1536,44 +1496,17 @@ fun ServerList(vm: ServersViewModel, resetSignal: Int = 0) {
                     .focusGroup()
             ) {
                 if (section == null) {
-                    SettingsCategory(stringResource(R.string.set_cat_general), catFocus["general"],
-                        icon = Icons.Filled.Tune, subtitle = stringResource(R.string.set_sub_general),
-                        chipBgL = 0xFFE0F2EF, chipFgL = 0xFF0F8A63, chipBgD = 0xFF0F2E22, chipFgD = 0xFF7FE3BF
-                    ) { lastSection = "general"; section = "general" }
-                    SettingsCategory(stringResource(R.string.set_cat_playback), catFocus["playback"],
-                        icon = Icons.Filled.PlayArrow, subtitle = stringResource(R.string.set_sub_playback),
-                        chipBgL = 0xFFD8F0FB, chipFgL = 0xFF1877A8, chipBgD = 0xFF12283A, chipFgD = 0xFF7CC4E8
-                    ) { lastSection = "playback"; section = "playback" }
-                    SettingsCategory(stringResource(R.string.dvr_archive), catFocus["archive"],   // M802
-                        icon = Icons.Filled.VideoLibrary, subtitle = stringResource(R.string.set_sub_archive),
-                        chipBgL = 0xFFFDEBD3, chipFgL = 0xFFB3611A, chipBgD = 0xFF3A2812, chipFgD = 0xFFF0B46A
-                    ) { lastSection = "archive"; section = "archive" }
-                    SettingsCategory(stringResource(R.string.set_cat_appearance), catFocus["vzhlad"],
-                        icon = Icons.Filled.Palette, subtitle = stringResource(R.string.set_sub_appearance),
-                        chipBgL = 0xFFEDE7FE, chipFgL = 0xFF534AB7, chipBgD = 0xFF241F45, chipFgD = 0xFFAFA9EC
-                    ) { lastSection = "vzhlad"; section = "vzhlad" }
-                    SettingsCategory(stringResource(R.string.plock_title), catFocus["plock"],
-                        icon = Icons.Filled.Lock, subtitle = stringResource(R.string.set_sub_plock),
-                        chipBgL = 0xFFFFE1E1, chipFgL = 0xFFD64545, chipBgD = 0xFF3A1D20, chipFgD = 0xFFEF8A88
-                    ) { lastSection = "plock"; section = "plock" }
-                    SettingsCategory(stringResource(R.string.set_cat_servers), catFocus["servers"],
-                        icon = Icons.Filled.Dns, subtitle = stringResource(R.string.set_sub_servers),
-                        badge = servers.size.takeIf { it > 0 }?.toString(),
-                        chipBgL = 0xFFE3E0FB, chipFgL = 0xFF6A5AD8, chipBgD = 0xFF241F45, chipFgD = 0xFFA99BF5
-                    ) { lastSection = "servers"; section = "servers" }
-                    if (isTvSettings) SettingsCategory(stringResource(R.string.set_cat_remote), catFocus["remote"],
-                        icon = Icons.Filled.SettingsRemote, subtitle = stringResource(R.string.set_sub_remote),
-                        chipBgL = 0xFFFFECCC, chipFgL = 0xFFC07A17, chipBgD = 0xFF3A2B12, chipFgD = 0xFFE8B96A
-                    ) { lastSection = "remote"; section = "remote" }
-                    SettingsCategory(stringResource(R.string.set_cat_advanced), catFocus["advanced"],   // M724
-                        icon = Icons.Filled.Build, subtitle = stringResource(R.string.set_sub_advanced),
-                        chipBgL = 0xFFECEFF4, chipFgL = 0xFF5A6678, chipBgD = 0xFF262C36, chipFgD = 0xFFB4BFCF
-                    ) { lastSection = "advanced"; section = "advanced" }
-                    SettingsCategory(stringResource(R.string.set_cat_info), catFocus["info"],
-                        icon = Icons.Filled.Info, subtitle = stringResource(R.string.set_sub_info),
-                        badge = BuildConfig.VERSION_NAME,
-                        chipBgL = 0xFFE0F2EF, chipFgL = 0xFF0F8A63, chipBgD = 0xFF0F2E22, chipFgD = 0xFF7FE3BF
-                    ) { lastSection = "info"; section = "info" }
+                    // M834: the same list as the TV side panel
+                    for (cat in SettingsCats.all) {
+                        // M393: a TV-only category is left out on a phone
+                        if (!cat.tvOnly || isTvSettings) androidx.compose.runtime.key(cat.key) {
+                            SettingsCategory(stringResource(cat.titleRes), catFocus[cat.key],
+                                icon = cat.icon, subtitle = stringResource(cat.subtitleRes),
+                                badge = catBadge(cat.key),
+                                chipBgL = cat.chipBgL, chipFgL = cat.chipFgL, chipBgD = cat.chipBgD, chipFgD = cat.chipFgD
+                            ) { lastSection = cat.key; section = cat.key }
+                        }
+                    }
                 } else {
                     renderContent(section!!)
                 }
@@ -1583,6 +1516,42 @@ fun ServerList(vm: ServersViewModel, resetSignal: Int = 0) {
 }
 
 
+
+// M834: the settings categories in display order — the one list behind the focus map, the
+// section title, the TV side panel and the phone list. The content of a section stays in
+// ServerList.renderContent (it needs the screen's state).
+private class SettingsCat(
+    val key: String,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+    val titleRes: Int,
+    val subtitleRes: Int,
+    val chipBgL: Long, val chipFgL: Long, val chipBgD: Long, val chipFgD: Long,
+    val tvOnly: Boolean = false
+)
+
+private object SettingsCats {
+    val all = listOf(
+        SettingsCat("general", Icons.Filled.Tune, R.string.set_cat_general, R.string.set_sub_general,
+            0xFFE0F2EF, 0xFF0F8A63, 0xFF0F2E22, 0xFF7FE3BF),
+        SettingsCat("playback", Icons.Filled.PlayArrow, R.string.set_cat_playback, R.string.set_sub_playback,
+            0xFFD8F0FB, 0xFF1877A8, 0xFF12283A, 0xFF7CC4E8),
+        SettingsCat("archive", Icons.Filled.VideoLibrary, R.string.dvr_archive, R.string.set_sub_archive,   // M802
+            0xFFFDEBD3, 0xFFB3611A, 0xFF3A2812, 0xFFF0B46A),
+        SettingsCat("vzhlad", Icons.Filled.Palette, R.string.set_cat_appearance, R.string.set_sub_appearance,
+            0xFFEDE7FE, 0xFF534AB7, 0xFF241F45, 0xFFAFA9EC),
+        SettingsCat("plock", Icons.Filled.Lock, R.string.plock_title, R.string.set_sub_plock,
+            0xFFFFE1E1, 0xFFD64545, 0xFF3A1D20, 0xFFEF8A88),
+        SettingsCat("servers", Icons.Filled.Dns, R.string.set_cat_servers, R.string.set_sub_servers,
+            0xFFE3E0FB, 0xFF6A5AD8, 0xFF241F45, 0xFFA99BF5),
+        // M393: the Remote control section only on TV
+        SettingsCat("remote", Icons.Filled.SettingsRemote, R.string.set_cat_remote, R.string.set_sub_remote,
+            0xFFFFECCC, 0xFFC07A17, 0xFF3A2B12, 0xFFE8B96A, tvOnly = true),
+        SettingsCat("advanced", Icons.Filled.Build, R.string.set_cat_advanced, R.string.set_sub_advanced,   // M724
+            0xFFECEFF4, 0xFF5A6678, 0xFF262C36, 0xFFB4BFCF),
+        SettingsCat("info", Icons.Filled.Info, R.string.set_cat_info, R.string.set_sub_info,
+            0xFFE0F2EF, 0xFF0F8A63, 0xFF0F2E22, 0xFF7FE3BF)
+    )
+}
 
 // Settings side panel item (icon + name) for TV/wider screens.
 @Composable

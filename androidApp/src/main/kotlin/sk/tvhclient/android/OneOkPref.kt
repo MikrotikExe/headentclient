@@ -15,14 +15,11 @@ import android.content.Context
  * modern and classic mode. Off by default (the original behaviour).
  */
 object OneOkPref {
-    private const val PREFS = "app_prefs"
-    private const val KEY = "one_ok_switch"
+    private val pref = BoolPref("one_ok_switch", false)   // M834
 
-    fun get(context: Context): Boolean =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY, false)
+    fun get(context: Context): Boolean = pref.get(context)
 
     fun set(context: Context, enabled: Boolean) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putBoolean(KEY, enabled).apply()
+        pref.set(context, enabled)
     }
 }

@@ -1,0 +1,93 @@
+# M834: hand-written baseline profile for the app's own start-up code.
+#
+# Without a profile the first starts after an install or an update run interpreted / JIT-compiled;
+# with it the listed classes are compiled ahead of time at install (Play, or androidx.profileinstaller
+# for a sideloaded APK), which mainly helps the cold start on slow TV boxes.
+#
+# Format: one rule per line. "L<class>;" = load the class at start-up; "HSPL<class>;-><method>" =
+# compile the method (H hot, S start-up, P post-start-up). "*" matches within one name, "**" also
+# across packages. The release build is obfuscated by R8; the build rewrites these names through
+# the mapping, so the rules are written with the source names. A rule that matches nothing is ignored.
+#
+# Kept modest on purpose (the start-up path, the four main screens, the player entry and the shared
+# data layer) — a profile of the whole app would only make the install slower.
+
+# --- application + launcher activity (MainActivity.kt and its lambdas) ---
+Lsk/tvhclient/android/TvhApplication*;
+HSPLsk/tvhclient/android/TvhApplication*;->**(**)**
+Lsk/tvhclient/android/MainActivity*;
+HSPLsk/tvhclient/android/MainActivity*;->**(**)**
+
+# --- theme and shared UI helpers used by every screen ---
+Lsk/tvhclient/android/ThemeExtras*;
+HSPLsk/tvhclient/android/ThemeExtras*;->**(**)**
+Lsk/tvhclient/android/ModernTheme*;
+HSPLsk/tvhclient/android/ModernTheme*;->**(**)**
+Lsk/tvhclient/android/TvFocus*;
+HSPLsk/tvhclient/android/TvFocus*;->**(**)**
+Lsk/tvhclient/android/PiconImageLoader*;
+HSPLsk/tvhclient/android/PiconImageLoader*;->**(**)**
+
+# --- home (TV classic / TV modern / phone modern) ---
+Lsk/tvhclient/android/TvHomeScreen*;
+HSPLsk/tvhclient/android/TvHomeScreen*;->**(**)**
+Lsk/tvhclient/android/ModernTvHomeScreen*;
+HSPLsk/tvhclient/android/ModernTvHomeScreen*;->**(**)**
+Lsk/tvhclient/android/ModernPhoneHomeScreen*;
+HSPLsk/tvhclient/android/ModernPhoneHomeScreen*;->**(**)**
+
+# --- channels ---
+Lsk/tvhclient/android/ChannelsScreen*;
+HSPLsk/tvhclient/android/ChannelsScreen*;->**(**)**
+Lsk/tvhclient/android/ChannelsViewModel*;
+HSPLsk/tvhclient/android/ChannelsViewModel*;->**(**)**
+Lsk/tvhclient/android/TvChannelList*;
+HSPLsk/tvhclient/android/TvChannelList*;->**(**)**
+Lsk/tvhclient/android/PhoneChannelList*;
+HSPLsk/tvhclient/android/PhoneChannelList*;->**(**)**
+
+# --- TV guide ---
+Lsk/tvhclient/android/EpgGridScreen*;
+HSPLsk/tvhclient/android/EpgGridScreen*;->**(**)**
+Lsk/tvhclient/android/EpgGridViewModel*;
+HSPLsk/tvhclient/android/EpgGridViewModel*;->**(**)**
+Lsk/tvhclient/android/EpgCache;
+HSPLsk/tvhclient/android/EpgCache;->**(**)**
+
+# --- archive (recordings) ---
+Lsk/tvhclient/android/DvrScreen*;
+HSPLsk/tvhclient/android/DvrScreen*;->**(**)**
+Lsk/tvhclient/android/DvrViewModel*;
+HSPLsk/tvhclient/android/DvrViewModel*;->**(**)**
+
+# --- player entry (PlayerActivity.kt and its lambdas) ---
+Lsk/tvhclient/android/PlayerActivity*;
+HSPLsk/tvhclient/android/PlayerActivity*;->**(**)**
+
+# --- static composable lambdas of the files above ("?" stands for the "$" of the class name) ---
+Lsk/tvhclient/android/ComposableSingletons?MainActivity*;
+HSPLsk/tvhclient/android/ComposableSingletons?MainActivity*;->**(**)**
+Lsk/tvhclient/android/ComposableSingletons?*Home*;
+HSPLsk/tvhclient/android/ComposableSingletons?*Home*;->**(**)**
+Lsk/tvhclient/android/ComposableSingletons?*Channel*;
+HSPLsk/tvhclient/android/ComposableSingletons?*Channel*;->**(**)**
+Lsk/tvhclient/android/ComposableSingletons?EpgGridScreen*;
+HSPLsk/tvhclient/android/ComposableSingletons?EpgGridScreen*;->**(**)**
+Lsk/tvhclient/android/ComposableSingletons?DvrScreen*;
+HSPLsk/tvhclient/android/ComposableSingletons?DvrScreen*;->**(**)**
+Lsk/tvhclient/android/ComposableSingletons?PlayerActivity*;
+HSPLsk/tvhclient/android/ComposableSingletons?PlayerActivity*;->**(**)**
+
+# --- shared module: server API, EPG, HTSP, models, storage, HTTP client ---
+Lsk/tvhclient/shared/api/**;
+HSPLsk/tvhclient/shared/api/**;->**(**)**
+Lsk/tvhclient/shared/epg/**;
+HSPLsk/tvhclient/shared/epg/**;->**(**)**
+Lsk/tvhclient/shared/htsp/**;
+HSPLsk/tvhclient/shared/htsp/**;->**(**)**
+Lsk/tvhclient/shared/model/**;
+HSPLsk/tvhclient/shared/model/**;->**(**)**
+Lsk/tvhclient/shared/storage/**;
+HSPLsk/tvhclient/shared/storage/**;->**(**)**
+Lsk/tvhclient/shared/net/**;
+HSPLsk/tvhclient/shared/net/**;->**(**)**

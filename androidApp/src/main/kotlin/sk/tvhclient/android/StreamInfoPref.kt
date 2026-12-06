@@ -9,14 +9,11 @@ import android.content.Context
  * signal (sourceinfo + signalStatus). Off by default — the window then looks as before.
  */
 object StreamInfoPref {
-    private const val PREFS = "app_prefs"
-    private const val KEY = "stream_info"
+    private val pref = BoolPref("stream_info", false)   // M834
 
-    fun get(context: Context): Boolean =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY, false)
+    fun get(context: Context): Boolean = pref.get(context)
 
     fun set(context: Context, enabled: Boolean) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putBoolean(KEY, enabled).apply()
+        pref.set(context, enabled)
     }
 }

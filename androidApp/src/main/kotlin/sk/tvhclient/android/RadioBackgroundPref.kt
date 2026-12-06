@@ -15,14 +15,11 @@ import android.content.Context
  * Off (the default): the original behaviour — going into the background pauses the radio.
  */
 object RadioBackgroundPref {
-    private const val PREFS = "app_prefs"
-    private const val KEY = "radio_background"
+    private val pref = BoolPref("radio_background", false)   // M834
 
-    fun get(context: Context): Boolean =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY, false)
+    fun get(context: Context): Boolean = pref.get(context)
 
     fun set(context: Context, enabled: Boolean) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putBoolean(KEY, enabled).apply()
+        pref.set(context, enabled)
     }
 }

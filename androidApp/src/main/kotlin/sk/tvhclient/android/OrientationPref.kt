@@ -11,21 +11,17 @@ import android.content.Context
  * and is hidden. Stored globally in SharedPreferences.
  */
 object OrientationPref {
-    private const val PREFS = "app_prefs"
-    private const val KEY = "player_orientation"
-
     const val AUTO = "auto"
     const val PORTRAIT = "portrait"
     const val LANDSCAPE = "landscape"
 
+    private val pref = StringPref("player_orientation", AUTO)   // M834
+
     val options = listOf(AUTO, LANDSCAPE, PORTRAIT)
 
-    fun get(context: Context): String =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getString(KEY, AUTO) ?: AUTO
+    fun get(context: Context): String = pref.get(context)
 
     fun set(context: Context, value: String) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putString(KEY, value).apply()
+        pref.set(context, value)
     }
 }

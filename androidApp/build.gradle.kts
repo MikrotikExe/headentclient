@@ -154,7 +154,9 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.compose.material.icons)
     implementation(libs.compose.material.icons.extended)
-    implementation(libs.compose.ui.tooling.preview)
     implementation(libs.coil.compose)
+    // M834: the app imports okhttp3 directly (picons, DVR proxy, HTTP feeder, teletext) — declared
+    // explicitly instead of relying on Coil's transitive dependency; the same version as in :shared.
+    implementation(libs.okhttp)
     implementation(libs.libvlc.all)
 }

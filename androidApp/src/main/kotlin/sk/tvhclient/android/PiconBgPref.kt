@@ -2,7 +2,6 @@ package sk.tvhclient.android
 
 import android.content.Context
 import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.mutableStateOf
 
 /**
  * Picon (channel/radio logo) background. Default = the existing behaviour (neutral
@@ -11,9 +10,6 @@ import androidx.compose.runtime.mutableStateOf
  * so a change takes effect everywhere at once without a restart. Available on TV and phone.
  */
 object PiconBgPref {
-    private const val PREFS = "app_prefs"
-    private const val KEY = "picon_bg"
-
     const val DEFAULT = "default"
     const val TRANSPARENT = "transparent"
 
@@ -27,18 +23,11 @@ object PiconBgPref {
     /** Display order in the swatch picker. */
     val options = listOf(DEFAULT, TRANSPARENT, BLACK, WHITE, DARK, LIGHT, NAVY)
 
-    private var state: MutableState<String>? = null
+    private val pref = StringPref("picon_bg", DEFAULT)   // M834
 
-    private fun load(context: Context): String =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getString(KEY, DEFAULT) ?: DEFAULT
-
-    fun stateOf(context: Context): MutableState<String> =
-        state ?: mutableStateOf(load(context)).also { state = it }
+    fun stateOf(context: Context): MutableState<String> = pref.stateOf(context)
 
     fun set(context: Context, value: String) {
-        stateOf(context).value = value
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putString(KEY, value).apply()
+        pref.set(context, value)
     }
 }

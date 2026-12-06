@@ -13,18 +13,12 @@ import androidx.compose.ui.graphics.luminance
  * bar is readable even over bright video — in both the light and the dark theme. Off by default.
  */
 object ModernOverlayPref {
-    private const val PREFS = "app_prefs"
-    private const val KEY = "modern_overlay_solid_bg"
-    private var state: androidx.compose.runtime.MutableState<Boolean>? = null
-    private fun load(c: Context): Boolean =
-        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY, false)
+    private val pref = BoolPref("modern_overlay_solid_bg", false)   // M834
     /** Live state — reading .value in a @Composable redraws the overlay immediately after a change. */
-    fun stateOf(c: Context): androidx.compose.runtime.MutableState<Boolean> =
-        state ?: androidx.compose.runtime.mutableStateOf(load(c)).also { state = it }
+    fun stateOf(c: Context): androidx.compose.runtime.MutableState<Boolean> = pref.stateOf(c)
     fun isSolidBg(c: Context): Boolean = stateOf(c).value
     fun setSolidBg(c: Context, on: Boolean) {
-        stateOf(c).value = on
-        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY, on).apply()
+        pref.set(c, on)
     }
 }
 
