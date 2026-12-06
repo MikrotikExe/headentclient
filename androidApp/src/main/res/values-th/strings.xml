@@ -641,4 +641,10 @@
     <string name="ts_ms_fmt">%1$d ms</string>
     <string name="tv_home_refresh_title">รีเฟรชแถวรายการโปรดในเบื้องหลัง</string>
     <string name="tv_home_refresh_note">ทำให้รายการในแถวรายการโปรดบนหน้าจอหลักของ Android TV เป็นปัจจุบันอยู่เสมอ แอปจะเชื่อมต่อกับเซิร์ฟเวอร์ช่วงสั้น ๆ ประมาณทุก 30 นาที แม้ในขณะที่ปิดแอปอยู่</string>
+    <!-- M828: optional "Search on ČSFD / IMDb" buttons in the detail of a programme and of a recording -->
+    <string name="set_search_links_title">ลิงก์ค้นหาสำหรับรายการ (ČSFD, IMDb)</string>
+    <string name="set_search_links_note">เพิ่มปุ่มในรายละเอียดของรายการและการบันทึก ซึ่งจะเปิดเบราว์เซอร์เพื่อค้นหาชื่อเรื่อง</string>
+    <string name="search_links_heading">ข้อมูลเพิ่มเติมเกี่ยวกับรายการ</string>
+    <string name="search_on_csfd">ค้นหาใน ČSFD</string>
+    <string name="search_on_imdb">ค้นหาใน IMDb</string>
 </resources>

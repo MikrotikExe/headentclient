@@ -641,4 +641,10 @@
     <string name="ts_ms_fmt">%1$d ms</string>
     <string name="tv_home_refresh_title">백그라운드에서 즐겨찾기 행 새로고침</string>
     <string name="tv_home_refresh_note">Android TV 홈 화면의 즐겨찾기 행에 표시되는 프로그램을 최신 상태로 유지합니다. 앱이 닫혀 있어도 약 30분마다 서버에 잠시 연결합니다.</string>
+    <!-- M828: optional "Search on ČSFD / IMDb" buttons in the detail of a programme and of a recording -->
+    <string name="set_search_links_title">프로그램 검색 링크 (ČSFD, IMDb)</string>
+    <string name="set_search_links_note">프로그램과 녹화의 상세 정보에 브라우저에서 제목을 검색하는 버튼을 추가합니다.</string>
+    <string name="search_links_heading">프로그램 정보 더 보기</string>
+    <string name="search_on_csfd">ČSFD에서 검색</string>
+    <string name="search_on_imdb">IMDb에서 검색</string>
 </resources>

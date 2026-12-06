@@ -641,4 +641,10 @@
     <string name="ts_ms_fmt">%1$d ms</string>
     <string name="tv_home_refresh_title">পটভূমিতে প্রিয় সারি রিফ্রেশ করুন</string>
     <string name="tv_home_refresh_note">Android TV হোম স্ক্রিনের প্রিয় সারিতে অনুষ্ঠানগুলো হালনাগাদ রাখে। অ্যাপ বন্ধ থাকলেও এটি প্রায় প্রতি 30 মিনিটে অল্প সময়ের জন্য সার্ভারে সংযুক্ত হয়।</string>
+    <!-- M828: optional "Search on ČSFD / IMDb" buttons in the detail of a programme and of a recording -->
+    <string name="set_search_links_title">অনুষ্ঠানের জন্য অনুসন্ধান লিঙ্ক (ČSFD, IMDb)</string>
+    <string name="set_search_links_note">অনুষ্ঠান ও রেকর্ডিংয়ের বিবরণে এমন বোতাম যোগ করে, যা ব্রাউজারে শিরোনামটি অনুসন্ধান করে খোলে।</string>
+    <string name="search_links_heading">অনুষ্ঠান সম্পর্কে আরও</string>
+    <string name="search_on_csfd">ČSFD-এ খুঁজুন</string>
+    <string name="search_on_imdb">IMDb-এ খুঁজুন</string>
 </resources>

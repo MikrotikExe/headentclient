@@ -281,6 +281,8 @@ fun EpgDetailScreen(event: EpgEvent, onBack: () -> Unit) {
                 desc.ifBlank { stringResource(R.string.epg_no_description) },
                 style = MaterialTheme.typography.bodyLarge
             )
+            // M828: optional "Search on ČSFD / IMDb"
+            ProgrammeSearchBlock(event.title)
         }
     }
 }

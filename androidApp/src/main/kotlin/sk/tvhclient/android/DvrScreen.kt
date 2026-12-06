@@ -1904,8 +1904,17 @@ private fun ArcInfoDialog(e: DvrEntry, onDismiss: () -> Unit) {
     // (0 = none: OK closes)
     var sel by remember { mutableStateOf(0) }
     val dlActs = downloadActions(e)
-    val delIdx = if (DvrDeleteRequest.allowed) dlActs.size + 1 else -1
-    val selCount = dlActs.size + (if (DvrDeleteRequest.allowed) 1 else 0)
+    // M828: optional "Search on ČSFD / IMDb" — two more items between the downloads and the
+    // delete item (-1 = not offered: the setting is off or the box has no browser)
+    val ctx = LocalContext.current
+    val search = rememberProgrammeSearch(e.title)
+    val csfdIdx = if (search != null) dlActs.size + 1 else -1
+    val imdbIdx = if (search != null) dlActs.size + 2 else -1
+    val searchCount = if (search != null) 2 else 0
+    val csfdLabel = stringResource(R.string.search_on_csfd)
+    val imdbLabel = stringResource(R.string.search_on_imdb)
+    val delIdx = if (DvrDeleteRequest.allowed) dlActs.size + searchCount + 1 else -1
+    val selCount = dlActs.size + searchCount + (if (DvrDeleteRequest.allowed) 1 else 0)
     val delSel = delIdx > 0 && sel == delIdx
     val fr = remember { FocusRequester() }
     Dialog(onDismissRequest = onDismiss) {
@@ -1927,6 +1936,15 @@ private fun ArcInfoDialog(e: DvrEntry, onDismiss: () -> Unit) {
                         if (k.action == android.view.KeyEvent.ACTION_DOWN && sel > 0) sel--
                         return@onKeyEvent true
                     }
+                    // M828: the two search items sit side by side — left/right moves between them
+                    if (k.keyCode == android.view.KeyEvent.KEYCODE_DPAD_RIGHT && sel == csfdIdx) {
+                        if (k.action == android.view.KeyEvent.ACTION_DOWN) sel = imdbIdx
+                        return@onKeyEvent true
+                    }
+                    if (k.keyCode == android.view.KeyEvent.KEYCODE_DPAD_LEFT && sel == imdbIdx) {
+                        if (k.action == android.view.KeyEvent.ACTION_DOWN) sel = csfdIdx
+                        return@onKeyEvent true
+                    }
                     val ok = k.keyCode == android.view.KeyEvent.KEYCODE_DPAD_CENTER ||
                         k.keyCode == android.view.KeyEvent.KEYCODE_ENTER ||
                         k.keyCode == android.view.KeyEvent.KEYCODE_NUMPAD_ENTER
@@ -1939,6 +1957,8 @@ private fun ArcInfoDialog(e: DvrEntry, onDismiss: () -> Unit) {
                                 val s = sel
                                 onDismiss()
                                 if (s in 1..dlActs.size) dlActs[s - 1].run()
+                                else if (search != null && s == csfdIdx) ProgrammeSearchLinks.open(ctx, search.csfdUrl)   // M828
+                                else if (search != null && s == imdbIdx) ProgrammeSearchLinks.open(ctx, search.imdbUrl)   // M828
                                 else if (s == delIdx) DvrDeleteRequest.ask(e)
                             }
                             true
@@ -1953,7 +1973,8 @@ private fun ArcInfoDialog(e: DvrEntry, onDismiss: () -> Unit) {
                 Text(e.channelName + "  \u00B7  " + formatDateFull(e.start) + "  \u00B7  " + formatTimeHm(e.start),
                     color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
                 Spacer(Modifier.height(10.dp))
-                Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
+                // M828: the search items take some of the description's height, so the dialog still fits a TV screen
+                Column(Modifier.heightIn(max = if (search != null) 240.dp else 300.dp).verticalScroll(rememberScrollState())) {
                     Text(if (desc.isNotBlank()) desc else "\u2014", style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface)
                 }
@@ -1974,6 +1995,40 @@ private fun ArcInfoDialog(e: DvrEntry, onDismiss: () -> Unit) {
                             .clickable { onDismiss(); a.run() }
                             .padding(horizontal = 14.dp, vertical = 8.dp)
                     )
+                }
+                // M828: "More about the programme" — search on ČSFD / IMDb in the system browser;
+                // selectable items like the ones above (the selection draws itself)
+                if (search != null) {
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        stringResource(R.string.search_links_heading),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(horizontal = 14.dp)
+                    )
+                    Row {
+                        listOf(
+                            Triple(csfdIdx, csfdLabel, search.csfdUrl),
+                            Triple(imdbIdx, imdbLabel, search.imdbUrl)
+                        ).forEach { (idx, label, url) ->
+                            Text(
+                                label,
+                                color = MaterialTheme.colorScheme.primary,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier
+                                    .weight(1f, fill = false)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(
+                                        if (sel == idx) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+                                        else androidx.compose.ui.graphics.Color.Transparent
+                                    )
+                                    .clickable { onDismiss(); ProgrammeSearchLinks.open(ctx, url) }
+                                    .padding(horizontal = 14.dp, vertical = 8.dp)
+                            )
+                        }
+                    }
                 }
                 // M483: deleting from the TV archive — down arrow onto the button, OK confirms
                 if (DvrDeleteRequest.allowed) {
@@ -1999,6 +2054,8 @@ private fun ArcInfoDialog(e: DvrEntry, onDismiss: () -> Unit) {
                     // M498: the hint depends on what OK will actually do
                     if (delSel) stringResource(R.string.dvr_delete_button) + "  (OK)"
                     else if (sel in 1..dlActs.size) dlActs[sel - 1].label + "  (OK)"
+                    else if (sel == csfdIdx) csfdLabel + "  (OK)"   // M828
+                    else if (sel == imdbIdx) imdbLabel + "  (OK)"   // M828
                     else stringResource(R.string.close) + "  (OK)",
                     color = if (delSel) MaterialTheme.colorScheme.error
                     else MaterialTheme.colorScheme.primary,

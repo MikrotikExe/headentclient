@@ -641,4 +641,10 @@
     <string name="ts_ms_fmt">%1$d ms</string>
     <string name="tv_home_refresh_title">Favoritenzeile im Hintergrund aktualisieren</string>
     <string name="tv_home_refresh_note">Hält die Sendungen in der Favoritenzeile auf dem Android-TV-Startbildschirm aktuell. Die App verbindet sich dazu etwa alle 30 Minuten kurz mit dem Server, auch wenn sie geschlossen ist.</string>
+    <!-- M828: optional "Search on ČSFD / IMDb" buttons in the detail of a programme and of a recording -->
+    <string name="set_search_links_title">Suchlinks für Sendungen (ČSFD, IMDb)</string>
+    <string name="set_search_links_note">Fügt den Details einer Sendung und einer Aufnahme Schaltflächen hinzu, die den Browser mit einer Suche nach dem Titel öffnen.</string>
+    <string name="search_links_heading">Mehr zur Sendung</string>
+    <string name="search_on_csfd">Auf ČSFD suchen</string>
+    <string name="search_on_imdb">Auf IMDb suchen</string>
 </resources>

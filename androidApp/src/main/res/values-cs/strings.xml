@@ -641,4 +641,10 @@
     <string name="ts_ms_fmt">%1$d ms</string>
     <string name="tv_home_refresh_title">Obnovovat řádek oblíbených na pozadí</string>
     <string name="tv_home_refresh_note">Pořady v řádku oblíbených na domovské obrazovce Android TV zůstanou aktuální. Aplikace se přibližně každých 30 minut krátce připojí k serveru, i když je zavřená.</string>
+    <!-- M828: optional "Search on ČSFD / IMDb" buttons in the detail of a programme and of a recording -->
+    <string name="set_search_links_title">Odkazy pro vyhledání pořadů (ČSFD, IMDb)</string>
+    <string name="set_search_links_note">Do detailu pořadu a nahrávky přidá tlačítka, která otevřou prohlížeč s vyhledáním názvu.</string>
+    <string name="search_links_heading">Více o pořadu</string>
+    <string name="search_on_csfd">Hledat na ČSFD</string>
+    <string name="search_on_imdb">Hledat na IMDb</string>
 </resources>

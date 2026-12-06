@@ -641,4 +641,10 @@
     <string name="ts_ms_fmt">%1$d ms</string>
     <string name="tv_home_refresh_title">Atualizar a fila de favoritos em segundo plano</string>
     <string name="tv_home_refresh_note">Mantém atualizados os programas na fila de favoritos do ecrã inicial do Android TV. A app liga-se brevemente ao servidor a cada 30 minutos, aproximadamente, mesmo quando está fechada.</string>
+    <!-- M828: optional "Search on ČSFD / IMDb" buttons in the detail of a programme and of a recording -->
+    <string name="set_search_links_title">Ligações de pesquisa para programas (ČSFD, IMDb)</string>
+    <string name="set_search_links_note">Adiciona aos detalhes de um programa e de uma gravação botões que abrem o navegador com uma pesquisa do título.</string>
+    <string name="search_links_heading">Mais sobre o programa</string>
+    <string name="search_on_csfd">Pesquisar no ČSFD</string>
+    <string name="search_on_imdb">Pesquisar no IMDb</string>
 </resources>

@@ -36,6 +36,16 @@
     <!-- M752: the network buffer picks a shorter default on a wired (Ethernet) connection -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
+    <!-- M828: package visibility (Android 11+) — lets the app see whether a browser is installed,
+         for the optional "Search on ČSFD / IMDb" buttons (they are hidden where none is) -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
+    </queries>
+
     <application
         android:largeHeap="true"
         android:name=".TvhApplication"

@@ -641,4 +641,10 @@
     <string name="ts_ms_fmt">%1$d ms</string>
     <string name="tv_home_refresh_title">Обновяване на реда с любими във фонов режим</string>
     <string name="tv_home_refresh_note">Предаванията в реда с любими на началния екран на Android TV остават актуални. Приложението се свързва за кратко със сървъра приблизително на всеки 30 минути, дори когато е затворено.</string>
+    <!-- M828: optional "Search on ČSFD / IMDb" buttons in the detail of a programme and of a recording -->
+    <string name="set_search_links_title">Връзки за търсене на предавания (ČSFD, IMDb)</string>
+    <string name="set_search_links_note">Добавя към детайлите на предаване и на запис бутони, които отварят браузъра с търсене на заглавието.</string>
+    <string name="search_links_heading">Още за предаването</string>
+    <string name="search_on_csfd">Търсене в ČSFD</string>
+    <string name="search_on_imdb">Търсене в IMDb</string>
 </resources>

@@ -641,4 +641,10 @@
     <string name="ts_ms_fmt">%1$d ms</string>
     <string name="tv_home_refresh_title">Làm mới hàng yêu thích trong nền</string>
     <string name="tv_home_refresh_note">Giữ cho chương trình trong hàng yêu thích trên màn hình chính Android TV luôn cập nhật. Ứng dụng sẽ kết nối nhanh tới máy chủ khoảng 30 phút một lần, ngay cả khi đã đóng.</string>
+    <!-- M828: optional "Search on ČSFD / IMDb" buttons in the detail of a programme and of a recording -->
+    <string name="set_search_links_title">Liên kết tìm kiếm cho chương trình (ČSFD, IMDb)</string>
+    <string name="set_search_links_note">Thêm vào phần chi tiết của chương trình và bản ghi các nút mở trình duyệt để tìm kiếm tiêu đề.</string>
+    <string name="search_links_heading">Thêm về chương trình</string>
+    <string name="search_on_csfd">Tìm trên ČSFD</string>
+    <string name="search_on_imdb">Tìm trên IMDb</string>
 </resources>

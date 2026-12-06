@@ -1591,6 +1591,9 @@ private fun GridDetailContent(
                 Spacer(Modifier.height(16.dp))
                 Text(desc, style = MaterialTheme.typography.bodyMedium)
             }
+            // M828: optional "Search on ČSFD / IMDb" (a programme and a recording alike); the
+            // placeholder of an untitled programme is not a query
+            ProgrammeSearchBlock(if (title == "—") "" else title)
         }
     }
 

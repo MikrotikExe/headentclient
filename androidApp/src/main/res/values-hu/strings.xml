@@ -641,4 +641,10 @@
     <string name="ts_ms_fmt">%1$d ms</string>
     <string name="tv_home_refresh_title">Kedvencek sorának frissítése a háttérben</string>
     <string name="tv_home_refresh_note">Naprakészen tartja a műsorokat az Android TV kezdőképernyőjén lévő kedvencek sorában. Az alkalmazás körülbelül 30 percenként rövid időre csatlakozik a szerverhez, akkor is, ha be van zárva.</string>
+    <!-- M828: optional "Search on ČSFD / IMDb" buttons in the detail of a programme and of a recording -->
+    <string name="set_search_links_title">Keresőhivatkozások a műsorokhoz (ČSFD, IMDb)</string>
+    <string name="set_search_links_note">A műsor és a felvétel részleteihez gombokat ad, amelyek a böngészőben rákeresnek a címre.</string>
+    <string name="search_links_heading">Bővebben a műsorról</string>
+    <string name="search_on_csfd">Keresés a ČSFD-n</string>
+    <string name="search_on_imdb">Keresés az IMDb-n</string>
 </resources>

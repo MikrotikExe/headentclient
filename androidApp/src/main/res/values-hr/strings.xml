@@ -641,4 +641,10 @@
     <string name="ts_ms_fmt">%1$d ms</string>
     <string name="tv_home_refresh_title">Osvježavaj red favorita u pozadini</string>
     <string name="tv_home_refresh_note">Emisije u redu favorita na početnom zaslonu Android TV-a ostaju ažurne. Aplikacija se otprilike svakih 30 minuta nakratko spaja na poslužitelj, čak i kad je zatvorena.</string>
+    <!-- M828: optional "Search on ČSFD / IMDb" buttons in the detail of a programme and of a recording -->
+    <string name="set_search_links_title">Poveznice za pretraživanje programa (ČSFD, IMDb)</string>
+    <string name="set_search_links_note">U pojedinosti programa i snimke dodaje gumbe koji otvaraju preglednik s pretragom naslova.</string>
+    <string name="search_links_heading">Više o programu</string>
+    <string name="search_on_csfd">Traži na ČSFD-u</string>
+    <string name="search_on_imdb">Traži na IMDb-u</string>
 </resources>

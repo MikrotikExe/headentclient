@@ -641,4 +641,10 @@
     <string name="ts_ms_fmt">%1$d ms</string>
     <string name="tv_home_refresh_title">Segarkan baris favorit di latar belakang</string>
     <string name="tv_home_refresh_note">Menjaga acara di baris favorit pada layar utama Android TV tetap terbaru. Aplikasi terhubung sebentar ke server kira-kira setiap 30 menit, bahkan saat ditutup.</string>
+    <!-- M828: optional "Search on ČSFD / IMDb" buttons in the detail of a programme and of a recording -->
+    <string name="set_search_links_title">Tautan pencarian untuk program (ČSFD, IMDb)</string>
+    <string name="set_search_links_note">Menambahkan tombol ke detail program dan rekaman yang membuka browser dengan pencarian judulnya.</string>
+    <string name="search_links_heading">Selengkapnya tentang program</string>
+    <string name="search_on_csfd">Cari di ČSFD</string>
+    <string name="search_on_imdb">Cari di IMDb</string>
 </resources>

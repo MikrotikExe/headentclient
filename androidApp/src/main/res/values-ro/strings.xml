@@ -641,4 +641,10 @@
     <string name="ts_ms_fmt">%1$d ms</string>
     <string name="tv_home_refresh_title">Actualizează rândul de favorite în fundal</string>
     <string name="tv_home_refresh_note">Păstrează la zi programele din rândul de favorite de pe ecranul de pornire Android TV. Aplicația se conectează pentru scurt timp la server aproximativ la fiecare 30 de minute, chiar și când este închisă.</string>
+    <!-- M828: optional "Search on ČSFD / IMDb" buttons in the detail of a programme and of a recording -->
+    <string name="set_search_links_title">Linkuri de căutare pentru programe (ČSFD, IMDb)</string>
+    <string name="set_search_links_note">Adaugă în detaliile unui program și ale unei înregistrări butoane care deschid browserul cu o căutare a titlului.</string>
+    <string name="search_links_heading">Mai multe despre program</string>
+    <string name="search_on_csfd">Caută pe ČSFD</string>
+    <string name="search_on_imdb">Caută pe IMDb</string>
 </resources>

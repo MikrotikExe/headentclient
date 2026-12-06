@@ -641,4 +641,10 @@
     <string name="ts_ms_fmt">%1$d ms</string>
     <string name="tv_home_refresh_title">Обновлять ряд избранного в фоне</string>
     <string name="tv_home_refresh_note">Передачи в ряду избранного на главном экране Android TV остаются актуальными. Приложение примерно каждые 30 минут ненадолго подключается к серверу, даже когда оно закрыто.</string>
+    <!-- M828: optional "Search on ČSFD / IMDb" buttons in the detail of a programme and of a recording -->
+    <string name="set_search_links_title">Ссылки для поиска программ (ČSFD, IMDb)</string>
+    <string name="set_search_links_note">Добавляет в сведения о программе и о записи кнопки, которые открывают браузер с поиском по названию.</string>
+    <string name="search_links_heading">Подробнее о программе</string>
+    <string name="search_on_csfd">Искать на ČSFD</string>
+    <string name="search_on_imdb">Искать на IMDb</string>
 </resources>

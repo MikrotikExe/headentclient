@@ -641,4 +641,10 @@
     <string name="ts_ms_fmt">%1$d ms</string>
     <string name="tv_home_refresh_title">Ανανέωση της σειράς αγαπημένων στο παρασκήνιο</string>
     <string name="tv_home_refresh_note">Διατηρεί ενημερωμένα τα προγράμματα στη σειρά αγαπημένων στην αρχική οθόνη του Android TV. Η εφαρμογή συνδέεται για λίγο στον διακομιστή περίπου κάθε 30 λεπτά, ακόμη και όταν είναι κλειστή.</string>
+    <!-- M828: optional "Search on ČSFD / IMDb" buttons in the detail of a programme and of a recording -->
+    <string name="set_search_links_title">Σύνδεσμοι αναζήτησης για προγράμματα (ČSFD, IMDb)</string>
+    <string name="set_search_links_note">Προσθέτει στις λεπτομέρειες προγράμματος και εγγραφής κουμπιά που ανοίγουν τον περιηγητή με αναζήτηση του τίτλου.</string>
+    <string name="search_links_heading">Περισσότερα για το πρόγραμμα</string>
+    <string name="search_on_csfd">Αναζήτηση στο ČSFD</string>
+    <string name="search_on_imdb">Αναζήτηση στο IMDb</string>
 </resources>

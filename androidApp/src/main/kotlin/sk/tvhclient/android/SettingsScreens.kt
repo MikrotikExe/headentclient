@@ -610,6 +610,17 @@ internal fun GeneralSettings(ctx: android.content.Context) {
             TabController.settingsDirty.value = true
         }
     )
+    SettingsGroupDivider()
+
+    // M828: "Search on ČSFD / IMDb" buttons in the detail of a programme and of a recording —
+    // off by default, see ProgrammeSearchPref
+    val searchLinks = ProgrammeSearchPref.stateOf(ctx)
+    SettingsSwitchRow(
+        label = stringResource(R.string.set_search_links_title),
+        note = stringResource(R.string.set_search_links_note),
+        checked = searchLinks.value,
+        onChange = { v -> ProgrammeSearchPref.set(ctx, v) }
+    )
     }
     // M702 (issue #18): the confirmation questions can be switched off
     SettingsGroup(stringResource(R.string.set_grp_confirm)) {

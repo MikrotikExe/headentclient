@@ -641,4 +641,10 @@
     <string name="mtv_hint_bar_seek">&#9650; Time bar</string>
     <string name="tv_home_refresh_title">Refresh the favourites row in the background</string>
     <string name="tv_home_refresh_note">Keeps the programmes in the favourites row on the Android TV home screen current. The app briefly connects to the server about every 30 minutes, even when it is closed.</string>
+    <!-- M828: optional "Search on ČSFD / IMDb" buttons in the detail of a programme and of a recording -->
+    <string name="set_search_links_title">Search links for programmes (ČSFD, IMDb)</string>
+    <string name="set_search_links_note">Adds buttons to the detail of a programme and of a recording that open the browser with a search for the title.</string>
+    <string name="search_links_heading">More about the programme</string>
+    <string name="search_on_csfd">Search on ČSFD</string>
+    <string name="search_on_imdb">Search on IMDb</string>
 </resources>

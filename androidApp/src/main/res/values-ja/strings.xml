@@ -641,4 +641,10 @@
     <string name="ts_ms_fmt">%1$d ms</string>
     <string name="tv_home_refresh_title">お気に入りの行をバックグラウンドで更新</string>
     <string name="tv_home_refresh_note">Android TV のホーム画面にあるお気に入りの行の番組を最新に保ちます。アプリは閉じているときも、約 30 分ごとにサーバーへ短時間接続します。</string>
+    <!-- M828: optional "Search on ČSFD / IMDb" buttons in the detail of a programme and of a recording -->
+    <string name="set_search_links_title">番組の検索リンク（ČSFD、IMDb）</string>
+    <string name="set_search_links_note">番組と録画の詳細に、ブラウザでタイトルを検索するボタンを追加します。</string>
+    <string name="search_links_heading">番組についてもっと見る</string>
+    <string name="search_on_csfd">ČSFDで検索</string>
+    <string name="search_on_imdb">IMDbで検索</string>
 </resources>

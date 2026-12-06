@@ -641,4 +641,10 @@
     <string name="ts_ms_fmt">%1$d ms</string>
     <string name="tv_home_refresh_title">پس منظر میں پسندیدہ قطار تازہ کریں</string>
     <string name="tv_home_refresh_note">Android TV ہوم اسکرین کی پسندیدہ قطار میں پروگرام تازہ رکھتا ہے۔ ایپ بند ہونے پر بھی تقریباً ہر 30 منٹ بعد مختصر وقت کے لیے سرور سے جڑتی ہے۔</string>
+    <!-- M828: optional "Search on ČSFD / IMDb" buttons in the detail of a programme and of a recording -->
+    <string name="set_search_links_title">پروگراموں کے لیے تلاش کے لنکس (ČSFD، IMDb)</string>
+    <string name="set_search_links_note">پروگرام اور ریکارڈنگ کی تفصیل میں ایسے بٹن شامل کرتا ہے جو براؤزر میں عنوان کی تلاش کھولتے ہیں۔</string>
+    <string name="search_links_heading">پروگرام کے بارے میں مزید</string>
+    <string name="search_on_csfd">ČSFD پر تلاش کریں</string>
+    <string name="search_on_imdb">IMDb پر تلاش کریں</string>
 </resources>

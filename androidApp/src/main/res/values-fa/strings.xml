@@ -641,4 +641,10 @@
     <string name="ts_ms_fmt">%1$d ms</string>
     <string name="tv_home_refresh_title">تازه‌سازی ردیف علاقه‌مندی‌ها در پس‌زمینه</string>
     <string name="tv_home_refresh_note">برنامه‌های ردیف علاقه‌مندی‌ها در صفحهٔ اصلی Android TV را به‌روز نگه می‌دارد. برنامه حتی وقتی بسته است، تقریباً هر ۳۰ دقیقه برای مدت کوتاهی به سرور وصل می‌شود.</string>
+    <!-- M828: optional "Search on ČSFD / IMDb" buttons in the detail of a programme and of a recording -->
+    <string name="set_search_links_title">پیوندهای جستجوی برنامه‌ها (ČSFD، IMDb)</string>
+    <string name="set_search_links_note">به جزئیات برنامه و ضبط دکمه‌هایی اضافه می‌کند که مرورگر را با جستجوی عنوان باز می‌کنند.</string>
+    <string name="search_links_heading">بیشتر درباره برنامه</string>
+    <string name="search_on_csfd">جستجو در ČSFD</string>
+    <string name="search_on_imdb">جستجو در IMDb</string>
 </resources>

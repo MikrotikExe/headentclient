@@ -641,4 +641,10 @@
     <string name="ts_ms_fmt">%1$d ms</string>
     <string name="tv_home_refresh_title">Odświeżaj rząd ulubionych w tle</string>
     <string name="tv_home_refresh_note">Programy w rzędzie ulubionych na ekranie głównym Android TV pozostają aktualne. Aplikacja mniej więcej co 30 minut na krótko łączy się z serwerem, nawet gdy jest zamknięta.</string>
+    <!-- M828: optional "Search on ČSFD / IMDb" buttons in the detail of a programme and of a recording -->
+    <string name="set_search_links_title">Linki wyszukiwania programów (ČSFD, IMDb)</string>
+    <string name="set_search_links_note">Dodaje do szczegółów programu i nagrania przyciski, które otwierają przeglądarkę z wyszukiwaniem tytułu.</string>
+    <string name="search_links_heading">Więcej o programie</string>
+    <string name="search_on_csfd">Szukaj w ČSFD</string>
+    <string name="search_on_imdb">Szukaj w IMDb</string>
 </resources>

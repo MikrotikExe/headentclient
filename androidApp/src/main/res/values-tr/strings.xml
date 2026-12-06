@@ -641,4 +641,10 @@
     <string name="ts_ms_fmt">%1$d ms</string>
     <string name="tv_home_refresh_title">Favoriler satırını arka planda yenile</string>
     <string name="tv_home_refresh_note">Android TV ana ekranındaki favoriler satırında programları güncel tutar. Uygulama, kapalıyken bile yaklaşık 30 dakikada bir sunucuya kısa süreliğine bağlanır.</string>
+    <!-- M828: optional "Search on ČSFD / IMDb" buttons in the detail of a programme and of a recording -->
+    <string name="set_search_links_title">Programlar için arama bağlantıları (ČSFD, IMDb)</string>
+    <string name="set_search_links_note">Program ve kayıt ayrıntılarına, tarayıcıyı başlık aramasıyla açan düğmeler ekler.</string>
+    <string name="search_links_heading">Program hakkında daha fazlası</string>
+    <string name="search_on_csfd">ČSFD’de ara</string>
+    <string name="search_on_imdb">IMDb’de ara</string>
 </resources>

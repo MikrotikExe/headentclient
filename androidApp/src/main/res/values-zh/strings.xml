@@ -641,4 +641,10 @@
     <string name="ts_ms_fmt">%1$d ms</string>
     <string name="tv_home_refresh_title">在后台刷新收藏行</string>
     <string name="tv_home_refresh_note">让 Android TV 主屏幕上收藏行中的节目保持最新。即使应用已关闭，也会大约每 30 分钟短暂连接一次服务器。</string>
+    <!-- M828: optional "Search on ČSFD / IMDb" buttons in the detail of a programme and of a recording -->
+    <string name="set_search_links_title">节目搜索链接（ČSFD、IMDb）</string>
+    <string name="set_search_links_note">在节目和录制的详情中添加按钮，可打开浏览器搜索其标题。</string>
+    <string name="search_links_heading">关于节目的更多信息</string>
+    <string name="search_on_csfd">在 ČSFD 上搜索</string>
+    <string name="search_on_imdb">在 IMDb 上搜索</string>
 </resources>

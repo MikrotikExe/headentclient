@@ -641,4 +641,10 @@
     <string name="ts_ms_fmt">%1$d ms</string>
     <string name="tv_home_refresh_title">Favorietenrij op de achtergrond vernieuwen</string>
     <string name="tv_home_refresh_note">Houdt de programma\'s in de favorietenrij op het startscherm van Android TV actueel. De app maakt ongeveer elke 30 minuten kort verbinding met de server, ook als de app gesloten is.</string>
+    <!-- M828: optional "Search on ČSFD / IMDb" buttons in the detail of a programme and of a recording -->
+    <string name="set_search_links_title">Zoeklinks voor programma\'s (ČSFD, IMDb)</string>
+    <string name="set_search_links_note">Voegt aan de details van een programma en een opname knoppen toe die de browser openen met een zoekopdracht naar de titel.</string>
+    <string name="search_links_heading">Meer over het programma</string>
+    <string name="search_on_csfd">Zoeken op ČSFD</string>
+    <string name="search_on_imdb">Zoeken op IMDb</string>
 </resources>
