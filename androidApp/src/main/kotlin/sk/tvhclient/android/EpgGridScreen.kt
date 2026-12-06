@@ -72,6 +72,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
@@ -90,6 +93,7 @@ import sk.tvhclient.shared.formatTimeHm
 import sk.tvhclient.shared.model.EpgEvent
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
 private const val PX_PER_MIN = 4          // the width of 1 minute in dp
@@ -115,6 +119,9 @@ private const val ROW_H_M = 84
 private const val DAY_SWITCH_DP = 64       // the threshold for dragging past the edge to switch the day
 private const val NOW_TICK_MS = 30_000L    // how often to redraw the live line/progress
 private const val DVR_REFRESH_MS = 150_000L // a silent DVR refresh (new/finished recordings)
+// M837: a programme block narrower than this (dp) keeps its rounded clip: its paddings (up to 20 dp)
+// leave no room for a glyph, and whatever the text still paints must not reach the neighbour
+private const val GRID_BLOCK_CLIP_BELOW_DP = 48
 
 // Where to land after switching the day by a gesture: to the end (previous day) or the start (next day)
 private enum class DayJump { END, START }
@@ -167,6 +174,33 @@ private fun dvrByChannelFor(
         .mapValues { (_, list) -> collapseDvrOverlaps(list) }
 }
 
+/** M837: the same channels, each with the very same list instance. */
+private fun sameChannelLists(a: Map<String, List<EpgEvent>>, b: Map<String, List<EpgEvent>>): Boolean {
+    if (a.size != b.size) return false
+    for ((k, v) in a) if (b[k] !== v) return false
+    return true
+}
+
+/**
+ * M837: centres the selected cell after a horizontal D-pad step. [selStart] and [centre] are read
+ * here, so a step restarts this effect without recomposing the grid screen; [onCentre] is always
+ * the latest one (it closes over the current rows / EPG / day).
+ */
+@Composable
+private fun CenterSelectionEffect(
+    selStart: () -> Long?,
+    centre: () -> Boolean,
+    onCentre: suspend (Long) -> Unit
+) {
+    val currentOnCentre by androidx.compose.runtime.rememberUpdatedState(onCentre)
+    val s = selStart()
+    val c = centre()
+    LaunchedEffect(s, c) {
+        if (!c) return@LaunchedEffect
+        currentOnCentre(s ?: return@LaunchedEffect)
+    }
+}
+
 /** A single merged recording block for the grid (finished = green, in progress = red). */
 private data class RecBlock(
     val start: Long,
@@ -183,10 +217,13 @@ private class NavCell(val start: Long, val stop: Long, val detail: GridDetail)
 private fun normRecTitle(t: String): String {
     var s = t.lowercase()
     s = s.replace("(st)", " ")
-    s = Regex("\\(\\d+\\)").replace(s, " ")
-    s = Regex("\\s+").replace(s, " ").trim()
+    s = REC_TITLE_NUM.replace(s, " ")
+    s = REC_TITLE_WS.replace(s, " ").trim()
     return s
 }
+// M837: compiled once — two patterns used to be compiled for every recording of every composed row
+private val REC_TITLE_NUM = Regex("\\(\\d+\\)")
+private val REC_TITLE_WS = Regex("\\s+")
 
 /**
  * Merges both finished (green) and currently in-progress (red) recordings of one channel
@@ -387,15 +424,25 @@ fun EpgGridScreen(
     // M830: also on every opening from the player and about once a minute while the guide is shown —
     // the ViewModel then retries a failed load / reloads a stale one (a no-op otherwise)
     LaunchedEffect(epgGen, openToken, now / 60) { epgVm.loadHtsp() }
+    // M837: the now/next seed is republished every few seconds while programmes change. Once the
+    // full EPG covers a channel, its seed entry is overwritten here anyway — the merged map then has
+    // the same content as the previous one, but as a NEW map it dropped the D-pad cell cache
+    // (navCellsCache) and ran the grid content and every visible row item again. The previous map is
+    // kept when it has the same channels with the very same lists (compared by identity: one lookup
+    // per channel, no programme is compared).
+    val epgPrev = remember { arrayOfNulls<Map<String, List<EpgEvent>>>(1) }
     val epg = remember(epgFull, seed) {
         // the seed (now/next) as a basis so that something shows at once; per-channel EPG
         // (progressive) overwrites the channels where we already have full data
-        if (epgFull.isEmpty()) seed
+        val merged = if (epgFull.isEmpty()) seed
         else {
             val m = HashMap<String, List<EpgEvent>>(seed)
             m.putAll(epgFull)
-            m
+            val prev = epgPrev[0]
+            if (prev != null && sameChannelLists(prev, m)) prev else m
         }
+        epgPrev[0] = merged
+        merged
     }
 
     // DVR recordings (past programmes, backwards) — a shared cache via DvrViewModel
@@ -498,8 +545,12 @@ fun EpgGridScreen(
     // The D-pad selection (navCells / selectRowAt / moveHorizontal) does not depend on this window;
     // the centring scroll puts the selected block into the visible part, which is always inside it.
     val visWMin = screenWMin - chanColFor(configuration.screenWidthDp, epgCompact) / pxMin
-    val visStartMin = winBucket * 30 - maxOf(screenWMin / 4, 340 / pxMin + 5)
-    val visEndMin = winBucket * 30 + 30 + visWMin + maxOf(screenWMin / 2, 90)
+    // M837: only the two margins are computed here; the bucket itself is read in the row items
+    // (visStartMin = bucket * 30 - before, visEndMin = bucket * 30 + after). Read in this body, every
+    // 30 minutes of horizontal scroll (a D-pad step to the side, a drag) ran the whole screen body,
+    // the header and the time ruler again before the rows got their new window.
+    val visBeforeMin = maxOf(screenWMin / 4, 340 / pxMin + 5)
+    val visAfterMin = 30 + visWMin + maxOf(screenWMin / 2, 90)
 
     // Smooth scrolling across the day boundary: at the edge of the timeline, switch the day.
     // Detection outside nested-scroll: we observe the finger movement directly (Initial pass,
@@ -749,16 +800,23 @@ fun EpgGridScreen(
     }
     // Only scroll horizontally when navigating horizontally (D-pad Left/Right).
     // Moving vertically between channels keeps the current horizontal scroll position steady.
-    LaunchedEffect(selStart, centerCellOnHorizontal) {
-        if (!centerCellOnHorizontal) return@LaunchedEffect
-        val s = selStart ?: return@LaunchedEffect
-        val cell = navCells(selRow).firstOrNull { it.start == s } ?: return@LaunchedEffect
+    // M837: the two keys are read inside a small leaf composable. As keys of an effect in this body
+    // they made the whole screen body run again on every D-pad step (and once more when the centring
+    // finished). The effect restarts on the same changes as before.
+    CenterSelectionEffect({ selStart }, { centerCellOnHorizontal }) { s ->
+        val cell = navCells(selRow).firstOrNull { it.start == s } ?: return@CenterSelectionEffect
         val visibleTimelineW = (configuration.screenWidthDp - chanColFor(configuration.screenWidthDp, epgCompact)).toFloat()
         val midSec = (cell.start + cell.stop) / 2
         val midMin = (((midSec - dayStart) / 60).toInt()).coerceIn(0, DAY_MIN)
         val halfVisPx = with(density) { (visibleTimelineW / 2f).dp.toPx() }
         val cellTarget = with(density) { (midMin * pxMin).dp.toPx() } - halfVisPx
         runCatching { hScroll.animateScrollTo(cellTarget.toInt().coerceIn(0, hScroll.maxValue)) }
+        // M837: runCatching also swallows the cancellation of THIS effect. When the next step to the
+        // side arrived during the animation, the cancelled run went on, cleared the flag and thereby
+        // stopped the centring that had just started for the new cell — with the key held, every
+        // second step was not followed by the scroll. A superseded run now ends here; the flag is
+        // cleared only by the run that was not replaced (finished, or interrupted by another scroll).
+        kotlinx.coroutines.currentCoroutineContext().ensureActive()
         centerCellOnHorizontal = false
     }
 
@@ -971,12 +1029,18 @@ fun EpgGridScreen(
                         // hard-coded — the only place where the 24-hour format remained.
                         val ruler12 = !ClockPref.is24(LocalContext.current)
                         val ampm = remember { java.text.DateFormatSymbols.getInstance().amPmStrings }   // M740
-                        for (h in 0 until 24) {
-                            Text(
+                        // M837: formatted once, not 24 String.format calls on every pass of this content
+                        val rulerLabels = remember(ruler12, ampm) {
+                            List(24) { h ->
                                 if (ruler12) {
                                     val h12 = if (h % 12 == 0) 12 else h % 12
                                     "%d:00 %s".format(h12, ampm[if (h < 12) 0 else 1])   // M740: the locale's AM/PM
-                                } else "%02d:00".format(h),
+                                } else "%02d:00".format(h)
+                            }
+                        }
+                        for (h in 0 until 24) {
+                            Text(
+                                rulerLabels[h],
                                 modifier = Modifier.width((60 * pxMin).dp).padding(start = 4.dp, bottom = 4.dp),
                                 style = MaterialTheme.typography.labelSmall,
                                 maxLines = 1,
@@ -1103,8 +1167,8 @@ fun EpgGridScreen(
                         dayStart = dayStart,
                         now = now,
                         showNow = dayOffset == 0,
-                        visStartMin = visStartMin,
-                        visEndMin = visEndMin,
+                        visStartMin = winBucket * 30 - visBeforeMin,   // M837: the bucket is read here
+                        visEndMin = winBucket * 30 + visAfterMin,
                         hScroll = hScroll,
                         loader = loader,
                         selectedStart = if (idx == selRow) selStart else null,
@@ -1763,15 +1827,17 @@ private fun EpgGridRow(
                 Modifier.width(chanW.dp).height(rowH.dp)
                     .padding(horizontal = 4.dp, vertical = 3.dp)
                     .then(
+                        // M837: the rounded background is drawn as a shape — no clip layer (nothing in
+                        // the cell reaches its corners; the picon and the texts keep to their own bounds)
                         if (modern) Modifier
-                            .clip(RoundedCornerShape(12.dp))
                             .background(
                                 when {
                                     // M593: the playing channel is highlighted in a grid opened from the player
                                     playing -> cs.primaryContainer.copy(alpha = if (isLightTheme()) 0.5f else 0.4f)
                                     isLightTheme() -> cs.surfaceContainerLowest
                                     else -> cs.surfaceContainer
-                                }
+                                },
+                                RoundedCornerShape(12.dp)
                             )
                             .border(
                                 if (playing) 2.dp else 1.dp,
@@ -1779,17 +1845,17 @@ private fun EpgGridRow(
                                 RoundedCornerShape(12.dp)
                             )
                         else if (playing) Modifier   // M593: classic mode — an outline only
-                            .clip(RoundedCornerShape(8.dp))
-                            .border(2.dp, cs.primary, RoundedCornerShape(8.dp))
+                            .border(2.dp, cs.primary, RoundedCornerShape(8.dp))   // M837: no clip
                         else Modifier
                     )
                     .padding(start = 4.dp, end = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
+                    // M837: the picon is inset by 3 dp and scaled to fit, so it never reaches the
+                    // rounded corners (radius 9 / 4 dp) — the plate is drawn as a shape, without a clip
                     Modifier.size((rowH - 18).dp.coerceAtMost(52.dp))
-                        .clip(RoundedCornerShape(if (modern) 9.dp else 4.dp))
-                        .background(piconBackground()),
+                        .background(piconBackground(), RoundedCornerShape(if (modern) 9.dp else 4.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     if (row.piconUrl != null) {
@@ -1840,14 +1906,14 @@ private fun EpgGridRow(
                 Modifier.width(chanW.dp).height(rowH.dp)
                     .padding(horizontal = 4.dp, vertical = 3.dp)
                     .then(
-                        if (modern) Modifier
-                            .clip(RoundedCornerShape(12.dp))
+                        if (modern) Modifier   // M837: as in the wide cell
                             .background(
                                 when {
                                     playing -> cs.primaryContainer.copy(alpha = if (isLightTheme()) 0.5f else 0.4f)   // M593
                                     isLightTheme() -> cs.surfaceContainerLowest
                                     else -> cs.surfaceContainer
-                                }
+                                },
+                                RoundedCornerShape(12.dp)
                             )
                             .border(
                                 if (playing) 2.dp else 1.dp,
@@ -1855,8 +1921,7 @@ private fun EpgGridRow(
                                 RoundedCornerShape(12.dp)
                             )
                         else if (playing) Modifier   // M593
-                            .clip(RoundedCornerShape(8.dp))
-                            .border(2.dp, cs.primary, RoundedCornerShape(8.dp))
+                            .border(2.dp, cs.primary, RoundedCornerShape(8.dp))   // M837: no clip
                         else Modifier
                     )
                     .padding(bottom = 3.dp),
@@ -1870,8 +1935,14 @@ private fun EpgGridRow(
                             top = if (epgCompact) 2.dp else 4.dp,
                             bottom = if (epgCompact) 1.dp else 2.dp
                         )
-                        .clip(RoundedCornerShape(if (modern) 9.dp else 4.dp))
-                        .background(piconBackground()),
+                        // M837: compact keeps the clip — there the picon is inset by 1 dp only and a
+                        // full-size picon is cut by the rounded corners
+                        .then(
+                            if (epgCompact) Modifier
+                                .clip(RoundedCornerShape(if (modern) 9.dp else 4.dp))
+                                .background(piconBackground())
+                            else Modifier.background(piconBackground(), RoundedCornerShape(if (modern) 9.dp else 4.dp))
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     if (row.piconUrl != null) {
@@ -2121,6 +2192,13 @@ private fun GridBlock(
         val over = (startMin * pxMin + bubbleW) - (DAY_MIN * pxMin)
         if (over > 0f) -over else 0f
     } else 0f
+    // M837: every block was its own graphics layer with a rounded clip outline (about a hundred
+    // on a TV screen), and the render thread paid for them on every frame of a scroll. The rounded
+    // background is now drawn as a shape; the texts are laid out inside the block and cut themselves
+    // (one line, ellipsis). Only a block too narrow for its padding and a glyph keeps the clip.
+    val blockShape = RoundedCornerShape(4.dp)
+    val narrow = cellW < GRID_BLOCK_CLIP_BELOW_DP
+    val progressFill = if (progressMin > 0) progressColor ?: MaterialTheme.colorScheme.primary.copy(alpha = 0.9f) else null
     Box(
         Modifier
             .offset(x = (startMin * pxMin).dp)
@@ -2132,23 +2210,25 @@ private fun GridBlock(
             Modifier
                 .fillMaxSize()
                 .padding(2.dp)
-                .clip(RoundedCornerShape(4.dp))
-                .background(bg)
+                .then(if (narrow) Modifier.clip(blockShape).background(bg) else Modifier.background(bg, blockShape))
+                // Progress from the left: for a live programme the lighter primary colour, for a recording the darker red
+                // M837: it used to be a child box cut by the block's clip; now the block's own
+                // rounded shape is painted up to the progress width (the same pixels: rounded on the
+                // left, a straight edge on the right), between the background and the content
                 .then(
-                    if (selected && !expand) Modifier.border(2.5.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(4.dp))
+                    if (progressFill != null) Modifier.drawBehind {
+                        val w = (progressMin.coerceAtMost(wMin) * pxMin).dp.roundToPx().toFloat().coerceAtMost(size.width)
+                        clipRect(right = w) {
+                            drawOutline(blockShape.createOutline(size, layoutDirection, this), progressFill)
+                        }
+                    } else Modifier
+                )
+                .then(
+                    if (selected && !expand) Modifier.border(2.5.dp, MaterialTheme.colorScheme.primary, blockShape)
                     else Modifier
                 )
                 .pointerInput(Unit) { detectTapGestures { currentOnClick() } }
         ) {
-            // Progress from the left: for a live programme the lighter primary colour, for a recording the darker red
-            if (progressMin > 0) {
-                Box(
-                    Modifier
-                        .width((progressMin.coerceAtMost(wMin) * pxMin).dp)
-                        .height(rowH.dp)
-                        .background(progressColor ?: MaterialTheme.colorScheme.primary.copy(alpha = 0.9f))
-                )
-            }
             Column(Modifier.padding(horizontal = if (compact) 5.dp else 6.dp, vertical = if (compact) 2.dp else 4.dp)) {
                 Text(
                     fullTitle,
@@ -2326,26 +2406,33 @@ private fun ModernGridBlock(
             .zIndex(if (expand) 2f else 0f)
             .padding(horizontal = 2.dp, vertical = 3.dp)
     ) {
+        // M837: see GridBlock — the rounded background is drawn as a shape, without a clip layer;
+        // only a card too narrow for its padding and a glyph keeps the clip
+        val cardShape = RoundedCornerShape(12.dp)
+        val narrow = cellW < GRID_BLOCK_CLIP_BELOW_DP
         Box(
             Modifier
                 .fillMaxSize()
-                .clip(RoundedCornerShape(12.dp))
-                .background(bg)
+                .then(if (narrow) Modifier.clip(cardShape).background(bg) else Modifier.background(bg, cardShape))
+                // M837: the recording strip (4 dp on the left edge) used to be a child box cut by the
+                // card's clip; now the card's own rounded shape is painted up to the strip width
+                .then(
+                    if (stripColor != null) Modifier.drawBehind {
+                        clipRect(right = 4.dp.roundToPx().toFloat().coerceAtMost(size.width)) {
+                            drawOutline(cardShape.createOutline(size, layoutDirection, this), stripColor)
+                        }
+                    } else Modifier
+                )
                 .then(
                     when {
-                        selected && !expand -> Modifier.border(2.5.dp, cs.primary, RoundedCornerShape(12.dp))
+                        selected && !expand -> Modifier.border(2.5.dp, cs.primary, cardShape)
                         selected -> Modifier
-                        kind == MgKind.NOW -> Modifier.border(1.5.dp, cs.primary, RoundedCornerShape(12.dp))
-                        else -> Modifier.border(1.dp, cs.outlineVariant, RoundedCornerShape(12.dp))
+                        kind == MgKind.NOW -> Modifier.border(1.5.dp, cs.primary, cardShape)
+                        else -> Modifier.border(1.dp, cs.outlineVariant, cardShape)
                     }
                 )
                 .pointerInput(Unit) { detectTapGestures { currentOnClick() } }
         ) {
-            if (stripColor != null) {
-                Box(
-                    Modifier.width(4.dp).fillMaxHeight().background(stripColor)
-                )
-            }
             Column(
                 Modifier
                     .fillMaxSize()
@@ -2354,7 +2441,17 @@ private fun ModernGridBlock(
                         end = 6.dp, top = if (compact) 3.dp else 5.dp, bottom = if (compact) 3.dp else 5.dp
                     )
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                // M837: a plain programme card (no recording badge) has only the time in this line — the
+                // Row around a single Text (same width limit, same height) is left out, and so is the
+                // weighted Spacer below when no progress bar follows it. Two layout nodes less per
+                // card; a newly composed row has about a dozen cards.
+                if (kind != MgKind.REC && kind != MgKind.RECORDED) Text(
+                    timeLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = timeColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                ) else Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         timeLabel,
                         style = MaterialTheme.typography.labelSmall,
@@ -2376,15 +2473,14 @@ private fun ModernGridBlock(
                             if (light) Color(0xFF2E7D32) else Color(0xFFA5D6A7)
                         }
                         Row(
-                            Modifier.clip(RoundedCornerShape(9.dp)).background(badgeBg)
+                            Modifier.background(badgeBg, RoundedCornerShape(9.dp))   // M837: no clip
                                 .padding(horizontal = 6.dp, vertical = 1.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             if (kind == MgKind.REC) {
                                 Box(
                                     Modifier.size(6.dp)
-                                        .clip(androidx.compose.foundation.shape.CircleShape)
-                                        .background(Color(0xFFE53935))
+                                        .background(Color(0xFFE53935), androidx.compose.foundation.shape.CircleShape)   // M837
                                 )
                                 Spacer(Modifier.width(4.dp))
                                 Text(
@@ -2412,17 +2508,18 @@ private fun ModernGridBlock(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(Modifier.weight(1f))
                 if ((kind == MgKind.NOW || kind == MgKind.REC) && progressFrac > 0f) {
+                    Spacer(Modifier.weight(1f))
                     val fill = if (kind == MgKind.REC) Color(0xFFE53935) else cs.primary
                     val track = if (kind == MgKind.REC) fill.copy(alpha = 0.25f) else cs.outlineVariant
                     Box(
                         Modifier.fillMaxWidth().height(4.dp)
-                            .clip(RoundedCornerShape(2.dp)).background(track)
+                            .background(track, RoundedCornerShape(2.dp))   // M837: no clip, the fill is rounded itself
                     ) {
+                        // M837: the fill is drawn as a rounded shape, without a graphics layer of its own
                         Box(
                             Modifier.fillMaxWidth(progressFrac).fillMaxHeight()
-                                .clip(RoundedCornerShape(2.dp)).background(fill)
+                                .background(fill, RoundedCornerShape(2.dp))
                         )
                     }
                 }
