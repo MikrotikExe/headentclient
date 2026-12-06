@@ -106,7 +106,7 @@ fun ChannelsScreen(vm: ChannelsViewModel = viewModel(), resetSignal: Int = 0, on
             else TabController.epgGrid.value
         )
     }
-    androidx.compose.runtime.SideEffect { TabController.epgColdOpen = false }
+    androidx.compose.runtime.SideEffect { TabController.consumeEpgColdOpen() }   // M827
     val showGrid = epgSignal > epgDismissedGen
     // when returning to the player we leave the grid displayed (so the list does not flash)
     // and hide it only once MainActivity comes back to the foreground (after the player closes)
@@ -226,7 +226,7 @@ fun ChannelsScreen(vm: ChannelsViewModel = viewModel(), resetSignal: Int = 0, on
         if (!resetInitDone) { resetInitDone = true; return@LaunchedEffect }
         epgFor = null
         epgDismissedGen = epgSignal
-        TabController.epgFromPlayer = false
+        TabController.clearEpgFromPlayer()   // M827
         selectedTag = null
         LastTag.set(ctx, serverId, false, null)   // M505: reset = forget as well
         favOnly = false
@@ -275,8 +275,7 @@ fun ChannelsScreen(vm: ChannelsViewModel = viewModel(), resetSignal: Int = 0, on
                 onBack = {
                     if (TabController.epgFromPlayer) {
                         val uuid = TabController.epgReturnUuid
-                        TabController.epgFromPlayer = false
-                        TabController.epgReturnUuid = null
+                        TabController.clearEpgReturn()   // M827
                         if (uuid != null) {
                             // M815: the return from the guide to the RADIO player must go as radio (as the
                             // TV host does since M604) — the station used to open in the TV player. The

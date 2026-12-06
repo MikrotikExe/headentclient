@@ -94,30 +94,62 @@ object TabController {
     fun request(tab: Int) { requested.value = tab }
     // EPG (TV guide) key of the remote -> open the grid in Channels
     val epgGrid = mutableStateOf(0)
-    var epgFromPlayer = false
-    var epgReturnUuid: String? = null
-    // M591: the grid should open right at the radio stations (from the radio player)
-    var epgRadio = false
-    // Open the grid also on a fresh mount of Channels (e.g. from the modern Home
-    // screen) — without this the baseline would swallow the signal and only the list would open.
-    var epgColdOpen = false
-    // M397: one-shot flag "open the grid now" — the hosts consume it already
-    // during composition, so the intro screen has no time to flash
-    var epgPending = false
-    fun openEpgGrid(fromPlayer: Boolean = false, returnUuid: String? = null, radio: Boolean = false) {
-        epgFromPlayer = fromPlayer
-        epgReturnUuid = returnUuid
-        epgRadio = radio   // M591
-        epgPending = true
+    // M827 (C1): the request to open the guide as ONE immutable value — it used to be five separate
+    // vars, each writable from anywhere. It is a plain field (not a compose state) on purpose: the
+    // hosts read it during composition and must not be recomposed by it; [epgGrid] is the signal.
+    data class EpgOpenRequest(
+        val fromPlayer: Boolean = false,
+        val returnUuid: String? = null,
+        // M591: the grid should open right at the radio stations (from the radio player)
+        val radio: Boolean = false,
+        // Open the grid also on a fresh mount of Channels (e.g. from the modern Home
+        // screen) — without this the baseline would swallow the signal and only the list would open.
+        val coldOpen: Boolean = false,
+        // M397: one-shot flag "open the grid now" — the hosts consume it already
+        // during composition, so the intro screen has no time to flash
+        val pending: Boolean = false
+    )
+    private var epgRequest = EpgOpenRequest()
+    // M827: the old names stay as read-only views of the request; it is written only by the
+    // functions below
+    val epgFromPlayer: Boolean get() = epgRequest.fromPlayer
+    val epgReturnUuid: String? get() = epgRequest.returnUuid
+    val epgRadio: Boolean get() = epgRequest.radio
+    val epgColdOpen: Boolean get() = epgRequest.coldOpen
+    val epgPending: Boolean get() = epgRequest.pending
+    // M827: [coldOpen] true sets the flag, false leaves it as it is (as before, when the caller set
+    // it itself just before the call)
+    fun openEpgGrid(fromPlayer: Boolean = false, returnUuid: String? = null, radio: Boolean = false, coldOpen: Boolean = false) {
+        epgRequest = epgRequest.copy(
+            fromPlayer = fromPlayer, returnUuid = returnUuid,
+            radio = radio,   // M591
+            coldOpen = coldOpen || epgRequest.coldOpen,
+            pending = true
+        )
         epgGrid.value = epgGrid.value + 1
     }
     // M813: forget where the guide was opened from (the player's channel, the radio group). Until now
     // only the grid's BACK did it, so after leaving the grid another way the next opening still
     // focused on / returned to the old player channel or stayed in the radio group.
     fun clearEpgOrigin() {
-        epgFromPlayer = false
-        epgReturnUuid = null
-        epgRadio = false
+        epgRequest = epgRequest.copy(fromPlayer = false, returnUuid = null, radio = false)
+    }
+    // M827: the grid's BACK took the way back to the player — the radio flag stays (the caller
+    // still reads it for the kind of the player)
+    fun clearEpgReturn() {
+        epgRequest = epgRequest.copy(fromPlayer = false, returnUuid = null)
+    }
+    // M827: the Channels tab was reset — only "from the player" is dropped
+    fun clearEpgFromPlayer() {
+        epgRequest = epgRequest.copy(fromPlayer = false)
+    }
+    // M827: the host has taken the "open the grid now" flag (M397)
+    fun consumeEpgPending() {
+        epgRequest = epgRequest.copy(pending = false)
+    }
+    // M827: Channels has been mounted with the cold-open baseline
+    fun consumeEpgColdOpen() {
+        epgRequest = epgRequest.copy(coldOpen = false)
     }
     // INFO key -> detail of the selected programme (in the grid)
     val infoKey = mutableStateOf(0)
@@ -341,7 +373,7 @@ private fun TvHomeHost() {
     // M740: the section the guide was opened from ("channels" in the list-only tile mode) — BACK returns there
     var epgFromSection by remember { mutableStateOf("") }
     if (epgSigTv > 0 && TabController.epgPending) {
-        TabController.epgPending = false
+        TabController.consumeEpgPending()   // M827
         // M740 (audit R12): not out of a settings form with unsaved changes (BACK there asks first)
         val dirty = section == "settings" && TabController.settingsDirtyUnsaved.value
         if (!dirty && section != "epg") { epgFromSection = if (section == "channels" || section == "radio") section else ""; section = "epg" }
@@ -615,8 +647,7 @@ private fun TvHomeHost() {
             val epgBack: () -> Unit = {
                 if (TabController.epgFromPlayer) {
                     val uuid = TabController.epgReturnUuid
-                    TabController.epgFromPlayer = false
-                    TabController.epgReturnUuid = null
+                    TabController.clearEpgReturn()   // M827
                     if (uuid != null) {
                         LivePlaylist.setIndexForUuid(uuid)
                         val title = LivePlaylist.channels.firstOrNull { it.uuid == uuid }?.name ?: ""
@@ -1161,7 +1192,7 @@ fun AppMain(initialTab: Int = 0, onExitToHome: (() -> Unit)? = null) {
                 when (t) {
                     0 -> if (modernPhone) ModernPhoneHomeScreen(
                         onOpenChannels = { resetCh++; tab = chIdx },
-                        onOpenEpg = { TabController.epgColdOpen = true; TabController.openEpgGrid() },
+                        onOpenEpg = { TabController.openEpgGrid(coldOpen = true) },   // M827
                     ) else ChannelsScreen(
                         resetSignal = resetCh,
                         onGoToNav = { runCatching { navFocus.requestFocus() } }
