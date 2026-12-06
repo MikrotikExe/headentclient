@@ -145,6 +145,10 @@ internal class StreamOpener(
                 LivePlaylist.channels = LivePlaylist.channels.map { if (it.uuid == pathId) it.copy(uuid = fixed) else it }
                 LivePlaylist.allChannels = LivePlaylist.allChannels.map { if (it.uuid == pathId) it.copy(uuid = fixed) else it }
                 live.uuids = live.uuids.map { if (it == pathId) fixed else it }
+                // M832: the player's own rows too — the next EPG refresh enriches THEM by uuid (M818) and
+                // writes them back into LivePlaylist.channels, which undid the heal there and left the
+                // rows out of step with live.uuids (M826: rows and uuids describe the same list)
+                live.channelsState.value = live.channelsState.value.map { if (it.uuid == pathId) it.copy(uuid = fixed) else it }
                 val newUrl = Tvh.liveUrl(server, fixed, wantName, server.profile.ifBlank { "pass" })
                 stream.currentStreamUrl = newUrl
                 playLiveAuto(server, newUrl)

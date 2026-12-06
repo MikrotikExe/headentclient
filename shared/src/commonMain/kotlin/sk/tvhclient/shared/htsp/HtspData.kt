@@ -154,7 +154,7 @@ object HtspData {
         // M693: over the shared connection
         listOfMaps(HtspSessions.get(server).request("getProfiles")["profiles"])
             .mapNotNull { (it["name"] as? String)?.takeIf { n -> n.isNotBlank() } }
-    }.getOrDefault(emptyList())
+    }.onFailure { sk.tvhclient.shared.api.rethrowIfCancelled(it) }.getOrDefault(emptyList())   // M832
 
     /**
      * M486: DVR profiles (recording configurations) over HTSP `getDvrConfigs`.
@@ -166,7 +166,7 @@ object HtspData {
         listOfMaps(HtspSessions.get(server).request("getDvrConfigs")["dvrconfigs"]).map { m ->
             sk.tvhclient.shared.api.DvrConfig((m["uuid"] as? String) ?: "", (m["name"] as? String) ?: "")
         }
-    }.getOrDefault(emptyList())
+    }.onFailure { sk.tvhclient.shared.api.rethrowIfCancelled(it) }.getOrDefault(emptyList())   // M832
 
     private data class Cache(val ts: Long, val meta: HtspClient.Metadata, val withEpg: Boolean)
     private val cache = HashMap<String, Cache>()

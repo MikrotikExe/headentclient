@@ -1,5 +1,6 @@
 package sk.tvhclient.shared.htsp
 
+import sk.tvhclient.shared.api.rethrowIfCancelled
 import sk.tvhclient.shared.model.TvhServer
 
 /**
@@ -42,7 +43,7 @@ class HtspDvrFile private constructor(
         runCatching {
             session.request("fileClose", mapOf("id" to fileId,
                 "playcount" to if (watched) PLAYCOUNT_INCR else PLAYCOUNT_KEEP), timeoutMs = 5_000)
-        }
+        }.onFailure { rethrowIfCancelled(it) }   // M832
     }
 
     companion object {

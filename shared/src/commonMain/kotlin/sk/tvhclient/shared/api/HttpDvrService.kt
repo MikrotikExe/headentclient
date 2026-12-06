@@ -41,7 +41,7 @@ class HttpDvrService(private val server: TvhServer) : DvrService {
      */
     private suspend fun configUuidByName(name: String): String? = runCatching {
         api.dvrConfigs().firstOrNull { it.name.equals(name, ignoreCase = true) }?.uuid
-    }.getOrNull()
+    }.onFailure { rethrowIfCancelled(it) }.getOrNull()   // M832
 
     override suspend fun recordEvent(eventId: Long, configId: String?): DvrResult = try {
         // M487: without a chosen profile we send nothing and let the server decide
@@ -68,14 +68,14 @@ class HttpDvrService(private val server: TvhServer) : DvrService {
         else DvrResult.fail("The server did not create the recording (programme not found)")
     } catch (e: TvhHttpException) {
         DvrResult.fail(httpMessage(e.httpCode))
-    } catch (e: Throwable) { DvrResult.fail(e.message) }
+    } catch (e: Throwable) { rethrowIfCancelled(e); DvrResult.fail(e.message) }   // M832
 
     override suspend fun cancel(id: String): DvrResult = try {
         api.apiPost("api/dvr/entry/cancel", mapOf("uuid" to id))
         DvrResult.OK
     } catch (e: TvhHttpException) {
         DvrResult.fail(httpMessage(e.httpCode))
-    } catch (e: Throwable) { DvrResult.fail(e.message) }
+    } catch (e: Throwable) { rethrowIfCancelled(e); DvrResult.fail(e.message) }   // M832
 
     override suspend fun stop(id: String): DvrResult = try {   // M710
         api.apiPost("api/dvr/entry/stop", mapOf("uuid" to id))
@@ -83,14 +83,14 @@ class HttpDvrService(private val server: TvhServer) : DvrService {
     } catch (e: TvhHttpException) {
         // a server without dvr/entry/stop (404): the old way, so stopping still works
         if (e.httpCode == 404) cancel(id) else DvrResult.fail(httpMessage(e.httpCode))
-    } catch (e: Throwable) { DvrResult.fail(e.message) }
+    } catch (e: Throwable) { rethrowIfCancelled(e); DvrResult.fail(e.message) }   // M832
 
     override suspend fun delete(id: String): DvrResult = try {
         api.apiPost("api/dvr/entry/remove", mapOf("uuid" to id))
         DvrResult.OK
     } catch (e: TvhHttpException) {
         DvrResult.fail(httpMessage(e.httpCode))
-    } catch (e: Throwable) { DvrResult.fail(e.message) }
+    } catch (e: Throwable) { rethrowIfCancelled(e); DvrResult.fail(e.message) }   // M832
 
     override suspend fun setPlayPosition(id: String, positionSec: Long, watched: Boolean, knownPlayCount: Long): DvrResult = try {   // M796
         val node = HashMap<String, JsonElement>()
@@ -101,7 +101,7 @@ class HttpDvrService(private val server: TvhServer) : DvrService {
         DvrResult.OK
     } catch (e: TvhHttpException) {
         DvrResult.fail(httpMessage(e.httpCode))
-    } catch (e: Throwable) { DvrResult.fail(e.message) }
+    } catch (e: Throwable) { rethrowIfCancelled(e); DvrResult.fail(e.message) }   // M832
 
     // ---- M696: recording rules over the JSON API ----
     //
@@ -124,7 +124,7 @@ class HttpDvrService(private val server: TvhServer) : DvrService {
         return if (list.isEmpty()) 0 else weekdaysToMask(list)
     }
 
-    private suspend fun configs(): List<DvrConfig> = runCatching { api.dvrConfigs() }.getOrDefault(emptyList())
+    private suspend fun configs(): List<DvrConfig> = runCatching { api.dvrConfigs() }.onFailure { rethrowIfCancelled(it) }.getOrDefault(emptyList())   // M832
     private fun List<DvrConfig>.nameOf(uuid: String) = firstOrNull { it.uuid == uuid }?.name ?: ""
     private fun List<DvrConfig>.uuidOf(name: String) =
         firstOrNull { it.name.equals(name, ignoreCase = true) }?.uuid
@@ -219,7 +219,7 @@ class HttpDvrService(private val server: TvhServer) : DvrService {
         DvrResult(true, id = str(r, "uuid").ifBlank { null })
     } catch (e: TvhHttpException) {
         DvrResult.fail(httpMessage(e.httpCode))
-    } catch (e: Throwable) { DvrResult.fail(e.message) }
+    } catch (e: Throwable) { rethrowIfCancelled(e); DvrResult.fail(e.message) }   // M832
 
     override suspend fun addAutorec(rule: DvrAutorec) =
         run { api.apiPostJson("api/dvr/autorec/create", "conf", autorecNode(rule, withUuid = false)) }

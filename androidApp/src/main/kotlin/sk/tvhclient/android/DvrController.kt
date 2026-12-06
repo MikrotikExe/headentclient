@@ -201,7 +201,7 @@ object DvrController {
                 val api = sk.tvhclient.shared.api.TvhApi(server)
                 try { api.dvrUpcoming() } finally { api.close() }
             }
-                }.getOrNull()
+                }.onFailure { sk.tvhclient.shared.api.rethrowIfCancelled(it) }.getOrNull()   // M832
             }
         }
         // M518: do NOT store failure in the cache.

@@ -4,6 +4,7 @@ import sk.tvhclient.shared.api.DvrAccess
 import sk.tvhclient.shared.api.DvrCutpoint
 import sk.tvhclient.shared.api.DvrResult
 import sk.tvhclient.shared.api.DvrService
+import sk.tvhclient.shared.api.rethrowIfCancelled
 import sk.tvhclient.shared.model.DvrAutorec
 import sk.tvhclient.shared.model.DvrTimerec
 import sk.tvhclient.shared.model.TvhServer
@@ -44,7 +45,8 @@ class HtspDvrService(private val server: TvhServer) : DvrService {
             canRecord = a.dvr, canSeeFailed = a.failedDvr, isAdmin = a.admin,
             recordingLimit = a.connLimitDvr, known = true
         )
-    } catch (_: Throwable) {
+    } catch (e: Throwable) {
+        rethrowIfCancelled(e)   // M832
         DvrAccess.UNKNOWN
     }
 
@@ -53,22 +55,22 @@ class HtspDvrService(private val server: TvhServer) : DvrService {
         args["eventId"] = eventId
         if (!configId.isNullOrBlank()) args["configName"] = configId
         reply(session().request("addDvrEntry", args))
-    } catch (e: Throwable) { DvrResult.fail(e.message) }
+    } catch (e: Throwable) { rethrowIfCancelled(e); DvrResult.fail(e.message) }   // M832
 
     override suspend fun cancel(id: String): DvrResult = try {
         val n = id.toLongOrNull() ?: return DvrResult.fail("Invalid recording ID")
         reply(session().request("cancelDvrEntry", mapOf("id" to n)))
-    } catch (e: Throwable) { DvrResult.fail(e.message) }
+    } catch (e: Throwable) { rethrowIfCancelled(e); DvrResult.fail(e.message) }   // M832
 
     override suspend fun stop(id: String): DvrResult = try {   // M710
         val n = id.toLongOrNull() ?: return DvrResult.fail("Invalid recording ID")
         reply(session().request("stopDvrEntry", mapOf("id" to n)))
-    } catch (e: Throwable) { DvrResult.fail(e.message) }
+    } catch (e: Throwable) { rethrowIfCancelled(e); DvrResult.fail(e.message) }   // M832
 
     override suspend fun delete(id: String): DvrResult = try {
         val n = id.toLongOrNull() ?: return DvrResult.fail("Invalid recording ID")
         reply(session().request("deleteDvrEntry", mapOf("id" to n)))
-    } catch (e: Throwable) { DvrResult.fail(e.message) }
+    } catch (e: Throwable) { rethrowIfCancelled(e); DvrResult.fail(e.message) }   // M832
 
     override suspend fun setPlayPosition(id: String, positionSec: Long, watched: Boolean, knownPlayCount: Long): DvrResult = try {   // M796
         val n = id.toLongOrNull() ?: return DvrResult.fail("Invalid recording ID")
@@ -78,7 +80,7 @@ class HtspDvrService(private val server: TvhServer) : DvrService {
         // htsp_server.h: HTSP_DVR_PLAYCOUNT_INCR = INT32_MAX; without the field the count is kept
         if (watched) args["playcount"] = Int.MAX_VALUE.toLong()
         reply(session().request("updateDvrEntry", args))
-    } catch (e: Throwable) { DvrResult.fail(e.message) }
+    } catch (e: Throwable) { rethrowIfCancelled(e); DvrResult.fail(e.message) }   // M832
 
     override suspend fun cutpoints(id: String): List<DvrCutpoint> {   // M798
         val n = id.toLongOrNull() ?: return emptyList()
@@ -103,7 +105,7 @@ class HtspDvrService(private val server: TvhServer) : DvrService {
     /** HTSP reports the DVR profile as configId (uuid); the app works with the profile name. */
     private suspend fun configNames(): Map<String, String> = runCatching {
         HtspData.dvrConfigs(server).associate { it.uuid to it.name }
-    }.getOrDefault(emptyMap())
+    }.onFailure { rethrowIfCancelled(it) }.getOrDefault(emptyMap())   // M832
 
     override suspend fun autorecs(): List<DvrAutorec> {
         val r = session().rules()
@@ -198,25 +200,25 @@ class HtspDvrService(private val server: TvhServer) : DvrService {
 
     override suspend fun addAutorec(rule: DvrAutorec): DvrResult = try {
         reply(session().request("addAutorecEntry", autorecArgs(rule, update = false)))
-    } catch (e: Throwable) { DvrResult.fail(e.message) }
+    } catch (e: Throwable) { rethrowIfCancelled(e); DvrResult.fail(e.message) }   // M832
 
     override suspend fun updateAutorec(rule: DvrAutorec): DvrResult = try {
         reply(session().request("updateAutorecEntry", autorecArgs(rule, update = true)))
-    } catch (e: Throwable) { DvrResult.fail(e.message) }
+    } catch (e: Throwable) { rethrowIfCancelled(e); DvrResult.fail(e.message) }   // M832
 
     override suspend fun deleteAutorec(id: String): DvrResult = try {
         reply(session().request("deleteAutorecEntry", mapOf("id" to id)))
-    } catch (e: Throwable) { DvrResult.fail(e.message) }
+    } catch (e: Throwable) { rethrowIfCancelled(e); DvrResult.fail(e.message) }   // M832
 
     override suspend fun addTimerec(rule: DvrTimerec): DvrResult = try {
         reply(session().request("addTimerecEntry", timerecArgs(rule, update = false)))
-    } catch (e: Throwable) { DvrResult.fail(e.message) }
+    } catch (e: Throwable) { rethrowIfCancelled(e); DvrResult.fail(e.message) }   // M832
 
     override suspend fun updateTimerec(rule: DvrTimerec): DvrResult = try {
         reply(session().request("updateTimerecEntry", timerecArgs(rule, update = true)))
-    } catch (e: Throwable) { DvrResult.fail(e.message) }
+    } catch (e: Throwable) { rethrowIfCancelled(e); DvrResult.fail(e.message) }   // M832
 
     override suspend fun deleteTimerec(id: String): DvrResult = try {
         reply(session().request("deleteTimerecEntry", mapOf("id" to id)))
-    } catch (e: Throwable) { DvrResult.fail(e.message) }
+    } catch (e: Throwable) { rethrowIfCancelled(e); DvrResult.fail(e.message) }   // M832
 }

@@ -356,7 +356,10 @@ class DvrViewModel : ViewModel() {
                         val e = if (light) lightEntries(server, api, window) else Tvh.fetchDvrFinished(server, api)
                         PlayPosSync.absorb(appCtx, server.id, e)   // M796 (issue #27)
                         val rec = Tvh.fetchDvrInProgress(server, api)
-                        val channels = Tvh.fetchChannels(server, api)
+                        // M832: only the order and the picons are needed — the channels the TV list
+                        // loaded a moment ago do (HTTP; HTSP reads them from its own metadata cache)
+                        val channels = (if (server.connectionMode != "htsp") sk.tvhclient.shared.api.TvhApi.recentChannels(server) else null)
+                            ?: Tvh.fetchChannels(server, api)
                         val order = channels
                             .filter { it.number != null }
                             .associate { it.name to it.number!! }

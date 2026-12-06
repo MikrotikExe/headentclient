@@ -14,7 +14,6 @@ import kotlinx.coroutines.delay
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.decodeFromJsonElement
@@ -77,7 +76,13 @@ class TvhApi(
     private suspend fun apiGet(
         path: String,
         params: Map<String, String> = emptyMap()
-    ): JsonObject {
+    ): JsonObject = json.parseToJsonElement(apiGetText(path, params)).jsonObject
+
+    /** M832: [apiGet] before parsing — the body as text, for the grids decoded straight from it. */
+    private suspend fun apiGetText(
+        path: String,
+        params: Map<String, String> = emptyMap()
+    ): String {
         var lastErr: Throwable? = null
         for (attempt in 0 until retryAttempts) {
             var resp: HttpResponse? = null
@@ -91,7 +96,7 @@ class TvhApi(
             if (resp != null) {
                 val status = resp.status.value
                 if (status == 200) {
-                    return json.parseToJsonElement(resp.body<String>()).jsonObject
+                    return resp.body<String>()
                 }
                 if (status !in retryStatusCodes) {
                     throw TvhHttpException(status)
@@ -153,6 +158,46 @@ class TvhApi(
         return out
     }
 
+    /**
+     * M832: one page of an EPG / DVR grid decoded straight from the text ([decodeGrid]); a page with
+     * an entry that does not decode goes entry by entry from the tree as before (M399).
+     */
+    private suspend fun <T> gridPage(
+        ser: kotlinx.serialization.KSerializer<T>,
+        path: String,
+        params: Map<String, String> = emptyMap()
+    ): GridResult<T> = decodeGrid(json, ser, apiGetText(path, params), ::noteDecodeError)
+
+    /**
+     * M832: [apiGetAllMapped] for the DVR grids — the same paging and the same end conditions, each
+     * page decoded by [gridPage] (M769: still only one page alive at a time, now without its tree).
+     */
+    private suspend fun <T> gridAll(
+        ser: kotlinx.serialization.KSerializer<T>,
+        path: String,
+        pageLimit: Int = 500,
+        extraParams: Map<String, String> = emptyMap()
+    ): List<T> {
+        val out = ArrayList<T>()
+        var seen = 0
+        var start = 0
+        var total: Int? = null
+        repeat(200) {
+            val page = gridPage(ser, path, extraParams + mapOf(
+                "start" to start.toString(),
+                "limit" to pageLimit.toString()
+            ))
+            out.addAll(page.items)
+            seen += page.objCount
+            if (total == null) total = page.total
+            val t = total
+            if (t != null && seen >= t) return out
+            if (page.objCount == 0 || page.objCount < pageLimit) return out
+            start += pageLimit
+        }
+        return out
+    }
+
     /** Removes duplicate DVR entries by uuid (the grid_* pages
      *  can overlap -> the same recording arrives several times). Empty uuids
      *  are left as they are (we have nothing to deduplicate by). */
@@ -164,15 +209,43 @@ class TvhApi(
     private inline fun <reified T> decode(obj: JsonObject): T =
         try { json.decodeFromJsonElement<T>(obj) }
         catch (t: Throwable) {
-            decodeFailCount++
-            lastDecodeError = (t.message ?: t::class.simpleName ?: "?").take(300)
+            noteDecodeError(t)
             throw t
         }
+
+    /** M832: an entry that does not decode is left out (and counted by [decode]), M399. */
+    private inline fun <reified T> decodeOrNull(obj: JsonObject): T? =
+        runCatching { decode<T>(obj) }.getOrNull()
+
+    private fun noteDecodeError(t: Throwable) {
+        decodeFailCount++
+        lastDecodeError = (t.message ?: t::class.simpleName ?: "?").take(300)
+    }
 
     /** M399: counter + last decoding error (can be shown in diagnostics). */
     companion object {
         @Volatile var decodeFailCount: Int = 0
         @Volatile var lastDecodeError: String? = null
+
+        // M832: kept per server for half an hour (see ServerSessionCache) — the service types and
+        // the channel list of the last load
+        private const val SESSION_TTL_SEC = 30 * 60L
+        private val serviceTypeCache = ServiceTypeCache(SESSION_TTL_SEC)
+        private val channelCache = ServerSessionCache<List<Channel>>(SESSION_TTL_SEC)
+        private fun sessionKey(server: TvhServer): String = server.baseUrl + "\n" + server.username
+
+        /**
+         * M832: the channels the last [channels] call of this connection returned, if it was within
+         * the last half hour — for a screen that only needs their order and picons (the archive)
+         * and would otherwise download the channel and service grids again. null = ask the server.
+         */
+        fun recentChannels(server: TvhServer): List<Channel>? = channelCache.get(server.id, sessionKey(server))
+
+        /** M832: a manual reload — the next load reads the service types and the channels from the server. */
+        fun forgetSession(serverId: String) {
+            serviceTypeCache.forget(serverId)
+            channelCache.forget(serverId)
+        }
     }
 
     // ---- public API ----
@@ -202,17 +275,27 @@ class TvhApi(
      */
     suspend fun channels(): List<Channel> {
         val list = apiGetAll("api/channel/grid", pageLimit = 1000).mapNotNull {
-            runCatching { decode<Channel>(splitChannelNumber(it)) }.getOrNull()
+            decodeOrNull<Channel>(splitChannelNumber(it))
         }
-        if (list.none { it.services.isNotEmpty() }) return list
+        if (list.none { it.services.isNotEmpty() }) return remembered(list)
         // M715: HTSP does not send a channel without any service ("unplayable", htsp_server.c
         // htsp_user_access_channel); the HTTP grid does. The two modes now show the same channels.
         // (Only when the grid reports services at all — otherwise nothing is filtered.)
-        return playableWithTypes(list.filter { it.services.isNotEmpty() })
+        return remembered(playableWithTypes(list.filter { it.services.isNotEmpty() }))
+    }
+
+    /** M832: see [recentChannels]. An empty answer is not kept. */
+    private fun remembered(list: List<Channel>): List<Channel> {
+        if (list.isNotEmpty()) channelCache.put(server.id, sessionKey(server), list)
+        return list
     }
 
     private suspend fun playableWithTypes(list: List<Channel>): List<Channel> {
-        val typeOf = runCatching { serviceTypes() }.getOrDefault(emptyMap())
+        // M832: the service grid is read once per server and half hour, not with every channel load
+        val needed = list.flatMapTo(HashSet()) { it.services }
+        val typeOf = runCatching {
+            serviceTypeCache.get(server.id, sessionKey(server), needed) { serviceTypes() }
+        }.onFailure { rethrowIfCancelled(it) }.getOrDefault(emptyMap())
         if (typeOf.isEmpty()) return list
         return list.map { ch ->
             val types = ch.services.mapNotNull { typeOf[it] }.filter { it.isNotBlank() }
@@ -284,9 +367,7 @@ class TvhApi(
             ?: emptyList()
 
     suspend fun tags(): List<ChannelTag> =
-        apiGetAll("api/channeltag/grid", pageLimit = 200).mapNotNull {
-            runCatching { decode<ChannelTag>(it) }.getOrNull()
-        }
+        apiGetAll("api/channeltag/grid", pageLimit = 200).mapNotNull { decodeOrNull<ChannelTag>(it) }
 
     /**
      * EPG of currently running programmes: dict channelUuid -> event.
@@ -307,15 +388,11 @@ class TvhApi(
     }
 
     suspend fun epgNow(limit: Int = 5000): Map<String, EpgEvent> {
-        val data = runCatching {
-            apiGet("api/epg/events/grid", epgArgs("mode" to "now", "limit" to limit.toString()))
-        }.getOrNull() ?: return emptyMap()
+        val page = runCatching {
+            gridPage(EpgEvent.serializer(), "api/epg/events/grid", epgArgs("mode" to "now", "limit" to limit.toString()))   // M832
+        }.onFailure { rethrowIfCancelled(it) }.getOrNull() ?: return emptyMap()   // M832
         val out = mutableMapOf<String, EpgEvent>()
-        (data["entries"] as? JsonArray)?.forEach { el ->
-            val obj = el as? JsonObject ?: return@forEach
-            val ev = runCatching { decode<EpgEvent>(obj) }.getOrNull() ?: return@forEach
-            ev.channelUuid?.let { out[it] = ev }
-        }
+        for (ev in page.items) ev.channelUuid?.let { out[it] = ev }
         return out
     }
 
@@ -329,20 +406,18 @@ class TvhApi(
         val out = ArrayList<EpgEvent>()
         var start = 0
         for (page in 0 until maxPages) {
-            val data = apiGet("api/epg/events/grid", epgArgs(
+            val p = gridPage(EpgEvent.serializer(), "api/epg/events/grid", epgArgs(   // M832
                 "filter" to filter,
                 "start" to start.toString(),
                 "limit" to pageLimit.toString(),
                 "sort" to "start",
                 "dir" to "ASC"
             ))
-            val entries = (data["entries"] as? JsonArray) ?: break
-            entries.forEach { el ->
-                (el as? JsonObject)?.let { runCatching { decode<EpgEvent>(it) }.getOrNull() }?.let { out.add(it) }
-            }
-            val total = (data["totalCount"] as? JsonPrimitive)?.content?.toIntOrNull() ?: 0
-            start += entries.size
-            if (entries.size < pageLimit || start >= total) break
+            if (!p.hasEntries) break
+            out.addAll(p.items)
+            val total = p.totalCount ?: 0
+            start += p.rawCount
+            if (p.rawCount < pageLimit || start >= total) break
         }
         return out
     }
@@ -352,10 +427,8 @@ class TvhApi(
         if (ids.isEmpty()) return emptyList()
         val out = ArrayList<EpgEvent>()
         ids.chunked(100).forEach { chunk ->
-            val data = apiGet("api/epg/events/load", epgArgs("eventId" to chunk.joinToString(",", "[", "]")))
-            (data["entries"] as? JsonArray)?.forEach { el ->
-                (el as? JsonObject)?.let { runCatching { decode<EpgEvent>(it) }.getOrNull() }?.let { out.add(it) }
-            }
+            // M832
+            out.addAll(gridPage(EpgEvent.serializer(), "api/epg/events/load", epgArgs("eventId" to chunk.joinToString(",", "[", "]"))).items)
         }
         return out
     }
@@ -385,27 +458,25 @@ class TvhApi(
     suspend fun epgForChannel(channelUuid: String, limit: Int = 500): List<EpgEvent> {
         // M711: paged — a long EPG (two weeks of short programmes) has more than one page; the
         // grid reports the total as totalCount (api_epg.c). At most 8 pages as a safety net.
-        val all = ArrayList<JsonElement>()
+        val all = ArrayList<EpgEvent>()
         var start = 0
         for (page in 0 until 8) {
-            val data = runCatching {
-                apiGet("api/epg/events/grid", epgArgs(
+            val p = runCatching {
+                gridPage(EpgEvent.serializer(), "api/epg/events/grid", epgArgs(   // M832
                     "channel" to channelUuid,
                     "start" to start.toString(),
                     "limit" to limit.toString(),
                     "sort" to "start",
                     "dir" to "ASC"
                 ))
-            }.getOrNull() ?: if (page == 0) return emptyList() else break
-            val entries = (data["entries"] as? JsonArray) ?: break
-            all.addAll(entries)
-            val total = (data["totalCount"] as? JsonPrimitive)?.content?.toIntOrNull() ?: 0
-            start += entries.size
-            if (entries.size < limit || start >= total) break
+            }.onFailure { rethrowIfCancelled(it) }.getOrNull() ?: if (page == 0) return emptyList() else break   // M832
+            if (!p.hasEntries) break
+            all.addAll(p.items)
+            val total = p.totalCount ?: 0
+            start += p.rawCount
+            if (p.rawCount < limit || start >= total) break
         }
-        return (all.mapNotNull { el ->
-            (el as? JsonObject)?.let { runCatching { decode<EpgEvent>(it) }.getOrNull() }
-        })
+        return all
             // M398-fix: some Tvheadend builds (e.g. 4.3~dev) ignore
             // the channel parameter and return the global grid — every channel would then
             // have an identical merged list with overlaps. We therefore always
@@ -423,17 +494,25 @@ class TvhApi(
      * with an error), HTTP hid them, so the same server showed a different archive.
      * Without the right to see failed recordings the second grid is simply empty.
      */
-    suspend fun dvrFinished(): List<sk.tvhclient.shared.model.DvrEntry> {
-        val ok = apiGetAllMapped("api/dvr/entry/grid_finished", pageLimit = 500) {
-            runCatching { decode<sk.tvhclient.shared.model.DvrEntry>(it) }.getOrNull()
-        }
+    suspend fun dvrFinished(): List<sk.tvhclient.shared.model.DvrEntry> =
+        finishedWithFailed(emptyMap()).dedupByUuid()
+
+    /**
+     * M832: grid_finished plus the failed recordings that still have a file (see [dvrFinished]),
+     * both with the same [extraParams] — shared by [dvrFinished] and [dvrFinishedSince].
+     */
+    private suspend fun finishedWithFailed(extraParams: Map<String, String>): List<sk.tvhclient.shared.model.DvrEntry> {
+        val ok = gridAll(sk.tvhclient.shared.model.DvrEntry.serializer(), "api/dvr/entry/grid_finished", pageLimit = 500, extraParams = extraParams)   // M832
         val failed = runCatching {
-            apiGetAllMapped("api/dvr/entry/grid_failed", pageLimit = 500) {
-                runCatching { decode<sk.tvhclient.shared.model.DvrEntry>(it) }.getOrNull()
-            }.filter { it.fileSize > 0 }
-        }.getOrDefault(emptyList())
-        return (ok + failed).dedupByUuid()
+            gridAll(sk.tvhclient.shared.model.DvrEntry.serializer(), "api/dvr/entry/grid_failed", pageLimit = 500, extraParams = extraParams)
+                .filter { it.fileSize > 0 }
+        }.onFailure { rethrowIfCancelled(it) }.getOrDefault(emptyList())   // M832
+        return ok + failed
     }
+
+    /** M832: a page of recordings and the total the server reports (the page size when it reports none). */
+    private fun GridResult<sk.tvhclient.shared.model.DvrEntry>.withTotal(): Pair<List<sk.tvhclient.shared.model.DvrEntry>, Int> =
+        items.dedupByUuid() to (total ?: items.size)
 
     /**
      * M792: one page of the finished recordings, newest first — "All recordings" with the archive
@@ -441,17 +520,11 @@ class TvhApi(
      * Only grid_finished: the failed recordings that still have a file (see [dvrFinished]) come
      * from another grid and cannot be merged into the server's paging.
      */
-    suspend fun dvrFinishedPage(start: Int, limit: Int): Pair<List<sk.tvhclient.shared.model.DvrEntry>, Int> {
-        val data = apiGet("api/dvr/entry/grid_finished", mapOf(
+    suspend fun dvrFinishedPage(start: Int, limit: Int): Pair<List<sk.tvhclient.shared.model.DvrEntry>, Int> =
+        gridPage(sk.tvhclient.shared.model.DvrEntry.serializer(), "api/dvr/entry/grid_finished", mapOf(   // M832
             "start" to start.toString(), "limit" to limit.toString(),
             "sort" to "start", "dir" to "DESC"
-        ))
-        val page = (data["entries"] as? JsonArray)?.mapNotNull { el ->
-            (el as? JsonObject)?.let { runCatching { decode<sk.tvhclient.shared.model.DvrEntry>(it) }.getOrNull() }
-        } ?: emptyList()
-        val total = (data["total"] as? JsonPrimitive)?.let { runCatching { it.int }.getOrNull() } ?: page.size
-        return page.dedupByUuid() to total
-    }
+        )).withTotal()
 
     /**
      * M801: the finished recordings whose text [field] ("disp_title", "channelname") matches
@@ -462,15 +535,10 @@ class TvhApi(
         val filter = JsonArray(listOf(JsonObject(mapOf(
             "type" to JsonPrimitive("string"), "field" to JsonPrimitive(field), "value" to JsonPrimitive(regex)
         ))))
-        val data = apiGet("api/dvr/entry/grid_finished", mapOf(
+        return gridPage(sk.tvhclient.shared.model.DvrEntry.serializer(), "api/dvr/entry/grid_finished", mapOf(   // M832
             "start" to "0", "limit" to limit.toString(), "sort" to "start", "dir" to "DESC",
             "filter" to json.encodeToString(JsonArray.serializer(), filter)
-        ))
-        val page = (data["entries"] as? JsonArray)?.mapNotNull { el ->
-            (el as? JsonObject)?.let { runCatching { decode<sk.tvhclient.shared.model.DvrEntry>(it) }.getOrNull() }
-        } ?: emptyList()
-        val total = (data["total"] as? JsonPrimitive)?.let { runCatching { it.int }.getOrNull() } ?: page.size
-        return page.dedupByUuid() to total
+        )).withTotal()
     }
 
     /**
@@ -480,16 +548,8 @@ class TvhApi(
      */
     suspend fun dvrFinishedSince(sinceSec: Long): List<sk.tvhclient.shared.model.DvrEntry> {
         val filter = mapOf("filter" to """[{"type":"numeric","comparison":"gt","field":"start","value":$sinceSec}]""")
-        val ok = apiGetAllMapped("api/dvr/entry/grid_finished", pageLimit = 500, extraParams = filter) {
-            runCatching { decode<sk.tvhclient.shared.model.DvrEntry>(it) }.getOrNull()
-        }
-        val failed = runCatching {
-            apiGetAllMapped("api/dvr/entry/grid_failed", pageLimit = 500, extraParams = filter) {
-                runCatching { decode<sk.tvhclient.shared.model.DvrEntry>(it) }.getOrNull()
-            }.filter { it.fileSize > 0 }
-        }.getOrDefault(emptyList())
         // a server that ignores the filter returns everything: keep only what was asked for
-        return (ok + failed).filter { it.start > sinceSec }.dedupByUuid()
+        return finishedWithFailed(filter).filter { it.start > sinceSec }.dedupByUuid()
     }
 
     /**
@@ -500,24 +560,17 @@ class TvhApi(
         val clean = uuids.filter { u -> u.isNotBlank() && u.all { it.isLetterOrDigit() } }.distinct()
         val out = ArrayList<sk.tvhclient.shared.model.DvrEntry>()
         for (chunk in clean.chunked(40)) {
-            val data = apiGet("api/idnode/load", mapOf(
+            out.addAll(gridPage(sk.tvhclient.shared.model.DvrEntry.serializer(), "api/idnode/load", mapOf(   // M832
                 "uuid" to chunk.joinToString(",", "[", "]") { "\"" + it + "\"" },
                 "grid" to "1"
-            ))
-            (data["entries"] as? JsonArray)?.forEach { el ->
-                (el as? JsonObject)?.let { o ->
-                    runCatching { decode<sk.tvhclient.shared.model.DvrEntry>(o) }.getOrNull()?.let { out.add(it) }
-                }
-            }
+            )).items)
         }
         return out.filter { it.uuid.isNotBlank() && it.fileSize > 0 }.dedupByUuid()
     }
 
     /** Scheduled/in-progress recordings (grid_upcoming). */
     suspend fun dvrUpcoming(): List<sk.tvhclient.shared.model.DvrEntry> =
-        apiGetAllMapped("api/dvr/entry/grid_upcoming", pageLimit = 500) {
-            runCatching { decode<sk.tvhclient.shared.model.DvrEntry>(it) }.getOrNull()
-        }.dedupByUuid()
+        gridAll(sk.tvhclient.shared.model.DvrEntry.serializer(), "api/dvr/entry/grid_upcoming", pageLimit = 500).dedupByUuid()   // M832
 
     /**
      * M472: POST to the JSON API. Tvheadend takes the parameters as form fields
@@ -578,7 +631,8 @@ class TvhApi(
     } catch (e: TvhHttpException) {
         // 404 = old server without whoami, 403 = no rights for this endpoint
         if (e.httpCode == 403) DvrAccess.DENIED else DvrAccess.UNKNOWN
-    } catch (_: Throwable) {
+    } catch (e: Throwable) {
+        rethrowIfCancelled(e)   // M832
         DvrAccess.UNKNOWN
     }
 
@@ -589,7 +643,7 @@ class TvhApi(
             val name = (o["name"] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: ""
             DvrConfig(uuid, name)
         }
-    }.getOrElse { emptyList() }
+    }.onFailure { rethrowIfCancelled(it) }.getOrElse { emptyList() }   // M832
 
     // ---- M696: recording rules (autorec / timerec) ----
 

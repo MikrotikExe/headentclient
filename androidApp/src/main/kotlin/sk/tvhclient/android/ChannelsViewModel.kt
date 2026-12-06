@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import sk.tvhclient.shared.Tvh
@@ -60,7 +62,7 @@ class ChannelsViewModel(app: Application) : AndroidViewModel(app) {
                     EpgCache.loadLive(appCtx, serverId, System.currentTimeMillis() / 1000, EpgRangePref.daysBack(appCtx))
                 }.getOrDefault(emptyMap())
             }
-            if (disk.isNotEmpty() && Tvh.store.active()?.id == serverId) _epgMap.value = disk + _epgMap.value
+            if (disk.isNotEmpty() && Tvh.store.active()?.id == serverId) _epgMap.update { disk + it }   // M832
         }
     }
 
@@ -118,6 +120,7 @@ class ChannelsViewModel(app: Application) : AndroidViewModel(app) {
         if (force && server.connectionMode == "htsp") {
             sk.tvhclient.shared.htsp.HtspData.clear(server.id)
         }
+        if (force) TvhApi.forgetSession(server.id)   // M832: a manual reload reads the service types again
         loadJob = viewModelScope.launch {
             try {
                 val result = withContext(Dispatchers.IO) {
@@ -208,7 +211,7 @@ class ChannelsViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
             if (map.isNotEmpty() && epgServerId == server.id) {   // M738: not a late answer of the previous server
-                _epgMap.value = _epgMap.value + map
+                _epgMap.update { it + map }   // M832
                 // M278: save to disk (live cache), so that now/next survives a restart/restore
                 viewModelScope.launch(Dispatchers.IO) {
                     runCatching {
@@ -250,13 +253,24 @@ class ChannelsViewModel(app: Application) : AndroidViewModel(app) {
                     if (win.isEmpty()) return@collect
                     val end = live.windowEnd(nowSec)
                     // M731 (audit R11): the merge of hundreds of channels runs off the main thread
-                    val base = _epgMap.value
-                    val m = withContext(Dispatchers.Default) {
+                    fun merged(base: Map<String, List<sk.tvhclient.shared.model.EpgEvent>>): Map<String, List<sk.tvhclient.shared.model.EpgEvent>> {
                         val mm = base.toMutableMap()
                         for ((ch, l) in win) mm[ch] = sk.tvhclient.shared.epg.LiveEpg.mergeWindow(mm[ch], l, end)
-                        mm
+                        return mm
                     }
-                    _epgMap.value = m
+                    // M832: the map was read before the merge and written after it, so a now/next round
+                    // or the disk seed that landed in between was overwritten (lost until the next
+                    // round). The result is stored only when the map is still the one it was merged
+                    // from; otherwise the merge runs again on the newer map. After two lost races the
+                    // merge is done in place, so a busy start cannot starve it.
+                    var applied: Map<String, List<sk.tvhclient.shared.model.EpgEvent>>? = null
+                    for (attempt in 0 until 2) {
+                        val base = _epgMap.value
+                        val cand = withContext(Dispatchers.Default) { merged(base) }
+                        if (epgServerId != server.id) return@collect   // M738: the server changed during the merge
+                        if (_epgMap.compareAndSet(base, cand)) { applied = cand; break }
+                    }
+                    val m = applied ?: _epgMap.updateAndGet { merged(it) }
                     val nowMs = System.currentTimeMillis()
                     if (nowMs - liveSavedMs >= 60_000L) {
                         liveSavedMs = nowMs

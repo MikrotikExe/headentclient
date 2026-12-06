@@ -48,7 +48,7 @@ class ChannelRepository(
         val now = nowSec()
         val c = cachedEpgNow
         if (c != null && (now - epgNowTs) < cacheTtlSec) return c
-        val fresh = runCatching { epgNowProvider() }.getOrDefault(emptyMap())
+        val fresh = runCatching { epgNowProvider() }.onFailure { rethrowIfCancelled(it) }.getOrDefault(emptyMap())   // M832
         // an empty response (HTSP) is not cached as valid — next time it will be tried again
         if (fresh.isNotEmpty()) { cachedEpgNow = fresh; epgNowTs = now }
         return fresh
@@ -62,65 +62,54 @@ class ChannelRepository(
             cacheTs = now
             if (force) { cachedEpgNow = null; epgNowTs = 0 }   // M586: manual refresh = fresh now/next
         }
-        val channels = cachedChannels ?: emptyList()
+        // the cache is read before the now/next request, as before
+        val tv = channelsOf(radio = false)   // TV list = everything except radio
         val tags = cachedTags ?: emptyList()
-        val epgNow = epgNow()
+        return categoriesOf(tv, tags, epgNow())
+    }
 
-        val tagNameOf = tags.associate { it.uuid to it.name }
-        fun isRadioCh(ch: Channel): Boolean = isRadioChannel(ch, tagNameOf)
-        // TV list = everything except radio
-        val tvChannels = channels.filterNot { isRadioCh(it) }
+    // ---- M832: what load / allRows / radioCategories / radioRows each spelled out on their own ----
 
-        fun rowOf(ch: Channel): ChannelRow {
-            val ev: EpgEvent? = epgNow[ch.uuid]
-            return ChannelRow(
-                channel = ch,
-                piconUrl = piconUrlFor(ch),
-                nowTitle = ev?.title?.ifBlank { null },
-                nowStart = ev?.start ?: 0,
-                nowStop = ev?.stop ?: 0
-            )
-        }
+    /** M832: the cached channels of one kind — radio or everything else (see [isRadioChannel]). */
+    private fun channelsOf(radio: Boolean): List<Channel> {
+        val tagNameOf = (cachedTags ?: emptyList()).associate { it.uuid to it.name }
+        return (cachedChannels ?: emptyList()).filter { isRadioChannel(it, tagNameOf) == radio }
+    }
 
+    /** M832: the channels as list rows in the order of their numbers, with what is on now. */
+    private fun rowsOf(list: List<Channel>, epgNow: Map<String, EpgEvent>): List<ChannelRow> =
+        list.sortedWith(Channel.byNumber)   // M711
+            .map { ch ->
+                val ev: EpgEvent? = epgNow[ch.uuid]
+                ChannelRow(
+                    channel = ch,
+                    piconUrl = piconUrlFor(ch),
+                    nowTitle = ev?.title?.ifBlank { null },
+                    nowStart = ev?.start ?: 0,
+                    nowStop = ev?.stop ?: 0
+                )
+            }
+
+    /** M832: the channels split into categories by tags (order by tag.index, as on the server). */
+    private fun categoriesOf(list: List<Channel>, tags: List<ChannelTag>, epgNow: Map<String, EpgEvent>): List<ChannelCategory> {
         val categories = mutableListOf<ChannelCategory>()
-        // Categories by tags (order by tag.index, as on the server)
         for (tag in tags) {
-            val rows = tvChannels
-                .filter { tag.uuid in it.tags }
-                .sortedWith(Channel.byNumber)   // M711
-                .map(::rowOf)
+            val rows = rowsOf(list.filter { tag.uuid in it.tags }, epgNow)
             if (rows.isNotEmpty()) categories.add(ChannelCategory(tag, rows))
         }
-        // Channels without a tag — into "Other", so they don't get lost
+        // Channels without a tag — into "Other" (tag = null), so they don't get lost
         // M738 (audit B15): "without a tag" = in none of the SHOWN categories — a channel whose only tag
         // is disabled (or missing from the tag list) disappeared from every row, as radioCategories knew
-        val untagged = tvChannels.filter { ch -> tags.none { it.uuid in ch.tags } }
-        if (untagged.isNotEmpty()) {
-            categories.add(ChannelCategory(
-                tag = null,
-                rows = untagged
-                    .sortedWith(Channel.byNumber)   // M711
-                    .map(::rowOf)
-            ))
-        }
+        val untagged = list.filter { ch -> tags.none { it.uuid in ch.tags } }
+        if (untagged.isNotEmpty()) categories.add(ChannelCategory(tag = null, rows = rowsOf(untagged, epgNow)))
         return categories
     }
 
     /** Flat list of all TV channels (for searching), without radio. */
     suspend fun allRows(force: Boolean = false): List<ChannelRow> {
         load(force)
-        val channels = cachedChannels ?: emptyList()
-        val tags = cachedTags ?: emptyList()
-        val tagNameOf = tags.associate { it.uuid to it.name }
-        val epgNow = epgNow()
-        return channels
-            .filterNot { isRadioChannel(it, tagNameOf) }
-            .sortedWith(Channel.byNumber)   // M711
-            .map { ch ->
-                val ev = epgNow[ch.uuid]
-                ChannelRow(ch, piconUrlFor(ch), ev?.title?.ifBlank { null },
-                    ev?.start ?: 0, ev?.stop ?: 0)
-            }
+        val tv = channelsOf(radio = false)
+        return rowsOf(tv, epgNow())
     }
 
     /**
@@ -144,49 +133,19 @@ class ChannelRepository(
      */
     suspend fun radioCategories(force: Boolean = false): List<ChannelCategory> {
         load(force)
-        val channels = cachedChannels ?: emptyList()
+        val radio = channelsOf(radio = true)
         val tags = cachedTags ?: emptyList()
-        val tagNameOf = tags.associate { it.uuid to it.name }
-        val radio = channels.filter { isRadioChannel(it, tagNameOf) }
         if (radio.isEmpty()) return emptyList()
-
-        val epgNow = epgNow()   // M586
-        fun rowOf(ch: Channel): ChannelRow {
-            val ev = epgNow[ch.uuid]
-            return ChannelRow(ch, piconUrlFor(ch), ev?.title?.ifBlank { null },
-                ev?.start ?: 0, ev?.stop ?: 0)
-        }
-        val byNumber = Channel.byNumber   // M711
-
-        val out = mutableListOf<ChannelCategory>()
-        for (tag in tags) {
-            val rows = radio.filter { tag.uuid in it.tags }.sortedWith(byNumber).map(::rowOf)
-            if (rows.isNotEmpty()) out.add(ChannelCategory(tag, rows))
-        }
-        val untagged = radio.filter { ch -> tags.none { it.uuid in ch.tags } }
-        if (untagged.isNotEmpty()) {
-            out.add(ChannelCategory(null, untagged.sortedWith(byNumber).map(::rowOf)))
-        }
-        return out
+        return categoriesOf(radio, tags, epgNow())   // M586
     }
 
     /** List of radio channels (for the Radio tab). */
     suspend fun radioRows(force: Boolean = false): List<ChannelRow> {
         load(force)
-        val channels = cachedChannels ?: emptyList()
-        val tags = cachedTags ?: emptyList()
-        val tagNameOf = tags.associate { it.uuid to it.name }
+        val radio = channelsOf(radio = true)
         // M586: just like allRows it fills in "now playing" (HTTP: now/next comes in the dump
         // of channels). Until now radio always got null, so the Radio tab and the list
         // in the player were left without a programme.
-        val epgNow = epgNow()
-        return channels
-            .filter { isRadioChannel(it, tagNameOf) }
-            .sortedWith(Channel.byNumber)   // M711
-            .map { ch ->
-                val ev = epgNow[ch.uuid]
-                ChannelRow(ch, piconUrlFor(ch), ev?.title?.ifBlank { null },
-                    ev?.start ?: 0, ev?.stop ?: 0)
-            }
+        return rowsOf(radio, epgNow())
     }
 }
