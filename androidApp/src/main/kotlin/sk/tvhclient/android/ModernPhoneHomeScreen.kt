@@ -101,6 +101,8 @@ fun ModernPhoneHomeScreen(
         val favs = rows.filter { it.channel.uuid in favUuids }
         if (favs.isNotEmpty()) favs else rows.take(10)
     }
+    // M836: without favourites the list is the first channels — the heading must not say "favourite"
+    val listIsFav = remember(rows, favUuids) { rows.any { it.channel.uuid in favUuids } }
 
     fun play(uuid: String, title: String) {
         (chState as? ChannelsState.Loaded)?.let { st ->
@@ -243,7 +245,7 @@ fun ModernPhoneHomeScreen(
         // ===== favourites · now — vertical rows =====
         if (listRows.isNotEmpty()) {
             item(key = "favhdr") {
-                Text(stringResource(R.string.mh_fav_now), color = fg, fontSize = 16.sp,
+                Text(stringResource(if (listIsFav) R.string.mh_fav_now else R.string.tab_channels), color = fg, fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(8.dp))
             }

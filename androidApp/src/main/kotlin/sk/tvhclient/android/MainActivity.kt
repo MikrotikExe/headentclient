@@ -80,6 +80,7 @@ import androidx.core.view.WindowCompat
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -1326,9 +1327,13 @@ fun ServerList(vm: ServersViewModel, resetSignal: Int = 0) {
     }
     val sectionFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     var legalDoc by remember { mutableStateOf<LegalDoc?>(null) }
+    // M836: the focus is inside the content of the wide (TV) layout. RIGHT from the category list
+    // moves it there without opening the category (section stays null), so Back was not handled
+    // here at all and the host closed the whole Settings.
+    var contentFocused by remember { mutableStateOf(false) }
 
     LaunchedEffect(resetSignal) {
-        if (resetSignal > 0) { legalDoc = null; section = null; lastSection = null; showForm = false; editing = null; TabController.settingsDirty.value = false }
+        if (resetSignal > 0) { legalDoc = null; section = null; lastSection = null; showForm = false; editing = null; contentFocused = false; TabController.settingsDirty.value = false }
     }
     // on every section change start "clean" (changes are marked only by a user action)
     LaunchedEffect(section) { TabController.settingsDirty.value = false }
@@ -1342,11 +1347,17 @@ fun ServerList(vm: ServersViewModel, resetSignal: Int = 0) {
     }
 
     // Back: form -> server list (the section stays); legal -> section; section -> root.
-    BackHandler(enabled = showForm || legalDoc != null || section != null) {
+    BackHandler(enabled = showForm || legalDoc != null || section != null || contentFocused) {
         when {
             showForm -> { showForm = false; editing = null; vm.resetTest(); restoreFocusSignal++ }
             legalDoc != null -> legalDoc = null
-            else -> { section = null; TabController.settingsDirty.value = false }
+            section != null -> { section = null; TabController.settingsDirty.value = false }
+            else -> {
+                // M836: entered with RIGHT — back to the category whose content is shown, as after OK
+                contentFocused = false
+                TabController.settingsDirty.value = false
+                runCatching { (catFocus[lastSection ?: "general"])?.requestFocus() }
+            }
         }
     }
 
@@ -1477,6 +1488,7 @@ fun ServerList(vm: ServersViewModel, resetSignal: Int = 0) {
                         .weight(1f)
                         .fillMaxHeight()
                         .verticalScroll(rememberScrollState())
+                        .onFocusChanged { contentFocused = isTvSettings && it.hasFocus }   // M836
                         .focusRequester(sectionFocus)
                         .focusGroup()
                         .padding(horizontal = 24.dp, vertical = 16.dp)

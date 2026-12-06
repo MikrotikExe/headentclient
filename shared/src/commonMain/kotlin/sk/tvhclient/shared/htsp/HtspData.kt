@@ -597,6 +597,15 @@ object HtspData {
             ?: (d["uuid"] as? String)?.ifBlank { null } ?: id.toString()
         val start = longOf(d, "start") ?: 0
         val stop = longOf(d, "stop") ?: 0
+        // M836: the time span of the recorded file itself ("files": per file "start"/"stop", written by
+        // the recorder — htsp_build_dvrentry copies them). startExtra/stopExtra are only the planned
+        // padding: a recording that ran past its slot (16 minutes longer than a 10-minute slot was
+        // seen) had no trace of it in them, so the player's total stopped at the slot. The last file
+        // is the one /dvrfile and fileOpen serve. A missing value stays 0 = "not known" (the padding
+        // is used as before); DvrEntry.realStartSec/realStopSec take them only when they widen the slot.
+        val file = (d["files"] as? List<Any?>)?.lastOrNull() as? Map<String, Any?>
+        val fileStart: Long = file?.let { longOf(it, "start") } ?: 0L
+        val fileStop: Long = (file?.let { longOf(it, "stop") } ?: 0L).let { if (fileStart > 0L && it > fileStart) it else 0L }
         return DvrEntry(
             uuid = uuid,
             dispTitle = strOf(d, "title"),
@@ -607,6 +616,8 @@ object HtspData {
             channelUuid = longOf(d, "channel")?.toString() ?: "",
             start = start,
             stop = stop,
+            startReal = fileStart,   // M836
+            stopReal = fileStop,
             startExtra = longOf(d, "startExtra") ?: 0,
             stopExtra = longOf(d, "stopExtra") ?: 0,
             duration = if (stop > start) stop - start else 0,

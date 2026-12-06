@@ -339,7 +339,8 @@ fun ModernTvHomeScreen(
         // ===== row: favourite channels · now =====
         if (railRows.isNotEmpty()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.mh_fav_now), color = fg, fontSize = 18.sp,
+                // M836: without favourites the row is the first channels — not "favourite channels"
+                Text(stringResource(if (railIsFav) R.string.mh_fav_now else R.string.tab_channels), color = fg, fontSize = 18.sp,
                     fontWeight = FontWeight.SemiBold)
                 if (reorder) {   // M723: the reorder hint
                     Spacer(Modifier.width(16.dp))

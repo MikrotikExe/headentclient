@@ -79,6 +79,7 @@ object CrashLogger {
             runCatching { f.writeText(header(context) + "\n") }
         }
         val ts = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(at)
+        noteVersion(context, f, ts)
         val sb = StringBuilder()
         sb.append("\n[$ts] $level @ $where\n")
         message?.let { sb.append("  $it\n") }
@@ -93,11 +94,39 @@ object CrashLogger {
         runCatching { f.appendText(sb.toString()) }
     }
 
+    /** M836: the version line was looked at in this process (the app cannot be updated while it runs). */
+    private var versionNoted = false
+
+    /**
+     * M836: the header is written once, when the file is created, so after an update of the app the
+     * log went on saying the old version. The first write of a process compares the running version
+     * with the last one the file names (the header's "app=" line or the last marker) and, when they
+     * differ, appends one marker line. Called from [write] (on the writer thread, M759); the file is
+     * at most [MAX_BYTES] + one entry long, it is read once per process.
+     */
+    private fun noteVersion(context: Context, f: File, ts: String) {
+        if (versionNoted) return
+        versionNoted = true
+        runCatching {
+            val v = appVersion(context)
+            if (v == "?") return
+            val text = f.readText()
+            val mark = text.lastIndexOf(UPDATED_MARK)
+            val known = if (mark >= 0) text.substring(mark + UPDATED_MARK.length).substringBefore(" ---")
+                else text.substringAfter("\napp=", "").substringBefore('\n')
+            if (known.trim() != v) f.appendText("\n[$ts] $UPDATED_MARK$v ---\n")
+        }
+    }
+
+    private const val UPDATED_MARK = "--- updated to "
+
+    private fun appVersion(context: Context): String = runCatching {
+        val pi = context.packageManager.getPackageInfo(context.packageName, 0)
+        "${pi.versionName} (${if (Build.VERSION.SDK_INT >= 28) pi.longVersionCode else @Suppress("DEPRECATION") pi.versionCode.toLong()})"
+    }.getOrDefault("?")
+
     private fun header(context: Context): String {
-        val v = runCatching {
-            val pi = context.packageManager.getPackageInfo(context.packageName, 0)
-            "${pi.versionName} (${if (Build.VERSION.SDK_INT >= 28) pi.longVersionCode else @Suppress("DEPRECATION") pi.versionCode.toLong()})"
-        }.getOrDefault("?")
+        val v = appVersion(context)
         return "HeadentClient diagnostic log\n" +
             "app=$v\n" +
             "device=${Build.MANUFACTURER} ${Build.MODEL}\n" +

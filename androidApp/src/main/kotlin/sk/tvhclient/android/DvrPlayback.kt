@@ -24,6 +24,8 @@ internal class DvrPlayback(private val ctx: Context) {
     var realStartSec: Long = 0
     val durationState = mutableStateOf(0L)
     var reachedEnd = false
+    /** M836: playback ran past [durationMs], which now only follows the playhead (the real length is not known). */
+    var lengthOpen = false
     // The playhead in programme time (ms) mirrored from the wall-clock playback clock in PlayerUi -
     // a reliable source for reopening the stream (player.time is unstable for a growing TS).
     val playheadMsState = mutableStateOf(0L)
@@ -57,7 +59,7 @@ internal class DvrPlayback(private val ctx: Context) {
             if (pos > 0.001f && pos <= 1f) (pos * dur).toLong() else return
         }
         if (posMs > 0) {
-            WatchProgress.save(ctx, sid, uuid, posMs, dur)
+            WatchProgress.save(ctx, sid, uuid, posMs, dur, openEnded = lengthOpen)   // M836
             // M796: a recording in progress has no final length yet, its position stays local
             if (!recording) PlayPosSync.push(ctx, sid, uuid, commandId, posMs, watched = false)
         }

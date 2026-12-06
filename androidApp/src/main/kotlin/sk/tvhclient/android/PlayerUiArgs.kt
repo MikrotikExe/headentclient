@@ -79,6 +79,7 @@ internal data class DvrSeekArgs(
     val recordingLive: Boolean = false,
     val recordingOffsetMs: Long = 0,
     val onPlayheadMs: (Long) -> Unit = {},
+    val onLengthOverrun: (Long) -> Unit = {},   // M836
     val seekSeedMs: Long = -1L,
     val onSeekSeedHandled: () -> Unit = {},
     val onSeekToMs: (Long) -> Unit = {},

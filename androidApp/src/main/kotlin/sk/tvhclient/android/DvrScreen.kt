@@ -35,6 +35,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Refresh
@@ -313,6 +314,13 @@ fun DvrScreen(vm: DvrViewModel = viewModel(), resetSignal: Int = 0) {
                 focusRequester = searchFocus,
                 modifier = Modifier.weight(1f)
             )
+            // M836: clears the query (the same as Back while searching); only while there is one
+            if (search.isNotBlank()) {
+                androidx.compose.material3.IconButton(onClick = { search = "" }) {
+                    androidx.compose.material3.Icon(Icons.Default.Close, contentDescription = stringResource(R.string.cancel),
+                        tint = MaterialTheme.colorScheme.onSurface)
+                }
+            }
             androidx.compose.material3.IconButton(
                 onClick = { vm.refresh() },
                 enabled = !refreshing   // M589
@@ -404,7 +412,7 @@ fun DvrScreen(vm: DvrViewModel = viewModel(), resetSignal: Int = 0) {
                         else if (found.entries.isEmpty()) EmptyStatus(stringResource(R.string.dvr_search_empty))
                         else RecordingList(found.entries, context, progressTick,
                             header = stringResource(R.string.dvr_search_results) + " (${found.total})",
-                            viewMode = viewMode)
+                            viewMode = viewMode, showDate = true)   // M836
                     } else if (search.isNotBlank()) {
                         val q = normalizeSearch(search)
                         val results = remember(search, s.entries) {
@@ -416,7 +424,7 @@ fun DvrScreen(vm: DvrViewModel = viewModel(), resetSignal: Int = 0) {
                         } else {
                             RecordingList(results, context, progressTick,
                                 header = stringResource(R.string.dvr_search_results) + " (${results.size})",
-                                viewMode = viewMode)
+                                viewMode = viewMode, showDate = true)   // M836
                         }
                     } else if (s.entries.isEmpty() && s.recording.isEmpty() && (!s.partial || srvPage?.total == 0)) {
                         EmptyStatus(stringResource(R.string.dvr_empty))
@@ -854,7 +862,7 @@ private fun DvrContent(
                     DvrClassifier.seriesCanonicalTitle(it.title) == nav.seriesTitle
                 }.sortedByDescending { it.start }
             }
-            RecordingList(eps, context, progressTick, header = nav.seriesTitle, viewMode = viewMode)
+            RecordingList(eps, context, progressTick, header = nav.seriesTitle, viewMode = viewMode, showDate = true)   // M836
         }
     }
 }
@@ -869,7 +877,9 @@ private fun RecordingList(
     /** M728: a header for every day (the list must be sorted by start). */
     dayHeaders: Boolean = false,
     /** M728: what a tap does (a running recording plays from the start, playDvrFile). */
-    onPlay: ((DvrEntry) -> Unit)? = null
+    onPlay: ((DvrEntry) -> Unit)? = null,
+    /** M836: the row shows the date too (lists that mix days and have no day headers: a series, the search). */
+    showDate: Boolean = false
 ) {
     // M728: the list split into days (the key of a day = yyyyMMdd), only when asked for
     val days: List<Pair<String, List<DvrEntry>>> = remember(list, dayHeaders) {
@@ -888,7 +898,7 @@ private fun RecordingList(
                 if (dayHeaders) item("day_$key") { DayHeader(dayLabel(day)) }
                 items(day.size, key = { i -> recKey(day[i], i) }) { i ->   // M831
                     val entry = day[i]
-                    RecordingRow(entry, context, progressTick, onPlay)
+                    RecordingRow(entry, context, progressTick, onPlay, showDate)
                 }
             }
         }
@@ -1064,7 +1074,8 @@ object DvrViewPref {
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun RecordingRow(entry: DvrEntry, context: Context, progressTick: Int, onPlay: ((DvrEntry) -> Unit)? = null) {
+private fun RecordingRow(entry: DvrEntry, context: Context, progressTick: Int, onPlay: ((DvrEntry) -> Unit)? = null,
+                         showDate: Boolean = false) {
     val play: () -> Unit = { if (onPlay != null) onPlay(entry) else playDvr(context, entry) }   // M728
     val server = remember { Tvh.store.active() }
     val info = remember(entry.uuid, progressTick, PlayPosSync.tick.value) {
@@ -1119,6 +1130,7 @@ private fun RecordingRow(entry: DvrEntry, context: Context, progressTick: Int, o
                 if (entry.channelName.isNotBlank()) append(entry.channelName)
                 if (entry.start > 0) {
                     if (isNotEmpty()) append("  ·  ")
+                    if (showDate) append(formatDateFull(entry.start)).append("  ·  ")   // M836
                     append(formatTimeHm(entry.start))
                 }
                 val mins = entry.durationSec / 60

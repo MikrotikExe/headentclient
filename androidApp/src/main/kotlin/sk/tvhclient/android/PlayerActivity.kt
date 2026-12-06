@@ -836,6 +836,7 @@ class PlayerActivity : ComponentActivity() {
                         "recording length ${dvr.durationMs / 1000} s (planned) -> ${len / 1000} s (from the file)")
                     dvr.durationMs = len
                     dvr.durationState.value = len
+                    dvr.lengthOpen = false   // M836: the real length is known after all
                 }
                 return true
             }
@@ -1654,6 +1655,14 @@ class PlayerActivity : ComponentActivity() {
                     recordingLive = dvr.recording,
                     recordingOffsetMs = dvrFileOffsetMs(),   // M833: the one helper instead of an inline copy
                     onPlayheadMs = { dvr.playheadMsState.value = it },
+                    // M836: a finished recording played past its assumed total — the total follows it
+                    onLengthOverrun = { ms ->
+                        if (!dvr.recording && dvr.durationMs > 0 && ms > dvr.durationMs) {
+                            dvr.durationMs = ms
+                            dvr.durationState.value = ms
+                            dvr.lengthOpen = true
+                        }
+                    },
                     seekSeedMs = dvr.seekSeedState.value,
                     onSeekSeedHandled = { dvr.seekSeedState.value = -1L },
                     onSeekToMs = { ms -> dvrSeek.seekAbsolute(ms) },
@@ -3146,6 +3155,7 @@ private fun PlayerUi(
             dragging = { dragging },
             onSeekToMs = dvr.onSeekToMs,
             onPlayheadMs = dvr.onPlayheadMs,
+            onLengthOverrun = dvr.onLengthOverrun,   // M836
         )
     }
 

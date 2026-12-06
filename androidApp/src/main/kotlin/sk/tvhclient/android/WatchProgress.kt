@@ -43,9 +43,11 @@ object WatchProgress {
         return parse(raw)
     }
 
-    fun save(context: Context, serverId: String, uuid: String, posMs: Long, durMs: Long) {
+    /** [openEnded]: M836 — [durMs] is only what has been played so far (the real length is not
+     *  known), so reaching it does not mean the recording was watched. */
+    fun save(context: Context, serverId: String, uuid: String, posMs: Long, durMs: Long, openEnded: Boolean = false) {
         if (uuid.isBlank()) return
-        val completed = durMs > 0 && posMs >= (durMs * COMPLETE_FRACTION).toLong()
+        val completed = !openEnded && durMs > 0 && posMs >= (durMs * COMPLETE_FRACTION).toLong()
         val v = "$posMs|$durMs|${if (completed) "1" else "0"}|${System.currentTimeMillis()}"
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().putString(key(serverId, uuid), v).apply()

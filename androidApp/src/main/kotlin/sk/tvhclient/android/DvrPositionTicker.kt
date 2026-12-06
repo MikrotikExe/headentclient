@@ -41,6 +41,8 @@ internal fun DvrPositionTicker(
     onPlayheadMs: (Long) -> Unit,
     /** M737: true = a stop() of the player runs on another thread — do not read position/isSeekable now. */
     busy: () -> Boolean = { false },
+    /** M836: a FINISHED recording keeps playing past its assumed total — the new total (ms). */
+    onLengthOverrun: (Long) -> Unit = {},
 ) {
     LaunchedEffect(Unit) {
         var sinceSave = 0
@@ -48,6 +50,10 @@ internal fun DvrPositionTicker(
         var wasPlaying = false
         var lastTickPosMs = -1L
         var lastSavedPosMs = -1L
+        // M836: how long the clock has been held at the end of the bar while the player still plays,
+        // and whether the total has been proven too short (it then follows the clock)
+        var overrunMs = 0L
+        var lengthOpen = false
         while (true) {
             if (busy()) { kotlinx.coroutines.delay(1000); continue }   // M737 (audit K6)
             val nowMs = System.currentTimeMillis()
@@ -122,7 +128,28 @@ internal fun DvrPositionTicker(
                 // The playback clock: while playing, add the real elapsed time.
                 if (lastPlayTickMs() > 0L && player.isPlaying) {
                     val d = (nowMs - lastPlayTickMs()).coerceIn(0L, 3000L)
-                    onPosTimeMsSet((posTimeMs() + d).coerceIn(0L, curBar))
+                    val next = posTimeMs() + d
+                    // M836: the total of a finished recording comes from the entry (slot + padding) and
+                    // is corrected only when the file's own clock could be read (M727). When neither was
+                    // right the clock stopped at the end of the bar while the picture went on: the rest
+                    // of the file had no time and the recording counted as watched. Playback that goes
+                    // on for more than 5 s past the total (the clock may run a little ahead after
+                    // stalls) proves the file is longer — from then on the total grows with the clock.
+                    if (!recordingLive && curLen > 0 && next > curBar) {
+                        if (!lengthOpen) {
+                            overrunMs += next - curBar
+                            if (overrunMs >= 5000L) lengthOpen = true
+                        }
+                        if (lengthOpen) {
+                            val grown = next + overrunMs
+                            overrunMs = 0L
+                            onLengthOverrun(grown)
+                            onPosTimeMsSet(grown)
+                        } else onPosTimeMsSet(curBar)
+                    } else {
+                        overrunMs = 0L
+                        onPosTimeMsSet(next.coerceIn(0L, curBar))
+                    }
                 }
                 // M495: after the media is rebuilt the fraction from player.position is invalid,
                 // so the position on the bar must be derived from the clock (otherwise the indicator
@@ -159,7 +186,8 @@ internal fun DvrPositionTicker(
             if ((sinceSave >= 20 || pausedNow || jumped) && !askResume()) {
                 sinceSave = 0
                 if (posNow > 1000L && posNow != lastSavedPosMs && curLen > 0 && dvrUuid != null && serverId != null) {
-                    WatchProgress.save(ctx, serverId, dvrUuid, posNow.coerceAtMost(curLen), curLen)
+                    // M836: with a total that only follows the clock the position is always "at the end"
+                    WatchProgress.save(ctx, serverId, dvrUuid, posNow.coerceAtMost(curLen), curLen, openEnded = lengthOpen)
                     lastSavedPosMs = posNow
                 }
             }
