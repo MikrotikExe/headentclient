@@ -1552,6 +1552,19 @@ internal fun AdvancedSettings(ctx: android.content.Context) {
                 checked = on,
                 onChange = { v -> on = v; RemoteDebugPref.setEnabled(ctx, v) }
             )
+            // M821: experimental system TV input (TIF probe) — off by default, TV only
+            SettingsGroupDivider()
+            var tvInput by remember { mutableStateOf(TvInputPref.get(ctx)) }
+            SettingsSwitchRow(
+                label = stringResource(R.string.tv_input_title),
+                note = stringResource(R.string.tv_input_note),
+                checked = tvInput,
+                onChange = { v ->
+                    tvInput = v
+                    TvInputPref.set(ctx, v)
+                    TvInputProbe.onSettingChanged(ctx, v)
+                }
+            )
         }
     }
     // Diagnostic log (M353) — show / send / clear

@@ -558,6 +558,9 @@
     <string name="stutter_help_msg">Si la imagen da tirones o se congela (dispositivo modesto), cambia %1$s a «%2$s» en los ajustes del servidor: exige menos rendimiento.</string>
     <string name="htsp_bridge_title">Stream HTSP a través de servidor HTTP local</string>
     <string name="htsp_bridge_note">El reproductor recibe la emisión HTSP como un stream de red y usa el búfer de red como con HTTP: tolera mejor las fluctuaciones y los cortes de la red. Experimental; si la reproducción da más tirones, desactívalo. Se aplica al siguiente inicio de canal.</string>
+    <!-- M821: experimental system TV input (TIF probe) -->
+    <string name="tv_input_title">Entrada de TV del sistema (experimental)</string>
+    <string name="tv_input_note">Experimental. Publica tus canales favoritos en la aplicación de TV del sistema como una entrada de TV. No todas las aplicaciones de TV de los dispositivos muestran entradas de otras aplicaciones.</string>
     <string name="disp_rate_title">Frecuencia de actualización de la pantalla</string>
     <string name="disp_rate_note">50 Hz es adecuado para emisiones de 25/50 fotogramas, 60 Hz para 30/60 fotogramas y 24 Hz para películas. Una frecuencia fija se ajusta al abrir el reproductor y no cambia al cambiar de canal. Automático cambia la pantalla según el canal.</string>
     <string name="disp_rate_auto">Automático (según el canal)</string>

@@ -558,6 +558,9 @@
     <string name="stutter_help_msg">화면이 끊기거나 멈추면(성능이 낮은 기기) 서버 설정에서 %1$s을(를) “%2$s”(으)로 바꾸세요. 성능 부담이 적습니다.</string>
     <string name="htsp_bridge_title">로컬 HTTP 서버를 통한 HTSP 스트림</string>
     <string name="htsp_bridge_note">플레이어가 HTSP 방송을 네트워크 스트림으로 받아 HTTP처럼 네트워크 버퍼를 사용합니다. 네트워크 변동과 끊김에 더 잘 대응합니다. 실험적 기능이며 재생이 더 끊기면 끄세요. 다음 채널 시작부터 적용됩니다.</string>
+    <!-- M821: experimental system TV input (TIF probe) -->
+    <string name="tv_input_title">시스템 TV 입력(실험적)</string>
+    <string name="tv_input_note">실험적 기능입니다. 즐겨찾는 채널을 TV 입력으로 시스템 TV 앱에 게시합니다. 기기의 TV 앱에 따라 다른 앱의 입력이 표시되지 않을 수 있습니다.</string>
     <string name="disp_rate_title">화면 주사율</string>
     <string name="disp_rate_note">50Hz는 25/50프레임 방송, 60Hz는 30/60프레임 방송, 24Hz는 영화에 적합합니다. 고정 주사율은 플레이어를 열 때 설정되며 채널을 바꿔도 변하지 않습니다. 자동은 채널에 맞춰 화면을 전환합니다.</string>
     <string name="disp_rate_auto">자동(채널에 맞춤)</string>

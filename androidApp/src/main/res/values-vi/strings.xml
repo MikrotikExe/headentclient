@@ -558,6 +558,9 @@
     <string name="stutter_help_msg">Nếu hình bị giật hoặc đứng (thiết bị yếu), đổi %1$s trong cài đặt máy chủ thành “%2$s” – nhẹ hơn cho hiệu năng.</string>
     <string name="htsp_bridge_title">Luồng HTSP qua máy chủ HTTP cục bộ</string>
     <string name="htsp_bridge_note">Trình phát nhận phát sóng HTSP như luồng mạng và dùng bộ đệm mạng như với HTTP – chịu dao động và gián đoạn mạng tốt hơn. Thử nghiệm; nếu phát giật hơn, hãy tắt. Có hiệu lực từ lần bật kênh tiếp theo.</string>
+    <!-- M821: experimental system TV input (TIF probe) -->
+    <string name="tv_input_title">Đầu vào TV hệ thống (thử nghiệm)</string>
+    <string name="tv_input_note">Thử nghiệm. Xuất bản các kênh yêu thích của bạn lên ứng dụng TV của hệ thống dưới dạng đầu vào TV. Không phải ứng dụng TV của thiết bị nào cũng hiển thị đầu vào từ ứng dụng khác.</string>
     <string name="disp_rate_title">Tần số làm tươi màn hình</string>
     <string name="disp_rate_note">50 Hz phù hợp với chương trình phát 25/50 khung hình, 60 Hz với 30/60 khung hình, 24 Hz với phim. Tần số cố định được đặt khi mở trình phát và không đổi khi chuyển kênh. Tự động sẽ đổi màn hình theo kênh.</string>
     <string name="disp_rate_auto">Tự động (theo kênh)</string>

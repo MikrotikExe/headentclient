@@ -558,6 +558,9 @@
     <string name="stutter_help_msg">Wenn das Bild ruckelt oder hängt (schwächeres Gerät), stelle in den Servereinstellungen %1$s auf „%2$s“ – das braucht weniger Leistung.</string>
     <string name="htsp_bridge_title">HTSP-Stream über lokalen HTTP-Server</string>
     <string name="htsp_bridge_note">Der Player erhält die HTSP-Übertragung als Netzwerkstream und nutzt den Netzwerkpuffer wie bei HTTP – Schwankungen und Aussetzer im Netz werden besser abgefangen. Experimentell; ruckelt die Wiedergabe stärker, ausschalten. Gilt ab dem nächsten Senderstart.</string>
+    <!-- M821: experimental system TV input (TIF probe) -->
+    <string name="tv_input_title">System-TV-Eingang (experimentell)</string>
+    <string name="tv_input_note">Experimentell. Stellt deine Lieblingssender der TV-App des Systems als TV-Eingang bereit. Nicht jede TV-App eines Geräts zeigt Eingänge anderer Apps an.</string>
     <string name="disp_rate_title">Bildwiederholrate des Displays</string>
     <string name="disp_rate_note">50 Hz passt zu Sendungen mit 25/50 Bildern, 60 Hz zu 30/60 Bildern, 24 Hz zu Filmen. Eine feste Rate wird beim Öffnen des Players eingestellt und ändert sich beim Kanalwechsel nicht. Automatisch schaltet das Display je nach Kanal um.</string>
     <string name="disp_rate_auto">Automatisch (je nach Kanal)</string>

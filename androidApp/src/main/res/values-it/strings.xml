@@ -558,6 +558,9 @@
     <string name="stutter_help_msg">Se l\'immagine scatta o si blocca (dispositivo meno potente), imposta %1$s su «%2$s» nelle impostazioni del server: richiede meno prestazioni.</string>
     <string name="htsp_bridge_title">Stream HTSP tramite server HTTP locale</string>
     <string name="htsp_bridge_note">Il player riceve la trasmissione HTSP come stream di rete e usa il buffer di rete come con HTTP: gestisce meglio oscillazioni e intoppi della rete. Sperimentale; se la riproduzione scatta di più, disattivalo. Ha effetto al prossimo avvio del canale.</string>
+    <!-- M821: experimental system TV input (TIF probe) -->
+    <string name="tv_input_title">Ingresso TV di sistema (sperimentale)</string>
+    <string name="tv_input_note">Sperimentale. Pubblica i tuoi canali preferiti nell\'app TV di sistema come ingresso TV. Non tutte le app TV dei dispositivi mostrano gli ingressi di altre app.</string>
     <string name="disp_rate_title">Frequenza di aggiornamento dello schermo</string>
     <string name="disp_rate_note">50 Hz è adatto alle trasmissioni a 25/50 fotogrammi, 60 Hz a quelle a 30/60 fotogrammi, 24 Hz ai film. Una frequenza fissa viene impostata all’apertura del lettore e non cambia al cambio canale. Automatico adatta lo schermo al canale.</string>
     <string name="disp_rate_auto">Automatico (in base al canale)</string>

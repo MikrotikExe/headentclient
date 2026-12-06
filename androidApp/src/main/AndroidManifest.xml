@@ -29,7 +29,8 @@
          in bursts once a second (stuttering stream). -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
-    <!-- M580: our own row (preview channel) on the Android TV home screen -->
+    <!-- M580: our own row (preview channel) on the Android TV home screen
+         M821: also the channels of the experimental system TV input (TvInputProbe) -->
     <uses-permission android:name="com.android.providers.tv.permission.WRITE_EPG_DATA" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <!-- M752: the network buffer picks a shorter default on a wired (Ethernet) connection -->
@@ -113,6 +114,27 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Opens the TV app when the set-top box wakes from standby (user option). Without it Android freezes the app and it never learns about the wake-up." />
         </service>
+        <!-- M821: experimental system TV input (TIF probe). Both components are DISABLED here and are
+             enabled only while "System TV input (experimental)" is on (TvInputProbe); with the
+             setting off the system does not see the app as a TV input at all. -->
+        <service
+            android:name=".TvInputProbeService"
+            android:enabled="false"
+            android:exported="true"
+            android:permission="android.permission.BIND_TV_INPUT">
+            <intent-filter>
+                <action android:name="android.media.tv.TvInputService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.media.tv.input"
+                android:resource="@xml/tv_input_probe" />
+        </service>
+        <activity
+            android:name=".TvInputSetupActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <!-- M580-fix: tile images for the row on the TV home screen (only PNGs from cache/tvhome) -->
         <provider
             android:name=".TvHomeImageProvider"

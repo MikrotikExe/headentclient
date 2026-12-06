@@ -117,6 +117,7 @@ object FavoriteShortcuts {
         val favs = Favorites.list(app, serverId)
         val snapshot = rows
         val favRows = favs.mapNotNull { snapshot[it] }
+        TvInputProbe.rowsChanged(app, server, snapshot.values)   // M821: no-op unless the experimental TV input is on
         // M809: favourite radio stations follow the TV favourites (each part in the user's order)
         val radioSnapshot = radioRows
         val favRadio = favs.mapNotNull { u -> if (u in snapshot) null else radioSnapshot[u] }

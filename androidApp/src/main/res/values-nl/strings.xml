@@ -558,6 +558,9 @@
     <string name="stutter_help_msg">Als het beeld hapert of vastloopt (zwakker apparaat), zet dan %1$s in de serverinstellingen op ‘%2$s’ – dat vraagt minder rekenkracht.</string>
     <string name="htsp_bridge_title">HTSP-stream via lokale HTTP-server</string>
     <string name="htsp_bridge_note">De speler ontvangt de HTSP-uitzending als netwerkstream en gebruikt de netwerkbuffer zoals bij HTTP – schommelingen en haperingen van het netwerk worden beter opgevangen. Experimenteel; hapert het afspelen meer, zet het uit. Geldt vanaf de volgende zenderstart.</string>
+    <!-- M821: experimental system TV input (TIF probe) -->
+    <string name="tv_input_title">Systeem-tv-ingang (experimenteel)</string>
+    <string name="tv_input_note">Experimenteel. Publiceert je favoriete zenders als tv-ingang in de tv-app van het systeem. Niet elke tv-app van een apparaat toont ingangen van andere apps.</string>
     <string name="disp_rate_title">Verversingssnelheid van het scherm</string>
     <string name="disp_rate_note">50 Hz past bij uitzendingen met 25/50 beelden, 60 Hz bij 30/60 beelden, 24 Hz bij films. Een vaste snelheid wordt ingesteld bij het openen van de speler en verandert niet bij het wisselen van zender. Automatisch schakelt het scherm per zender om.</string>
     <string name="disp_rate_auto">Automatisch (per zender)</string>

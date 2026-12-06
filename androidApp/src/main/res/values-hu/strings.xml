@@ -558,6 +558,9 @@
     <string name="stutter_help_msg">Ha a kép akadozik vagy megakad (gyengébb eszköz), a szerver beállításaiban állítsd a(z) %1$s beállítást „%2$s” értékre – kisebb teljesítményt igényel.</string>
     <string name="htsp_bridge_title">HTSP stream helyi HTTP-szerveren át</string>
     <string name="htsp_bridge_note">A lejátszó az HTSP adást hálózati streamként kapja, és a hálózati puffert használja, mint HTTP-nél – jobban bírja a hálózat ingadozását és az akadásokat. Kísérleti; ha a lejátszás jobban akadozik, kapcsold ki. A következő csatornaindításkor lép életbe.</string>
+    <!-- M821: experimental system TV input (TIF probe) -->
+    <string name="tv_input_title">Rendszerszintű TV-bemenet (kísérleti)</string>
+    <string name="tv_input_note">Kísérleti. A kedvenc csatornáidat TV-bemenetként közzéteszi a rendszer TV-alkalmazásában. Nem minden eszköz TV-alkalmazása jeleníti meg más alkalmazások bemeneteit.</string>
     <string name="disp_rate_title">A kijelző képfrissítési gyakorisága</string>
     <string name="disp_rate_note">Az 50 Hz a 25/50 képkockás adásokhoz, a 60 Hz a 30/60 képkockásokhoz, a 24 Hz a filmekhez illik. A rögzített érték a lejátszó megnyitásakor áll be, és csatornaváltáskor nem változik. Az automatikus mód a csatornához igazítja a kijelzőt.</string>
     <string name="disp_rate_auto">Automatikus (csatorna szerint)</string>

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- M821: the experimental system TV input (TvInputProbeService); the setup activity syncs the channels -->
+<tv-input xmlns:android="http://schemas.android.com/apk/res/android"
+    android:setupActivity="sk.tvhclient.android.TvInputSetupActivity" />
