@@ -353,7 +353,6 @@
     <string name="radio_notif_channel">Reprodução de rádio</string>
     <string name="pause">Pausa</string>
     <string name="afr_title">Taxa de atualização automática (AFR)</string>
-    <string name="afr_note">Ajusta o ecrã à taxa de fotogramas do stream (ex. 50 Hz para 25 fps) — elimina o judder. O ecrã fica preto por um momento ao mudar.</string>
     <string name="afr_delay_title">Pausa após mudança de frequência</string>
     <string name="pm_pip">Imagem na imagem (PiP)</string>
     <string name="set_grp_diag">Diagnóstico</string>
@@ -393,8 +392,6 @@
     <string name="picon_bg_desc">Predefinido mantém a cor atual; transparente mostra o logótipo diretamente.</string>
     <string name="picon_bg_default">Predefinido</string>
     <string name="picon_bg_transparent">Transparente</string>
-    <string name="afr_hdr_switch">Permitir mudança para HDR</string>
-    <string name="afr_hdr_switch_desc">Desativado: a frequência só muda sem cortes (sem re-sync HDMI nem HDR).</string>
     <string name="epg_density">Densidade do EPG</string>
     <string name="srv_leave_title">Sair sem guardar?</string>
     <string name="srv_leave_msg">Tem alterações por guardar. Quer mesmo sair sem guardar?</string>

@@ -28,10 +28,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.FiberManualRecord
 import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Star
@@ -577,9 +575,17 @@ class PlayerActivity : ComponentActivity() {
             launchEpgActivity()
         }
     }
+    // M829: the one place that builds the control order from the current player state, so every
+    // caller passes the same set of arguments as the control bar (PlayerControlBar)
+    private fun currentControlOrder(
+        canZap: Boolean = !seekablePlayback && live.uuids.size > 1,
+        timeshiftEngaged: Boolean = timeshift.engaged.value,
+    ): List<String> = playerControlOrder(canZap, seekablePlayback, pipButtonVisible(), timeshiftEngaged,
+        profileSwitchAvailable(), dvrRecordVisible(), teletextVisible())
+
     private fun showControlsFocused() {
         zapBar.hide()  // M446
-        val order = playerControlOrder(!seekablePlayback && live.uuids.size > 1, seekablePlayback, pipButtonVisible(), timeshift.engaged.value, profileSwitchAvailable(), dvrRecordVisible(), teletextVisible())
+        val order = currentControlOrder()
         controlNavState.value = order.indexOf("play").coerceAtLeast(0)
         pokeControls()
     }
@@ -595,7 +601,8 @@ class PlayerActivity : ComponentActivity() {
                 timeshift.onPaused()
                 // engaging timeshift adds the seek controls (tsrew before play) and shifts the
                 // indices — re-anchor focus on play/pause so it does not "jump" onto seeking
-                val ord = playerControlOrder(!seekablePlayback && live.uuids.size > 1, seekablePlayback, pipButtonVisible(), true, profileSwitchAvailable(), dvrRecordVisible())
+                // M829: teletext was missing here — with the "txt" button shown the focus landed one early
+                val ord = currentControlOrder(timeshiftEngaged = true)
                 controlNavState.value = ord.indexOf("play").coerceAtLeast(0)
             }
             isPlayingState.value = false
@@ -785,7 +792,7 @@ class PlayerActivity : ComponentActivity() {
     // M473 / M669: currentEventId / currentLiveEvent / runningRecordingHere / currentEventRecording in DvrRecordController
 
     /** TV/box (Android TV) — for detecting where the archive choice should be shown. */
-    private fun isTvDevice(): Boolean = isTvUiMode(this)   // M679: DeviceKind.kt
+    private fun isTvDevice(): Boolean = isTvBox   // M679: DeviceKind.kt; M829: the same lazy value
 
     // ===== M657: the core of channel switching (selectChannelOrArchive, resolveArchiveChoice,
     // rememberPlayback, playRecordingFromStart, saveLastLive, switchToIndex) — ChannelSwitcher.kt
@@ -1009,8 +1016,7 @@ class PlayerActivity : ComponentActivity() {
             controlsShown = { controlsShown },
             modernTvActive = { modernTvActive() },
             controlOrder = { canZap ->
-                playerControlOrder(canZap, seekablePlayback, pipButtonVisible(), timeshift.engaged.value,
-                    profileSwitchAvailable(), dvrRecordVisible(), teletextVisible())
+                currentControlOrder(canZap)
             },
             actions = object : PlaybackKeys.Actions {
                 override fun switchLive(delta: Int) { this@PlayerActivity.switchLive(delta) }
@@ -1048,10 +1054,7 @@ class PlayerActivity : ComponentActivity() {
      * is performed only once it settles (M597) or after OK.
      */
     private fun beginScrub(dir: Int) {
-        val order = playerControlOrder(
-            !seekablePlayback && live.uuids.size > 1, seekablePlayback, pipButtonVisible(),
-            timeshift.engaged.value, profileSwitchAvailable(), dvrRecordVisible(), teletextVisible()
-        )
+        val order = currentControlOrder()
         val seekIdx = order.indexOf("seek")
         if (seekIdx < 0) { showControlsFocused(); return }
         val wasOnSeek = controlsShown && controlNavState.value == seekIdx
@@ -1442,7 +1445,7 @@ class PlayerActivity : ComponentActivity() {
         val canZap = directUrl == null && live.uuids.size > 1
         seekablePlayback = directUrl != null
         // the control panel's default highlight = play (not the X)
-        controlNavState.value = playerControlOrder(canZap, seekablePlayback, pipButtonVisible(), timeshift.engaged.value, profileSwitchAvailable(), dvrRecordVisible(), teletextVisible()).indexOf("play").coerceAtLeast(0)
+        controlNavState.value = currentControlOrder(canZap).indexOf("play").coerceAtLeast(0)
         stream.currentStreamUrl = streamUrl
     }
 
@@ -1649,7 +1652,6 @@ class PlayerActivity : ComponentActivity() {
                     seekHint = dvrSeek.hint.value,
                     scrubFrac = scrub.fraction.value,
                     recordingLive = dvr.recording,
-                    recordingStopSec = dvr.progStopSec,
                     recordingOffsetMs = if (dvr.progStartSec > 0 && dvr.realStartSec in 1 until dvr.progStartSec)
                         (dvr.progStartSec - dvr.realStartSec) * 1000 else 0L,
                     onPlayheadMs = { dvr.playheadMsState.value = it },
@@ -1729,7 +1731,7 @@ class PlayerActivity : ComponentActivity() {
                         // play/pause. Left on "seek", the bar showed the seek cursor instead of the
                         // running position the next time PLAY/PAUSE brought the panel back.
                         if (!shown && seekablePlayback && !scrub.busy) {
-                            val order = playerControlOrder(false, true, pipButtonVisible(), timeshift.engaged.value, profileSwitchAvailable(), dvrRecordVisible(), teletextVisible())
+                            val order = currentControlOrder(canZap = false)
                             controlNavState.value = order.indexOf("play").coerceAtLeast(0)
                         }
                     },
@@ -1850,7 +1852,6 @@ class PlayerActivity : ComponentActivity() {
                     error = pin.errorState.value,
                     onDigit = { d -> pin.digit(d) },
                     onBack = { pin.del() },
-                    onCancel = { pin.cancel() },
                     onOpenList = { pin.openList() },
                     gridRow = pin.gridRowState.value,
                     gridCol = pin.gridColState.value,
@@ -2552,7 +2553,7 @@ class PlayerActivity : ComponentActivity() {
      * "skip automatically" — jumps to its end once (going back into it by hand is left alone).
      */
     private fun startCommBreaks(server: sk.tvhclient.shared.model.TvhServer) {
-        CommBreaks.reset()
+        CommBreaks.claim(this)   // M829: reset + this instance owns them
         val mode = CommSkipPref.get(this)
         val id = dvr.commandId
         if (mode == CommSkipPref.OFF || dvr.uuid == null || dvr.recording || id == null ||
@@ -2586,7 +2587,8 @@ class PlayerActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        CommBreaks.reset()   // M798
+        CommBreaks.release(this)   // M798; M829: a newer player instance keeps its breaks
+        liveStartHandler.removeCallbacksAndMessages(null)   // M829: the 12 s start watchdog must not hold the finished activity
         PlayerLogCapture.stop(this)   // M730 / M736: a newer player instance keeps its capture
         pip.destroy() // M578 session + receiver (M653)
         if (onCar) audioFocus.release()
@@ -2618,9 +2620,6 @@ class PlayerActivity : ComponentActivity() {
         private const val HTTP_PAUSE_DROP_MS = 5_000L
         /** M790: a timeshift subscription paused by going to the background is kept this long. */
         private const val HTSP_BG_TIMESHIFT_DROP_MS = 60_000L
-
-        /** M622: releasing libVLC from a worker thread — VlcEngine.releaseVlc. */
-        fun releaseVlc(ctx: android.content.Context, mp: org.videolan.libvlc.MediaPlayer, lib: org.videolan.libvlc.LibVLC?, where: String) = VlcEngine.releaseVlc(ctx, mp, lib, where)
 
         /** M539-fix2: the video surface generation (the AndroidView key) — incrementing it = a new SurfaceView. */
         val videoSurfaceGen = androidx.compose.runtime.mutableStateOf(0)
@@ -2660,7 +2659,6 @@ class PlayerActivity : ComponentActivity() {
         const val EXTRA_DVR_CMD_ID = "dvr_cmd_id"
         const val EXTRA_PROG_START_FRAC = "prog_start_frac"
         const val EXTRA_PROG_STOP_FRAC = "prog_stop_frac"
-        const val EXTRA_REQUIRE_PIN = "require_pin"
         const val EXTRA_DVR_RECORDING = "dvr_recording"
         const val EXTRA_DVR_PROG_START_SEC = "dvr_prog_start_sec"
         const val EXTRA_DVR_PROG_STOP_SEC = "dvr_prog_stop_sec"

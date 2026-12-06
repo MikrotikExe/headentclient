@@ -353,7 +353,6 @@
     <string name="radio_notif_channel">ریڈیو پلے بیک</string>
     <string name="pause">روکیں</string>
     <string name="afr_title">خودکار ریفریش ریٹ (AFR)</string>
-    <string name="afr_note">ڈسپلے کو اسٹریم کے فریم ریٹ کے مطابق بدلتا ہے (مثلاً 25 fps کے لیے 50 Hz) — جھٹکے ختم کرتا ہے۔ سوئچ کرتے وقت اسکرین لمحہ بھر سیاہ ہوتی ہے۔</string>
     <string name="afr_delay_title">فریکوئنسی تبدیلی کے بعد وقفہ</string>
     <string name="pm_pip">تصویر میں تصویر (PiP)</string>
     <string name="set_grp_diag">تشخیص</string>
@@ -393,8 +392,6 @@
     <string name="picon_bg_desc">ڈیفالٹ موجودہ رنگ رکھتا ہے؛ شفاف لوگو براہِ راست دکھاتا ہے۔</string>
     <string name="picon_bg_default">ڈیفالٹ</string>
     <string name="picon_bg_transparent">شفاف</string>
-    <string name="afr_hdr_switch">HDR سوئچنگ کی اجازت دیں</string>
-    <string name="afr_hdr_switch_desc">بند: ریفریش ریٹ صرف بلا تعطل بدلتا ہے (نہ HDMI ری سنک، نہ HDR)۔</string>
     <string name="epg_density">EPG کثافت</string>
     <string name="srv_leave_title">محفوظ کیے بغیر باہر نکلیں؟</string>
     <string name="srv_leave_msg">آپ کی غیر محفوظ شدہ تبدیلیاں ہیں۔ کیا واقعی محفوظ کیے بغیر باہر نکلنا چاہتے ہیں؟</string>

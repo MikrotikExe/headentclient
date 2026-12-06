@@ -54,7 +54,6 @@ internal data class PinArgs(
     val error: Boolean = false,
     val onDigit: (Int) -> Unit = {},
     val onBack: () -> Unit = {},
-    val onCancel: () -> Unit = {},
     val onOpenList: () -> Unit = {},
     val gridRow: Int = 0,
     val gridCol: Int = 0
@@ -78,7 +77,6 @@ internal data class DvrSeekArgs(
     val uuid: String? = null,
     val scrubFrac: Float = 0f,
     val recordingLive: Boolean = false,
-    val recordingStopSec: Long = 0,
     val recordingOffsetMs: Long = 0,
     val onPlayheadMs: (Long) -> Unit = {},
     val seekSeedMs: Long = -1L,

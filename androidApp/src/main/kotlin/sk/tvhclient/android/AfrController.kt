@@ -18,8 +18,7 @@ import org.videolan.libvlc.MediaPlayer
  * default (AfrPref), TV/box only. On exit the preference is returned to the system ([clear]).
  *
  * Phone/tablet (M348): Surface.setFrameRate — the system itself decides whether the panel
- * switches (LTPO smoothly, without a resync). TV/box goes the display-mode way; if
- * switching to HDR is disabled (AfrHdrSwitchPref), only a smooth frame-rate request.
+ * switches (LTPO smoothly, without a resync). TV/box goes the display-mode way.
  *
  * [player] and [videoLayout] are lambdas, because the player is created and destroyed
  * in PlayerActivity (M539 recreate) — the controller never holds its own reference.
@@ -179,23 +178,6 @@ class AfrController(
         if (score(best) == Int.MIN_VALUE) return
         if (best.modeId == cur.modeId) return
         DisplayRatePref.logSwitch(activity, "AFR ${fps} fps", cur, best, candidates)
-        // Switching to HDR is disabled -> no hard mode switch (that triggers an
-        // HDMI re-sync and an HDR flip in the firmware). Instead only a smooth request
-        // for the frame rate; the system grants it only if the panel can do it without a re-sync.
-        if (!AfrHdrSwitchPref.get(activity)) {
-            if (Build.VERSION.SDK_INT >= 31) {
-                findVideoSurface()?.let { surf ->
-                    runCatching {
-                        surf.setFrameRate(
-                            fps,
-                            Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE,
-                            Surface.CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS
-                        )
-                    }
-                }
-            }
-            return
-        }
         runCatching {
             val lp = activity.window.attributes
             // M776: this mode was already asked for and the display did not take it — do not

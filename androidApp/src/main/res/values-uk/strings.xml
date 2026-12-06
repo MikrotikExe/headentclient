@@ -353,7 +353,6 @@
     <string name="radio_notif_channel">Відтворення радіо</string>
     <string name="pause">Пауза</string>
     <string name="afr_title">Автоматична частота оновлення (AFR)</string>
-    <string name="afr_note">Перемикає дисплей під частоту кадрів потоку (напр. 50 Гц для 25 fps) — прибирає посмикування. Під час перемикання екран на мить гасне.</string>
     <string name="afr_delay_title">Пауза після зміни частоти</string>
     <string name="pm_pip">Картинка в картинці (PiP)</string>
     <string name="set_grp_diag">Діагностика</string>
@@ -393,8 +392,6 @@
     <string name="picon_bg_desc">Типово зберігає поточний колір; прозоре показує логотип напряму.</string>
     <string name="picon_bg_default">Типово</string>
     <string name="picon_bg_transparent">Прозоре</string>
-    <string name="afr_hdr_switch">Дозволити перемикання в HDR</string>
-    <string name="afr_hdr_switch_desc">Вимк.: частота змінюється лише безшовно (без HDMI-ресинхронізації та HDR).</string>
     <string name="epg_density">Щільність EPG</string>
     <string name="srv_leave_title">Вийти без збереження?</string>
     <string name="srv_leave_msg">У вас є незбережені зміни. Справді вийти без збереження?</string>

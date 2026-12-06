@@ -667,7 +667,7 @@ object HtspData {
 
     /**
      * M690: the programme of one channel for the next 3 days — getEvents, and if that returns
-     * nothing, the whole schedule via epgQuery ([HtspClient.epgQueryChannel]: getEvents starts at the
+     * nothing, the whole schedule via epgQuery ([epgQueryChannel]: getEvents starts at the
      * channel's now/next pointer, which Tvheadend temporarily clears when EIT and XMLTV events
      * replace each other). The fallback only runs for channels that came back empty, so channels
      * with a normal EPG are queried exactly as before.

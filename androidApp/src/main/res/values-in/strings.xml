@@ -353,7 +353,6 @@
     <string name="radio_notif_channel">Pemutaran radio</string>
     <string name="pause">Jeda</string>
     <string name="afr_title">Kecepatan refresh otomatis (AFR)</string>
-    <string name="afr_note">Mengalihkan layar sesuai frame rate stream (mis. 50 Hz untuk 25 fps) — menghilangkan judder. Layar gelap sesaat saat beralih.</string>
     <string name="afr_delay_title">Jeda setelah perubahan frekuensi</string>
     <string name="pm_pip">Gambar dalam gambar (PiP)</string>
     <string name="set_grp_diag">Diagnostik</string>
@@ -393,8 +392,6 @@
     <string name="picon_bg_desc">Bawaan mempertahankan warna saat ini; transparan menampilkan logo langsung.</string>
     <string name="picon_bg_default">Bawaan</string>
     <string name="picon_bg_transparent">Transparan</string>
-    <string name="afr_hdr_switch">Izinkan beralih ke HDR</string>
-    <string name="afr_hdr_switch_desc">Mati: laju penyegaran hanya berubah mulus (tanpa re-sync HDMI atau beralih HDR).</string>
     <string name="epg_density">Kepadatan EPG</string>
     <string name="srv_leave_title">Keluar tanpa menyimpan?</string>
     <string name="srv_leave_msg">Ada perubahan yang belum disimpan. Yakin ingin keluar tanpa menyimpan?</string>

@@ -353,7 +353,6 @@
     <string name="radio_notif_channel">रेडियो प्लेबैक</string>
     <string name="pause">रोकें</string>
     <string name="afr_title">स्वचालित रिफ्रेश दर (AFR)</string>
-    <string name="afr_note">डिस्प्ले को स्ट्रीम की फ्रेम दर से मिलाता है (जैसे 25 fps के लिए 50 Hz) — झटके हटाता है। स्विच करते समय स्क्रीन पल भर काली होती है।</string>
     <string name="afr_delay_title">फ़्रीक्वेंसी बदलने के बाद विराम</string>
     <string name="pm_pip">पिक्चर-इन-पिक्चर (PiP)</string>
     <string name="set_grp_diag">निदान</string>
@@ -393,8 +392,6 @@
     <string name="picon_bg_desc">डिफ़ॉल्ट मौजूदा रंग रखता है; पारदर्शी लोगो सीधे दिखाता है।</string>
     <string name="picon_bg_default">डिफ़ॉल्ट</string>
     <string name="picon_bg_transparent">पारदर्शी</string>
-    <string name="afr_hdr_switch">HDR स्विचिंग की अनुमति दें</string>
-    <string name="afr_hdr_switch_desc">बंद: रिफ्रेश दर केवल बिना रुकावट बदलती है (कोई HDMI री-सिंक या HDR फ्लिप नहीं)।</string>
     <string name="epg_density">EPG घनत्व</string>
     <string name="srv_leave_title">बिना सहेजे बाहर निकलें?</string>
     <string name="srv_leave_msg">आपके पास सहेजे नहीं गए बदलाव हैं। क्या आप वाकई बिना सहेजे बाहर निकलना चाहते हैं?</string>

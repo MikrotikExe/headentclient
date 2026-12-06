@@ -12,9 +12,14 @@ import android.content.res.Configuration
  * hunted down everywhere. Returns true on Android TV / Google TV, false otherwise.
  */
 internal fun isTvUiMode(ctx: Context): Boolean {
-    val um = ctx.getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager
-    return um?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
+    // M829: currentModeType is a Binder call and this is asked on every key press and recomposition;
+    // TV vs. not-TV does not change while the process lives, so the answer is kept after the first query
+    tvUiModeCached?.let { return it }
+    val um = ctx.getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager ?: return false
+    return (um.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION).also { tvUiModeCached = it }
 }
+
+@Volatile private var tvUiModeCached: Boolean? = null
 
 /**
  * Android Automotive OS (a car's infotainment system). The app runs there as a parked video app:

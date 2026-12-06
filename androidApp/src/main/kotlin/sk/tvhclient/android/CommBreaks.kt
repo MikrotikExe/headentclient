@@ -56,10 +56,25 @@ object CommBreaks {
     /** Skips to [offerEnd]; set by the player that owns the recording. */
     var onSkip: ((Long) -> Unit)? = null
 
+    /** M829: the player instance that took the breaks over last ([claim]). */
+    private var owner: Any? = null
+
     fun reset() {
         ranges.value = emptyList()
         offerEnd.value = null
         onSkip = null
+        owner = null
+    }
+
+    /** M829: a starting player empties the breaks and becomes their owner. */
+    fun claim(owner: Any) {
+        reset()
+        this.owner = owner
+    }
+
+    /** M829: resets only when [owner] is still the owner — a late onDestroy of an old player keeps the new player's breaks. */
+    fun release(owner: Any) {
+        if (this.owner === owner) reset()
     }
 
     /** The offer was taken (OK on the remote, a tap on the pill). Returns false when there was none. */

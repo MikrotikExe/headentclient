@@ -353,7 +353,6 @@
     <string name="radio_notif_channel">Přehrávání rádia</string>
     <string name="pause">Pauza</string>
     <string name="afr_title">Automatická obnovovací frekvence (AFR)</string>
-    <string name="afr_note">Přepne displej podle snímkové frekvence streamu (např. 50 Hz pro 25 fps vysílání) — odstraní trhání obrazu. Při přepnutí obrazovka na chvíli ztmavne.</string>
     <string name="afr_delay_title">Pauza po změně frekvence</string>
     <string name="pm_pip">Obraz v obraze (PiP)</string>
     <string name="set_grp_diag">Diagnostika</string>
@@ -393,8 +392,6 @@
     <string name="picon_bg_desc">Výchozí ponechá současnou barvu; průhledné zobrazí logo přímo.</string>
     <string name="picon_bg_default">Výchozí</string>
     <string name="picon_bg_transparent">Průhledné</string>
-    <string name="afr_hdr_switch">Povolit přepnutí do HDR</string>
-    <string name="afr_hdr_switch_desc">Vypnuto: frekvence se mění jen plynule (bez HDMI re-syncu a přepnutí do HDR).</string>
     <string name="epg_density">Hustota EPG</string>
     <string name="srv_leave_title">Odejít bez uložení?</string>
     <string name="srv_leave_msg">Máte neuložené změny. Opravdu chcete odejít bez uložení?</string>

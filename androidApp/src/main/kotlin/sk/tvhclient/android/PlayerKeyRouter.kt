@@ -248,7 +248,12 @@ internal class PlayerKeyRouter(
 
         // 3) The track menu is open (audio/subtitles) -> we do the navigating (up/down + OK)
         if (actions.trackMenuOpen) {
-            if (DialogKeys.verticalList(kc, down, event, count = tracks.menuIds(actions.htspStream).size, sel = tracks.navIndex,
+            // M829: menuIds() asks libVLC for the track lists (JNI, takes the input lock) — only for the
+            // keys verticalList uses the count for; key-up and all other keys ignore it (0 = same result)
+            val needCount = down && (DialogKeys.isOk(kc) || kc == KeyEvent.KEYCODE_DPAD_UP || kc == KeyEvent.KEYCODE_DPAD_DOWN ||
+                kc == KeyEvent.KEYCODE_BACK || kc == KeyEvent.KEYCODE_DPAD_LEFT)
+            val trackCount = if (needCount) tracks.menuIds(actions.htspStream).size else 0
+            if (DialogKeys.verticalList(kc, down, event, count = trackCount, sel = tracks.navIndex,
                     leftCloses = true, passVolume = true,
                     onOk = { actions.selectTrackAtNav() }, onBack = { actions.closeTrackMenu() })) return true
             return null

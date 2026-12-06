@@ -353,7 +353,6 @@
     <string name="radio_notif_channel">Възпроизвеждане на радио</string>
     <string name="pause">Пауза</string>
     <string name="afr_title">Автоматична честота на опресняване (AFR)</string>
-    <string name="afr_note">Превключва дисплея според кадрите на потока (напр. 50 Hz за 25 fps) — премахва накъсването. Екранът за миг притъмнява при превключване.</string>
     <string name="afr_delay_title">Пауза след смяна на честотата</string>
     <string name="pm_pip">Картина в картина (PiP)</string>
     <string name="set_grp_diag">Диагностика</string>
@@ -393,8 +392,6 @@
     <string name="picon_bg_desc">По подразбиране запазва текущия цвят; прозрачно показва логото директно.</string>
     <string name="picon_bg_default">По подразбиране</string>
     <string name="picon_bg_transparent">Прозрачно</string>
-    <string name="afr_hdr_switch">Разрешаване на превключване към HDR</string>
-    <string name="afr_hdr_switch_desc">Изкл.: честотата се сменя само плавно (без HDMI ресинхронизация и HDR).</string>
     <string name="epg_density">Плътност на EPG</string>
     <string name="srv_leave_title">Изход без запазване?</string>
     <string name="srv_leave_msg">Имате незапазени промени. Наистина ли искате да излезете без запазване?</string>

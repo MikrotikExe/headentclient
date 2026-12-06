@@ -65,6 +65,7 @@ class TeletextController(
         subState.value = -1
         entryState.value = ""
         revealState.value = false
+        session.setOverlayOpen(true)   // M829
         openState.value = true
         onOpened()
         startSideBranch()   // M713: not when the player's own stream carries the teletext
@@ -73,6 +74,7 @@ class TeletextController(
     fun close() {
         if (!openState.value) return
         openState.value = false
+        session.setOverlayOpen(false)   // M829
         entryHandler.removeCallbacks(entryTimeout)
         liveUuid()?.let { lastPage[it] = pageState.value }
         session.stopHttp()

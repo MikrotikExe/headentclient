@@ -30,7 +30,6 @@ class DownloadService : Service() {
     companion object {
         private const val CHANNEL = "downloads"
         private const val NOTIF_ID = 4102
-        @Volatile private var running = false
 
         fun start(c: Context) {
             runCatching {
@@ -46,7 +45,6 @@ class DownloadService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        running = true
         startForegroundCompat(notification(getString(R.string.dl_state_running), 0, true))
         if (worker?.isAlive != true) {
             worker = Thread({
@@ -59,13 +57,11 @@ class DownloadService : Service() {
     }
 
     override fun onDestroy() {
-        running = false
         runCatching { wake?.takeIf { it.isHeld }?.release() }
         super.onDestroy()
     }
 
     private fun finish() {
-        running = false
         runCatching { wake?.takeIf { it.isHeld }?.release() }
         runCatching { if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE) else @Suppress("DEPRECATION") stopForeground(true) }
         stopSelf()

@@ -46,9 +46,6 @@ internal class VlcEngine(
     private var pendingPlayAfterAttach = false
     private val destroyedLatch = CountDownLatch(1)
 
-    /** The player, if it exists and has not been shut down (for the controllers). */
-    fun live(): MediaPlayer? = if (!tornDown && ready) player else null
-
     /**
      * M688: detach the video surface from the player on the main thread, while the surface still exists.
      *
@@ -323,27 +320,6 @@ internal class VlcEngine(
                         }.getOrNull()
                     } finally { rl.unlock() }
                     mainHandler.post { onResult(info) }
-                }
-            }
-        }
-
-        /**
-         * M775: how many pictures the video output has shown so far (libVLC statistics), read OFF the
-         * main thread like [videoInfoAsync]; null = not readable. Two readings give the real frame rate
-         * when the track itself does not state one.
-         */
-        fun displayedPicturesAsync(mp: MediaPlayer, onResult: (Int?) -> Unit) {
-            runCatching {
-                queryExec.execute {
-                    val rl = nativeCallLock.readLock()
-                    rl.lock()
-                    val n = try {
-                        runCatching {
-                            val m = mp.media ?: return@runCatching null
-                            try { m.stats?.displayedPictures } finally { runCatching { m.release() } }
-                        }.getOrNull()
-                    } finally { rl.unlock() }
-                    mainHandler.post { onResult(n) }
                 }
             }
         }

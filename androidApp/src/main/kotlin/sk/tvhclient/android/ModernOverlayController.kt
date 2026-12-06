@@ -81,7 +81,6 @@ internal class ModernOverlayController(
     /** Timeshift navigation mode: target position of the seek cursor (ms behind live) while navigating, null = none. */
     val seekCursorMs = mutableStateOf<Long?>(null)
     private var commitJob: Job? = null
-    private var okLong = false
     // OK from playback: we open the overlay only on OK-UP, so it does not flash when OK is held (M328)
     private var okPending = false
 
@@ -309,7 +308,7 @@ internal class ModernOverlayController(
                         // Holding OK on a card = options for the FOCUSED channel
                         // (Info / Play from start / Lock) — M338. The big list
                         // stays reachable via More -> Channels and a long OK from plain playback.
-                        okLong = false   // the activity's okLongFired swallows the OK-up
+                        // the activity's okLongFired swallows the OK-up
                         actions.openChannelContextMenu(card.value)
                     }
                     return true
@@ -332,8 +331,7 @@ internal class ModernOverlayController(
         } else {
             when (kc) {
                 KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
-                    if (!okLong) activate()
-                    okLong = false
+                    activate()
                     return true
                 }
                 KeyEvent.KEYCODE_BACK -> return true

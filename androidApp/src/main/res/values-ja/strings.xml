@@ -353,7 +353,6 @@
     <string name="radio_notif_channel">ラジオ再生</string>
     <string name="pause">一時停止</string>
     <string name="afr_title">自動リフレッシュレート (AFR)</string>
-    <string name="afr_note">ストリームのフレームレートに合わせて画面を切り替えます（例: 25fps → 50Hz）— カクつきを解消。切替時に画面が一瞬暗転します。</string>
     <string name="afr_delay_title">リフレッシュレート変更後に一時停止</string>
     <string name="pm_pip">ピクチャーインピクチャー (PiP)</string>
     <string name="set_grp_diag">診断</string>
@@ -393,8 +392,6 @@
     <string name="picon_bg_desc">「既定」は現在の色を維持、「透明」はロゴをそのまま表示します。</string>
     <string name="picon_bg_default">既定</string>
     <string name="picon_bg_transparent">透明</string>
-    <string name="afr_hdr_switch">HDR切り替えを許可</string>
-    <string name="afr_hdr_switch_desc">オフ：リフレッシュレートはシームレスな場合のみ変更（HDMI再同期やHDR切替なし）。</string>
     <string name="epg_density">番組表の密度</string>
     <string name="srv_leave_title">保存せずに閉じますか？</string>
     <string name="srv_leave_msg">保存されていない変更があります。本当に保存せずに閉じますか？</string>

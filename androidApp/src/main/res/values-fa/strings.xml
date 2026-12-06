@@ -353,7 +353,6 @@
     <string name="radio_notif_channel">پخش رادیو</string>
     <string name="pause">مکث</string>
     <string name="afr_title">نرخ تازه‌سازی خودکار (AFR)</string>
-    <string name="afr_note">نمایشگر را با نرخ فریم جریان هماهنگ می‌کند (مثلاً ۵۰ هرتز برای ۲۵ فریم) — لرزش تصویر را حذف می‌کند. هنگام تعویض، صفحه لحظه‌ای سیاه می‌شود.</string>
     <string name="afr_delay_title">مکث پس از تغییر فرکانس</string>
     <string name="pm_pip">تصویر در تصویر (PiP)</string>
     <string name="set_grp_diag">عیب‌یابی</string>
@@ -393,8 +392,6 @@
     <string name="picon_bg_desc">پیش‌فرض رنگ فعلی را نگه می‌دارد؛ شفاف لوگو را مستقیم نشان می‌دهد.</string>
     <string name="picon_bg_default">پیش‌فرض</string>
     <string name="picon_bg_transparent">شفاف</string>
-    <string name="afr_hdr_switch">اجازهٔ تغییر به HDR</string>
-    <string name="afr_hdr_switch_desc">خاموش: نرخ نوسازی فقط بدون وقفه تغییر می‌کند (بدون همگام‌سازی مجدد HDMI یا HDR).</string>
     <string name="epg_density">تراکم EPG</string>
     <string name="srv_leave_title">خروج بدون ذخیره؟</string>
     <string name="srv_leave_msg">تغییرات ذخیره‌نشده دارید. واقعاً می‌خواهید بدون ذخیره خارج شوید؟</string>

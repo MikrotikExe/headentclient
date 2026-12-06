@@ -45,6 +45,15 @@ class TeletextSession(private val ctx: Context) {
     val pageVersion = mutableStateOf(0)
     val httpNoTeletext = mutableStateOf(false)
 
+    /** M829: the teletext overlay is on the screen (set by TeletextController) — only then is every page announced. */
+    @Volatile private var overlayOpen = false
+
+    /** M829: the overlay opened / closed (main thread). Opening redraws once with the pages collected so far. */
+    fun setOverlayOpen(open: Boolean) {
+        overlayOpen = open
+        if (open) pageVersion.value++
+    }
+
     private var httpJob: Job? = null
     private var mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
 
@@ -52,7 +61,11 @@ class TeletextSession(private val ctx: Context) {
         decoder.onPageUpdated = { _ ->
             // M567 (audit): the diagnostic log of the first page was removed — in normal operation
             // it only filled up the diagnostic record on every channel
-            mainHandler.post { pageVersion.value++ ; if (!availableState.value) availableState.value = true }
+            // M829: pages arrive the whole time the channel plays; the main thread is woken only
+            // while somebody draws them (the overlay) or the channel is not yet known to have teletext
+            if (overlayOpen || !availableState.value) {
+                mainHandler.post { pageVersion.value++ ; if (!availableState.value) availableState.value = true }
+            }
         }
         decoder.onSubtitlePage = { pg -> onSubtitlePage(pg) }   // M808
     }

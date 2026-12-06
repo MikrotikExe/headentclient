@@ -353,7 +353,6 @@
     <string name="radio_notif_channel">تشغيل الراديو</string>
     <string name="pause">إيقاف مؤقت</string>
     <string name="afr_title">معدل التحديث التلقائي (AFR)</string>
-    <string name="afr_note">يبدّل الشاشة حسب معدل إطارات البث (مثلاً 50 هرتز لبث 25 إطارًا) — يزيل التقطيع. تسودّ الشاشة لحظة عند التبديل.</string>
     <string name="afr_delay_title">إيقاف مؤقت بعد تغيير التردد</string>
     <string name="pm_pip">صورة داخل صورة (PiP)</string>
     <string name="set_grp_diag">التشخيص</string>
@@ -393,8 +392,6 @@
     <string name="picon_bg_desc">الافتراضي يبقي اللون الحالي؛ الشفاف يعرض الشعار مباشرة.</string>
     <string name="picon_bg_default">افتراضي</string>
     <string name="picon_bg_transparent">شفاف</string>
-    <string name="afr_hdr_switch">السماح بالتبديل إلى HDR</string>
-    <string name="afr_hdr_switch_desc">إيقاف: تتغير سرعة التحديث بسلاسة فقط (دون إعادة مزامنة HDMI أو تبديل HDR).</string>
     <string name="epg_density">كثافة دليل البرامج</string>
     <string name="srv_leave_title">المغادرة دون حفظ؟</string>
     <string name="srv_leave_msg">لديك تغييرات غير محفوظة. هل تريد فعلًا المغادرة دون حفظ؟</string>

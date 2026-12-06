@@ -353,7 +353,6 @@
     <string name="radio_notif_channel">Rádió lejátszása</string>
     <string name="pause">Szünet</string>
     <string name="afr_title">Automatikus képfrissítés (AFR)</string>
-    <string name="afr_note">A kijelzőt a stream képkockasebességéhez igazítja (pl. 50 Hz 25 fps-hez) — megszünteti az akadozást. Váltáskor a képernyő rövid időre elsötétül.</string>
     <string name="afr_delay_title">Szünet frissítésváltás után</string>
     <string name="pm_pip">Kép a képben (PiP)</string>
     <string name="set_grp_diag">Diagnosztika</string>
@@ -393,8 +392,6 @@
     <string name="picon_bg_desc">Az alapértelmezett megtartja a jelenlegi színt; az átlátszó közvetlenül mutatja a logót.</string>
     <string name="picon_bg_default">Alapértelmezett</string>
     <string name="picon_bg_transparent">Átlátszó</string>
-    <string name="afr_hdr_switch">HDR-váltás engedélyezése</string>
-    <string name="afr_hdr_switch_desc">Ki: a frissítés csak zökkenőmentesen vált (nincs HDMI újraszinkron és HDR-váltás).</string>
     <string name="epg_density">EPG sűrűség</string>
     <string name="srv_leave_title">Kilépés mentés nélkül?</string>
     <string name="srv_leave_msg">Nem mentett módosításai vannak. Biztosan mentés nélkül lép ki?</string>

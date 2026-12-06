@@ -751,10 +751,6 @@ internal fun playRadio(
         putExtra(PlayerActivity.EXTRA_PROG_START, row.nowStart)
         putExtra(PlayerActivity.EXTRA_PROG_STOP, row.nowStop)
         putExtra(PlayerActivity.EXTRA_PROG_TITLE, row.nowTitle ?: "")
-        putExtra(
-            PlayerActivity.EXTRA_REQUIRE_PIN,
-            ParentalLock.channelNeedsPin(context, server.id, row.channel.uuid)
-        )
     }
     context.startActivity(intent)
 }

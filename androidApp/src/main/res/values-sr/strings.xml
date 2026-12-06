@@ -353,7 +353,6 @@
     <string name="radio_notif_channel">Репродукција радија</string>
     <string name="pause">Пауза</string>
     <string name="afr_title">Аутоматска стопа освежавања (AFR)</string>
-    <string name="afr_note">Пребацује екран према броју кадрова стрима (нпр. 50 Hz за 25 fps) — уклања трзање. Екран накратко потамни при пребацивању.</string>
     <string name="afr_delay_title">Пауза након промене фреквенције</string>
     <string name="pm_pip">Слика у слици (PiP)</string>
     <string name="set_grp_diag">Дијагностика</string>
@@ -393,8 +392,6 @@
     <string name="picon_bg_desc">Подразумевано задржава тренутну боју; провидно приказује лого директно.</string>
     <string name="picon_bg_default">Подразумевано</string>
     <string name="picon_bg_transparent">Провидно</string>
-    <string name="afr_hdr_switch">Дозволи пребацивање у HDR</string>
-    <string name="afr_hdr_switch_desc">Искључено: учесталост се мења само глатко (без HDMI ре-синка и HDR-а).</string>
     <string name="epg_density">Густина EPG-а</string>
     <string name="srv_leave_title">Изаћи без чувања?</string>
     <string name="srv_leave_msg">Имате несачуване измене. Да ли заиста желите да изађете без чувања?</string>

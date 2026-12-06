@@ -30,7 +30,6 @@ class TsMuxer(streams: List<Stream>) {
         val streamId: Int,
         val isVideo: Boolean,
         val language: String,
-        val isSubtitle: Boolean = false,
         val compositionId: Int = 0,
         val ancillaryId: Int = 0,
         val channels: Int = 0,
@@ -109,17 +108,6 @@ class TsMuxer(streams: List<Stream>) {
     private var pmtCc = 0
     private var psiCounter = 0
     private var pmtVersion = 0
-    private var selectedSubEs = -1   // only this subtitle track flows into libVLC (-1 = none)
-
-    // Suppressing a pointless "clear" set right before "content": the broadcast sends a pair
-    // (an empty clear + content ~120 ms behind it). In dense dialogue this doubles the number of
-    // subtitle events and libVLC starts dropping them. We hold the clear back: if content arrives right away,
-    // we discard it (content redraws the whole page anyway); if not (a real pause), we send it.
-    private var heldClearPayload: ByteArray? = null
-    private var heldClearTrack: Track? = null
-    private var heldClearPts: Long? = null
-    private var heldClearDts: Long? = null
-    private val subClearHold = 27000L   // a ~300 ms window for a possible following content
 
     // Rewriting the timestamps onto a continuous output timeline — so that libVLC does not see a backwards/forwards
     // jump on subscriptionSkip (RW/FF). In normal live the offset is constant (= pass-through).
@@ -148,7 +136,6 @@ class TsMuxer(streams: List<Stream>) {
         tracks.clear(); pendingSubs.clear()
         buildTracks(streams)
         pmtVersion = (pmtVersion + 1) and 0x1F
-        heldClearPayload = null; heldClearTrack = null
         return true
     }
 
@@ -157,11 +144,11 @@ class TsMuxer(streams: List<Stream>) {
         var nextPid = 0x1001
         for (s in streams) {
             if (s.type == "DVBSUB") {
-                // We do NOT announce DVB subtitles right away — libVLC over a pipe crashes if the track is
-                // silent at startup (subtitles come sparsely). We add it only when the first subtitle packet arrives.
+                // M829: DVB subtitles are never muxed for libVLC (the app decodes and draws them itself,
+                // HtspSubscription.selectSubtitle); they are only listed for the menu ([subtitleStreams])
                 pendingSubs.add(Track(
                     esIndex = s.index, pid = nextPid++, streamType = 0x06, streamId = 0xBD,
-                    isVideo = false, language = s.language, isSubtitle = true,
+                    isVideo = false, language = s.language,
                     compositionId = s.compositionId, ancillaryId = s.ancillaryId
                 ))
                 continue
@@ -190,15 +177,10 @@ class TsMuxer(streams: List<Stream>) {
      *  Used to build a complete menu that is the same on all devices. */
     fun subtitleStreams(): List<SubtitleInfo> {
         val subs = ArrayList<SubtitleInfo>()
-        for (t in tracks) if (t.isSubtitle) subs.add(SubtitleInfo(t.esIndex, t.language))
         for (t in pendingSubs) subs.add(SubtitleInfo(t.esIndex, t.language))
         subs.sortBy { it.esIndex }
         return subs
     }
-
-    /** Selection of the subtitle track that is actually to be sent to libVLC (esIndex; -1 = none).
-     *  Only ever one is sent — the decoder mixes several DVB subtitles at once. */
-    fun selectSubtitle(esIndex: Int) { selectedSubEs = esIndex }
 
     /** stream_type, PES stream_id, isVideo. null = unsupported type (skip). */
     private fun mapType(t: String): Triple<Int, Int, Boolean>? = when (t) {
@@ -231,55 +213,7 @@ class TsMuxer(streams: List<Stream>) {
      * (the ADTS wrapper) copy the slice, they are small packets.
      */
     fun mux(esIndex: Int, buf: ByteArray, off: Int, len: Int, pts: Long?, dts: Long?, randomAccess: Boolean): ByteArray {
-        var t = trackByEs[esIndex]
-        var activated = ByteArray(0)
-        if (t == null) {
-            val pend = pendingSubs.firstOrNull { it.esIndex == esIndex } ?: return ByteArray(0)
-            // Subtitles: we push ONLY the one selected track into libVLC. Several DVB subtitle
-            // streams at once get mixed by the decoder and every second set is dropped. Ignore unselected ones.
-            if (esIndex != selectedSubEs) return ByteArray(0)
-            pendingSubs.remove(pend)
-            tracks.add(pend)
-            trackByEs = tracks.associateBy { it.esIndex }
-            pmtVersion = (pmtVersion + 1) and 0x1F
-            t = pend
-            activated = flatten(listOf(pat(), pmt()))
-            psiCounter = siInterval
-        } else if (t.isSubtitle && esIndex != selectedSubEs) {
-            return ByteArray(0)   // the subtitle track is no longer selected -> do not mux
-        }
-
-        // Subtitles: the bare segments from HTSP have to be wrapped into a PES data-field; timing via
-        // remapSub (it must not overwrite the common timeline). A pointless clear before content is suppressed.
-        if (t.isSubtitle) {
-            val payload = buf.copyOfRange(off, off + len)
-            if (isSubtitleClear(payload)) {
-                // hold the clear back; if we are already holding something, send that first
-                var pre = ByteArray(0)
-                val hp = heldClearPayload; val ht = heldClearTrack
-                if (hp != null && ht != null) {
-                    val (op, od) = remapSub(heldClearPts, heldClearDts)
-                    pre = emitPes(ht, wrapDvbSub(hp), op, od, false)
-                }
-                heldClearPayload = payload; heldClearTrack = t
-                heldClearPts = pts; heldClearDts = dts
-                return activated + pre
-            } else {
-                heldClearPayload = null; heldClearTrack = null   // content -> the clear is not needed
-                val (op, od) = remapSub(pts, dts)
-                return activated + emitPes(t, wrapDvbSub(payload), op, od, false)
-            }
-        }
-
-        // Video/audio: if we are holding a clear and the pause has elapsed (no content arrived), send it
-        // at the current time, so it does not hang in the past. AAC: an ADTS header in front of every frame.
-        var flushed = ByteArray(0)
-        val hp = heldClearPayload; val ht = heldClearTrack; val hpts = heldClearPts
-        if (hp != null && ht != null && pts != null && hpts != null && pts - hpts >= subClearHold) {
-            val (op, od) = remapSub(pts, dts)
-            flushed = emitPes(ht, wrapDvbSub(hp), op, od, false)
-            heldClearPayload = null; heldClearTrack = null
-        }
+        val t = trackByEs[esIndex] ?: return ByteArray(0)   // unsupported type or a DVB subtitle track (M829)
         val (op, od) = remap(pts, dts)
         // M732 (audit R3): the input A/V offset for the diagnostic log (issue #25)
         if (pts != null) { if (t.isVideo) lastVideoPtsIn = pts else lastAudioPtsIn = pts }
@@ -292,12 +226,10 @@ class TsMuxer(streams: List<Stream>) {
             val au = adtsWrap(t, buf.copyOfRange(off, off + len))
             emitPes(t, au, 0, au.size, op, od, randomAccess)
         } else emitPes(t, buf, off, len, op, od, randomAccess)
-        // M454: `a + b` on a ByteArray creates a new array and copies everything into it.
-        // flushed/activated are empty for an ordinary frame, so the concatenation
-        // meant a pointless copy of the WHOLE TS block on every frame (a large
-        // array -> Large Object Space -> GC every 2-3 s for ~1 s on a Mi Box).
-        return if (flushed.isEmpty() && activated.isEmpty()) body
-        else flushed + activated + body
+        // M454: the TS block is returned as it is — concatenating it with anything meant a copy of
+        // the WHOLE block on every frame (a large array -> Large Object Space -> GC every 2-3 s for
+        // ~1 s on a Mi Box). M829: nothing is put in front of it any more.
+        return body
     }
 
     /** Builds the PES of one track into TS packets (+ periodic PAT/PMT). */
@@ -344,8 +276,7 @@ class TsMuxer(streams: List<Stream>) {
         }
         val pcr = if (pcrWanted != null) maxOf(pcrWanted, lastPcrOut) else null
         // M674: the video PID is silent and audio has already got ahead of the last PCR -> a PCR-only packet before this PES
-        // audio only — subtitles have a PTS (the display time) far ahead of the video, the PCR cannot be derived from them
-        val otherDts = if (dtsNow == null && !t.isSubtitle) (outDts ?: outPts) else null
+        val otherDts = if (dtsNow == null) (outDts ?: outPts) else null
         val prevPcrDts = lastPcrDts
         val stallPcr: Long? = if (otherDts != null && prevPcrDts != null && otherDts - prevPcrDts > PCR_STALL_TICKS) {
             lastPcrDts = otherDts
@@ -398,29 +329,6 @@ class TsMuxer(streams: List<Stream>) {
         return count
     }
 
-    /** A DVB subtitle display-set without a region (0x11) and an object (0x13) = an empty "clear". */
-    private fun isSubtitleClear(p: ByteArray): Boolean {
-        var i = 0
-        while (i + 6 <= p.size) {
-            if ((p[i].toInt() and 0xFF) != 0x0F) break
-            val type = p[i + 1].toInt() and 0xFF
-            if (type == 0x11 || type == 0x13) return false   // has a region/object -> content
-            val segLen = ((p[i + 4].toInt() and 0xFF) shl 8) or (p[i + 5].toInt() and 0xFF)
-            i += 6 + segLen
-        }
-        return true   // no region/object -> an empty set (clear)
-    }
-
-    /** Wraps the bare DVB subtitle payload from HTSP back into the PES data-field format. */
-    private fun wrapDvbSub(payload: ByteArray): ByteArray {
-        val out = ByteArray(payload.size + 3)
-        out[0] = 0x20                       // data_identifier
-        out[1] = 0x00                       // subtitle_stream_id
-        payload.copyInto(out, 2)
-        out[out.size - 1] = 0xFF.toByte()   // end_of_PES_data_field_marker
-        return out
-    }
-
     /**
      * M713: does the payload already start with an ADTS header? Sync word 0xFFF, layer 00 and a
      * frame length that fits the payload (one or more whole ADTS frames).
@@ -452,14 +360,6 @@ class TsMuxer(streams: List<Stream>) {
         out[6] = 0xFC.toByte()                                  // buffer_fullness lo + 1 block
         au.copyInto(out, 7)
         return out
-    }
-
-    /** Remap the subtitle time using the existing offset, without a re-base and without affecting the timeline. */
-    private fun remapSub(pts: Long?, dts: Long?): Pair<Long?, Long?> {
-        if (!hasOffset) return Pair(pts, dts)
-        val outPts = pts?.let { (it - tsOffset).coerceAtLeast(0L) }
-        val outDts = dts?.let { (it - tsOffset).coerceAtLeast(0L) }
-        return Pair(outPts, outDts)
     }
 
     /**
@@ -523,19 +423,8 @@ class TsMuxer(streams: List<Stream>) {
         return psiToTs(patPid, body.toByteArray()) { val c = patCc; patCc = (patCc + 1) and 0x0F; c }
     }
 
-    /** ES_info for a track: audio -> ISO_639_language_descriptor (0x0A); DVB subtitles ->
-     *  subtitling_descriptor (0x59) with the language + composition/ancillary page id. */
+    /** ES_info for a track: audio -> ISO_639_language_descriptor (0x0A). */
     private fun esInfo(t: Track): ByteArray {
-        if (t.isSubtitle && t.language.length == 3) {
-            val l = t.language.lowercase()
-            return byteArrayOf(
-                0x59, 0x08,
-                l[0].code.toByte(), l[1].code.toByte(), l[2].code.toByte(),
-                0x10,                                       // subtitling_type = normal
-                ((t.compositionId ushr 8) and 0xFF).toByte(), (t.compositionId and 0xFF).toByte(),
-                ((t.ancillaryId ushr 8) and 0xFF).toByte(), (t.ancillaryId and 0xFF).toByte()
-            )
-        }
         if (!t.isVideo && t.language.length == 3) {
             val l = t.language.lowercase()
             return byteArrayOf(
@@ -651,9 +540,7 @@ class TsMuxer(streams: List<Stream>) {
         // such a frame went out with no timestamp at all; PTS = DTS instead
         val pts = ptsIn ?: dts
         val hasPts = pts != null
-        // DVB subtitles must have only a PTS (a DTS is invalid for them and some stream sources
-        // send it inconsistently -> sometimes the subtitle shows up, sometimes it does not). We force PTS-only.
-        val hasDts = dts != null && dts != pts && !t.isSubtitle
+        val hasDts = dts != null && dts != pts
         val ptsDtsFlags = if (hasPts && hasDts) 0xC0 else if (hasPts) 0x80 else 0x00
         val headerDataLen = if (hasPts && hasDts) 10 else if (hasPts) 5 else 0
         val pesPayloadLen = 3 + headerDataLen + esLen
@@ -663,9 +550,7 @@ class TsMuxer(streams: List<Stream>) {
         out[3] = (t.streamId and 0xFF).toByte()
         out[4] = ((lenField ushr 8) and 0xFF).toByte()
         out[5] = (lenField and 0xFF).toByte()
-        // the '10' marker; for subtitles also data_alignment_indicator (0x04), so that libVLC correctly
-        // delimits every subtitle display-set
-        out[6] = (if (t.isSubtitle) 0x84 else 0x80).toByte()
+        out[6] = 0x80.toByte()   // the '10' marker
         out[7] = (ptsDtsFlags and 0xC0).toByte()
         out[8] = (headerDataLen and 0xFF).toByte()
         var i = 9

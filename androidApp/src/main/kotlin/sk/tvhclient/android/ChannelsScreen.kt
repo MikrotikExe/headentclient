@@ -743,10 +743,6 @@ private fun playChannel(
         putExtra(PlayerActivity.EXTRA_PROG_START, start)
         putExtra(PlayerActivity.EXTRA_PROG_STOP, stop)
         putExtra(PlayerActivity.EXTRA_PROG_TITLE, title ?: "")
-        putExtra(
-            PlayerActivity.EXTRA_REQUIRE_PIN,
-            ParentalLock.channelNeedsPin(context, Tvh.store.active()?.id, row.channel.uuid)
-        )
     }
     LivePlaylist.setIndexForUuid(row.channel.uuid)
     LastChannel.set(context, Tvh.store.active()?.id, row.channel.uuid)

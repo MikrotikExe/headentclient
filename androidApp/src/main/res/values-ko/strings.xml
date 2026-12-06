@@ -353,7 +353,6 @@
     <string name="radio_notif_channel">라디오 재생</string>
     <string name="pause">일시정지</string>
     <string name="afr_title">자동 주사율 (AFR)</string>
-    <string name="afr_note">스트림의 프레임 레이트에 맞춰 디스플레이를 전환합니다 (예: 25fps → 50Hz) — 화면 떨림 제거. 전환 시 화면이 잠시 꺼집니다.</string>
     <string name="afr_delay_title">주사율 변경 후 일시정지</string>
     <string name="pm_pip">화면 속 화면 (PiP)</string>
     <string name="set_grp_diag">진단</string>
@@ -393,8 +392,6 @@
     <string name="picon_bg_desc">기본값은 현재 색상을 유지하고, 투명은 로고를 그대로 표시합니다.</string>
     <string name="picon_bg_default">기본값</string>
     <string name="picon_bg_transparent">투명</string>
-    <string name="afr_hdr_switch">HDR 전환 허용</string>
-    <string name="afr_hdr_switch_desc">끄기: 재생률은 끊김 없이 가능한 경우에만 변경(HDMI 재동기화·HDR 전환 없음).</string>
     <string name="epg_density">EPG 밀도</string>
     <string name="srv_leave_title">저장하지 않고 나갈까요?</string>
     <string name="srv_leave_msg">저장되지 않은 변경 사항이 있습니다. 정말 저장하지 않고 나가시겠습니까?</string>

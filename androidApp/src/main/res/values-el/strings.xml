@@ -353,7 +353,6 @@
     <string name="radio_notif_channel">Αναπαραγωγή ραδιοφώνου</string>
     <string name="pause">Παύση</string>
     <string name="afr_title">Αυτόματος ρυθμός ανανέωσης (AFR)</string>
-    <string name="afr_note">Προσαρμόζει την οθόνη στον ρυθμό καρέ της ροής (π.χ. 50 Hz για 25 fps) — εξαλείφει το τρεμόπαιγμα. Η οθόνη μαυρίζει στιγμιαία κατά την αλλαγή.</string>
     <string name="afr_delay_title">Παύση μετά την αλλαγή συχνότητας</string>
     <string name="pm_pip">Εικόνα σε εικόνα (PiP)</string>
     <string name="set_grp_diag">Διαγνωστικά</string>
@@ -393,8 +392,6 @@
     <string name="picon_bg_desc">Η προεπιλογή κρατά το τρέχον χρώμα· διαφανές δείχνει το λογότυπο απευθείας.</string>
     <string name="picon_bg_default">Προεπιλογή</string>
     <string name="picon_bg_transparent">Διαφανές</string>
-    <string name="afr_hdr_switch">Να επιτρέπεται η εναλλαγή σε HDR</string>
-    <string name="afr_hdr_switch_desc">Ανενεργό: ο ρυθμός ανανέωσης αλλάζει μόνο ομαλά (χωρίς HDMI re-sync ή HDR).</string>
     <string name="epg_density">Πυκνότητα EPG</string>
     <string name="srv_leave_title">Έξοδος χωρίς αποθήκευση;</string>
     <string name="srv_leave_msg">Έχετε μη αποθηκευμένες αλλαγές. Θέλετε σίγουρα να αποχωρήσετε χωρίς αποθήκευση;</string>

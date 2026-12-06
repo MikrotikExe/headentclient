@@ -353,7 +353,6 @@
     <string name="radio_notif_channel">Radio playback</string>
     <string name="pause">Pause</string>
     <string name="afr_title">Automatic refresh rate (AFR)</string>
-    <string name="afr_note">Switches the display to match the stream frame rate (e.g. 50 Hz for 25 fps broadcasts) — removes judder. The screen goes black for a moment when switching.</string>
     <string name="afr_delay_title">Pause after refresh rate change</string>
     <string name="pm_pip">Picture-in-picture (PiP)</string>
     <string name="set_grp_diag">Diagnostics</string>
@@ -393,8 +392,6 @@
     <string name="picon_bg_desc">Default keeps the current color; transparent shows the logo directly.</string>
     <string name="picon_bg_default">Default</string>
     <string name="picon_bg_transparent">Transparent</string>
-    <string name="afr_hdr_switch">Allow HDR switching</string>
-    <string name="afr_hdr_switch_desc">Off: refresh rate changes only seamlessly (no HDMI re-sync, no HDR flip).</string>
     <string name="epg_density">EPG density</string>
     <string name="srv_leave_title">Leave without saving?</string>
     <string name="srv_leave_msg">You have unsaved changes. Do you really want to leave without saving?</string>
