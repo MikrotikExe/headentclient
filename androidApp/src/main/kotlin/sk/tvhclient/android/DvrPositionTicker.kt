@@ -44,6 +44,10 @@ internal fun DvrPositionTicker(
 ) {
     LaunchedEffect(Unit) {
         var sinceSave = 0
+        // M831: what the save below needs to notice a pause and the end of a seek
+        var wasPlaying = false
+        var lastTickPosMs = -1L
+        var lastSavedPosMs = -1L
         while (true) {
             if (busy()) { kotlinx.coroutines.delay(1000); continue }   // M737 (audit K6)
             val nowMs = System.currentTimeMillis()
@@ -139,12 +143,24 @@ internal fun DvrPositionTicker(
             // The end of available data of an in-progress recording (EOF) is handled by reopenDvrLive (it reopens
             // the stream and continues into newer data). The seek clamp (45 s) keeps the playhead
             // safely behind the live edge, so during normal playback EOF is not hit.
-            // save the position continuously (every ~5s) - from the playback clock (reliable)
+            // save the position continuously - from the playback clock (reliable)
+            // M831: every ~20 s instead of every 5 s (each save rewrites the whole watch_progress file),
+            // and at once when playback was paused or the position jumped (a seek ended: the clock
+            // itself moves by 3 s a tick at most). A position already saved is not written again
+            // (paused). Leaving the player saves as before (PlayerActivity.saveDvrProgress in
+            // onStop/onDestroy and at the end of the recording), and only that tells the server (M796).
             sinceSave++
-            if (sinceSave >= 5 && !askResume()) {
+            val playingNow = player.isPlaying
+            val pausedNow = wasPlaying && !playingNow
+            wasPlaying = playingNow
+            val posNow = posTimeMs()
+            val jumped = !dragging() && lastTickPosMs >= 0L && kotlin.math.abs(posNow - lastTickPosMs) > 5000L
+            if (!dragging()) lastTickPosMs = posNow
+            if ((sinceSave >= 20 || pausedNow || jumped) && !askResume()) {
                 sinceSave = 0
-                if (posTimeMs() > 1000L && curLen > 0 && dvrUuid != null && serverId != null) {
-                    WatchProgress.save(ctx, serverId, dvrUuid, posTimeMs().coerceAtMost(curLen), curLen)
+                if (posNow > 1000L && posNow != lastSavedPosMs && curLen > 0 && dvrUuid != null && serverId != null) {
+                    WatchProgress.save(ctx, serverId, dvrUuid, posNow.coerceAtMost(curLen), curLen)
+                    lastSavedPosMs = posNow
                 }
             }
             kotlinx.coroutines.delay(1000)

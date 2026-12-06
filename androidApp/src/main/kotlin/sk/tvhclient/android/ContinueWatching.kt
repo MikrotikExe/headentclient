@@ -80,13 +80,17 @@ internal fun ContinueWatchingRail(
     // watched for the first time has to be fetched (the first resume is the screen opening)
     androidx.compose.runtime.LaunchedEffect(tick) { if (tick > 1 && dvrVm.serverPaging()) dvrVm.refresh() }
 
+    // M831: one uuid -> recording map per loaded list, built only when something is being watched
+    // (it was a linear search of the whole archive for each of the 60 positions); the first
+    // recording of a uuid wins, as firstOrNull did
+    val byUuid = remember(entries) { lazy(LazyThreadSafetyMode.NONE) { entries.asReversed().associateBy { it.uuid } } }
     val items = remember(entries, tick) {
         WatchProgress.migrateLegacy(ctx, server.id, entries)   // M715
         WatchProgress.recent(ctx, server.id, 60)
             .asSequence()
             .filter { (_, info) -> !info.completed && info.posMs >= 60_000 && info.durMs > 0 }
             .mapNotNull { (uuid, info) ->
-                entries.firstOrNull { it.uuid == uuid }?.let { it to info }
+                byUuid.value[uuid]?.let { it to info }
             }
             .take(10)
             .toList()

@@ -3,11 +3,14 @@ package sk.tvhclient.android
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import sk.tvhclient.shared.Tvh
+import sk.tvhclient.shared.model.DvrClassifier
 import sk.tvhclient.shared.model.DvrEntry
 
 sealed class DvrState {
@@ -38,6 +41,19 @@ data class ArchivePage(
 }
 
 /**
+ * M831: the recordings of one loaded archive sorted into the genre categories (DvrClassifier.classify),
+ * worked out off the main thread. [source] = the list it was made from, [catOf] = the category of
+ * every recording of [source] (same index), [byCat] = category -> its recordings in the order of [source].
+ * Not a data class on purpose: comparing two of them must not walk the whole archive.
+ */
+class DvrCats(
+    val source: List<DvrEntry>,
+    val partial: Boolean,
+    val catOf: List<String>,
+    val byCat: Map<String, List<DvrEntry>>
+)
+
+/**
  * DVR is a read-only archive (deleting/scheduling are admin functions, they are not here).
  * Loads all finished recordings + the list of channels (for the ordering) once;
  * navigation through folders is done by the screen in memory.
@@ -49,6 +65,70 @@ class DvrViewModel : ViewModel() {
 
     private var loadedOnce = false
     private var reloadToken = -1
+
+    // ---- M831: the genre categories, classified off the main thread ----
+    private val _cats = MutableStateFlow<DvrCats?>(null)
+    /**
+     * The categories of the loaded archive; null until the first classification is done. After a
+     * refresh the previous result stays until the new one replaces it (a moment), so the screens
+     * do not lose the genres on every refresh — compare [DvrCats.partial] with the state before use.
+     */
+    val cats: StateFlow<DvrCats?> = _cats
+    /** Waits for the categories of exactly this loaded list ([DvrState.Loaded.entries]). */
+    suspend fun catsFor(entries: List<DvrEntry>): DvrCats = _cats.first { it != null && it.source === entries }!!
+    private var catsJob: kotlinx.coroutines.Job? = null
+    /**
+     * uuid -> (fingerprint of what the category is made from, category). classify() reads only the
+     * genre nibble, the channel name, the title, the subtitle and the description — not the title
+     * corpus and not IMDb (those decide the sub-genres only) — so nothing else invalidates it.
+     */
+    @Volatile private var catMemo: Map<String, Pair<Long, String>> = emptyMap()
+
+    private fun catInputs(e: DvrEntry): Long {
+        var h = e.dvbGenreTop.toLong()
+        h = h * 1000003L + e.channelName.hashCode()
+        h = h * 1000003L + e.dispTitle.hashCode()
+        h = h * 1000003L + e.dispSubtitle.hashCode()
+        h = h * 1000003L + e.dispDescription.hashCode()
+        return h
+    }
+
+    /** No archive on screen (loading, another server, no server): its categories go with it. */
+    private fun dropCats() {
+        catsJob?.cancel()
+        catsJob = null
+        _cats.value = null
+    }
+
+    /** Classifies [st] in the background and publishes the result if [st] is still the loaded state. */
+    private fun classifyAsync(st: DvrState.Loaded) {
+        if (_cats.value?.source === st.entries) return
+        catsJob?.cancel()
+        catsJob = viewModelScope.launch {
+            val res = withContext(Dispatchers.Default) {
+                val old = catMemo
+                val memo = HashMap<String, Pair<Long, String>>()
+                val catOf = ArrayList<String>(st.entries.size)
+                val byCat = LinkedHashMap<String, MutableList<DvrEntry>>()
+                for ((i, e) in st.entries.withIndex()) {
+                    if (i and 0xFF == 0) ensureActive()
+                    val cat = if (e.uuid.isBlank()) DvrClassifier.classify(e) else {
+                        val fp = catInputs(e)
+                        val hit = old[e.uuid]
+                        val c = if (hit != null && hit.first == fp) hit.second else DvrClassifier.classify(e)
+                        if (!st.partial) memo[e.uuid] = fp to c
+                        c
+                    }
+                    catOf.add(cat)
+                    byCat.getOrPut(cat) { ArrayList() }.add(e)
+                }
+                // a part of the archive (server paging) is small — the memo of the whole one is let go
+                catMemo = memo
+                DvrCats(st.entries, st.partial, catOf, byCat)
+            }
+            if (_state.value === st) _cats.value = res
+        }
+    }
 
     // M589: a refresh in progress (the "Refresh" button) — without it nothing visible happened
     // with an unchanged archive and it looked as if the button did not work.
@@ -74,8 +154,6 @@ class DvrViewModel : ViewModel() {
     private val _page = MutableStateFlow<ArchivePage?>(null)
     /** The page of "All recordings" shown last (server paging only). */
     val page: StateFlow<ArchivePage?> = _page
-    private val _pageLoading = MutableStateFlow(false)
-    val pageLoading: StateFlow<Boolean> = _pageLoading
     private var pageJob: kotlinx.coroutines.Job? = null
 
     /** Loads page [index] of "All recordings" from the server; the shown page stays until it arrives. */
@@ -84,7 +162,6 @@ class DvrViewModel : ViewModel() {
         val size = ArchivePagePref.size(appCtx)
         if (size <= 0 || server.connectionMode == "htsp") { _page.value = null; return }
         pageJob?.cancel()
-        _pageLoading.value = true
         pageJob = viewModelScope.launch {
             try {
                 val res = withContext(Dispatchers.IO) {
@@ -109,8 +186,6 @@ class DvrViewModel : ViewModel() {
             } catch (e: Exception) {
                 runCatching { CrashLogger.report(appCtx, "DvrViewModel.loadPage", e) }
                 _refreshFailed.value = _refreshFailed.value + 1   // the old page stays, the screen says so
-            } finally {
-                _pageLoading.value = false
             }
         }
     }
@@ -236,6 +311,14 @@ class DvrViewModel : ViewModel() {
         _page.value?.let { loadPage(it.index) }   // M792: the shown page as well
     }
 
+    /** M831: what one load brings from the server (it was a List<Any> read back with unchecked casts). */
+    private class Fetched(
+        val entries: List<DvrEntry>,
+        val order: Map<String, Int>,
+        val picons: Map<String, String?>,
+        val recording: List<DvrEntry>
+    )
+
     /** M738: the running load (a new one cancels it) and the server the loaded data belongs to. */
     private var loadJob: kotlinx.coroutines.Job? = null
     private var loadedFor: String? = null
@@ -244,15 +327,17 @@ class DvrViewModel : ViewModel() {
         val server = Tvh.store.active()
         if (server == null) {
             _state.value = DvrState.NoServer
+            dropCats()   // M831
             _refreshing.value = false
             return
         }
         if (refreshing) _refreshing.value = true
         // M738 (audit B14): another server than the data on screen -> nothing of the old one may stay
         // (a slow load of server A used to land after the switch to B and show A's recordings)
-        if (loadedFor != null && loadedFor != server.id) _state.value = DvrState.Loading
+        if (loadedFor != null && loadedFor != server.id) { _state.value = DvrState.Loading; dropCats() }   // M831
         if (showLoading && _state.value !is DvrState.Loaded) {
             _state.value = DvrState.Loading
+            dropCats()   // M831
         }
         // M792: with server paging only the recordings of the last days are loaded (see [lightEntries]),
         // unless a section that needs the whole archive is open
@@ -265,7 +350,7 @@ class DvrViewModel : ViewModel() {
             val me = coroutineContext[kotlinx.coroutines.Job]
             fun current() = loadJob == null || loadJob === me
             try {
-                suspend fun fetch(): List<Any> = withContext(Dispatchers.IO) {
+                suspend fun fetch(): Fetched = withContext(Dispatchers.IO) {
                     val api = Tvh.apiFor(server)
                     try {
                         val e = if (light) lightEntries(server, api, window) else Tvh.fetchDvrFinished(server, api)
@@ -278,7 +363,7 @@ class DvrViewModel : ViewModel() {
                         val picons = channels.associate {
                             it.name to Tvh.piconUrl(server, it.iconPublicUrl)
                         }
-                        listOf(e, order, picons, rec)
+                        Fetched(e, order, picons, rec)
                     } finally {
                         api.close()
                     }
@@ -302,14 +387,15 @@ class DvrViewModel : ViewModel() {
                 }
                 if (Tvh.store.active()?.id != server.id) return@launch   // M738: switched meanwhile
                 loadedFor = server.id
-                @Suppress("UNCHECKED_CAST")
                 _state.value = DvrState.Loaded(
-                    result[0] as List<DvrEntry>,
-                    result[1] as Map<String, Int>,
-                    result[2] as Map<String, String?>,
-                    result[3] as List<DvrEntry>,
+                    result.entries,
+                    result.order,
+                    result.picons,
+                    result.recording,
                     partial = light
                 )
+                // M831: the instance the flow holds (an equal list keeps the old one)
+                (_state.value as? DvrState.Loaded)?.let { classifyAsync(it) }
                 hasWindow = !light || window
                 loadedOnce = true
             } catch (e: kotlinx.coroutines.CancellationException) {

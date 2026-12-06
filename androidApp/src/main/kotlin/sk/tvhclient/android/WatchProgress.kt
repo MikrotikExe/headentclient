@@ -69,8 +69,15 @@ object WatchProgress {
      * from a field the server does not send). Moves such positions to the hex uuid, so nothing
      * saved is lost after the update and HTSP and HTTP share one key. Cheap — only the entries
      * whose numeric key exists are touched.
+     *
+     * M831: once per loaded list — the screens call it whenever they rebuild "recently watched"
+     * (every return from the player) and nothing writes the numeric keys any more, so a second
+     * pass over the same list (thousands of key look-ups over HTSP) finds nothing.
      */
     fun migrateLegacy(context: Context, serverId: String, entries: List<sk.tvhclient.shared.model.DvrEntry>) {
+        val done = migrated
+        if (done != null && done.first == serverId && done.second.get() === entries) return
+        migrated = serverId to java.lang.ref.WeakReference(entries)
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         var ed: android.content.SharedPreferences.Editor? = null
         for (e in entries) {
@@ -85,6 +92,9 @@ object WatchProgress {
         }
         ed?.apply()
     }
+
+    /** M831: the server and the list (by identity, not kept alive) [migrateLegacy] went through last. */
+    @Volatile private var migrated: Pair<String, java.lang.ref.WeakReference<List<sk.tvhclient.shared.model.DvrEntry>>>? = null
 
     /** uuid -> Info for the given server, ordered from the most recently watched. */
     fun recent(context: Context, serverId: String, limit: Int = 100): List<Pair<String, Info>> {

@@ -222,6 +222,7 @@ fun DvrScreen(vm: DvrViewModel = viewModel(), resetSignal: Int = 0) {
     val serverPaged = pageSize > 0 && server0 != null && server0.connectionMode != "htsp"
     val srvPage by vm.page.collectAsState()
     val srvSearch by vm.search.collectAsState()   // M801
+    val dvrCats by vm.cats.collectAsState()   // M831
     var localPage by remember { mutableStateOf(0) }
     LaunchedEffect(serverPaged, pageSize) { if (serverPaged) vm.loadPage(0) }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { vm.releaseFull() } }
@@ -244,10 +245,13 @@ fun DvrScreen(vm: DvrViewModel = viewModel(), resetSignal: Int = 0) {
         imdbTick++
         // the titles of films/series that need looking up — M740 (audit B12): classified off the main
         // thread (thousands of recordings made the phone stutter)
+        // M831: the categories come from the ViewModel (classified once, in the background) — this
+        // waits for the ones of this very list; a newer list restarts the effect
+        val cats = vm.catsFor(s.entries)
         val pending = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
             val p = LinkedHashSet<String>()
-            for (e in s.entries) {
-                val cat = DvrClassifier.classify(e)
+            for ((i, e) in s.entries.withIndex()) {
+                val cat = cats.catOf.getOrNull(i) ?: continue
                 if (cat != DvrClassifier.FILM && cat != DvrClassifier.SERIAL) continue
                 val title = e.title
                 if (ImdbLookup.isCached(title) || !ImdbLookup.worthSearching(title)) continue
@@ -427,10 +431,13 @@ fun DvrScreen(vm: DvrViewModel = viewModel(), resetSignal: Int = 0) {
                             val idx = localPage.coerceIn(0, pages - 1)
                             ArchivePager(idx, pages, sorted.size, sorted.drop(idx * pageSize).take(pageSize), onGo = { localPage = it })
                         }
+                        // M831: the genre categories are classified by the ViewModel in the background;
+                        // null = not ready yet (the previous ones are kept over a refresh)
+                        val byCat = dvrCats?.takeIf { it.partial == s.partial }?.byCat
                         androidx.compose.runtime.key(corpusReady, imdbTick) {
                             DvrContent(s.entries, s.channelOrder, s.channelPicons, nav, context, progressTick, viewMode = viewMode, onNav = { nav = it },
                                 recording = s.recording,   // M728
-                                partial = s.partial && serverPaged, pager = pager)
+                                partial = s.partial && serverPaged, pager = pager, byCatOrNull = byCat)
                         }
                     }
                 }
@@ -454,7 +461,9 @@ private fun DvrContent(
     /** M792: [entries] are only a part of the archive (server paging) — no counts, every genre offered. */
     partial: Boolean = false,
     /** M792: the page of "All recordings" (null = no paging). */
-    pager: ArchivePager? = null
+    pager: ArchivePager? = null,
+    /** M831: category -> its recordings (DvrViewModel.cats); null = still being classified. */
+    byCatOrNull: Map<String, List<DvrEntry>>? = null
 ) {
     val server = remember { Tvh.store.active() }
     val timersOn = TimersPref.stateOf(context).value   // M696
@@ -469,21 +478,27 @@ private fun DvrContent(
     val profileNames = rememberProfileNames(server, profilesOn)
     val piconLoader = remember(server?.id) { PiconImageLoader.get(context, server) }
     // Classification is expensive (stripping diacritics + regexes over title/subtitle/description/channel).
-    // Classify each recording ONCE per load (memoised by entries), not on
-    // every recomposition/navigation - with ~7000 recordings it otherwise stuttered on every click.
+    // M831: it is done by the ViewModel off the main thread and memoised by recording
+    // (DvrViewModel.cats) — here it used to run during composition, once per recording and load.
     // M802 (issue #36): the recordings downloaded to this device (of the active server)
     val dlItems = if (DownloadPref.enabledState(context).value) DownloadStore.forServer(server?.id) else emptyList()
-    val catOf = remember(entries) { entries.associateWith { DvrClassifier.classify(it) } }
-    val byCatAll = remember(entries) { entries.groupBy { catOf.getValue(it) } }
+    val byCatAll: Map<String, List<DvrEntry>> = byCatOrNull ?: emptyMap()
+    // M831: uuid -> recording, one map per loaded list (it was rebuilt on every return from the
+    // player), built only when a watched position is looked up
+    val byUuid = remember(entries) { lazy(LazyThreadSafetyMode.NONE) { entries.associateBy { it.uuid } } }
+    // M831: a genre folder opened before the categories are ready waits for them
+    if (byCatOrNull == null && (nav is DvrNav.Category || nav is DvrNav.Subgenre || nav is DvrNav.Series)) {
+        LoadingStatus()
+        return
+    }
     when (nav) {
         is DvrNav.Root -> {
             // Folders: Recently watched + By channel + categories
             val byCat = byCatAll
             val recentCount = remember(progressTick, entries) {
                 if (server == null) 0 else {
-                    val uuids = entries.mapTo(HashSet()) { it.uuid }
                     WatchProgress.migrateLegacy(context, server.id, entries)   // M715
-                    WatchProgress.recent(context, server.id).count { it.first in uuids }
+                    WatchProgress.recent(context, server.id).count { byUuid.value.containsKey(it.first) }
                 }
             }
             val cats = if (partial) DvrClassifier.order else DvrClassifier.order.filter { byCat.containsKey(it) }
@@ -634,9 +649,8 @@ private fun DvrContent(
         is DvrNav.Recent -> {
             val list = remember(progressTick, entries) {
                 if (server == null) emptyList() else {
-                    val byUuid = entries.associateBy { it.uuid }
                     WatchProgress.migrateLegacy(context, server.id, entries)   // M715
-                    WatchProgress.recent(context, server.id).mapNotNull { byUuid[it.first] }
+                    WatchProgress.recent(context, server.id).mapNotNull { byUuid.value[it.first] }
                 }
             }
             RecordingList(list, context, progressTick, header = stringResource(R.string.dvr_recent), viewMode = viewMode)
@@ -872,7 +886,8 @@ private fun RecordingList(
             item("hdr") { Header(header) }
             for ((key, day) in days) {
                 if (dayHeaders) item("day_$key") { DayHeader(dayLabel(day)) }
-                items(day, key = { it.uuid }) { entry ->
+                items(day.size, key = { i -> recKey(day[i], i) }) { i ->   // M831
+                    val entry = day[i]
                     RecordingRow(entry, context, progressTick, onPlay)
                 }
             }
@@ -886,7 +901,8 @@ private fun RecordingList(
                 item(key = "hdr", span = { GridItemSpan(maxLineSpan) }) { Header(header) }
                 for ((key, day) in days) {
                     if (dayHeaders) item(key = "day_$key", span = { GridItemSpan(maxLineSpan) }) { DayHeader(dayLabel(day)) }
-                    gridItems(day, key = { it.uuid }) { entry ->
+                    items(day.size, key = { i -> recKey(day[i], i) }) { i ->   // M831
+                        val entry = day[i]
                         RecordingCard(entry, context, progressTick, onPlay)
                     }
                 }
@@ -894,6 +910,14 @@ private fun RecordingList(
         }
     }
 }
+
+/**
+ * M831: the key of a recording in the archive lists and grids. Recordings without a uuid are kept
+ * by the de-duplication, and two of them under the same (empty) key crash the lazy list — such a
+ * recording gets a key made of what identifies it and its place in the list.
+ */
+private fun recKey(e: DvrEntry, index: Int): String =
+    e.uuid.ifBlank { "_nouuid|${e.start}|${e.channelName}|${e.dispTitle}|$index" }
 
 /** M728: the day separator in "All recordings" (smaller than a section header). */
 @Composable
@@ -1387,9 +1411,13 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
     // M721: one load per opening — `refresh` right after `loadIfNeeded` fetched everything twice
     // (and, before M721, closed the shared HTSP connection under the first load).
     LaunchedEffect(Unit) { if (!vm.loadIfNeeded()) vm.refresh() }
+    // M831: the sub-genres are remembered below and depend on the title corpus -> its arrival is a state
+    var corpusReady by remember { mutableStateOf(DvrClassifier.hasCorpus()) }
     LaunchedEffect(Unit) {
-        if (!DvrClassifier.hasCorpus())
+        if (!DvrClassifier.hasCorpus()) {
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { loadCorpusFromAssets(context) }
+            corpusReady = DvrClassifier.hasCorpus()
+        }
     }
 
     // M792: the archive paged (ArchivePagePref) — see DvrViewModel.loadPage / ensureFull
@@ -1422,7 +1450,11 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
     val entries = loaded.entries
     // M792: only a part of the archive is loaded (server paging): every genre is offered, without counts
     val partial = loaded.partial
-    val byCat = remember(entries) { entries.groupBy { DvrClassifier.classify(it) } }
+    // M831: the genre categories are classified by the ViewModel off the main thread (it used to be
+    // done here, during composition, for every recording). Not ready yet = no genres in the rail for a
+    // moment; over a refresh the previous ones are kept until the new ones arrive.
+    val dvrCats = vm.cats.collectAsState().value?.takeIf { realLoaded != null && it.partial == partial }
+    val byCat: Map<String, List<DvrEntry>> = dvrCats?.byCat ?: emptyMap()
     val cats = remember(byCat, partial) { if (partial) DvrClassifier.order else DvrClassifier.order.filter { byCat.containsKey(it) } }
 
     var selKey by remember { mutableStateOf(if (offline) "_downloads" else "all") }
@@ -1466,13 +1498,14 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
         entries.map { it.channelName }.filter { it.isNotBlank() }.distinct()
             .sortedBy { loaded.channelOrder[it] ?: Int.MAX_VALUE }
     }
+    // M831: uuid -> recording, one map per loaded list (it was rebuilt on every return from the player)
+    val byUuid = remember(entries) { lazy(LazyThreadSafetyMode.NONE) { entries.associateBy { it.uuid } } }
     val recent = remember(progressTick, entries) {
         val sid = server?.id
         if (sid == null) emptyList()
         else {
-            val byUuid = entries.associateBy { it.uuid }
             WatchProgress.migrateLegacy(context, sid, entries)   // M715
-            WatchProgress.recent(context, sid).mapNotNull { byUuid[it.first] }
+            WatchProgress.recent(context, sid).mapNotNull { byUuid.value[it.first] }
         }
     }
 
@@ -1554,13 +1587,19 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
                         ArcRecGrid(dlEntries, loaded, loader, context, progressTick)
                     }
                     needFull -> WholeArchiveLoading(refreshingTv, Modifier.fillMaxWidth().weight(1f))   // M792
+                    dvrCats == null && selKey in DvrClassifier.order -> {   // M831: the genre is still being classified
+                        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                            androidx.compose.material3.CircularProgressIndicator()
+                        }
+                    }
                     selKey == "_recent" -> {
                         ArcFolderHeader(stringResource(R.string.dvr_recent))
                         ArcRecGrid(recent, loaded, loader, context, progressTick)
                     }
                     selKey == "_recnow" -> {   // M728 (issue #34): OK = from the start while it records
                         ArcFolderHeader(stringResource(R.string.dvr_recording_now))
-                        ArcRecGrid(loaded.recording.sortedBy { it.start }, loaded, loader, context, progressTick,
+                        val recNow = remember(loaded.recording) { loaded.recording.sortedBy { it.start } }   // M831
+                        ArcRecGrid(recNow, loaded, loader, context, progressTick,
                             onPlay = { playDvrFile(context, it) })
                     }
                     selKey == "_scheduled" && server != null -> {   // M696
@@ -1576,10 +1615,23 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
                             Modifier.fillMaxWidth().padding(8.dp))
                         val q = normalizeSearch(query.trim())
                         if (partial) LaunchedEffect(query) { vm.searchServer(query) }   // M801: the server searches the titles
+                        // M831: the searchable text of every recording is normalised once (at the first
+                        // letter typed), newest first — a keystroke then only filters it. It used to
+                        // normalise the whole archive and sort the matches on every keystroke.
+                        val searchIdx = remember(entries, partial, q.isBlank()) {
+                            if (partial || q.isBlank()) emptyList() else {
+                                val chNorm = HashMap<String, String>()
+                                entries.sortedByDescending { it.start }.map { e ->
+                                    Triple(e, normalizeSearch(e.dispTitle), chNorm.getOrPut(e.channelName) { normalizeSearch(e.channelName) })
+                                }
+                            }
+                        }
+                        val found = remember(searchIdx, q) {
+                            if (q.isBlank()) emptyList() else searchIdx.filter { it.second.contains(q) || it.third.contains(q) }.map { it.first }
+                        }
                         val res = if (q.isBlank()) emptyList()
                             else if (partial) srvSearch?.takeIf { it.key == query.trim() }?.entries ?: emptyList()
-                            else entries.filter { normalizeSearch(it.dispTitle).contains(q) || normalizeSearch(it.channelName).contains(q) }
-                                .sortedByDescending { it.start }
+                            else found
                         // M740 (audit B11): the results never take the focus — every keystroke changed the
                         // first card, which grabbed the focus from the text field and closed the keyboard
                         ArcRecGrid(res, loaded, loader, context, progressTick, autoFocus = false)
@@ -1603,25 +1655,35 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
                         }
                     }
                     selKey == "_channels" && selChannelDate == null -> {
-                        val chEnt = if (partial) srvChannel?.entries ?: emptyList() else entries.filter { it.channelName == selChannel }
-                        val byDate = chEnt.groupBy { dateKey(it.start) }
-                        val dks = byDate.keys.sortedDescending()
+                        // M831: remembered (it was filtered, grouped and sorted on every recomposition)
+                        val chSrc = if (partial) srvChannel?.entries ?: emptyList() else entries
+                        val byDate = remember(chSrc, partial, selChannel) {
+                            val chEnt = if (partial) chSrc else chSrc.filter { it.channelName == selChannel }
+                            chEnt.groupBy { dateKey(it.start) }
+                        }
+                        val dateFolders = remember(byDate) {
+                            byDate.keys.sortedDescending().map { dk -> Triple(dk, byDate[dk]?.firstOrNull()?.let { formatDateFull(it.start) } ?: dk, byDate[dk]?.size ?: 0) }
+                        }
                         ArcFolderHeader(selChannel ?: "")
-                        ArcFolderGrid(dks.map { dk -> Triple(dk, byDate[dk]?.firstOrNull()?.let { formatDateFull(it.start) } ?: dk, byDate[dk]?.size ?: 0) }, iconKeyFor = { "dates" }) { selChannelDate = it }
+                        ArcFolderGrid(dateFolders, iconKeyFor = { "dates" }) { selChannelDate = it }
                     }
                     selKey == "_channels" -> {
-                        val list = (if (partial) srvChannel?.entries ?: emptyList() else entries)
-                            .filter { it.channelName == selChannel && dateKey(it.start) == selChannelDate }
-                            .sortedByDescending { it.start }
+                        val chSrc = if (partial) srvChannel?.entries ?: emptyList() else entries
+                        val list = remember(chSrc, selChannel, selChannelDate) {   // M831
+                            chSrc.filter { it.channelName == selChannel && dateKey(it.start) == selChannelDate }
+                                .sortedByDescending { it.start }
+                        }
                         ArcRecGrid(list, loaded, loader, context, progressTick)
                     }
                     selKey == "_profiles" && selProfile == null -> {   // M707
-                        val groups = groupByProfile(entries)
+                        val groups = remember(entries) { groupByProfile(entries) }   // M831
                         ArcFolderHeader(stringResource(R.string.dvr_by_profile))
                         ArcFolderGrid(groups.map { (id, list) -> Triple(id, profileLabel(id, profileNames), list.size) }, iconKeyFor = { "profiles" }) { selProfile = it }
                     }
                     selKey == "_profiles" -> {   // M707
-                        val list = entries.filter { it.configId == selProfile }.sortedByDescending { it.start }
+                        val list = remember(entries, selProfile) {   // M831
+                            entries.filter { it.configId == selProfile }.sortedByDescending { it.start }
+                        }
                         ArcFolderHeader(profileLabel(selProfile ?: "", profileNames))
                         ArcRecGrid(list, loaded, loader, context, progressTick)
                     }
@@ -1639,34 +1701,46 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
                         }
                     }
                     selKey == "all" -> {
-                        ArcRecGrid(entries.sortedByDescending { it.start }, loaded, loader, context, progressTick)
+                        val sorted = remember(entries) { entries.sortedByDescending { it.start } }   // M831
+                        ArcRecGrid(sorted, loaded, loader, context, progressTick)
                     }
                     else -> {
                         val cat = selKey
                         val inCat = byCat[cat] ?: emptyList()
                         val hasSub = DvrClassifier.hasSubgenres(cat)
                         val seriesLike = DvrClassifier.isSeriesLike(cat)
-                        val consensus = if (hasSub) DvrClassifier.consensusSubgenres(inCat, cat) else emptyMap()
+                        // M831: the folders and lists of a genre are remembered — they were rebuilt on every
+                        // recomposition (the series consensus runs the sub-genre classifier over the genre)
+                        val consensus = remember(inCat, cat, corpusReady) {
+                            if (hasSub) DvrClassifier.consensusSubgenres(inCat, cat) else emptyMap()
+                        }
                         when {
                             hasSub && selSub == null -> {
-                                val bySub = inCat.groupBy { DvrClassifier.subgenreOf(it, cat, consensus) }
-                                val order = DvrClassifier.subOrderFor(cat).filter { bySub.containsKey(it) }
+                                val bySub = remember(inCat, cat, consensus) { inCat.groupBy { DvrClassifier.subgenreOf(it, cat, consensus) } }
+                                val order = remember(bySub, cat) { DvrClassifier.subOrderFor(cat).filter { bySub.containsKey(it) } }
                                 ArcFolderHeader(catLabel(cat))
                                 ArcFolderGrid(order.map { sb -> Triple(sb, subLabel(sb), bySub[sb]?.size ?: 0) }, iconKeyFor = { sb -> cat + "|" + sb }) { selSub = it }
                             }
                             else -> {
-                                val scope = if (hasSub) inCat.filter { DvrClassifier.subgenreOf(it, cat, consensus) == selSub } else inCat
+                                val scope = remember(inCat, cat, consensus, selSub) {
+                                    if (hasSub) inCat.filter { DvrClassifier.subgenreOf(it, cat, consensus) == selSub } else inCat
+                                }
                                 if (seriesLike && selSeries == null) {
-                                    val bySeries = scope.groupBy { DvrClassifier.seriesCanonicalTitle(it.title) }
-                                    val titles = bySeries.keys.sortedBy { it.lowercase() }
+                                    val seriesFolders = remember(scope) {
+                                        val bySeries = scope.groupBy { DvrClassifier.seriesCanonicalTitle(it.title) }
+                                        bySeries.keys.sortedBy { it.lowercase() }.map { t -> Triple(t, t, bySeries[t]?.size ?: 0) }
+                                    }
                                     ArcFolderHeader(if (hasSub) subLabel(selSub ?: "") else catLabel(cat))
-                                    ArcFolderGrid(titles.map { t -> Triple(t, t, bySeries[t]?.size ?: 0) }, glyph = "\uD83D\uDCFA", iconKeyFor = { "series" }) { selSeries = it }
+                                    ArcFolderGrid(seriesFolders, glyph = "\uD83D\uDCFA", iconKeyFor = { "series" }) { selSeries = it }
                                 } else if (seriesLike) {
-                                    val eps = scope.filter { DvrClassifier.seriesCanonicalTitle(it.title) == selSeries }
-                                        .sortedByDescending { it.start }
+                                    val eps = remember(scope, selSeries) {
+                                        scope.filter { DvrClassifier.seriesCanonicalTitle(it.title) == selSeries }
+                                            .sortedByDescending { it.start }
+                                    }
                                     ArcRecGrid(eps, loaded, loader, context, progressTick)
                                 } else {
-                                    ArcRecGrid(scope.sortedByDescending { it.start }, loaded, loader, context, progressTick)
+                                    val sorted = remember(scope) { scope.sortedByDescending { it.start } }
+                                    ArcRecGrid(sorted, loaded, loader, context, progressTick)
                                 }
                             }
                         }
@@ -1692,7 +1766,8 @@ private fun ColumnScope.ArcRecGrid(list: List<DvrEntry>, loaded: DvrState.Loaded
     var infoEntry by remember { mutableStateOf<DvrEntry?>(null) }
     LazyVerticalGrid(GridCells.Fixed(4), Modifier.fillMaxWidth().weight(1f).padding(8.dp)) {
         if (prevPage != null) item(key = "_pgprev") { ArcPageTile(prevPage, forward = false) }
-        gridItems(list, key = { it.uuid }) { e ->
+        items(list.size, key = { i -> recKey(list[i], i) }) { i ->   // M831
+            val e = list[i]
             // M514-fix: the recordings grid as well — after picking a date, focus should land
             // on the first programme, not hop back to "Recently watched"
             Box(Modifier.arcAutoFocus(!grabbed.value && e.uuid == list.firstOrNull()?.uuid) { grabbed.value = true }) {
@@ -1703,7 +1778,8 @@ private fun ColumnScope.ArcRecGrid(list: List<DvrEntry>, loaded: DvrState.Loaded
         }
         if (nextPage != null) item(key = "_pgnext") { ArcPageTile(nextPage, forward = true) }
     }
-    val f = if (focused != null && list.contains(focused)) focused else list.firstOrNull()
+    // M831: looked up when the focus or the list changes, not on every recomposition
+    val f = remember(list, focused) { if (focused != null && list.contains(focused)) focused else list.firstOrNull() }
     f?.let { ArcDetail(it) }
     infoEntry?.let { ent -> ArcInfoDialog(ent) { infoEntry = null } }
 }
@@ -1730,10 +1806,14 @@ private fun Modifier.arcAutoFocus(active: Boolean, onRequested: () -> Unit = {})
 private fun ColumnScope.ArcChannelGrid(channels: List<String>, entries: List<DvrEntry>, loaded: DvrState.Loaded, loader: coil.ImageLoader, context: Context,
                                        /** M801: false = the counts are not known (the archive paged). */
                                        counts: Boolean = true, onClick: (String) -> Unit) {
+    // M831: one pass over the archive (it was counted again for every channel card shown)
+    val perChannel = remember(entries, counts) {
+        if (counts) entries.groupingBy { it.channelName }.eachCount() else emptyMap()
+    }
     LazyVerticalGrid(GridCells.Fixed(4), Modifier.fillMaxWidth().weight(1f).padding(8.dp)) {
         gridItems(channels, key = { it }) { ch ->
             Box(Modifier.arcAutoFocus(ch == channels.firstOrNull())) {   // M514
-                ArcChannelCard(ch, loaded.channelPicons[ch], if (counts) entries.count { it.channelName == ch } else null, loader, context) { onClick(ch) }
+                ArcChannelCard(ch, loaded.channelPicons[ch], if (counts) perChannel[ch] ?: 0 else null, loader, context) { onClick(ch) }
             }
         }
     }
