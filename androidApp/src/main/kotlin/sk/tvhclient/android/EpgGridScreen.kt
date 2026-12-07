@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Spacer
@@ -198,6 +199,31 @@ private fun CenterSelectionEffect(
     LaunchedEffect(s, c) {
         if (!c) return@LaunchedEffect
         currentOnCentre(s ?: return@LaunchedEffect)
+    }
+}
+
+/**
+ * M839: a D-pad row step that has to scroll. animateScrollToItem's default spring took 13-15 frames
+ * (450-700 ms) per row on a slow TV box — far longer than the pause between two key presses, so
+ * every step was cut short by the next one. Here the list scrolls by the exact distance that
+ * brings the row [newFirst] to the top, in a fixed 130 ms. All guide rows have the same height and
+ * there is no spacing between them, so the distance follows from the first visible row. The final
+ * scrollToItem is the guarantee that the list ends precisely where the instant step would: on the
+ * row's edge (it changes nothing when the animation already got there, e.g. at the end of the list).
+ */
+private suspend fun animateRowStep(listState: androidx.compose.foundation.lazy.LazyListState, newFirst: Int) {
+    val first = listState.layoutInfo.visibleItemsInfo.firstOrNull()
+    if (first == null || first.size <= 0) {
+        listState.scrollToItem(newFirst)
+        return
+    }
+    val delta = (newFirst - first.index) * first.size + first.offset
+    if (delta != 0) listState.animateScrollBy(
+        delta.toFloat(),
+        androidx.compose.animation.core.tween(130, easing = androidx.compose.animation.core.LinearOutSlowInEasing)
+    )
+    if (listState.firstVisibleItemIndex != newFirst || listState.firstVisibleItemScrollOffset != 0) {
+        listState.scrollToItem(newFirst)
     }
 }
 
@@ -640,7 +666,8 @@ fun EpgGridScreen(
         selStart = c?.start
         lastFocused = c?.detail
     }
-    fun moveVertical(delta: Int, pageStep: Boolean = false): Boolean {
+    // M839: [held] = the key auto-repeats (it is held down) — such a step scrolls without an animation
+    fun moveVertical(delta: Int, pageStep: Boolean = false, held: Boolean = false): Boolean {
         if (rows.isEmpty()) return false
         val layout = listState.layoutInfo
         val visibleItems = layout.visibleItemsInfo
@@ -682,8 +709,8 @@ fun EpgGridScreen(
                 scrollJob?.cancel()
                 scrollJob = coroutineScope.launch {
                     runCatching {
-                        if (isBusy) listState.scrollToItem(newFirst)
-                        else listState.animateScrollToItem(newFirst)
+                        if (isBusy || held) listState.scrollToItem(newFirst)   // M839
+                        else animateRowStep(listState, newFirst)
                     }
                 }
             } else if (target > maxVisible) {
@@ -692,8 +719,8 @@ fun EpgGridScreen(
                 scrollJob?.cancel()
                 scrollJob = coroutineScope.launch {
                     runCatching {
-                        if (isBusy) listState.scrollToItem(newFirst)
-                        else listState.animateScrollToItem(newFirst)
+                        if (isBusy || held) listState.scrollToItem(newFirst)   // M839
+                        else animateRowStep(listState, newFirst)
                     }
                 }
             } else {
@@ -740,8 +767,8 @@ fun EpgGridScreen(
             }
         }
         when (e.key) {
-            Key.DirectionDown -> moveVertical(1)
-            Key.DirectionUp -> moveVertical(-1)
+            Key.DirectionDown -> moveVertical(1, held = e.nativeKeyEvent.repeatCount > 0)   // M839
+            Key.DirectionUp -> moveVertical(-1, held = e.nativeKeyEvent.repeatCount > 0)
             Key.DirectionLeft -> moveHorizontal(-1)
             Key.DirectionRight -> moveHorizontal(1)
             Key.DirectionCenter, Key.Enter -> {
@@ -1817,6 +1844,9 @@ private fun EpgGridRow(
     val piconRequest = remember(context, row.piconUrl) { ImageRequest.Builder(context).data(row.piconUrl).build() }
     val hmPattern = sk.tvhclient.shared.TimeFormatConfig.hm
     val tzId = java.util.TimeZone.getDefault().id
+    // M839: the modern guide on a TV draws a row's blocks on one canvas (EpgGridRowCanvas.kt); the
+    // classic mode and phones / tablets keep one composable per block. Set to false to switch it off.
+    val canvasRow = modern && isTvUiMode(context)
     Row(Modifier.height(rowH.dp)) {
         // The channel column. M377: on wide screens (TV/tablet)
         // picon → number → name in a row (as in the Tvheadend web UI) for both modes;
@@ -2011,6 +2041,13 @@ private fun EpgGridRow(
                     }
                     vs to ve
                 }
+                if (canvasRow) ModernTvRowBlocks(   // M839
+                    row = row, events = events, recBlocks = recBlocks, recBounds = recBounds,
+                    dayStart = dayStart, now = now, visStartMin = visStartMin, visEndMin = visEndMin,
+                    rowH = rowH, pxMin = pxMin, compact = epgCompact, selectedStart = selectedStart,
+                    hmPattern = hmPattern, tzId = tzId,
+                    onEventClick = onEventClick, onDvrClick = onDvrClick, onInProgressClick = onInProgressClick
+                ) else {
                 recBlocks.forEachIndexed { i, rb ->
                     val vStart = recBounds.first[i]
                     val vStop = recBounds.second[i]
@@ -2130,6 +2167,7 @@ private fun EpgGridRow(
                     )
                     }
                 }
+                }   // M839: the end of the composable-per-block path
                 // The vertical live line of the current time (subtle, matching the colour);
                 // modern mode: a more prominent teal line continuing from the bubble in the axis
                 if (showNow) {
@@ -2149,6 +2187,129 @@ private fun EpgGridRow(
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * M839: the blocks of a modern TV guide row — every block is drawn by [ModernGridRowCanvas]; only the
+ * selected one is a real [ModernGridBlock] on top of it (the frame, the M377 bubble), and the canvas
+ * leaves that one out. The cells are the same as in the composable path and in the same order:
+ * the merged recordings, then the programmes no recording covers.
+ */
+@Composable
+private fun ModernTvRowBlocks(
+    row: ChannelRow,
+    events: List<EpgEvent>,
+    recBlocks: List<RecBlock>,
+    recBounds: Pair<LongArray, LongArray>,
+    dayStart: Long,
+    now: Long,
+    visStartMin: Int,
+    visEndMin: Int,
+    rowH: Int,
+    pxMin: Int,
+    compact: Boolean,
+    selectedStart: Long?,
+    hmPattern: String,
+    tzId: String,
+    onEventClick: (ChannelRow, EpgEvent) -> Unit,
+    onDvrClick: (ChannelRow, sk.tvhclient.shared.model.DvrEntry) -> Unit,
+    onInProgressClick: (ChannelRow, sk.tvhclient.shared.model.DvrEntry) -> Unit
+) {
+    val displayEvents = remember(events, recBlocks) {
+        events.filter { ev ->
+            recBlocks.none { it.start < ev.stop && it.stop > ev.start }
+        }
+    }
+    // The keys are compared by content: the recordings are merged again every minute, but an equal
+    // list keeps these cells — and with them the canvas's text layouts. The time format and the zone
+    // are keys because the cells carry the formatted labels.
+    val cells = remember(displayEvents, recBlocks, recBounds, dayStart, hmPattern, tzId) {
+        val out = ArrayList<GuideCell>(recBlocks.size + displayEvents.size)
+        recBlocks.forEachIndexed { i, rb ->
+            val vStart = recBounds.first[i]
+            val vStop = recBounds.second[i]
+            val startMin = (((vStart - dayStart) / 60).toInt()).coerceAtLeast(0)
+            val endMin = (((vStop - dayStart) / 60).toInt()).coerceAtMost(DAY_MIN)
+            if (startMin < endMin) out.add(
+                GuideCell(
+                    rb.start, rb.stop, vStart, vStop, startMin, endMin, rb.title,
+                    if (rb.inProgress) GUIDE_CELL_REC else GUIDE_CELL_RECORDED, rb.entry
+                )
+            )
+        }
+        displayEvents.forEach { ev ->
+            val startMin = (((ev.start - dayStart) / 60).toInt()).coerceAtLeast(0)
+            val endMin = (((ev.stop - dayStart) / 60).toInt()).coerceAtMost(DAY_MIN)
+            if (startMin < endMin) out.add(
+                GuideCell(
+                    ev.start, ev.stop, ev.start, ev.stop, startMin, endMin, ev.title.ifBlank { "—" },
+                    GUIDE_CELL_PLAIN, ev
+                )
+            )
+        }
+        out
+    }
+    val currentRow by androidx.compose.runtime.rememberUpdatedState(row)
+    val currentOnEvent by androidx.compose.runtime.rememberUpdatedState(onEventClick)
+    val currentOnDvr by androidx.compose.runtime.rememberUpdatedState(onDvrClick)
+    val currentOnInProgress by androidx.compose.runtime.rememberUpdatedState(onInProgressClick)
+    val onCellClick: (GuideCell) -> Unit = remember {
+        { c ->
+            val p = c.payload
+            when {
+                p is EpgEvent -> currentOnEvent(currentRow, p)
+                p is sk.tvhclient.shared.model.DvrEntry ->
+                    if (c.rec == GUIDE_CELL_REC) currentOnInProgress(currentRow, p) else currentOnDvr(currentRow, p)
+            }
+        }
+    }
+    // The canvas gets the time as a function it calls while drawing: the 30 s tick recomposes this
+    // function (cheap, everything above is remembered) but the canvas is skipped and only redrawn.
+    val nowState = androidx.compose.runtime.rememberUpdatedState(now)
+    val nowFn: () -> Long = remember { { nowState.value } }
+    ModernGridRowCanvas(
+        cells = cells,
+        visStartMin = visStartMin,
+        visEndMin = visEndMin,
+        pxMin = pxMin,
+        rowH = rowH,
+        compact = compact,
+        clipBelowDp = GRID_BLOCK_CLIP_BELOW_DP,
+        skipStart = selectedStart ?: Long.MIN_VALUE,
+        now = nowFn,
+        onCellClick = onCellClick,
+        modifier = Modifier.width((DAY_MIN * pxMin).dp).height(rowH.dp)
+    )
+    // The composed blocks: the selected one, exactly as before; with GUIDE_CANVAS_NARROW off also
+    // the narrow ones (the canvas then leaves those out as well).
+    if (selectedStart == null && GUIDE_CANVAS_NARROW) return
+    for (c in cells) {
+        if (c.endMin <= visStartMin || c.startMin >= visEndMin) continue
+        val selected = selectedStart == c.start
+        if (!selected && (GUIDE_CANVAS_NARROW || (c.endMin - c.startMin) * pxMin >= GRID_BLOCK_CLIP_BELOW_DP)) continue
+        androidx.compose.runtime.key(c.start) {   // M750 (U4)
+            val kind = when {
+                c.rec == GUIDE_CELL_REC -> MgKind.REC
+                c.rec == GUIDE_CELL_RECORDED -> MgKind.RECORDED
+                c.start <= now && now < c.stop -> MgKind.NOW
+                c.stop <= now -> MgKind.PAST
+                else -> MgKind.FUTURE
+            }
+            ModernGridBlock(
+                startMin = c.startMin,
+                endMin = c.endMin,
+                rowH = rowH, pxMin = pxMin, compact = compact,
+                title = c.title,
+                timeLabel = c.timeLabel(),
+                kind = kind,
+                progressFrac = if (kind == MgKind.NOW || kind == MgKind.REC)
+                    ((now - c.progStart).toFloat() / (c.progStop - c.progStart).coerceAtLeast(1)).coerceIn(0f, 1f)
+                else 0f,
+                selected = selected,
+                onClick = { onCellClick(c) }
+            )
         }
     }
 }
