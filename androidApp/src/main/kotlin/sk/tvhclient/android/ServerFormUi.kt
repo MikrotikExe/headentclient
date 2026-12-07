@@ -68,6 +68,11 @@ fun ServerRow(
     editFocusRequester: FocusRequester? = null
 ) {
     var askDelete by remember { mutableStateOf(false) }
+    // TV: "Use" leaves the row once the server is active. Its focus went with it and fell to the first
+    // focusable of the screen (the category list), so it is handed to the row's Edit button first.
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val isTv = remember { isTvUiMode(ctx) }
+    val editFocus = remember { FocusRequester() }
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -90,12 +95,15 @@ fun ServerRow(
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!isActive) {
-                    TextButton(onClick = onSelect) { Text(stringResource(R.string.use_server)) }
+                    TextButton(onClick = {
+                        if (isTv) runCatching { editFocus.requestFocus() }
+                        onSelect()
+                    }) { Text(stringResource(R.string.use_server)) }
                 }
                 TextButton(
                     onClick = onEdit,
-                    modifier = if (editFocusRequester != null)
-                        Modifier.focusRequester(editFocusRequester) else Modifier
+                    modifier = (if (editFocusRequester != null)
+                        Modifier.focusRequester(editFocusRequester) else Modifier).focusRequester(editFocus)
                 ) { Text(stringResource(R.string.edit)) }
                 TextButton(onClick = { askDelete = true }) { Text(stringResource(R.string.delete)) }
             }

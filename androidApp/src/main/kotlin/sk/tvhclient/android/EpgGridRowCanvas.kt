@@ -87,8 +87,8 @@ internal const val GUIDE_ROW_LAYER_DIRECT_ON_HSCROLL = true
 /**
  * M839: one block of a guide row — a programme or a merged recording. [start]/[stop] are the times
  * shown in the label (and the identity of the cell, as in the D-pad model); [progStart]/[progStop]
- * are the bounds the progress is computed from (a recording cut at its neighbour); [startMin]/[endMin]
- * are the minutes of the day the block spans. [payload] is what a tap opens (an EpgEvent or a DvrEntry).
+ * are the bounds the progress is computed from — the span of the drawn block, i.e. [startMin]/[endMin],
+ * the minutes of the day the block spans, as times. [payload] is what a tap opens (an EpgEvent or a DvrEntry).
  */
 internal class GuideCell(
     val start: Long,
@@ -107,6 +107,13 @@ internal class GuideCell(
     fun timeLabel(): String =
         label ?: (formatTimeHm(start) + " - " + formatTimeHm(stop)).also { label = it }
 }
+
+/**
+ * Where the row's now-line crosses a block drawn over [from, to): the part of the block's width left
+ * of the line, in whole minutes as the line itself is placed.
+ */
+internal fun guideNowFrac(now: Long, from: Long, to: Long): Float =
+    (((now - from) / 60).toFloat() / ((to - from) / 60).coerceAtLeast(1)).coerceIn(0f, 1f)
 
 /** M839: the dp values of ModernGridBlock, each rounded to px the way the layout system rounds it. */
 private class GuideMetrics(d: Density, rowH: Int, compact: Boolean, val pxMin: Int, val clipBelowDp: Int) {
@@ -445,8 +452,7 @@ private fun DrawScope.drawGuideCellContent(
         )
     }
     if (isNow || live) {
-        val frac = ((now - cell.progStart).toFloat() / (cell.progStop - cell.progStart).coerceAtLeast(1))
-            .coerceIn(0f, 1f)
+        val frac = guideNowFrac(now, cell.progStart, cell.progStop)
         if (frac > 0f) drawGuideProgress(l, m, frac, if (live) c.recRed else c.primary, if (live) c.recTrack else c.outline)
     }
     if (isNow) drawGuideBorder(l, m.border15, c.primary) else drawGuideBorder(l, m.border1, c.outline)
@@ -473,7 +479,10 @@ private fun DrawScope.drawGuideProgress(l: CellLayout, m: GuideMetrics, frac: Fl
         track, Offset(l.innerLeft, l.barTop), Size(l.innerW, l.barH),
         CornerRadius(min(m.barRadius, min(l.innerW, l.barH) / 2f))
     )
-    val fillW = (l.innerW * frac).roundToInt().toFloat()   // fillMaxWidth(fraction) rounds to a whole px
+    // [frac] is a part of the whole block (the card and its outer padding); the bar is inset, so the
+    // fill is converted to end at the row's now-line
+    val fillW = (l.left - m.padH + (l.width + 2 * m.padH) * frac - l.innerLeft).roundToInt().toFloat()
+        .coerceAtMost(l.innerW)
     if (fillW <= 0f) return
     drawRoundRect(
         fill, Offset(l.innerLeft, l.barTop), Size(fillW, l.barH),

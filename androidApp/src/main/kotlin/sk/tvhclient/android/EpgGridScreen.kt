@@ -375,7 +375,9 @@ fun EpgGridScreen(
         (selectedGroup != null && selectedGroup in radioTagUuids)
     // M587: in "radio only" mode (from the Radio tab) the choice is NOT stored in the shared
     // group memory — otherwise the TV guide would open in the radio group when at channels
+    var groupPicked by remember { mutableStateOf(0) }   // a pick in the filter menu -> the focus goes to the grid (TV)
     fun pickGroup(g: String?) {
+        groupPicked++
         selectedGroup = g
         if (!radioOnly) EpgGroupFilter.set(sid, g)
     }
@@ -434,13 +436,17 @@ fun EpgGridScreen(
     LaunchedEffect(gridSig) { if (gridSig > 0) { detail = null; recordOnOpen = false } }
 
     var dayOffset by remember { mutableStateOf(0) }
-    val dayStart = remember(dayOffset) { dayStartSec(dayOffset) }
-    val dayEnd = dayStart + DAY_MIN * 60
     // The ticking time (the live line and progress) — redrawn every 30s
     var now by remember { mutableLongStateOf(currentTimeSeconds()) }
     LaunchedEffect(Unit) {
         while (true) { kotlinx.coroutines.delay(NOW_TICK_MS); now = currentTimeSeconds() }
     }
+    // The day the offsets count from follows the clock. dayStart used to be computed only when the
+    // offset changed: a guide left open over midnight (it also stays composed under the player) kept
+    // showing the day it was opened on, while the day strip marked "today".
+    val today = remember(now / 60) { dayStartSec(0) }
+    val dayStart = remember(dayOffset, today) { dayStartSec(dayOffset) }
+    val dayEnd = dayStart + DAY_MIN * 60
 
     // EPG in bulk (one-off, smooth scrolling) — a shared cache via the VM.
     // A seed from now/next for an immediate first picture, until the bulk load finishes.
@@ -587,21 +593,28 @@ fun EpgGridScreen(
     // we switch the day. This is more reliable than reading the overscroll via onPostScroll
     // (which the fling phase mostly swallowed -> the edge did not switch).
     var pendingJump by remember { mutableStateOf<DayJump?>(null) }
+    // The cursor selection (the purple frame) + the D-pad only make sense on TV; on touch (phone/tablet) it is pointless
+    val isTv = remember { isTvUiMode(context) }   // M679
+    var pendingCursorEdge by remember { mutableStateOf<DayJump?>(null) }
 
     // After a switch/opening, set the position: continuity across midnight, otherwise the current time
-    LaunchedEffect(dayOffset, pxMin) {
+    LaunchedEffect(dayOffset, dayStart, pxMin) {
         var tries = 0
         while (hScroll.maxValue == 0 && tries < 25) {
             kotlinx.coroutines.delay(20); tries++
         }
-        val targetPx = when (pendingJump) {
+        // a D-pad step over the edge of the day (pendingCursorEdge) lands at that edge, like a drag
+        val targetPx = when (pendingJump ?: pendingCursorEdge) {
             DayJump.END -> hScroll.maxValue
             DayJump.START -> 0
             // M830: the first run after opening — the position was already set as the initial scroll
             // value (not computed again: a minute later it would shift by a few pixels)
             null -> if (firstJump[0] && dayOffset == 0) initialNowPx.coerceAtMost(hScroll.maxValue) else {
+                // Another day: on TV the view goes where the selection effect below puts the cursor
+                // (noon) — it used to go to 00:00 and the cursor was selected out of sight, so UP/DOWN
+                // moved an invisible frame. Touch has no cursor and starts at 00:00 as before.
                 val nowMin = if (dayOffset == 0)
-                    (((currentTimeSeconds() - dayStart) / 60).toInt()) else 0
+                    (((currentTimeSeconds() - dayStart) / 60).toInt()) else if (isTv) 12 * 60 else 0
                 // centre "now" in the middle of the visible part of the timeline (the screen width
                 // without the channel logo column), so that a bit of the past is visible on the left too
                 val halfVisMin = ((configuration.screenWidthDp - chanColFor(configuration.screenWidthDp, epgCompact)) / 2) / pxMin
@@ -625,11 +638,8 @@ fun EpgGridScreen(
     val gridFocus = remember { FocusRequester() }
     val coroutineScope = rememberCoroutineScope()
     var scrollJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
-    // The cursor selection (the purple frame) + the D-pad only make sense on TV; on touch (phone/tablet) it is pointless
-    val isTv = remember { isTvUiMode(context) }   // M679
     val daysBack = EpgRangePref.backStateOf(context).value
     val daysForward = EpgRangePref.fwdStateOf(context).value
-    var pendingCursorEdge by remember { mutableStateOf<DayJump?>(null) }
     var selRow by remember { mutableStateOf(0) }
     var anchorTime by remember { mutableStateOf(now) }        // the time at which we hold the column
     var selStart by remember { mutableStateOf<Long?>(null) }  // the start of the selected cell
@@ -781,7 +791,7 @@ fun EpgGridScreen(
         }
     }
     // The initial selection + a reset on a day change: on the current day the "now" line, otherwise noon
-    LaunchedEffect(dayOffset, rows.size) {
+    LaunchedEffect(dayOffset, dayStart, rows.size) {
         if (rows.isEmpty()) return@LaunchedEffect
         if (!isTv) { selStart = null; return@LaunchedEffect }  // touch: no cursor selection
         anchorTime = when (pendingCursorEdge) {
@@ -840,6 +850,14 @@ fun EpgGridScreen(
     LaunchedEffect(detailOpen) {
         if (detailOpen) { hadDetail[0] = true; return@LaunchedEffect }
         if (!isTv || !hadDetail[0]) return@LaunchedEffect   // touch: no forced focus
+        runCatching { gridFocus.requestFocus() }
+        androidx.compose.runtime.withFrameNanos { }
+        runCatching { gridFocus.requestFocus() }
+    }
+    // The same after a group is picked in the filter menu (TV): the focus stayed on the filter pill in
+    // the header and the next DOWN went to a day chip instead of the programmes.
+    LaunchedEffect(groupPicked) {
+        if (!isTv || groupPicked == 0) return@LaunchedEffect
         runCatching { gridFocus.requestFocus() }
         androidx.compose.runtime.withFrameNanos { }
         runCatching { gridFocus.requestFocus() }
@@ -1012,7 +1030,8 @@ fun EpgGridScreen(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)
             ) {
                 items(offsets) { off ->
-                    val label = if (off == 0) stringResource(R.string.epg_today) else formatDayLabel(dayStartSec(off))
+                    val dayAt = remember(off, today) { dayStartSec(off) }   // the labels follow the clock too
+                    val label = if (off == 0) stringResource(R.string.epg_today) else formatDayLabel(dayAt)
                     Box(Modifier.padding(end = 8.dp)) {
                         if (modernUi) {
                             // Modern mode: a two-line pill — the day in bold + the date in small print
@@ -1021,7 +1040,7 @@ fun EpgGridScreen(
                             val dayName = if (off == 0) stringResource(R.string.epg_today) else label.substringBeforeLast(" ")
                             val dayDate = if (off == 0)
                                 java.text.SimpleDateFormat("d.M.", java.util.Locale.getDefault())
-                                    .format(java.util.Date(dayStartSec(0) * 1000))
+                                    .format(java.util.Date(dayAt * 1000))
                             else label.substringAfterLast(" ")
                             Column(
                                 Modifier
@@ -2156,7 +2175,7 @@ private fun EpgGridRow(
                             title = rb.title,
                             timeLabel = timeLabel,
                             kind = MgKind.REC,
-                            progressFrac = ((now - vStart).toFloat() / (vStop - vStart).coerceAtLeast(1)).coerceIn(0f, 1f),
+                            progressFrac = guideNowFrac(now, dayStart + startMin * 60L, dayStart + endMin * 60L),
                             selected = selectedStart == rb.start,
                             onClick = { onInProgressClick(row, rb.entry) }
                         ) else GridBlock(
@@ -2223,8 +2242,7 @@ private fun EpgGridRow(
                         title = ev.title.ifBlank { "—" },
                         timeLabel = timeLabel,
                         kind = when { isNow -> MgKind.NOW; isPast -> MgKind.PAST; else -> MgKind.FUTURE },
-                        progressFrac = if (isNow)
-                            ((now - ev.start).toFloat() / (ev.stop - ev.start).coerceAtLeast(1)).coerceIn(0f, 1f)
+                        progressFrac = if (isNow) guideNowFrac(now, dayStart + startMin * 60L, dayStart + endMin * 60L)
                         else 0f,
                         selected = selectedStart == ev.start,
                         onClick = { onEventClick(row, ev) }
@@ -2379,7 +2397,7 @@ private fun ModernTvRowBlocks(
             val endMin = (((vStop - dayStart) / 60).toInt()).coerceAtMost(DAY_MIN)
             if (startMin < endMin) out.add(
                 GuideCell(
-                    rb.start, rb.stop, vStart, vStop, startMin, endMin, rb.title,
+                    rb.start, rb.stop, dayStart + startMin * 60L, dayStart + endMin * 60L, startMin, endMin, rb.title,
                     if (rb.inProgress) GUIDE_CELL_REC else GUIDE_CELL_RECORDED, rb.entry
                 )
             )
@@ -2389,7 +2407,8 @@ private fun ModernTvRowBlocks(
             val endMin = (((ev.stop - dayStart) / 60).toInt()).coerceAtMost(DAY_MIN)
             if (startMin < endMin) out.add(
                 GuideCell(
-                    ev.start, ev.stop, ev.start, ev.stop, startMin, endMin, ev.title.ifBlank { "—" },
+                    ev.start, ev.stop, dayStart + startMin * 60L, dayStart + endMin * 60L, startMin, endMin,
+                    ev.title.ifBlank { "—" },
                     GUIDE_CELL_PLAIN, ev
                 )
             )
@@ -2451,8 +2470,7 @@ private fun ModernTvRowBlocks(
                 title = c.title,
                 timeLabel = c.timeLabel(),
                 kind = kind,
-                progressFrac = if (kind == MgKind.NOW || kind == MgKind.REC)
-                    ((now - c.progStart).toFloat() / (c.progStop - c.progStart).coerceAtLeast(1)).coerceIn(0f, 1f)
+                progressFrac = if (kind == MgKind.NOW || kind == MgKind.REC) guideNowFrac(now, c.progStart, c.progStop)
                 else 0f,
                 selected = selected,
                 onClick = { onCellClick(c) }
@@ -2498,7 +2516,10 @@ private fun GridBlock(
     val bubbleW = if (expand) (needDp + 24f).coerceAtMost(320f).coerceAtLeast(cellW.toFloat()) else 0f
     val shiftDp = if (expand) {
         val over = (startMin * pxMin + bubbleW) - (DAY_MIN * pxMin)
-        if (over > 0f) -over else 0f
+        // requiredWidth centres the wider bubble on the block: at the start of the day (a programme
+        // that began the day before) its left part would lie before the timeline and be cut off
+        val left = startMin * pxMin + (cellW - bubbleW) / 2f
+        if (over > 0f) -over else if (left < 0f) -left else 0f
     } else 0f
     // M837: every block was its own graphics layer with a rounded clip outline (about a hundred
     // on a TV screen), and the render thread paid for them on every frame of a scroll. The rounded
@@ -2646,6 +2667,47 @@ private fun stringResourceTvGuide(): String =
 /** The kind of card in the modern grid. */
 private enum class MgKind { NOW, PAST, FUTURE, REC, RECORDED }
 
+/** The recording badge of a modern card: "REC" with a dot while it records, the "recorded" label after. */
+@Composable
+private fun MgRecBadge(live: Boolean, light: Boolean) {
+    val badgeBg = if (live) {
+        if (light) Color(0xFFFDECEA) else Color(0xFF3A1D20)
+    } else {
+        if (light) Color(0xFFE6F3E7) else Color(0xFF1C3122)
+    }
+    val badgeFg = if (live) {
+        if (light) Color(0xFFC62828) else Color(0xFFEF8A88)
+    } else {
+        if (light) Color(0xFF2E7D32) else Color(0xFFA5D6A7)
+    }
+    Row(
+        Modifier.background(badgeBg, RoundedCornerShape(9.dp))   // M837: no clip
+            .padding(horizontal = 6.dp, vertical = 1.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (live) {
+            Box(
+                Modifier.size(6.dp)
+                    .background(Color(0xFFE53935), androidx.compose.foundation.shape.CircleShape)   // M837
+            )
+            Spacer(Modifier.width(4.dp))
+            Text(
+                "REC",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                color = badgeFg, maxLines = 1
+            )
+        } else {
+            Text(
+                "\u2713 " + stringResource(R.string.epg_recorded_badge),
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                color = badgeFg, maxLines = 1
+            )
+        }
+    }
+}
+
 /**
  * A programme card in modern grid mode: the time in small print ABOVE a bold title,
  * gaps between the cards, recordings have a coloured edge on the left + a badge instead of
@@ -2681,7 +2743,10 @@ private fun ModernGridBlock(
     val bubbleW = if (expand) (needDp + 28f).coerceAtMost(340f).coerceAtLeast(cellW.toFloat()) else 0f
     val shiftDp = if (expand) {
         val over = (startMin * pxMin + bubbleW) - (DAY_MIN * pxMin)
-        if (over > 0f) -over else 0f
+        // requiredWidth centres the wider bubble on the block: at the start of the day (a programme
+        // that began the day before) its left part would lie before the timeline and be cut off
+        val left = startMin * pxMin + (cellW - bubbleW) / 2f
+        if (over > 0f) -over else if (left < 0f) -left else 0f
     } else 0f
     val bg = when (kind) {
         MgKind.NOW -> lerp(
@@ -2770,42 +2835,7 @@ private fun ModernGridBlock(
                     )
                     if (kind == MgKind.REC || kind == MgKind.RECORDED) {
                         Spacer(Modifier.width(6.dp))
-                        val badgeBg = if (kind == MgKind.REC) {
-                            if (light) Color(0xFFFDECEA) else Color(0xFF3A1D20)
-                        } else {
-                            if (light) Color(0xFFE6F3E7) else Color(0xFF1C3122)
-                        }
-                        val badgeFg = if (kind == MgKind.REC) {
-                            if (light) Color(0xFFC62828) else Color(0xFFEF8A88)
-                        } else {
-                            if (light) Color(0xFF2E7D32) else Color(0xFFA5D6A7)
-                        }
-                        Row(
-                            Modifier.background(badgeBg, RoundedCornerShape(9.dp))   // M837: no clip
-                                .padding(horizontal = 6.dp, vertical = 1.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            if (kind == MgKind.REC) {
-                                Box(
-                                    Modifier.size(6.dp)
-                                        .background(Color(0xFFE53935), androidx.compose.foundation.shape.CircleShape)   // M837
-                                )
-                                Spacer(Modifier.width(4.dp))
-                                Text(
-                                    "REC",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                                    color = badgeFg, maxLines = 1
-                                )
-                            } else {
-                                Text(
-                                    "\u2713 " + stringResource(R.string.epg_recorded_badge),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                                    color = badgeFg, maxLines = 1
-                                )
-                            }
-                        }
+                        MgRecBadge(live = kind == MgKind.REC, light = light)
                     }
                 }
                 Text(
@@ -2820,13 +2850,18 @@ private fun ModernGridBlock(
                     Spacer(Modifier.weight(1f))
                     val fill = if (kind == MgKind.REC) Color(0xFFE53935) else cs.primary
                     val track = if (kind == MgKind.REC) fill.copy(alpha = 0.25f) else cs.outlineVariant
+                    // progressFrac is a part of the whole block; the bar is inset by the block's and the
+                    // card's padding, so the fill is converted to end at the row's now-line
+                    val barStart = if (stripColor != null) 12f else 10f
+                    val barW = cellW - barStart - 8f
+                    val barFrac = if (barW > 0f) ((cellW * progressFrac - barStart) / barW).coerceIn(0f, 1f) else 0f
                     Box(
                         Modifier.fillMaxWidth().height(4.dp)
                             .background(track, RoundedCornerShape(2.dp))   // M837: no clip, the fill is rounded itself
                     ) {
                         // M837: the fill is drawn as a rounded shape, without a graphics layer of its own
                         Box(
-                            Modifier.fillMaxWidth(progressFrac).fillMaxHeight()
+                            Modifier.fillMaxWidth(barFrac).fillMaxHeight()
                                 .background(fill, RoundedCornerShape(2.dp))
                         )
                     }
@@ -2848,13 +2883,25 @@ private fun ModernGridBlock(
                 Column(
                     Modifier.fillMaxSize().padding(start = 8.dp, end = 8.dp, top = 5.dp, bottom = 5.dp)
                 ) {
-                    Text(
+                    if (kind != MgKind.REC && kind != MgKind.RECORDED) Text(
                         timeLabel,
                         style = MaterialTheme.typography.labelSmall,
                         color = cs.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
-                    )
+                    ) else Row(verticalAlignment = Alignment.CenterVertically) {
+                        // the bubble covers the card, so it carries the card's recording badge too
+                        Text(
+                            timeLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = cs.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        MgRecBadge(live = kind == MgKind.REC, light = light)
+                    }
                     Text(
                         title,
                         style = MaterialTheme.typography.bodyMedium,

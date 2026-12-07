@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import sk.tvhclient.shared.Tvh
 import sk.tvhclient.shared.dateKey
@@ -1495,6 +1496,24 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
     LaunchedEffect(progressTick) { if (progressTick > 1 && serverPaged && partial) vm.refresh() }
 
     LaunchedEffect(selKey) { selChannel = null; selChannelDate = null; selSub = null; selSeries = null; selProfile = null }
+    // BACK at the top level with the focus in the right-hand content first returns the focus to the
+    // selected item of the left rail (as in the TV Settings, M836); from the rail it leaves the archive.
+    // The rail is a lazy list: it is scrolled to the item first, and when the focus still has not left
+    // the content after the request, the archive is left — BACK always does one of the two.
+    var contentFocused by remember { mutableStateOf(false) }
+    val railState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val railFocus = remember { FocusRequester() }
+    // the keys of the rail items in the order the rail below builds them (keep the two in step)
+    val railKeys = ArrayList<String>().apply {
+        if (loaded.recording.isNotEmpty()) add("_recnow")
+        if (dlItems.isNotEmpty()) add("_downloads")
+        add("_recent"); add("_search"); add("_channels")
+        if (profilesOn) add("_profiles")
+        add("all"); addAll(cats)
+        if (timersOn) { add("_scheduled"); add("_timers") }
+    }
+    val railSel: (String) -> Modifier = { k -> if (selKey == k) Modifier.focusRequester(railFocus) else Modifier }
+    val backScope = rememberCoroutineScope()
     BackHandler {
         when {
             selSeries != null -> selSeries = null
@@ -1502,6 +1521,25 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
             selSub != null -> selSub = null
             selChannel != null -> selChannel = null
             selProfile != null -> selProfile = null   // M707
+            contentFocused -> {
+                val idx = railKeys.indexOf(selKey)
+                if (idx < 0) onBack()
+                else backScope.launch {
+                    runCatching {
+                        if (railState.layoutInfo.visibleItemsInfo.none { it.index == idx }) {
+                            railState.scrollToItem(idx)
+                            androidx.compose.runtime.withFrameNanos { }
+                        }
+                        railFocus.requestFocus()
+                        // the focus change reaches onFocusChanged with the next applied frame
+                        androidx.compose.runtime.withFrameNanos { }
+                        androidx.compose.runtime.withFrameNanos { }
+                    }
+                    // runCatching also swallows the cancellation (the archive was left meanwhile)
+                    kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                    if (contentFocused) onBack()
+                }
+            }
             else -> onBack()
         }
     }
@@ -1564,7 +1602,8 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
         }
         Row(Modifier.fillMaxSize()) {
             LazyColumn(
-                Modifier.fillMaxHeight().weight(0.26f)
+                state = railState,
+                modifier = Modifier.fillMaxHeight().weight(0.26f)
                     .background(
                         if (isModernUi()) {
                             if (isLightTheme()) MaterialTheme.colorScheme.surfaceContainerLow
@@ -1574,25 +1613,25 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
                     .padding(vertical = 8.dp)
             ) {
                 if (loaded.recording.isNotEmpty()) {   // M728 (issue #34)
-                    item("_recnow") { ArcRailItem(stringResource(R.string.dvr_recording_now), loaded.recording.size, selKey == "_recnow", iconKey = "recording") { openSection("_recnow") } }
+                    item("_recnow") { Box(railSel("_recnow")) { ArcRailItem(stringResource(R.string.dvr_recording_now), loaded.recording.size, selKey == "_recnow", iconKey = "recording") { openSection("_recnow") } } }
                 }
                 if (dlItems.isNotEmpty()) {   // M802 (issue #36)
-                    item("_downloads") { ArcRailItem(stringResource(R.string.dl_downloads), dlItems.size, selKey == "_downloads", iconKey = "all") { openSection("_downloads") } }
+                    item("_downloads") { Box(railSel("_downloads")) { ArcRailItem(stringResource(R.string.dl_downloads), dlItems.size, selKey == "_downloads", iconKey = "all") { openSection("_downloads") } } }
                 }
-                item("_recent") { ArcRailItem(stringResource(R.string.dvr_recent), recent.size, selKey == "_recent", iconKey = "recent") { openSection("_recent") } }
-                item("_search") { ArcRailItem(stringResource(R.string.dvr_search), null, selKey == "_search", iconKey = "search") { openSection("_search") } }
-                item("_channels") { ArcRailItem(stringResource(R.string.dvr_by_channel), null, selKey == "_channels", iconKey = "channels") { openSection("_channels") } }
+                item("_recent") { Box(railSel("_recent")) { ArcRailItem(stringResource(R.string.dvr_recent), recent.size, selKey == "_recent", iconKey = "recent") { openSection("_recent") } } }
+                item("_search") { Box(railSel("_search")) { ArcRailItem(stringResource(R.string.dvr_search), null, selKey == "_search", iconKey = "search") { openSection("_search") } } }
+                item("_channels") { Box(railSel("_channels")) { ArcRailItem(stringResource(R.string.dvr_by_channel), null, selKey == "_channels", iconKey = "channels") { openSection("_channels") } } }
                 if (profilesOn) {   // M707
-                    item("_profiles") { ArcRailItem(stringResource(R.string.dvr_by_profile), null, selKey == "_profiles", iconKey = "profiles") { openSection("_profiles") } }
+                    item("_profiles") { Box(railSel("_profiles")) { ArcRailItem(stringResource(R.string.dvr_by_profile), null, selKey == "_profiles", iconKey = "profiles") { openSection("_profiles") } } }
                 }
-                item("all") { ArcRailItem(stringResource(R.string.dvr_all), if (serverPaged) srvPage?.total else entries.size, selKey == "all", iconKey = "all") { openSection("all") } }
-                items(cats, key = { it }) { c -> ArcRailItem(catLabel(c), if (partial) null else byCat[c]?.size ?: 0, selKey == c, iconKey = c) { openSection(c) } }
+                item("all") { Box(railSel("all")) { ArcRailItem(stringResource(R.string.dvr_all), if (serverPaged) srvPage?.total else entries.size, selKey == "all", iconKey = "all") { openSection("all") } } }
+                items(cats, key = { it }) { c -> Box(railSel(c)) { ArcRailItem(catLabel(c), if (partial) null else byCat[c]?.size ?: 0, selKey == c, iconKey = c) { openSection(c) } } }
                 if (timersOn) {   // M696
-                    item("_scheduled") { ArcRailItem(stringResource(R.string.dvr_scheduled), null, selKey == "_scheduled", iconKey = "scheduled") { openSection("_scheduled") } }
-                    item("_timers") { ArcRailItem(stringResource(R.string.dvr_timers), null, selKey == "_timers", iconKey = "timers") { openSection("_timers") } }
+                    item("_scheduled") { Box(railSel("_scheduled")) { ArcRailItem(stringResource(R.string.dvr_scheduled), null, selKey == "_scheduled", iconKey = "scheduled") { openSection("_scheduled") } } }
+                    item("_timers") { Box(railSel("_timers")) { ArcRailItem(stringResource(R.string.dvr_timers), null, selKey == "_timers", iconKey = "timers") { openSection("_timers") } } }
                 }
             }
-            Column(Modifier.weight(0.74f).fillMaxHeight()) {
+            Column(Modifier.weight(0.74f).fillMaxHeight().onFocusChanged { contentFocused = it.hasFocus }) {
                 when {
                     selKey == "_downloads" -> {   // M802 (issue #36)
                         ArcFolderHeader(stringResource(R.string.dl_downloads) + "  \u00B7  " + DownloadStore.fmtSize(DownloadStore.totalBytes(dlItems)))
