@@ -70,6 +70,21 @@ internal const val GUIDE_CELL_RECORDED = 2   // a finished recording
 internal const val GUIDE_CANVAS_NARROW = true
 
 /**
+ * M840: a modern TV guide row is rasterised once into offscreen layers (the timeline viewport and the
+ * channel cell) and the list scroll only moves the textures — see EpgGridRow. Set to false to draw the
+ * rows directly on every frame again (M839).
+ */
+internal const val GUIDE_ROW_LAYER = true
+
+/**
+ * M840: while the timeline scrolls HORIZONTALLY every frame changes the rows' content; a cached layer
+ * would be rendered again on each of them (plus one render target switch per row), so the rows are
+ * drawn directly for that time and become textures again when the scroll stops. Set to false to keep
+ * the layers during a horizontal scroll as well.
+ */
+internal const val GUIDE_ROW_LAYER_DIRECT_ON_HSCROLL = true
+
+/**
  * M839: one block of a guide row — a programme or a merged recording. [start]/[stop] are the times
  * shown in the label (and the identity of the cell, as in the D-pad model); [progStart]/[progStop]
  * are the bounds the progress is computed from (a recording cut at its neighbour); [startMin]/[endMin]

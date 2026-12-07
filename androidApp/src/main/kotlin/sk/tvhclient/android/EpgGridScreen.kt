@@ -77,6 +77,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
@@ -823,6 +825,23 @@ fun EpgGridScreen(
     LaunchedEffect(Unit) {
         if (!isTv) return@LaunchedEffect
         kotlinx.coroutines.delay(150)
+        runCatching { gridFocus.requestFocus() }
+    }
+    // M840: the focus returns to the grid when the programme detail closes (TV). The detail takes the
+    // focus for its Play / Record button (M223, M697); when it leaves the composition, its focused
+    // button goes with it and the focus falls to the first focusable of the screen — the back arrow
+    // in the header. The selected block still looked selected (the selection is our own model, not
+    // the focus), but the D-pad moved among the header icons and OK pressed one of them (a tester's
+    // OK hit Refresh). It has been so since the detail got its initial focus, in both UI modes.
+    // The first run (the guide opens without a detail) is left to the effect above. The request is
+    // repeated after one frame in case the focus was reassigned only after this effect started.
+    val detailOpen = detail != null
+    val hadDetail = remember { booleanArrayOf(false) }
+    LaunchedEffect(detailOpen) {
+        if (detailOpen) { hadDetail[0] = true; return@LaunchedEffect }
+        if (!isTv || !hadDetail[0]) return@LaunchedEffect   // touch: no forced focus
+        runCatching { gridFocus.requestFocus() }
+        androidx.compose.runtime.withFrameNanos { }
         runCatching { gridFocus.requestFocus() }
     }
     // Only scroll horizontally when navigating horizontally (D-pad Left/Right).
@@ -1853,8 +1872,15 @@ private fun EpgGridRow(
         // M387: on narrow phones the picon + "number · name" underneath it.
         if (wide) {
             val cs = MaterialTheme.colorScheme
+            // M840: the channel cell (plate, border, picon, number, name) of a modern TV row is a cached
+            // layer too — it moves with the row and changes only with the picon or the M593 highlight.
+            // Everything in it is drawn inside the cell's bounds, so the layer's clip cuts nothing.
+            val cellLayer = if (canvasRow && GUIDE_ROW_LAYER)
+                Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            else Modifier
             Row(
                 Modifier.width(chanW.dp).height(rowH.dp)
+                    .then(cellLayer)
                     .padding(horizontal = 4.dp, vertical = 3.dp)
                     .then(
                         // M837: the rounded background is drawn as a shape — no clip layer (nothing in
@@ -2011,6 +2037,92 @@ private fun EpgGridRow(
                 )
             }
         }
+        // Recordings (finished green + in-progress red) merged into a single
+        // set of blocks — without overlaps and duplicates (including "(ST)" title variants);
+        // we render only the blocks in the visible window (culling).
+        // Keep the object graph minimal for scrolling: do not recompute all titles for every drag event.
+        // M840: the two values are computed here, above the timeline, because both of its variants use them
+        val recBlocks = remember(dvr, inProgress, now / 60) {
+            mergeRecordings(dvr.filter { it.stop <= now }, inProgress)
+        }
+        // Adjacent recordings of different programmes often overlap by the margin (padding).
+        // We cut the overlap in its middle, so that the blocks abut and do not overlap.
+        val recBounds = remember(recBlocks) {
+            val n = recBlocks.size
+            val vs = LongArray(n) { recBlocks[it].start }
+            val ve = LongArray(n) { recBlocks[it].stop }
+            for (i in 1 until n) {
+                if (recBlocks[i].start < ve[i - 1]) {
+                    val mid = (recBlocks[i].start + ve[i - 1]) / 2
+                    ve[i - 1] = mid
+                    if (vs[i] < mid) vs[i] = mid
+                }
+            }
+            vs to ve
+        }
+        // M840: the timeline of a modern TV row is rasterised ONCE into a viewport-sized offscreen layer
+        // and that texture is moved while the list scrolls. Measured on a slow TV box (4x Cortex-A35,
+        // Mali, 1080p at 59.94 Hz, release build, DOWN x20): with one composable per block (M835), with
+        // blocks without clip layers (M838) and with one canvas per row (M839) the render thread needed
+        // the same 12-14 ms to sync and issue the draw commands plus 7-8 ms to complete the frame — about
+        // 20 ms per animated frame against a 16.7 ms budget, whatever the node structure. The cost is
+        // the GPU drawing ~100 rounded blocks and ~200 text runs again on every frame of the scroll,
+        // although only the rows' positions change.
+        //
+        // WHERE the layer sits: on the VIEWPORT box (the visible timeline width x the row height, about
+        // 1 MB per row), in front of horizontalScroll. The day-wide content inside it (1440 min x pxMin,
+        // some 8 000-11 000 px) would exceed the GPU's maximum texture size as a layer of its own.
+        //
+        // WHAT is outside the layer: the selected block. An offscreen layer clips to its bounds and the
+        // M377 bubble casts a shadow beyond the row, so the selected block is composed in a second
+        // viewport on top (guideOverlayViewport), not cached. The now-line of that row goes with it,
+        // because it is drawn above a selected block (and below an expanded bubble, zIndex) — the
+        // order of everything drawn stays: blocks, selected block, now-line.
+        //
+        // WHEN a row is drawn again: when its content changes (programmes / recordings, the 30 s tick
+        // read by the canvas, the selection entering or leaving the row, a shift of the culling window)
+        // and when the timeline scrolls horizontally. Nothing in the row reads the vertical scroll
+        // position, so a vertical scroll frame only composites the textures.
+        if (canvasRow && GUIDE_ROW_LAYER) Box(Modifier.height(rowH.dp)) {
+            Box(
+                Modifier
+                    .graphicsLayer {
+                        // While the timeline scrolls horizontally the content changes on every frame:
+                        // a cached texture would be rendered again each time, with a render target
+                        // switch per row on top. The row is then drawn directly, as before M840.
+                        compositingStrategy =
+                            if (GUIDE_ROW_LAYER_DIRECT_ON_HSCROLL && hScroll.isScrollInProgress) CompositingStrategy.Auto
+                            else CompositingStrategy.Offscreen
+                    }
+                    .horizontalScroll(hScroll, enabled = true)
+                    .height(rowH.dp)
+            ) {
+                Box(Modifier.width((DAY_MIN * pxMin).dp).height(rowH.dp)) {
+                    ModernTvRowBlocks(
+                        row = row, events = events, recBlocks = recBlocks, recBounds = recBounds,
+                        dayStart = dayStart, now = now, visStartMin = visStartMin, visEndMin = visEndMin,
+                        rowH = rowH, pxMin = pxMin, compact = epgCompact, selectedStart = selectedStart,
+                        hmPattern = hmPattern, tzId = tzId,
+                        onEventClick = onEventClick, onDvrClick = onDvrClick, onInProgressClick = onInProgressClick,
+                        part = ROW_PART_CACHED
+                    )
+                    if (showNow && selectedStart == null) ModernNowLine(now, dayStart, pxMin, rowH)
+                }
+            }
+            if (selectedStart != null) Box(Modifier.matchParentSize().guideOverlayViewport(hScroll)) {
+                Box(Modifier.width((DAY_MIN * pxMin).dp).height(rowH.dp)) {
+                    ModernTvRowBlocks(
+                        row = row, events = events, recBlocks = recBlocks, recBounds = recBounds,
+                        dayStart = dayStart, now = now, visStartMin = visStartMin, visEndMin = visEndMin,
+                        rowH = rowH, pxMin = pxMin, compact = epgCompact, selectedStart = selectedStart,
+                        hmPattern = hmPattern, tzId = tzId,
+                        onEventClick = onEventClick, onDvrClick = onDvrClick, onInProgressClick = onInProgressClick,
+                        part = ROW_PART_SELECTED
+                    )
+                    if (showNow) ModernNowLine(now, dayStart, pxMin, rowH)
+                }
+            }
+        } else
         // The programme area (scrolls horizontally). Keep the horizontal scroll node simple:
         // no nested layout work beyond the timeline width itself; the row content is already culled.
         Box(
@@ -2019,28 +2131,6 @@ private fun EpgGridRow(
                 .height(rowH.dp)
         ) {
             Box(Modifier.width((DAY_MIN * pxMin).dp).height(rowH.dp)) {
-                // Recordings (finished green + in-progress red) merged into a single
-                // set of blocks — without overlaps and duplicates (including "(ST)" title variants);
-                // we render only the blocks in the visible window (culling).
-                // Keep the object graph minimal for scrolling: do not recompute all titles for every drag event.
-                val recBlocks = remember(dvr, inProgress, now / 60) {
-                    mergeRecordings(dvr.filter { it.stop <= now }, inProgress)
-                }
-                // Adjacent recordings of different programmes often overlap by the margin (padding).
-                // We cut the overlap in its middle, so that the blocks abut and do not overlap.
-                val recBounds = remember(recBlocks) {
-                    val n = recBlocks.size
-                    val vs = LongArray(n) { recBlocks[it].start }
-                    val ve = LongArray(n) { recBlocks[it].stop }
-                    for (i in 1 until n) {
-                        if (recBlocks[i].start < ve[i - 1]) {
-                            val mid = (recBlocks[i].start + ve[i - 1]) / 2
-                            ve[i - 1] = mid
-                            if (vs[i] < mid) vs[i] = mid
-                        }
-                    }
-                    vs to ve
-                }
                 if (canvasRow) ModernTvRowBlocks(   // M839
                     row = row, events = events, recBlocks = recBlocks, recBounds = recBounds,
                     dayStart = dayStart, now = now, visStartMin = visStartMin, visEndMin = visEndMin,
@@ -2191,6 +2281,60 @@ private fun EpgGridRow(
     }
 }
 
+// M840: which blocks of a row ModernTvRowBlocks emits. ALL = the canvas and the composed blocks in one
+// parent (M839, the layer switched off); CACHED = what goes into the row's offscreen layer (the canvas
+// and, with GUIDE_CANVAS_NARROW off, the narrow blocks); SELECTED = the selected block alone.
+private const val ROW_PART_ALL = 0
+private const val ROW_PART_CACHED = 1
+private const val ROW_PART_SELECTED = 2
+
+/**
+ * M840: the part of a guide row that lies above its cached layer — the same viewport as the row's
+ * horizontalScroll, without being a scroll container itself: the day-wide content is measured
+ * unbounded and placed at -hScroll (read in the placement block: a scroll only moves it), and the
+ * clip is the one a horizontal scroll container has — the viewport's left and right edge, with room
+ * above and below for a shadow (the M377 bubble casts one beyond the row).
+ */
+private fun Modifier.guideOverlayViewport(hScroll: androidx.compose.foundation.ScrollState): Modifier =
+    clip(GuideOverlayClip).layout { measurable, constraints ->
+        val p = measurable.measure(
+            constraints.copy(minWidth = 0, maxWidth = androidx.compose.ui.unit.Constraints.Infinity)
+        )
+        val w = p.width.coerceAtMost(constraints.maxWidth)
+        val h = p.height.coerceAtMost(constraints.maxHeight)
+        layout(w, h) {
+            val x = hScroll.value.coerceIn(0, (p.width - w).coerceAtLeast(0))
+            p.placeRelativeWithLayer(-x, 0)
+        }
+    }
+
+private val GuideOverlayClip = object : androidx.compose.ui.graphics.Shape {
+    override fun createOutline(
+        size: androidx.compose.ui.geometry.Size,
+        layoutDirection: androidx.compose.ui.unit.LayoutDirection,
+        density: androidx.compose.ui.unit.Density
+    ): androidx.compose.ui.graphics.Outline {
+        val inflate = with(density) { 30.dp.roundToPx() }.toFloat()   // as the scroll containers' clip
+        return androidx.compose.ui.graphics.Outline.Rectangle(
+            androidx.compose.ui.geometry.Rect(0f, -inflate, size.width, size.height + inflate)
+        )
+    }
+}
+
+/** M840: the now-line of a modern row, as EpgGridRow draws it (2.5 dp, the primary colour at 85 %). */
+@Composable
+private fun ModernNowLine(now: Long, dayStart: Long, pxMin: Int, rowH: Int) {
+    val nowMin = ((now - dayStart) / 60).toInt()
+    if (nowMin !in 0..DAY_MIN) return
+    Box(
+        Modifier
+            .offset(x = (nowMin * pxMin).dp)
+            .width(2.5.dp)
+            .height(rowH.dp)
+            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.85f))
+    )
+}
+
 /**
  * M839: the blocks of a modern TV guide row — every block is drawn by [ModernGridRowCanvas]; only the
  * selected one is a real [ModernGridBlock] on top of it (the frame, the M377 bubble), and the canvas
@@ -2215,7 +2359,8 @@ private fun ModernTvRowBlocks(
     tzId: String,
     onEventClick: (ChannelRow, EpgEvent) -> Unit,
     onDvrClick: (ChannelRow, sk.tvhclient.shared.model.DvrEntry) -> Unit,
-    onInProgressClick: (ChannelRow, sk.tvhclient.shared.model.DvrEntry) -> Unit
+    onInProgressClick: (ChannelRow, sk.tvhclient.shared.model.DvrEntry) -> Unit,
+    part: Int = ROW_PART_ALL   // M840
 ) {
     val displayEvents = remember(events, recBlocks) {
         events.filter { ev ->
@@ -2269,7 +2414,7 @@ private fun ModernTvRowBlocks(
     // function (cheap, everything above is remembered) but the canvas is skipped and only redrawn.
     val nowState = androidx.compose.runtime.rememberUpdatedState(now)
     val nowFn: () -> Long = remember { { nowState.value } }
-    ModernGridRowCanvas(
+    if (part != ROW_PART_SELECTED) ModernGridRowCanvas(
         cells = cells,
         visStartMin = visStartMin,
         visEndMin = visEndMin,
@@ -2289,6 +2434,8 @@ private fun ModernTvRowBlocks(
         if (c.endMin <= visStartMin || c.startMin >= visEndMin) continue
         val selected = selectedStart == c.start
         if (!selected && (GUIDE_CANVAS_NARROW || (c.endMin - c.startMin) * pxMin >= GRID_BLOCK_CLIP_BELOW_DP)) continue
+        // M840: the selected block belongs to the part above the cached layer, the others to the layer
+        if (if (selected) part == ROW_PART_CACHED else part == ROW_PART_SELECTED) continue
         androidx.compose.runtime.key(c.start) {   // M750 (U4)
             val kind = when {
                 c.rec == GUIDE_CELL_REC -> MgKind.REC
