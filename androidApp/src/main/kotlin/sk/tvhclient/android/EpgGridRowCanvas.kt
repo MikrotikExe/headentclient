@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -83,6 +84,12 @@ internal const val GUIDE_ROW_LAYER = true
  * the layers during a horizontal scroll as well.
  */
 internal const val GUIDE_ROW_LAYER_DIRECT_ON_HSCROLL = true
+
+/**
+ * The labels (time, badge, title) of a block that begins left of the visible timeline are drawn from
+ * the visible left edge on — see drawPinnedLabels. Set to false to leave them at the block's start.
+ */
+internal const val GUIDE_PIN_LABELS = true
 
 /**
  * M839: one block of a guide row — a programme or a merged recording. [start]/[stop] are the times
@@ -173,6 +180,9 @@ private class CellLayout(val cell: GuideCell) {
     // the text column
     var innerLeft = 0f
     var innerW = 0f
+    var innerTop = 0f
+    var lineW = 0       // the first line: the time, for a recording up to the end of its badge
+    var contentW = 0    // the wider of the first line and the title
     var time: TextLayoutResult? = null
     var timeX = 0f
     var timeY = 0f
@@ -191,6 +201,10 @@ private class CellLayout(val cell: GuideCell) {
     var dotX = 0f
     var dotY = 0f
     var dotSize = 0f
+    // the labels laid out again for the part of the block right of the visible left edge
+    // (drawPinnedLabels): the layout and the inset it was made for
+    var pin: CellLayout? = null
+    var pinInset = -1
 }
 
 /** M839: the text styles and the measurer of a row; the layouts are valid for exactly these. */
@@ -287,8 +301,12 @@ private fun measureLine(t: GuideText, text: String, style: TextStyle, maxWidth: 
         constraints = Constraints(maxWidth = max(0, maxWidth))
     )
 
-/** The geometry and the text layouts of one block — the layout pass of ModernGridBlock, done by hand. */
-private fun measureCell(cell: GuideCell, m: GuideMetrics, t: GuideText): CellLayout {
+/**
+ * The geometry and the text layouts of one block — the layout pass of ModernGridBlock, done by hand.
+ * [inset] px are taken from the left of the text column (the labels of a block that begins left of
+ * the visible timeline, see drawPinnedLabels); the card itself is not affected.
+ */
+private fun measureCell(cell: GuideCell, m: GuideMetrics, t: GuideText, inset: Int = 0): CellLayout {
     val l = CellLayout(cell)
     val cellWDp = (cell.endMin - cell.startMin) * m.pxMin
     val x0 = with(m.density) { (cell.startMin * m.pxMin).dp.roundToPx() }
@@ -307,18 +325,20 @@ private fun measureCell(cell: GuideCell, m: GuideMetrics, t: GuideText): CellLay
     }
     val isRec = cell.rec != GUIDE_CELL_PLAIN
     val padStart = if (isRec) m.startRec else m.startPlain
-    val innerW = max(0, cardW - padStart - m.end)
+    val innerW = max(0, cardW - padStart - m.end - inset)
     val innerH = max(0, cardH - 2 * m.padTB)
-    val innerLeft = x0 + m.padH + padStart
+    val innerLeft = x0 + m.padH + padStart + inset
     val innerTop = m.padV + m.padTB
     l.innerLeft = innerLeft.toFloat()
     l.innerW = innerW.toFloat()
+    l.innerTop = innerTop.toFloat()
     val lineH: Int
     if (!isRec) {
         val time = measureLine(t, cell.timeLabel(), t.time, innerW, ellipsis = true)
         l.time = time
         l.timeX = innerLeft.toFloat()
         l.timeY = innerTop.toFloat()
+        l.lineW = time.size.width
         lineH = min(time.size.height, innerH)
     } else {
         lineH = measureRecLine(l, cell, m, t, innerLeft, innerTop, innerW, innerH)
@@ -331,6 +351,7 @@ private fun measureCell(cell: GuideCell, m: GuideMetrics, t: GuideText): CellLay
     val barH = min(m.bar, max(0, innerH - lineH - titleH))
     l.barH = barH.toFloat()
     l.barTop = (innerTop + innerH - barH).toFloat()
+    l.contentW = max(l.lineW, title.size.width)
     return l
 }
 
@@ -367,6 +388,7 @@ private fun measureRecLine(
     l.badgeY = badgeY.toFloat()
     l.badgeW = badgeW.toFloat()
     l.badgeH = badgeH.toFloat()
+    l.lineW = time.size.width + gap + badgeW
     l.dotSize = dot.toFloat()
     l.dotX = (badgeX + m.badgePadH).toFloat()
     l.dotY = (badgeY + m.badgePadV + centred(contentH, if (live) m.dot else 0)).toFloat()
@@ -396,6 +418,9 @@ private fun hitCell(window: List<CellLayout>, pos: Offset, skipStart: Long): Gui
  * the selected cell (composed by the caller on top), Long.MIN_VALUE when the row has no selection.
  * [now] is read in the draw pass only: a tick redraws, it neither recomposes nor measures.
  * [kit] is what the rows share (the measurer and its cache, the styles, the colours).
+ * [viewportLeft] is the left edge of the visible timeline in px of this canvas (the horizontal scroll
+ * position) and [hScrolling] tells whether that scroll is moving; both are read while drawing the
+ * pinned labels only (drawPinnedLabels). Without [viewportLeft] no labels are pinned.
  */
 @Composable
 internal fun ModernGridRowCanvas(
@@ -410,7 +435,9 @@ internal fun ModernGridRowCanvas(
     now: () -> Long,
     onCellClick: (GuideCell) -> Unit,
     kit: GuideRowKit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    viewportLeft: (() -> Int)? = null,
+    hScrolling: (() -> Boolean)? = null
 ) {
     val density = LocalDensity.current
     val colors = kit.colors
@@ -455,6 +482,75 @@ internal fun ModernGridRowCanvas(
                 }
             }
     )
+    // The pinned labels are a layer of their own on top of the row's drawing: the horizontal scroll
+    // position is read in this layer's draw pass, so a scroll frame records these few commands again
+    // and not the whole row (about a dozen blocks with two texts each).
+    if (GUIDE_PIN_LABELS && viewportLeft != null) Spacer(
+        modifier
+            .graphicsLayer()
+            .drawBehind {
+                drawPinnedLabels(
+                    window, skipStart, viewportLeft(), hScrolling != null && hScrolling(),
+                    metrics, colors, text, now()
+                )
+            }
+    )
+}
+
+/**
+ * The labels of the block that crosses the left edge of the visible timeline, drawn from that edge on.
+ *
+ * WHY: a block's time and title stand at the block's start. Of a long programme that began before
+ * the visible part of the timeline only the tail of both was seen (or nothing at all), although most
+ * of the block was in view. The labels now start at the visible left edge, with the block's own
+ * padding, and are laid out in what is left of the block's width. The card, its frame, the recording
+ * strip and the progress stay where they are.
+ *
+ * HOW: the row's drawing is not touched (it does not depend on the scroll position and is not
+ * recorded again while scrolling). This pass paints the card's background over the label area of
+ * that one block and draws the labels again, moved right by [vp] minus the card's left edge:
+ *  - they fit into the rest of the block: the very same layouts, only moved;
+ *  - they do not fit and the timeline is moving: the same layouts, moved and cut at the block's
+ *    end (no text is measured on a scroll frame);
+ *  - they do not fit and the timeline stands: laid out once for the remaining width (ellipsis, the
+ *    badge rules of measureRecLine) and kept with the block until the inset changes.
+ * A block fully inside the view, a narrow block (clipped to its shape) and the selected block
+ * (a composable above the row, pinned there) are left alone.
+ */
+private fun DrawScope.drawPinnedLabels(
+    window: List<CellLayout>, skipStart: Long, vp: Int, scrolling: Boolean,
+    m: GuideMetrics, c: GuideColors, t: GuideText, now: Long
+) {
+    for (i in window.indices) {
+        val l = window[i]
+        if (l.narrow || l.title == null || composedElsewhere(l, skipStart)) continue
+        val inset = vp - l.left.toInt()
+        if (inset <= 0 || vp >= l.left + l.width) continue
+        val avail = l.innerW.toInt() - inset
+        if (avail <= 0) continue   // only the block's end padding is in view
+        val cell = l.cell
+        val isNow = cell.rec == GUIDE_CELL_PLAIN && cell.start <= now && now < cell.stop
+        val isPast = cell.rec == GUIDE_CELL_PLAIN && !isNow && cell.stop <= now
+        val bg = when { isNow -> c.bgNow; isPast -> c.bgPast; else -> c.bgBase }
+        // the text column above the progress bar: nothing but the labels is drawn there
+        drawRect(bg, Offset(l.innerLeft, l.innerTop), Size(l.innerW, max(0f, l.barTop - l.innerTop)))
+        if (l.contentW <= avail) {
+            drawGuideLabels(l, c, inset.toFloat(), isNow, isPast)
+        } else if (scrolling) {
+            clipRect(l.innerLeft + inset, l.top, l.innerLeft + l.innerW, l.top + l.height) {
+                drawGuideLabels(l, c, inset.toFloat(), isNow, isPast)
+            }
+        } else {
+            val kept = l.pin
+            val pinned = if (kept != null && l.pinInset == inset) kept else {
+                val fresh = measureCell(cell, m, t, inset)
+                l.pin = fresh
+                l.pinInset = inset
+                fresh
+            }
+            drawGuideLabels(pinned, c, 0f, isNow, isPast)
+        }
+    }
 }
 
 /** One block: background, recording strip, texts, badge, progress and — last, as a border is — the frame. */
@@ -492,21 +588,7 @@ private fun DrawScope.drawGuideCellContent(
             )
         }
     }
-    l.time?.let {
-        drawText(
-            it,
-            color = when { isPast -> c.timePast; isNow -> c.timeNow; else -> c.timeElse },
-            topLeft = Offset(l.timeX, l.timeY)
-        )
-    }
-    l.badge?.let { drawGuideBadge(l, it, c, live) }
-    l.title?.let {
-        drawText(
-            it,
-            color = when { isPast -> c.titlePast; isNow -> c.titleNow; else -> c.titleElse },
-            topLeft = Offset(l.innerLeft, l.titleY)
-        )
-    }
+    drawGuideLabels(l, c, 0f, isNow, isPast)
     if (isNow || live) {
         val frac = guideNowFrac(now, cell.progStart, cell.progStop)
         if (frac > 0f) drawGuideProgress(l, m, frac, if (live) c.recRed else c.primary, if (live) c.recTrack else c.outline)
@@ -514,19 +596,38 @@ private fun DrawScope.drawGuideCellContent(
     if (isNow) drawGuideBorder(l, m.border15, c.primary) else drawGuideBorder(l, m.border1, c.outline)
 }
 
-private fun DrawScope.drawGuideBadge(l: CellLayout, text: TextLayoutResult, c: GuideColors, live: Boolean) {
+/** The labels of a block — the time, the recording badge and the title — moved right by [dx] px. */
+private fun DrawScope.drawGuideLabels(l: CellLayout, c: GuideColors, dx: Float, isNow: Boolean, isPast: Boolean) {
+    l.time?.let {
+        drawText(
+            it,
+            color = when { isPast -> c.timePast; isNow -> c.timeNow; else -> c.timeElse },
+            topLeft = Offset(l.timeX + dx, l.timeY)
+        )
+    }
+    l.badge?.let { drawGuideBadge(l, it, c, l.cell.rec == GUIDE_CELL_REC, dx) }
+    l.title?.let {
+        drawText(
+            it,
+            color = when { isPast -> c.titlePast; isNow -> c.titleNow; else -> c.titleElse },
+            topLeft = Offset(l.innerLeft + dx, l.titleY)
+        )
+    }
+}
+
+private fun DrawScope.drawGuideBadge(l: CellLayout, text: TextLayoutResult, c: GuideColors, live: Boolean, dx: Float) {
     if (l.badgeW > 0f && l.badgeH > 0f) {
         drawRoundRect(
             if (live) c.recBadgeBg else c.recordedBadgeBg,
-            Offset(l.badgeX, l.badgeY), Size(l.badgeW, l.badgeH),
+            Offset(l.badgeX + dx, l.badgeY), Size(l.badgeW, l.badgeH),
             CornerRadius(min(9.dp.toPx(), min(l.badgeW, l.badgeH) / 2f))
         )
     }
     if (live && l.dotSize > 0f) {
         // a circle is a rounded rectangle with half-size corners (CircleShape)
-        drawRoundRect(c.recRed, Offset(l.dotX, l.dotY), Size(l.dotSize, l.dotSize), CornerRadius(l.dotSize / 2f))
+        drawRoundRect(c.recRed, Offset(l.dotX + dx, l.dotY), Size(l.dotSize, l.dotSize), CornerRadius(l.dotSize / 2f))
     }
-    drawText(text, color = if (live) c.recBadgeFg else c.recordedBadgeFg, topLeft = Offset(l.badgeTextX, l.badgeTextY))
+    drawText(text, color = if (live) c.recBadgeFg else c.recordedBadgeFg, topLeft = Offset(l.badgeTextX + dx, l.badgeTextY))
 }
 
 private fun DrawScope.drawGuideProgress(l: CellLayout, m: GuideMetrics, frac: Float, fill: Color, track: Color) {

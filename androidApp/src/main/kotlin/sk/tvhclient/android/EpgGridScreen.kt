@@ -252,7 +252,9 @@ private class GuidePrewarmSource {
  * dropped by the next step. Only the measuring is done ahead, nothing is composed and nothing is
  * kept here: the rows are built exactly as before, and a text that was not prepared (a recording, a
  * programme that changed meanwhile) is measured when its row is composed, as always.
- * The rows in the direction of the last step go first: two ahead, one behind.
+ * The rows in the direction of the last step go first: four ahead (nearest first), one behind. A
+ * pause between steps is then enough for a few quick steps after it; the next step drops whatever
+ * is not done yet, so the longer list costs no frame time.
  */
 @Composable
 private fun GuidePrewarmEffect(
@@ -284,7 +286,8 @@ private fun GuidePrewarmEffect(
             if (visible.isEmpty()) return@collectLatest
             val lo = visible.first().index
             val hi = visible.last().index
-            val order = if (down) intArrayOf(hi + 1, hi + 2, lo - 1) else intArrayOf(lo - 1, lo - 2, hi + 1)
+            val order = if (down) intArrayOf(hi + 1, hi + 2, hi + 3, hi + 4, lo - 1)
+            else intArrayOf(lo - 1, lo - 2, lo - 3, lo - 4, hi + 1)
             // the same window and the same minutes as the rows use (EpgGridRow / rememberGuideCells)
             val visStartMin = b * 30 - visBeforeMin
             val visEndMin = b * 30 + visAfterMin
@@ -1983,6 +1986,8 @@ private fun EpgGridRow(
     val canvasRow = modern && isTvUiMode(context)
     // the scroll position as the selected block's bubble reads it while it is placed (ModernGridBlock)
     val viewportLeft: () -> Int = remember(hScroll) { { hScroll.value } }
+    // ... and whether the timeline is moving, as the canvas reads it while drawing pinned labels
+    val hScrolling: () -> Boolean = remember(hScroll) { { hScroll.isScrollInProgress } }
     Row(Modifier.height(rowH.dp)) {
         // The channel column. M377: on wide screens (TV/tablet)
         // picon → number → name in a row (as in the Tvheadend web UI) for both modes;
@@ -2223,7 +2228,7 @@ private fun EpgGridRow(
                         now = now, visStartMin = visStartMin, visEndMin = visEndMin,
                         rowH = rowH, pxMin = pxMin, compact = epgCompact, selectedStart = selectedStart,
                         onEventClick = onEventClick, onDvrClick = onDvrClick, onInProgressClick = onInProgressClick,
-                        part = ROW_PART_CACHED, kit = guideKit
+                        part = ROW_PART_CACHED, viewportLeft = viewportLeft, hScrolling = hScrolling, kit = guideKit
                     )
                     if (showNow && selectedStart == null) ModernNowLine(now, dayStart, pxMin, rowH)
                 }
@@ -2254,7 +2259,7 @@ private fun EpgGridRow(
                     now = now, visStartMin = visStartMin, visEndMin = visEndMin,
                     rowH = rowH, pxMin = pxMin, compact = epgCompact, selectedStart = selectedStart,
                     onEventClick = onEventClick, onDvrClick = onDvrClick, onInProgressClick = onInProgressClick,
-                    viewportLeft = viewportLeft, kit = guideKit
+                    viewportLeft = viewportLeft, hScrolling = hScrolling, kit = guideKit
                 ) else {
                 recBlocks.forEachIndexed { i, rb ->
                     val vStart = recBounds.first[i]
@@ -2525,7 +2530,8 @@ private fun ModernTvRowBlocks(
     onDvrClick: (ChannelRow, sk.tvhclient.shared.model.DvrEntry) -> Unit,
     onInProgressClick: (ChannelRow, sk.tvhclient.shared.model.DvrEntry) -> Unit,
     part: Int = ROW_PART_ALL,   // M840
-    viewportLeft: (() -> Int)? = null,   // see ModernGridBlock
+    viewportLeft: (() -> Int)? = null,   // see ModernGridBlock and ModernGridRowCanvas
+    hScrolling: (() -> Boolean)? = null,   // see ModernGridRowCanvas
     kit: GuideRowKit? = null   // what the guide's rows share (EpgGridRowCanvas.kt); null = this row's own
 ) {
     val rowKit = kit ?: rememberGuideRowKit()
@@ -2559,6 +2565,8 @@ private fun ModernTvRowBlocks(
         now = nowFn,
         onCellClick = onCellClick,
         kit = rowKit,
+        viewportLeft = viewportLeft,
+        hScrolling = hScrolling,
         modifier = Modifier.width((DAY_MIN * pxMin).dp).height(rowH.dp)
     )
     // The composed blocks: the selected one, exactly as before; with GUIDE_CANVAS_NARROW off also
@@ -2858,15 +2866,22 @@ private fun ModernGridBlock(
         title,
         mTitleStyle.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
     )
-    val expand = selected && needDp > (cellW - 18f)
-    // the bubble of a recording also carries the time and the badge on one line: with a short title
-    // that line was wider than the bubble and the time and the badge text were squeezed out
-    val headDp = if (expand && (kind == MgKind.REC || kind == MgKind.RECORDED)) {
+    // A recording carries the time and the badge on one line (time, 6 dp, badge with 6 dp padding on
+    // each side, REC with a 6 dp dot and a 4 dp gap). That line is measured for every selected
+    // recording: it decides the bubble's width (with a short title the line was wider than the bubble
+    // and the time and the badge text were squeezed out) and — like the title — whether the block
+    // expands at all. A short recording whose title fitted got no bubble, and its card had room only
+    // for the tick of the badge: no time, no badge text, while its neighbours showed both.
+    val isRecKind = kind == MgKind.REC || kind == MgKind.RECORDED
+    val headDp = if (selected && isRecKind) {
         val small = MaterialTheme.typography.labelSmall
         val badgeText = if (kind == MgKind.REC) "REC" else "\u2713 " + stringResource(R.string.epg_recorded_badge)
         measuredTextWidth(timeLabel, small) + 6f + 12f + (if (kind == MgKind.REC) 10f else 0f) +
             measuredTextWidth(badgeText, small.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
     } else 0f
+    // the line's room in the card: the block without its 2 dp margins, the 10 dp start (the strip) and
+    // the 6 dp end padding; 1 dp is kept for the rounding of the single widths to px
+    val expand = selected && (needDp > (cellW - 18f) || (isRecKind && headDp + 1f > cellW - 20f))
     val bubbleW = if (expand) (maxOf(needDp, headDp) + 28f).coerceAtMost(340f).coerceAtLeast(cellW.toFloat()) else 0f
     val shiftDp = if (expand) {
         val over = (startMin * pxMin + bubbleW) - (DAY_MIN * pxMin)
@@ -2910,6 +2925,20 @@ private fun ModernGridBlock(
         // only a card too narrow for its padding and a glyph keeps the clip
         val cardShape = RoundedCornerShape(12.dp)
         val narrow = cellW < GRID_BLOCK_CLIP_BELOW_DP
+        // The labels of a card that begins left of the visible timeline start at the visible left
+        // edge (with the card's padding) and get what is left of the card's width — the same rule as
+        // for the blocks drawn on the row canvas (drawPinnedLabels in EpgGridRowCanvas.kt). The
+        // scroll position is read while measuring: a scroll lays the two labels out again, nothing
+        // is recomposed. The card, its frame and the progress bar keep their place.
+        val pinLabel = if (viewportLeft != null && !narrow) Modifier.layout { measurable, constraints ->
+            val cardLeft = (startMin * pxMin).dp.roundToPx() + 2.dp.roundToPx()
+            val inset = if (constraints.hasBoundedWidth) (viewportLeft() - cardLeft).coerceIn(0, constraints.maxWidth)
+            else 0
+            val p = measurable.measure(
+                if (inset > 0) constraints.copy(minWidth = 0, maxWidth = constraints.maxWidth - inset) else constraints
+            )
+            layout(if (inset > 0) constraints.maxWidth else p.width, p.height) { p.placeRelative(inset, 0) }
+        } else Modifier
         Box(
             Modifier
                 .fillMaxSize()
@@ -2950,8 +2979,9 @@ private fun ModernGridBlock(
                     style = MaterialTheme.typography.labelSmall,
                     color = timeColor,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                ) else Row(verticalAlignment = Alignment.CenterVertically) {
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = pinLabel
+                ) else Row(pinLabel, verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         timeLabel,
                         style = MaterialTheme.typography.labelSmall,
@@ -2971,7 +3001,8 @@ private fun ModernGridBlock(
                     fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                     color = titleColor,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = pinLabel
                 )
                 if ((kind == MgKind.NOW || kind == MgKind.REC) && progressFrac > 0f) {
                     Spacer(Modifier.weight(1f))
@@ -3002,17 +3033,19 @@ private fun ModernGridBlock(
                     // requiredWidth centres the wider bubble on the block, so its left part (and with
                     // it the first characters of the time and the title) lay outside the view when the
                     // block stood at the left edge of the visible timeline. The bubble moves right
-                    // until its left edge is in view, at most until it meets the block's own left
-                    // edge — the texts then start where the block's texts start. The scroll position
-                    // is read while placing: a scroll moves the bubble without recomposing it.
+                    // until its left edge is in view. The scroll position is read while placing:
+                    // a scroll moves the bubble without recomposing it.
                     .then(
                         if (viewportLeft != null && shiftDp >= 0f) Modifier.offset {
                             val padPx = 2.dp.roundToPx()
                             val cardLeft = (startMin * pxMin).dp.roundToPx() + padPx
                             val innerW = cellW.dp.roundToPx() - 2 * padPx
                             val left = cardLeft + (innerW - bubbleW.dp.roundToPx()) / 2 + shiftDp.dp.roundToPx()
+                            // ... and when the block itself begins left of the view, the bubble
+                            // follows the visible edge as long as 24 dp of the block are in view
+                            val farthest = maxOf(cardLeft, cardLeft + innerW - 24.dp.roundToPx())
                             androidx.compose.ui.unit.IntOffset(
-                                (viewportLeft() - left).coerceIn(0, (cardLeft - left).coerceAtLeast(0)), 0
+                                (viewportLeft() - left).coerceIn(0, (farthest - left).coerceAtLeast(0)), 0
                             )
                         } else Modifier
                     )
