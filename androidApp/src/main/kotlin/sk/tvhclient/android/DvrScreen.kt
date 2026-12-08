@@ -786,8 +786,16 @@ private fun DvrContent(
                 val trail = remember(tree, openPath) { DvrFolders.trail(tree.root, openPath) }
                 val names = trail.map { it.name }
                 val title = (listOf(stringResource(R.string.dvr_by_folder)) + names).joinToString("  \u203A  ")
-                FolderLevel(trail.lastOrNull() ?: tree.root, title, context, progressTick, viewMode,
-                    onOpen = { name -> onNav(DvrNav.Folders(names + name)) })
+                // MXE1: where every level was left, so that going up returns to the same place; a level
+                // opened downward starts at the top (one list state used to serve every level)
+                val scroll = remember { HashMap<List<String>, Pair<Int, Int>>() }
+                val at = scroll[names]
+                androidx.compose.runtime.key(names) {
+                    FolderLevel(trail.lastOrNull() ?: tree.root, title, context, progressTick, viewMode,
+                        root = names.isEmpty(), startIndex = at?.first ?: 0, startOffset = at?.second ?: 0,
+                        onLeave = { index, offset -> scroll[names] = Pair(index, offset) },
+                        onOpen = { name -> scroll.remove(names + name); onNav(DvrNav.Folders(names + name)) })
+                }
             }
         }
 
@@ -971,18 +979,25 @@ private fun RecordingList(
 /**
  * MXD1: one level of "By folder" on a phone — the path on top, the sub-folders, then the recordings
  * stored right in the folder as the usual rows (cards in the grid views).
+ * MXE1: the level opens at [startIndex] / [startOffset] and reports through [onLeave] where it was
+ * left (first visible item, its scroll offset).
  */
 @Composable
 private fun FolderLevel(folder: DvrFolder, path: String, context: Context, progressTick: Int,
-                        viewMode: ChannelViewMode, onOpen: (String) -> Unit) {
+                        viewMode: ChannelViewMode, root: Boolean, startIndex: Int, startOffset: Int,
+                        onLeave: (Int, Int) -> Unit, onOpen: (String) -> Unit) {
     val dirs = folder.folders
     val list = folder.entries
     val modern = isModernUi()
     if (viewMode == ChannelViewMode.LIST) {
-        LazyColumn(Modifier.fillMaxSize()) {
+        val listState = androidx.compose.foundation.lazy.rememberLazyListState(startIndex, startOffset)
+        androidx.compose.runtime.DisposableEffect(listState) {
+            onDispose { onLeave(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset) }
+        }
+        LazyColumn(Modifier.fillMaxSize(), state = listState) {
             item("hdr") {
                 Header(path)
-                Text(folderSummary(folder), Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                Text(folderSummary(folder, root), Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             items(dirs, key = { "_dir|" + it.name }) { d ->
@@ -999,11 +1014,15 @@ private fun FolderLevel(folder: DvrFolder, path: String, context: Context, progr
         }
     } else {
         val cols = if (viewMode == ChannelViewMode.GRID) 2 else 3
-        LazyVerticalGrid(columns = GridCells.Fixed(cols), modifier = Modifier.fillMaxSize()) {
+        val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState(startIndex, startOffset)
+        androidx.compose.runtime.DisposableEffect(gridState) {
+            onDispose { onLeave(gridState.firstVisibleItemIndex, gridState.firstVisibleItemScrollOffset) }
+        }
+        LazyVerticalGrid(columns = GridCells.Fixed(cols), modifier = Modifier.fillMaxSize(), state = gridState) {
             item(key = "hdr", span = { GridItemSpan(maxLineSpan) }) {
                 Column {
                     Header(path)
-                    Text(folderSummary(folder), Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    Text(folderSummary(folder, root), Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -1022,13 +1041,17 @@ private fun FolderLevel(folder: DvrFolder, path: String, context: Context, progr
 /**
  * MXD1: what lies right in [f] — "Folders: 2 · Recordings: 4 · 5.1 GB". The counts are written
  * with a colon because the app has no plural forms; the size only when the server gave one.
+ * MXE2: at the [root] the recordings and the size are those of the whole tree (the root itself
+ * usually holds no recordings, so the line said only "Folders: N").
  */
 @Composable
-private fun folderSummary(f: DvrFolder): String {
+private fun folderSummary(f: DvrFolder, root: Boolean): String {
+    val recs = if (root) f.total else f.entries.size
+    val size = if (root) f.totalSize else f.size
     val parts = ArrayList<String>(3)
     if (f.folders.isNotEmpty()) parts.add(stringResource(R.string.dvr_folder_count, f.folders.size))
-    if (f.entries.isNotEmpty() || f.folders.isEmpty()) parts.add(stringResource(R.string.dvr_rec_count, f.entries.size))
-    if (f.size > 0) parts.add(DownloadStore.fmtSize(f.size))
+    parts.add(stringResource(R.string.dvr_rec_count, recs))
+    if (size > 0) parts.add(DownloadStore.fmtSize(size))
     return parts.joinToString("  \u00B7  ")
 }
 
@@ -1595,8 +1618,10 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
     LaunchedEffect(foldersOn, realLoaded?.entries, partial) { if (foldersOn && realLoaded != null && !partial) vm.ensureFolders() }
     val folderTree = vm.folders.collectAsState().value?.takeIf { foldersOffered && !partial }
     var selFolder by remember { mutableStateOf<List<String>>(emptyList()) }
+    // MXE1: the folder BACK has just left — its tile takes the focus in the level above
+    var folderLeft by remember { mutableStateOf<String?>(null) }
     val folderTrail = remember(folderTree, selFolder) { folderTree?.let { DvrFolders.trail(it.root, selFolder) } ?: emptyList() }
-    fun openSection(key: String) { selKey = key; selChannel = null; selChannelDate = null; selSub = null; selSeries = null; selProfile = null; selFolder = emptyList() }
+    fun openSection(key: String) { selKey = key; selChannel = null; selChannelDate = null; selSub = null; selSeries = null; selProfile = null; selFolder = emptyList(); folderLeft = null }
     // the whole archive turned out to have no file paths -> its rail item is gone, so leave the section
     LaunchedEffect(foldersOffered, selKey) { if (selKey == "_folders" && !foldersOffered) openSection("all") }
     // M807: the last download was deleted -> its rail item is gone, so leave the empty section
@@ -1643,7 +1668,10 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
             selChannelDate != null -> selChannelDate = null
             selSub != null -> selSub = null
             selChannel != null -> selChannel = null
-            selFolder.isNotEmpty() -> selFolder = folderTrail.dropLast(1).map { it.name }   // MXD1: one folder up
+            selFolder.isNotEmpty() -> {   // MXD1: one folder up
+                folderLeft = folderTrail.lastOrNull()?.name   // MXE1
+                selFolder = folderTrail.dropLast(1).map { it.name }
+            }
             selProfile != null -> selProfile = null   // M707
             contentFocused -> {
                 val idx = railKeys.indexOf(selKey)
@@ -1862,11 +1890,12 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
                             val path = folderTrail.map { it.name }
                             val cur = folderTrail.lastOrNull() ?: folderTree.root
                             ArcFolderHeader(if (path.isEmpty()) stringResource(R.string.dvr_by_folder) else path.joinToString("  \u203A  "))
-                            Text(folderSummary(cur), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            Text(folderSummary(cur, root = path.isEmpty()), color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 4.dp))
                             // a level keeps its focus over a refresh; another folder is a new grid
                             androidx.compose.runtime.key(path) {
-                                ArcFolderLevel(cur, loaded, loader, context, progressTick, onOpen = { name -> selFolder = path + name })
+                                ArcFolderLevel(cur, loaded, loader, context, progressTick, focusName = folderLeft,
+                                    onOpen = { name -> folderLeft = null; selFolder = path + name })
                             }
                         }
                     }
@@ -1984,21 +2013,27 @@ private fun ColumnScope.ArcRecGrid(list: List<DvrEntry>, loaded: DvrState.Loaded
  * MXD1: one level of "By folder" — the sub-folders first, then the recordings stored right in the
  * folder, as the same cards with the same OK / long OK as in [ArcRecGrid]. The strip below
  * describes the focused tile: a folder (name, how much is in it) or a recording.
+ * MXE1: [focusName] = the sub-folder BACK came out of — the grid opens scrolled to its tile and
+ * that tile takes the focus; null (a level opened downward) = the first tile, at the top.
  */
 @Composable
 private fun ColumnScope.ArcFolderLevel(folder: DvrFolder, loaded: DvrState.Loaded, loader: coil.ImageLoader, context: Context, progressTick: Int,
-                                       onOpen: (String) -> Unit) {
+                                       focusName: String?, onOpen: (String) -> Unit) {
     val dirs = folder.folders
     val list = folder.entries
     // the first tile takes the focus once, when the level appears (as in ArcRecGrid, M740)
     val grabbed = remember { mutableStateOf(false) }
+    // MXE1: the tile to start on, fixed when the level appears. The folder tiles are the first
+    // items of the grid (the heading and the summary are outside it), so their index is the item index.
+    val startIdx = remember { if (focusName == null) 0 else dirs.indexOfFirst { it.name == focusName }.coerceAtLeast(0) }
+    val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState(initialFirstVisibleItemIndex = startIdx)
     var focusedDir by remember { mutableStateOf<String?>(null) }
     var focused by remember { mutableStateOf<DvrEntry?>(null) }
     var infoEntry by remember { mutableStateOf<DvrEntry?>(null) }
-    LazyVerticalGrid(GridCells.Fixed(4), Modifier.fillMaxWidth().weight(1f).padding(8.dp)) {
+    LazyVerticalGrid(GridCells.Fixed(4), Modifier.fillMaxWidth().weight(1f).padding(8.dp), state = gridState) {
         items(dirs.size, key = { i -> "_dir|" + dirs[i].name }) { i ->
             val d = dirs[i]
-            val auto = Modifier.arcAutoFocus(!grabbed.value && i == 0, onRequested = { grabbed.value = true })
+            val auto = Modifier.arcAutoFocus(!grabbed.value && i == startIdx, onRequested = { grabbed.value = true })
             Box(auto.onFocusChanged { st -> if (st.hasFocus) { focusedDir = d.name; focused = null } }) {
                 ArcFolderCard("\uD83D\uDCC1", d.name, d.total, iconKey = "folders", onClick = { onOpen(d.name) })
             }
