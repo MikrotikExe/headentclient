@@ -54,7 +54,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.onKeyEvent
@@ -1043,6 +1045,8 @@ private fun FolderLevel(folder: DvrFolder, path: String, context: Context, progr
  * with a colon because the app has no plural forms; the size only when the server gave one.
  * MXE2: at the [root] the recordings and the size are those of the whole tree (the root itself
  * usually holds no recordings, so the line said only "Folders: N").
+ * MXA2: a folder below the root that holds only sub-folders says just "Folders: N" (it said
+ * "Recordings: 0" as well); the recordings stay when they are all the line would have.
  */
 @Composable
 private fun folderSummary(f: DvrFolder, root: Boolean): String {
@@ -1050,7 +1054,7 @@ private fun folderSummary(f: DvrFolder, root: Boolean): String {
     val size = if (root) f.totalSize else f.size
     val parts = ArrayList<String>(3)
     if (f.folders.isNotEmpty()) parts.add(stringResource(R.string.dvr_folder_count, f.folders.size))
-    parts.add(stringResource(R.string.dvr_rec_count, recs))
+    if (root || recs > 0 || f.folders.isEmpty()) parts.add(stringResource(R.string.dvr_rec_count, recs))
     if (size > 0) parts.add(DownloadStore.fmtSize(size))
     return parts.joinToString("  \u00B7  ")
 }
@@ -1538,6 +1542,7 @@ private fun subLabel(key: String): String {
     return stringResource(resId)
 }
 
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)   // MXA4: focusProperties.exit
 @Composable
 /** TV/box Archive: left panel (Search, By channel, All + genres) + programme grid + description. */
 fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
@@ -1786,7 +1791,21 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
                     item("_timers") { Box(railSel("_timers")) { ArcRailItem(stringResource(R.string.dvr_timers), null, selKey == "_timers", iconKey = "timers") { openSection("_timers") } } }
                 }
             }
-            Column(Modifier.weight(0.74f).fillMaxHeight().onFocusChanged { contentFocused = it.hasFocus }) {
+            // MXA4: LEFT out of the content lands on the SELECTED item of the rail, not on the one at
+            // the same height. The content is a focus group so that it has an exit to redirect; the
+            // group itself takes no focus and the focus search still looks through it. With the
+            // selected item scrolled out of the rail (not composed, the requester would throw) the
+            // move stays the default one.
+            val railSelIdx = railKeys.indexOf(selKey)
+            Column(Modifier.weight(0.74f).fillMaxHeight().onFocusChanged { contentFocused = it.hasFocus }
+                .focusProperties {
+                    exit = { dir ->
+                        if (dir == FocusDirection.Left && railSelIdx >= 0 &&
+                            railState.layoutInfo.visibleItemsInfo.any { it.index == railSelIdx }) railFocus
+                        else FocusRequester.Default
+                    }
+                }
+                .focusGroup()) {
                 when {
                     selKey == "_downloads" -> {   // M802 (issue #36)
                         ArcFolderHeader(stringResource(R.string.dl_downloads) + "  \u00B7  " + DownloadStore.fmtSize(DownloadStore.totalBytes(dlItems)))
@@ -2476,8 +2495,10 @@ private fun ArcReloadButton(loading: Boolean = false, onClick: () -> Unit) {   /
                     shape
                 ) else Modifier
             )
+            // MXA3: one focus target only — the one of clickable. With focusable() in front of it there
+            // were two, one inside the other: OK on the outer one moved the focus into the inner one
+            // and the highlight (drawn for the outer one) went out while the focus stayed in the button.
             .onFocusChanged { focused = it.isFocused }
-            .focusable()
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -2865,8 +2886,7 @@ private fun ArcPagerButton(glyph: String, enabled: Boolean, onClick: () -> Unit)
             .clip(shape)
             .background(if (focused) cs.primary.copy(alpha = 0.22f) else cs.surfaceVariant.copy(alpha = 0.3f))
             .then(if (focused) Modifier.border(2.dp, cs.primary, shape) else Modifier)
-            .onFocusChanged { focused = it.isFocused }
-            .focusable()
+            .onFocusChanged { focused = it.isFocused }   // MXA3: one focus target, see ArcReloadButton
             .clickable { if (enabled) onClick() }
             .padding(horizontal = 16.dp, vertical = 4.dp),
         contentAlignment = Alignment.Center

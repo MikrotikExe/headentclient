@@ -208,7 +208,9 @@ object DownloadStore {
 
     fun totalBytes(list: List<DlItem>): Long = list.sumOf { if (it.state == DONE) it.totalBytes else it.doneBytes }
 
+    /** MXA1: from 1024 GB up in TB (a whole archive used to read "15567,1 GB"). */
     fun fmtSize(bytes: Long): String = when {
+        bytes >= 1L shl 40 -> String.format(java.util.Locale.getDefault(), "%.1f TB", bytes / (1L shl 40).toDouble())
         bytes >= 1L shl 30 -> String.format(java.util.Locale.getDefault(), "%.1f GB", bytes / (1L shl 30).toDouble())
         else -> String.format(java.util.Locale.getDefault(), "%d MB", bytes / (1L shl 20))
     }
