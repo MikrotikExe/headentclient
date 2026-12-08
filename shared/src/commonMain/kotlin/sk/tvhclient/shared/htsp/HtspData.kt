@@ -493,18 +493,6 @@ object HtspData {
         }
     }
 
-    /**
-     * MXM3: [serverId] stopped being the active server. Its connection is closed as soon as nothing
-     * uses it (no stream, no open recording, no request under way, unused for [idleSec]) and its
-     * snapshots go with it — otherwise both stay for up to six minutes (the idle close) and the
-     * snapshots for good. Returns false when the connection is still in use: ask again later.
-     */
-    suspend fun releaseIfQuiet(serverId: String, idleSec: Long = 15): Boolean {
-        if (!HtspSessions.closeIfQuiet(serverId, idleSec)) return false
-        locked { cache.remove(serverId); nowCache.remove(serverId) }
-        return true
-    }
-
     /** M721: the server was edited or removed — drop the caches AND the connection (never under a running stream). */
     fun reset(serverId: String) {
         clear(serverId)

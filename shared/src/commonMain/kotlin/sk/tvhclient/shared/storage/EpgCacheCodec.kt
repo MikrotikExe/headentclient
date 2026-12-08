@@ -22,6 +22,10 @@ object EpgCacheCodec {
     fun encodeChannel(events: List<EpgEvent>): String =
         json.encodeToString(events)
 
+    /** MXN5: one programme as it stands inside the array [encodeChannel] writes (single-line JSON). */
+    fun encodeEvent(event: EpgEvent): String =
+        json.encodeToString(EpgEvent.serializer(), event)
+
     fun decodeChannel(raw: String): List<EpgEvent> =
         try {
             json.decodeFromString(raw)

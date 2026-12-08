@@ -49,7 +49,7 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app) {
     // without the history that is still being read, so it waits for the read to finish
     private var diskLoads = 0
     private var persistAfterDisk: String? = null
-    private fun loadDiskAsync(replace: Boolean) {
+    private fun loadDiskAsync(replace: Boolean, reopen: Boolean = false) {
         val sid = serverId()
         diskLoads++
         viewModelScope.launch {
@@ -59,6 +59,13 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 if (serverId() != sid) return@launch   // M738: the server changed meanwhile
                 if (released) return@launch   // MXM5: the grid was let go while the file was being read
+                // MXN2: a released grid is read back from disk without asking the server again; with
+                // nothing on disk the server is asked after all (the generation makes the screen call
+                // the loaders)
+                if (reopen && disk.isEmpty()) {
+                    resetHtsp()
+                    _gen.value = _gen.value + 1
+                }
                 if (!replace && disk.isEmpty()) return@launch
                 _epg.update { cur ->
                     var m = disk
@@ -72,6 +79,9 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app) {
                 }
             } finally {
                 diskLoads--
+                // MXN2: the "loading" shown for the read of a reopened grid ends with it, unless a
+                // load from the server is running
+                if (reopen && htspJob?.isActive != true && inFlight.isEmpty()) _loading.value = false
                 val p = persistAfterDisk
                 if (diskLoads == 0 && p != null) { persistAfterDisk = null; persist(p) }
             }
@@ -90,7 +100,20 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun ensureServer() {
         val key = Tvh.store.active()?.id + "#" + TabController.dataReload.value
-        if (key == forKey && !released) return   // MXM5: a released grid is loaded again
+        if (key == forKey) {
+            if (!released) return
+            // MXN2: the same server's grid was let go (the guide was off screen for a while, or the
+            // system asked for memory) and the guide is back: read it from disk again. The HTSP
+            // load keeps its age (M830: reloaded after 3 h / on a new day), HTTP rows load again as
+            // they are shown — the same as opening the guide in a fresh process, without a second
+            // full download when the last one is recent.
+            released = false
+            inFlight.clear()
+            resetHttp()
+            _loading.value = true
+            loadDiskAsync(replace = true, reopen = true)
+            return
+        }
         released = false
         forKey = key
         dataServerId = Tvh.store.active()?.id   // MXM5
@@ -166,6 +189,7 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app) {
 
     /** HTTP: loads the EPG for a single channel if we do not have it yet (called when the row is shown). */
     fun ensureChannel(uuid: String) {
+        lastSeenMs = android.os.SystemClock.elapsedRealtime()   // MXN2: the guide is on screen
         ensureServer()
         val server = Tvh.store.active() ?: return
         if (server.connectionMode == "htsp") return   // HTSP goes through loadHtsp()
@@ -212,6 +236,7 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app) {
 
     /** HTSP: one connection, all channels progressively (events arrive channel by channel). */
     fun loadHtsp() {
+        lastSeenMs = android.os.SystemClock.elapsedRealtime()   // MXN2: the guide is on screen
         ensureServer()
         val server = Tvh.store.active() ?: return
         if (server.connectionMode != "htsp") return
@@ -352,6 +377,8 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Forced refresh — reloads the remembered days from disk and downloads fresh data. */
     fun refresh() {
+        lastSeenMs = android.os.SystemClock.elapsedRealtime()   // MXN2
+        if (released) ensureServer()   // MXN2: a released grid is read back first
         freshUuids.clear()   // M830
         loadDiskAsync(replace = true)   // M611
         inFlight.clear()
@@ -371,28 +398,38 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app) {
     private var htspJob: kotlinx.coroutines.Job? = null
 
     /**
-     * MXM5: drops the grid from memory. The whole guide of a server (every channel, all the days,
-     * with the descriptions — tens of MB) used to stay for the life of the activity: after
-     * "Use server B" server A's guide was held until the guide was opened again, and it stayed
-     * while the system was short of memory with the app in the background. The disk cache keeps
-     * it; the next [ensureServer] (every loader calls it, and the bumped generation makes a shown
-     * guide call them) reads it back and loads fresh data, exactly as after a server change before.
-     * A released grid is never written to disk ([persist], [onCleared]).
+     * MXM5 / MXN2: drops the grid from memory. The whole guide of a server (every channel, all the
+     * days, with the descriptions — tens of MB) used to stay for the life of the activity. It goes
+     *  - when another server becomes active,
+     *  - when the guide has not been on screen for [IDLE_RELEASE_MS] (the screen calls [loadHtsp]
+     *    about once a minute while it is shown — in HTTP mode too — and [ensureChannel] for its rows),
+     *  - when the system asks a background app for memory.
+     * Nothing is written here (MXN2: saving the whole guide at that moment allocated more than the
+     * release freed); the disk cache is as current as the last finished load made it, and a load
+     * cut short simply runs again. Nothing is loaded either: the next [ensureServer] — called by
+     * the loaders, which only the guide screen calls — reads the grid back. The bumped generation
+     * makes a guide that is composed (under the player, or in the background) call them when it is
+     * shown again, so it refills in place. A released grid is never saved ([persist], [onCleared]).
      */
     private fun release() {
         if (released) return
-        if (_epg.value.isEmpty() && htspJob?.isActive != true) return   // nothing held
-        // the same server and configuration as loaded: what arrived since the last save is kept
-        val sid = dataServerId
-        val key = Tvh.store.active()?.id + "#" + TabController.dataReload.value
-        if (sid != null && key == forKey) persist(sid)
+        val loading = htspJob?.isActive == true
+        if (_epg.value.isEmpty() && !loading) return   // nothing held
         released = true
-        resetHtsp()          // the running load must not touch the load state any more
-        htspJob?.cancel()
+        if (loading) {
+            resetHtsp()          // the cut load must not touch the load state, and runs again later
+            htspJob?.cancel()
+        }
         htspJob = null
+        persistJob?.cancel()
+        pendingPersist = null
+        freshUuids.clear()
         _epg.value = emptyMap()
         _gen.value = _gen.value + 1
     }
+
+    /** MXN2: when a loader was last called by the guide screen (elapsedRealtime). */
+    private var lastSeenMs = android.os.SystemClock.elapsedRealtime()
 
     init {
         // another server was made active
@@ -406,10 +443,21 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app) {
             val seen = MemoryPressure.backgroundTrims.value
             MemoryPressure.backgroundTrims.collect { n -> if (n != seen) release() }
         }
+        // MXN2: the guide has been off screen for a while (not while a load is still running — it
+        // finishes and saves first)
+        viewModelScope.launch {
+            while (true) {
+                kotlinx.coroutines.delay(IDLE_CHECK_MS)
+                val idle = android.os.SystemClock.elapsedRealtime() - lastSeenMs
+                if (!released && idle >= IDLE_RELEASE_MS && htspJob?.isActive != true && inFlight.isEmpty()) release()
+            }
+        }
     }
 
     private companion object {
         const val HTSP_RELOAD_MS = 3 * 3600_000L   // M830
         const val HTTP_FRESH_MS = 10 * 60_000L     // M830
+        const val IDLE_RELEASE_MS = 5 * 60_000L    // MXN2
+        const val IDLE_CHECK_MS = 60_000L          // MXN2
     }
 }

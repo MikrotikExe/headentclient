@@ -35,7 +35,19 @@ object EpgCache {
                 // the uuid is a hex/numeric channel identifier — no tab/newline, safe within a line
                 w.write(uuid)
                 w.write("\t")
-                w.write(EpgCacheCodec.encodeChannel(evs))   // single-line JSON
+                // MXN5: the same single-line JSON array as EpgCacheCodec.encodeChannel(evs), written
+                // programme by programme. One String for a whole channel (two weeks of programmes
+                // with descriptions: hundreds of kB, built by a growing buffer) was a large
+                // allocation per channel — a save of the whole guide pushed the heap up by tens
+                // of MB, at the very moment memory was being released.
+                w.write("[")
+                var first = true
+                for (e in evs) {
+                    if (!first) w.write(",")
+                    first = false
+                    w.write(EpgCacheCodec.encodeEvent(e))
+                }
+                w.write("]")
                 w.write("\n")
             }
         }

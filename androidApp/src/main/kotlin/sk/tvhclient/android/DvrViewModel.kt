@@ -485,4 +485,51 @@ class DvrViewModel : ViewModel() {
         val older = if (watched.isEmpty()) emptyList() else runCatching { api.dvrByUuids(watched) }.getOrDefault(emptyList())
         return recent + older.filter { it.uuid !in have }
     }
+
+    // ---- MXN1: the archive of a server that is no longer the active one ----
+
+    /**
+     * MXN1: everything held for the loaded server goes. Until now the loaded archive stayed until
+     * a screen asked for a load again: in the classic TV interface only the guide, the archive and
+     * the channel list do that, so after "Use server B" the 44 000 recordings of server A (with
+     * their titles and descriptions, the categories and the classifier memo — measured as about
+     * 55 MB) were kept for as long as none of those screens was opened; and back on server A the
+     * stale list was a second copy of every text next to the new connection's metadata.
+     */
+    private fun dropServerData() {
+        loadJob?.cancel()
+        loadJob = null
+        fullJob = null
+        pageJob?.cancel()
+        searchJob?.cancel()
+        channelJob?.cancel()
+        _page.value = null
+        _search.value = null
+        _channelList.value = null
+        catMemo = emptyMap()
+        loadedOnce = false
+        hasWindow = false
+        loadedFor = null
+        _refreshing.value = false
+        _state.value = DvrState.Loading
+        dropCats()
+    }
+
+    init {
+        // another server was made active (every such change bumps TabController.dataReload)
+        viewModelScope.launch {
+            androidx.compose.runtime.snapshotFlow { TabController.dataReload.value }.collect { tok ->
+                val held = loadedFor
+                if (held != null && Tvh.store.active()?.id != held) {
+                    dropServerData()
+                    // a screen that shows the archive right now gets the new server's at once; the
+                    // others load it when they open (loadIfNeeded sees the changed token)
+                    if (_state.subscriptionCount.value > 0) {
+                        reloadToken = tok
+                        load(showLoading = true)
+                    }
+                }
+            }
+        }
+    }
 }

@@ -211,8 +211,14 @@ class HtspSession internal constructor(
      */
     private fun slimDvr(id: Long?) {
         if (id == null) return
-        val e = dvr[id] ?: return
-        for (k in DVR_UNREAD) e.remove(k)
+        val full = dvr[id] ?: return
+        // MXN4: a map of the size that is kept (removing the fields from the stored copy left its
+        // table sized for the whole message)
+        val e = HashMap<String, Any?>(32)
+        for ((k, v) in full) {
+            if (!DVR_UNREAD.contains(k)) e[k] = v
+        }
+        dvr[id] = e
         // the summary is only the fallback for an empty description (mapDvrEntry)
         if (!(e["description"] as? String).isNullOrBlank()) e.remove("summary")
         // of the files only the last one's time span is read, and its name when "path" is missing
@@ -308,6 +314,8 @@ class HtspSession internal constructor(
             ?: throw IllegalStateException("HTSP: metadata sync timeout")
         if (!alive) throw IllegalStateException("HTSP: connection closed")
         return lock.withLock {
+            // MXN3: checked again under the lock — a session that died meanwhile has been emptied
+            if (!alive) throw IllegalStateException("HTSP: connection closed")
             HtspClient.Metadata(
                 // M799: the entries themselves are shared, not copied — they are replaced, never
                 // changed in place (applyMetadata). Measured on a box with 44 000 recordings
@@ -335,6 +343,7 @@ class HtspSession internal constructor(
             ?: throw IllegalStateException("HTSP: metadata sync timeout")
         if (!alive) throw IllegalStateException("HTSP: connection closed")
         return lock.withLock {
+            if (!alive) throw IllegalStateException("HTSP: connection closed")   // MXN3
             Rules(
                 autorecs = autorecs.values.map { HashMap(it) },
                 timerecs = timerecs.values.map { HashMap(it) },
@@ -504,6 +513,14 @@ class HtspSession internal constructor(
             val (ps, ss) = lock.withLock {
                 val p = pending.values.toList(); pending.clear()
                 val s = subs.values.toList(); subs.clear(); subCount = 0   // M838
+                // MXN3: a dead session holds nothing. The object itself can stay referenced for a
+                // long time — by a subscription inside a stopped feeder (the radio service, a
+                // finished player), an open recording — and with it stayed every channel and all
+                // the recordings of that connection: after the server was used again there were two
+                // full copies. The readers refuse a dead session ([metadata], [rules]) or get "not
+                // known", as on any lost connection; lists handed out earlier keep their entries.
+                channels.clear(); tags.clear(); dvr.clear(); autorecs.clear(); timerecs.clear()
+                dvrShared.clear()
                 p to s
             }
             val err = IllegalStateException("HTSP: connection lost (${cause.message ?: cause::class.simpleName})")
@@ -521,6 +538,9 @@ class HtspSession internal constructor(
     companion object {
         /** No request and no stream for this long -> the connection is closed. */
         const val IDLE_CLOSE_SEC = 300L
+        /** MXN3: the same for a server that is not the active one. Longer than the 30 s at which a
+         *  player still open on that server marks its connection as used (PlayerEpgStore.startLive). */
+        const val INACTIVE_CLOSE_SEC = 45L
         /** M757: the server-side queue of a subscription (bytes) before it starts dropping frames. */
         const val QUEUE_DEPTH_BYTES = 5_000_000L
         /** M720: the EPG window is asked for this long after the initial sync. */
@@ -535,7 +555,7 @@ class HtspSession internal constructor(
         /** M710: dvrEntry fields Tvheadend sends only when set (htsp_build_dvrentry). */
         private val DVR_VOLATILE = listOf("error", "subscriptionError", "streamErrors", "dataErrors", "dataSize", "duplicate")
         /** MXM2: dvrEntry fields nothing in the app reads (see slimDvr). */
-        private val DVR_UNREAD = listOf(
+        private val DVR_UNREAD = hashSetOf(
             "method", "enabled", "eventId", "autorecId", "timerecId", "retention", "removal", "priority",
             "owner", "creator", "comment", "image", "fanartImage", "copyrightYear", "ageRating"
         )
@@ -594,21 +614,6 @@ object HtspSessions {
         janitorScope.launch { mutex.withLock { sessions.remove(serverId).also { publish() } }?.close() }   // M838
     }
 
-    /**
-     * MXM3: closes the server's session when nothing uses it (see [HtspSession.quiet]) — for a
-     * server that is no longer the active one, instead of waiting for the idle close. Returns true
-     * when the server has no live session afterwards. A request that starts in the same instant
-     * fails like on any lost connection and its caller reconnects.
-     */
-    internal suspend fun closeIfQuiet(serverId: String, idleSec: Long): Boolean {
-        val s = mutex.withLock { sessions[serverId] } ?: return true
-        if (!s.alive) return true
-        if (!s.quiet(idleSec)) return false
-        mutex.withLock { if (sessions[serverId] === s) { sessions.remove(serverId); publish() } }
-        s.close()
-        return true
-    }
-
     private fun ensureJanitor() {
         if (janitor?.isActive == true) return
         janitor = janitorScope.launch {
@@ -621,9 +626,24 @@ object HtspSessions {
                     }.onEach { sessions.remove(it.server.id) }.also { publish() }   // M838
                 }
                 idle.forEach { it.close() }
-                // MXM3: the last snapshots of servers that are neither active nor connected
+                // MXN3: a server that is not the active one any more. Its connection is closed as
+                // soon as nothing uses it (HtspSession.quiet: no stream, no open recording, no
+                // request under way, nothing asked for INACTIVE_CLOSE_SEC) and its last snapshot
+                // goes with it. Looked at on every pass, for as long as it takes: a stream or the
+                // radio still playing from that server keeps it, and the pass after it ends lets it
+                // go (MXM3 asked only for two minutes after the switch — a radio that stopped later
+                // left the old server's data in memory for good).
                 runCatching {
-                    if (sk.tvhclient.shared.Tvh.isStoreReady) HtspData.dropInactiveSnapshots(sk.tvhclient.shared.Tvh.store.activeId)
+                    if (sk.tvhclient.shared.Tvh.isStoreReady) {
+                        val activeId = sk.tvhclient.shared.Tvh.store.activeId
+                        val others = mutex.withLock { sessions.values.filter { it.server.id != activeId } }
+                        for (s in others) {
+                            if (!s.quiet(HtspSession.INACTIVE_CLOSE_SEC)) continue
+                            mutex.withLock { if (sessions[s.server.id] === s) { sessions.remove(s.server.id); publish() } }
+                            s.close()
+                        }
+                        HtspData.dropInactiveSnapshots(activeId)
+                    }
                 }
             }
         }

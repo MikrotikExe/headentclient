@@ -85,24 +85,55 @@ internal object Htsmsg {
 
 
     /**
-     * MXM1: one String instance per field name. Every message used to get its own copy of each of
-     * its field names ("channelId", "title", ...), and the async metadata keeps the messages: on a
-     * server with 44 000 recordings that was over a million name strings (tens of MB) held for the
-     * whole session. Tvheadend uses a few dozen names, so the table stays tiny; it is capped, and a
-     * name beyond the cap is simply used as decoded.
+     * MXM1 / MXN4: one String instance per field name. Every message used to get its own copy of
+     * each of its field names ("channelId", "title", ...), and the async metadata keeps the
+     * messages: on a server with 44 000 recordings that was over a million name strings held for
+     * the whole session.
      *
-     * Copy-on-write: the readers of several connections decode at the same time. Two writers may
-     * lose each other's entry — that name is then added by the next message.
+     * MXN4: the name is looked up by its BYTES, so a known name costs no allocation at all (MXM1
+     * still decoded a String for every field and then looked that up — during the initial sync of
+     * such a server over a million short-lived strings). The table is a fixed open-addressing hash
+     * table that is never changed once published: a new name publishes a copy with it added (that
+     * happens once per distinct name — Tvheadend uses a few dozen), so the readers of several
+     * connections can use it at the same time without a lock. At most [MAX_FIELD_NAMES] names are
+     * kept (half the slots, so a probe always ends at a free slot); a name beyond that is simply
+     * decoded each time. Two writers may lose each other's name — it is added by a later message.
      */
-    @kotlin.concurrent.Volatile private var fieldNames: Map<String, String> = emptyMap()
-    private const val MAX_FIELD_NAMES = 512
+    private class NameTable(val keys: Array<ByteArray?>, val names: Array<String?>, val count: Int)
 
-    private fun fieldName(decoded: String): String {
-        val known = fieldNames
-        val hit = known[decoded]
-        if (hit != null) return hit
-        if (known.size < MAX_FIELD_NAMES) fieldNames = known + (decoded to decoded)
-        return decoded
+    private const val NAME_SLOTS = 1024          // a power of two
+    private const val MAX_FIELD_NAMES = 512
+    @kotlin.concurrent.Volatile private var nameTable = NameTable(arrayOfNulls<ByteArray>(NAME_SLOTS), arrayOfNulls<String>(NAME_SLOTS), 0)
+
+    private fun fieldName(data: ByteArray, off: Int, len: Int): String {
+        var h = 0
+        for (i in off until off + len) h = h * 31 + data[i]
+        val t = nameTable
+        var slot = (h xor (h ushr 16)) and (NAME_SLOTS - 1)
+        while (true) {
+            val k = t.keys[slot] ?: break
+            if (k.size == len) {
+                var same = true
+                for (i in 0 until len) {
+                    if (k[i] != data[off + i]) { same = false; break }
+                }
+                if (same) {
+                    val known = t.names[slot]
+                    if (known != null) return known
+                }
+            }
+            slot = (slot + 1) and (NAME_SLOTS - 1)
+        }
+        // not in the table: [slot] is the free slot the probe ended at
+        val name = data.decodeToString(off, off + len)
+        if (t.count < MAX_FIELD_NAMES) {
+            val keys = t.keys.copyOf()
+            val names = t.names.copyOf()
+            keys[slot] = data.copyOfRange(off, off + len)
+            names[slot] = name
+            nameTable = NameTable(keys, names, t.count + 1)
+        }
+        return name
     }
 
     /** Deserializes the body of a map (without the length prefix). */
@@ -136,7 +167,7 @@ internal object Htsmsg {
             if (dl < 0 || nl < 0 || nl > n || pos.toLong() + nl + dl > n) break
             val dlInt = dl.toInt()
             // MXM1: list items carry no name; a map's field names are shared (see fieldName)
-            val name = if (isList || nl == 0) "" else fieldName(data.decodeToString(pos, pos + nl))
+            val name = if (isList || nl == 0) "" else fieldName(data, pos, nl)
             pos += nl
             // M454: we make a copy ONLY where we really need one (the BIN payload
             // goes on into the muxer). STR/S64 are read directly from the original array and

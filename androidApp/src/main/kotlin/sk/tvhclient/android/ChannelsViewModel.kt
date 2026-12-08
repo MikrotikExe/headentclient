@@ -164,6 +164,9 @@ class ChannelsViewModel(app: Application) : AndroidViewModel(app) {
     private var streamWaitJob: kotlinx.coroutines.Job? = null   // M603
     private fun loadHtspNowNext(server: sk.tvhclient.shared.model.TvhServer, retry: Boolean = false) {
         if (!retry) nowNextRetries = 0
+        // MXN3: a retry scheduled for the server that was active before a switch would connect to
+        // that server again (and load all its metadata) for a result nobody uses
+        if (epgServerId != server.id) return
         viewModelScope.launch {
             sk.tvhclient.shared.htsp.HtspData.lastEpgError = null
             val map = try {
