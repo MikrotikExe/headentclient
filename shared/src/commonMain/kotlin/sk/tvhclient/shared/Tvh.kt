@@ -84,8 +84,9 @@ object Tvh {
         return ChannelRepository(
             channelsProvider = { fetchChannels(server, api) },
             tagsProvider = {
+                // MXN6: channels and tags do not wait for the recordings of the initial sync
                 if (htsp) sk.tvhclient.shared.htsp.HtspData.tags(
-                    sk.tvhclient.shared.htsp.HtspData.metadata(server, false, currentTimeSeconds())
+                    sk.tvhclient.shared.htsp.HtspData.channelMetadata(server)
                 ) else api.tags()
             },
             epgNowProvider = {
@@ -109,7 +110,7 @@ object Tvh {
     /** Channels: HTSP or HTTP. */
     suspend fun fetchChannels(server: TvhServer, api: TvhApi): List<sk.tvhclient.shared.model.Channel> =        if (server.connectionMode == "htsp")
             sk.tvhclient.shared.htsp.HtspData.channels(
-                sk.tvhclient.shared.htsp.HtspData.metadata(server, false, currentTimeSeconds()))
+                sk.tvhclient.shared.htsp.HtspData.channelMetadata(server))   // MXN6
         else api.channels()
 
     /**

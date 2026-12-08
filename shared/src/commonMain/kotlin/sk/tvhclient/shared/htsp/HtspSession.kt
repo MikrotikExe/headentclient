@@ -73,6 +73,13 @@ class HtspSession internal constructor(
     private val autorecs = LinkedHashMap<String, MutableMap<String, Any?>>()
     private val timerecs = LinkedHashMap<String, MutableMap<String, Any?>>()
     private val syncDone = CompletableDeferred<Unit>()
+    /**
+     * MXN6: the channels and tags of the initial sync are complete. Tvheadend sends them first
+     * (htsp_method_async: tags, channels, tags with their channels), then the recording rules and
+     * every recording, and only then initialSyncCompleted — so the first rule or recording (or the
+     * end of the sync on a server without any) marks the point.
+     */
+    private val channelsDone = CompletableDeferred<Unit>()
     // M720: the live EPG window the server pushes (eventAdd/Update/Delete) — see LiveEpg
     private val epg = LiveEpg.store(server.id)
     @kotlin.concurrent.Volatile private var epgRequested = false
@@ -158,7 +165,13 @@ class HtspSession internal constructor(
             (m["id"] as? String)?.let { map.remove(it) }
         }
         lock.withLock {
-            when (m["method"] as? String) {
+            val method = m["method"] as? String
+            // MXN6: see channelsDone
+            if (!channelsDone.isCompleted && (method == "dvrEntryAdd" || method == "autorecEntryAdd" ||
+                    method == "timerecEntryAdd" || method == "initialSyncCompleted")) {
+                channelsDone.complete(Unit)
+            }
+            when (method) {
                 "channelAdd" -> { upsert(channels, "channelId", merge = false); nowPointer(m) }
                 // M710: a full channelUpdate (with channelName) replaces the entry — optional fields
                 // (icon, minor number) are left out when not set, a merge kept the old values.
@@ -327,6 +340,31 @@ class HtspSession internal constructor(
                 events = emptyList(),
                 dvr = dvr.values.toList(),
                 syncDone = true,
+                access = client.access
+            )
+        }
+    }
+
+    /**
+     * MXN6: the channels and tags only (no recordings), as soon as the server has sent them — the
+     * channel list does not wait for the rest of the initial sync. On a server with 44 000
+     * recordings [metadata] returns only after all of them have arrived and been decoded (tens of
+     * seconds on a box, measured 37–49 s until the home screen had its channels; past 45 s it failed
+     * with a sync timeout), although the channels were there in the first second or two.
+     */
+    internal suspend fun channelMetadata(timeoutMs: Long = 45_000): HtspClient.Metadata {
+        touch()
+        withTimeoutOrNull(timeoutMs) { channelsDone.await() }
+            ?: throw IllegalStateException("HTSP: metadata sync timeout")
+        if (!alive) throw IllegalStateException("HTSP: connection closed")
+        return lock.withLock {
+            if (!alive) throw IllegalStateException("HTSP: connection closed")
+            HtspClient.Metadata(
+                channels = channels.values.toList(),
+                tags = tags.values.toList(),
+                events = emptyList(),
+                dvr = emptyList(),
+                syncDone = syncDone.isCompleted,
                 access = client.access
             )
         }
@@ -527,6 +565,7 @@ class HtspSession internal constructor(
             ps.forEach { it.completeExceptionally(err) }
             ss.forEach { it.inbox.close() }
             if (!syncDone.isCompleted) syncDone.completeExceptionally(err)
+            if (!channelsDone.isCompleted) channelsDone.completeExceptionally(err)   // MXN6
             runCatching { client.close() }
             scope.cancel()
         }

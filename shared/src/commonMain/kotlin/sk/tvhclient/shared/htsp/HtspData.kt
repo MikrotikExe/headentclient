@@ -206,6 +206,26 @@ object HtspData {
         return meta
     }
 
+    /**
+     * MXN6: the channels and tags only — for the channel list, which must not wait until every
+     * recording of the initial sync has arrived (HtspSession.channelMetadata). The result carries
+     * no recordings and is therefore never stored as the server's last-good snapshot; that one
+     * (from the last [metadata]) is still what an unreachable server falls back to.
+     */
+    suspend fun channelMetadata(server: TvhServer): HtspClient.Metadata {
+        val c = locked { cache[server.id] }
+        if (c != null && connLimitActive(server)) return c.meta   // M692
+        return try {
+            HtspSessions.get(server).channelMetadata()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            // unreachable server / connection lost: the last good data rather than an error
+            val last = c?.meta
+            if (last != null) last else throw e
+        }
+    }
+
     /** M581-fix: the last working IP by server name (host -> ip, time). */
     private val hostIp = HashMap<String, Pair<String, Long>>()
 
