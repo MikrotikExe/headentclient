@@ -15,12 +15,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -317,12 +319,16 @@ fun DvrScreen(vm: DvrViewModel = viewModel(), resetSignal: Int = 0) {
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
         ) {
-            TvSearchBar(
+            // MXB4: the archive's own field — the keyboard closed (BACK) or another view opened ends
+            // the editing and clears the focus, so the keyboard comes back only after a tap on the field
+            ArcSearchField(
                 query = search,
                 placeholder = stringResource(R.string.dvr_search),
                 onQueryChange = { search = it },
                 focusRequester = searchFocus,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
+                tv = false,
+                closeSignal = Pair(nav, resetSignal)
             )
             // M836: clears the query (the same as Back while searching); only while there is one
             if (search.isNotBlank()) {
@@ -1607,9 +1613,20 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
     // moment; over a refresh the previous ones are kept until the new ones arrive.
     val dvrCats = vm.cats.collectAsState().value?.takeIf { realLoaded != null && it.partial == partial }
     val byCat: Map<String, List<DvrEntry>> = dvrCats?.byCat ?: emptyMap()
-    val cats = remember(byCat, partial) { if (partial) DvrClassifier.order else DvrClassifier.order.filter { byCat.containsKey(it) } }
-
     var selKey by remember { mutableStateOf(if (offline) "_downloads" else "all") }
+    // MXB1: the genres of the rail. The categories of a part of the archive (server paging) do not
+    // count once the whole archive is loaded, so for a moment there are none (dvrCats == null) — the
+    // genre items vanished with them, the focused one too, and the rail jumped to its top. Meanwhile
+    // the previous genres stay (without counts, below). The selected genre stays as well, so that
+    // the item with the focus is not removed when the whole archive has no recording of it.
+    val catsHold = remember { arrayOf<List<String>>(emptyList()) }
+    val cats: List<String> = remember(byCat, partial, dvrCats == null, selKey) {
+        when {
+            partial -> DvrClassifier.order
+            dvrCats == null -> catsHold[0]
+            else -> DvrClassifier.order.filter { byCat.containsKey(it) || it == selKey }
+        }
+    }.also { catsHold[0] = it }
     var selChannel by remember { mutableStateOf<String?>(null) }
     var selChannelDate by remember { mutableStateOf<String?>(null) }
     var selSub by remember { mutableStateOf<String?>(null) }
@@ -1667,6 +1684,27 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
     }
     val railSel: (String) -> Modifier = { k -> if (selKey == k) Modifier.focusRequester(railFocus) else Modifier }
     val backScope = rememberCoroutineScope()
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+    // MXB1: the rail item at [idx] (the selected one) takes the focus — scrolled into the rail first
+    // when it is out of view (not composed, its requester would throw). True = the focus has left
+    // the content. Used by BACK and by LEFT out of the content.
+    suspend fun focusSelectedRail(idx: Int): Boolean {
+        runCatching {
+            if (railState.layoutInfo.visibleItemsInfo.none { it.index == idx }) {
+                railState.scrollToItem(idx)
+                androidx.compose.runtime.withFrameNanos { }
+            }
+            railFocus.requestFocus()
+            // the focus change reaches onFocusChanged with the next applied frame
+            androidx.compose.runtime.withFrameNanos { }
+            androidx.compose.runtime.withFrameNanos { }
+        }
+        // runCatching also swallows the cancellation (the archive was left meanwhile)
+        kotlinx.coroutines.currentCoroutineContext().ensureActive()
+        return !contentFocused
+    }
+    // MXB1: set while LEFT falls back to the default move (the exit below then leaves it alone)
+    var railLeftFallback by remember { mutableStateOf(false) }
     BackHandler {
         when {
             selSeries != null -> selSeries = null
@@ -1681,21 +1719,7 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
             contentFocused -> {
                 val idx = railKeys.indexOf(selKey)
                 if (idx < 0) onBack()
-                else backScope.launch {
-                    runCatching {
-                        if (railState.layoutInfo.visibleItemsInfo.none { it.index == idx }) {
-                            railState.scrollToItem(idx)
-                            androidx.compose.runtime.withFrameNanos { }
-                        }
-                        railFocus.requestFocus()
-                        // the focus change reaches onFocusChanged with the next applied frame
-                        androidx.compose.runtime.withFrameNanos { }
-                        androidx.compose.runtime.withFrameNanos { }
-                    }
-                    // runCatching also swallows the cancellation (the archive was left meanwhile)
-                    kotlinx.coroutines.currentCoroutineContext().ensureActive()
-                    if (contentFocused) onBack()
-                }
+                else backScope.launch { if (!focusSelectedRail(idx)) onBack() }
             }
             else -> onBack()
         }
@@ -1785,7 +1809,7 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
                     item("_profiles") { Box(railSel("_profiles")) { ArcRailItem(stringResource(R.string.dvr_by_profile), null, selKey == "_profiles", iconKey = "profiles") { openSection("_profiles") } } }
                 }
                 item("all") { Box(railSel("all")) { ArcRailItem(stringResource(R.string.dvr_all), if (serverPaged) srvPage?.total else entries.size, selKey == "all", iconKey = "all") { openSection("all") } } }
-                items(cats, key = { it }) { c -> Box(railSel(c)) { ArcRailItem(catLabel(c), if (partial) null else byCat[c]?.size ?: 0, selKey == c, iconKey = c) { openSection(c) } } }
+                items(cats, key = { it }) { c -> Box(railSel(c)) { ArcRailItem(catLabel(c), if (partial || dvrCats == null) null else byCat[c]?.size ?: 0, selKey == c, iconKey = c) { openSection(c) } } }
                 if (timersOn) {   // M696
                     item("_scheduled") { Box(railSel("_scheduled")) { ArcRailItem(stringResource(R.string.dvr_scheduled), null, selKey == "_scheduled", iconKey = "scheduled") { openSection("_scheduled") } } }
                     item("_timers") { Box(railSel("_timers")) { ArcRailItem(stringResource(R.string.dvr_timers), null, selKey == "_timers", iconKey = "timers") { openSection("_timers") } } }
@@ -1795,14 +1819,24 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
             // the same height. The content is a focus group so that it has an exit to redirect; the
             // group itself takes no focus and the focus search still looks through it. With the
             // selected item scrolled out of the rail (not composed, the requester would throw) the
-            // move stays the default one.
+            // move is cancelled and the rail is scrolled to the item first, as BACK does (MXB1); when
+            // the focus still has not left the content after that, the default move is made — LEFT
+            // is never a dead key.
             val railSelIdx = railKeys.indexOf(selKey)
             Column(Modifier.weight(0.74f).fillMaxHeight().onFocusChanged { contentFocused = it.hasFocus }
                 .focusProperties {
                     exit = { dir ->
-                        if (dir == FocusDirection.Left && railSelIdx >= 0 &&
-                            railState.layoutInfo.visibleItemsInfo.any { it.index == railSelIdx }) railFocus
-                        else FocusRequester.Default
+                        if (dir != FocusDirection.Left || railSelIdx < 0 || railLeftFallback) FocusRequester.Default
+                        else if (railState.layoutInfo.visibleItemsInfo.any { it.index == railSelIdx }) railFocus
+                        else {
+                            backScope.launch {
+                                if (!focusSelectedRail(railSelIdx)) {
+                                    railLeftFallback = true
+                                    try { focusManager.moveFocus(FocusDirection.Left) } finally { railLeftFallback = false }
+                                }
+                            }
+                            FocusRequester.Cancel
+                        }
                     }
                 }
                 .focusGroup()) {
@@ -1836,8 +1870,6 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
                         TimersSection(server)
                     }
                     selKey == "_search" -> {
-                        TvSearchBar(query, stringResource(R.string.dvr_search), { query = it }, searchFocus,
-                            Modifier.fillMaxWidth().padding(8.dp))
                         val q = normalizeSearch(query.trim())
                         if (partial) LaunchedEffect(query) { vm.searchServer(query) }   // M801: the server searches the titles
                         // M831: the searchable text of every recording is normalised once (at the first
@@ -1857,9 +1889,32 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
                         val res = if (q.isBlank()) emptyList()
                             else if (partial) srvSearch?.takeIf { it.key == query.trim() }?.entries ?: emptyList()
                             else found
+                        // MXB2: DOWN / Search / ENTER in the field go to the FIRST result (the default move
+                        // picked the tile nearest to the middle of the wide field); UP from the first row
+                        // returns to the field. A first tile scrolled out of view is scrolled back first.
+                        val firstResult = remember { FocusRequester() }
+                        val resGrid = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+                        val toResults: () -> Boolean = {
+                            if (res.isEmpty()) false
+                            else if (resGrid.layoutInfo.visibleItemsInfo.any { it.index == 0 }) runCatching { firstResult.requestFocus() }.isSuccess
+                            else {
+                                backScope.launch {
+                                    runCatching {
+                                        resGrid.scrollToItem(0)
+                                        androidx.compose.runtime.withFrameNanos { }
+                                        firstResult.requestFocus()
+                                    }
+                                }
+                                false
+                            }
+                        }
+                        ArcSearchField(query, stringResource(R.string.dvr_search), { query = it }, searchFocus,
+                            Modifier.fillMaxWidth().padding(8.dp), tv = true, onToResults = toResults)
                         // M740 (audit B11): the results never take the focus — every keystroke changed the
                         // first card, which grabbed the focus from the text field and closed the keyboard
-                        ArcRecGrid(res, loaded, loader, context, progressTick, autoFocus = false)
+                        ArcRecGrid(res, loaded, loader, context, progressTick, autoFocus = false,
+                            firstFocus = firstResult, gridState = resGrid,
+                            onUpFromTop = { runCatching { searchFocus.requestFocus() } })
                     }
                     selKey == "_channels" && selChannel == null -> {
                         ArcFolderHeader(stringResource(R.string.dvr_by_channel))
@@ -1994,6 +2049,138 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
     }
 }
 
+/**
+ * MXB2/MXB4: the search field of the archive (TV and phone) — it looks like [TvSearchBar] (a field
+ * without a keyboard until OK / a tap, then a real text field), and it leaves the editing for good:
+ * - the keyboard closed (BACK while it is shown, its own hide key) = the editing ends;
+ * - BACK with the keyboard hidden = the editing ends (TV: the field keeps the focus; phone: the
+ *   focus is cleared, so the keyboard does not come back when the field is recomposed or the window
+ *   regains its focus);
+ * - TV: DOWN, ENTER or the Search key end the editing and go to the first result through
+ *   [onToResults] (false = no result there / not right now: the field keeps the focus); DOWN from
+ *   the field when not editing does the same; LEFT/RIGHT move the caret while editing;
+ * - [closeSignal] changed (phone: another view of the archive opened) = the editing ends.
+ * While editing the field itself (the outer box) stays the parent focus target of the text field,
+ * so ending the editing hands the focus to it without a moment with no focus at all.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun ArcSearchField(
+    query: String,
+    placeholder: String,
+    onQueryChange: (String) -> Unit,
+    focusRequester: FocusRequester,
+    modifier: Modifier = Modifier,
+    tv: Boolean,
+    onToResults: () -> Boolean = { false },
+    closeSignal: Any? = null
+) {
+    var editing by remember { mutableStateOf(false) }
+    var value by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(query)) }
+    // the query changed from outside (cleared by the X or BACK) -> the text field follows it
+    val shown = if (value.text == query) value
+        else androidx.compose.ui.text.input.TextFieldValue(query, androidx.compose.ui.text.TextRange(query.length))
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+    fun start() {
+        value = androidx.compose.ui.text.input.TextFieldValue(query, androidx.compose.ui.text.TextRange(query.length))
+        editing = true
+    }
+    fun finish(toResults: Boolean) {
+        if (!editing) return
+        keyboard?.hide()
+        // the focus moves while the text field is still there, then the text field goes
+        val moved = toResults && onToResults()
+        if (!moved) {
+            if (tv) runCatching { focusRequester.requestFocus() } else focusManager.clearFocus()
+        }
+        editing = false
+    }
+    // the keyboard was shown for this editing and is hidden now -> the editing is over
+    val imeVisible = WindowInsets.isImeVisible
+    var imeSeen by remember { mutableStateOf(false) }
+    LaunchedEffect(editing, imeVisible) {
+        if (!editing) imeSeen = false
+        else if (imeVisible) imeSeen = true
+        else if (imeSeen) finish(toResults = false)
+    }
+    LaunchedEffect(closeSignal) { if (editing) finish(toResults = false) }
+
+    val modern = isModernUi()
+    val shape = if (modern) RoundedCornerShape(999.dp) else RoundedCornerShape(4.dp)
+    val bg = if (modern) {
+        if (isLightTheme()) MaterialTheme.colorScheme.surfaceContainerLowest
+        else MaterialTheme.colorScheme.surfaceContainer
+    } else androidx.compose.ui.graphics.Color.Transparent
+    val borderColor = if (modern) MaterialTheme.colorScheme.outlineVariant else MaterialTheme.colorScheme.outline
+    val clear = androidx.compose.ui.graphics.Color.Transparent
+    // one modifier chain in both states (only the values change), so the focus target stays the same node
+    Box(
+        modifier = modifier
+            .focusRequester(focusRequester)
+            .onPreviewKeyEvent { e ->
+                val k = e.nativeKeyEvent
+                val down = k.action == android.view.KeyEvent.ACTION_DOWN
+                if (editing) {
+                    when (k.keyCode) {
+                        android.view.KeyEvent.KEYCODE_BACK -> { if (down) finish(toResults = false); true }
+                        android.view.KeyEvent.KEYCODE_DPAD_DOWN,
+                        android.view.KeyEvent.KEYCODE_ENTER,
+                        android.view.KeyEvent.KEYCODE_NUMPAD_ENTER -> if (!tv) false else { if (down) finish(toResults = true); true }
+                        android.view.KeyEvent.KEYCODE_DPAD_LEFT, android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> if (!tv) false else {
+                            if (down) {
+                                val c = shown.selection.end
+                                val to = if (k.keyCode == android.view.KeyEvent.KEYCODE_DPAD_LEFT) c - 1 else c + 1
+                                value = shown.copy(selection = androidx.compose.ui.text.TextRange(to.coerceIn(0, shown.text.length)))
+                            }
+                            true
+                        }
+                        else -> false
+                    }
+                } else when (k.keyCode) {
+                    android.view.KeyEvent.KEYCODE_DPAD_DOWN -> if (!tv) false else { if (down) onToResults(); true }
+                    android.view.KeyEvent.KEYCODE_DPAD_UP -> true   // as in TvSearchBar: UP stays in the field
+                    else -> false
+                }
+            }
+            .dpadFocusable(shape)
+            .heightIn(min = if (editing) 0.dp else 56.dp)
+            .clip(if (editing) androidx.compose.ui.graphics.RectangleShape else shape)
+            .background(if (editing) clear else bg)
+            .clickable { if (!editing) start() }
+            .border(1.dp, if (editing) clear else borderColor, shape)
+            .padding(if (editing) 0.dp else 16.dp),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        if (editing) {
+            val imeFocus = remember { FocusRequester() }
+            var hadFocus by remember { mutableStateOf(false) }
+            androidx.compose.material3.OutlinedTextField(
+                value = shown,
+                onValueChange = { v -> value = v; if (v.text != query) onQueryChange(v.text) },
+                singleLine = true,
+                shape = if (modern) RoundedCornerShape(999.dp) else androidx.compose.material3.OutlinedTextFieldDefaults.shape,
+                label = { Text(placeholder) },
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+                keyboardActions = androidx.compose.foundation.text.KeyboardActions(
+                    onDone = { finish(toResults = true) }, onSearch = { finish(toResults = true) }),
+                modifier = Modifier.fillMaxWidth()
+                    .focusRequester(imeFocus)
+                    // the focus went elsewhere (a touch, a move out) -> the editing is over
+                    .onFocusChanged { st -> if (st.isFocused) hadFocus = true else if (hadFocus) editing = false }
+            )
+            LaunchedEffect(Unit) { runCatching { imeFocus.requestFocus() } }
+        } else {
+            Text(
+                if (query.isBlank()) placeholder else query,
+                color = if (query.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant
+                else MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.bodyLarge
+            )
+        }
+    }
+}
+
 @Composable
 private fun ColumnScope.ArcRecGrid(list: List<DvrEntry>, loaded: DvrState.Loaded, loader: coil.ImageLoader, context: Context, progressTick: Int,
                                    /** M728: a running recording plays from the start (playDvrFile). */
@@ -2001,19 +2188,33 @@ private fun ColumnScope.ArcRecGrid(list: List<DvrEntry>, loaded: DvrState.Loaded
                                    autoFocus: Boolean = true,
                                    /** M792: tiles to the previous/next page before and after the recordings. */
                                    prevPage: ArcPageLink? = null,
-                                   nextPage: ArcPageLink? = null) {
+                                   nextPage: ArcPageLink? = null,
+                                   /** MXB2: attached to the first recording tile. */
+                                   firstFocus: FocusRequester? = null,
+                                   gridState: androidx.compose.foundation.lazy.grid.LazyGridState =
+                                       androidx.compose.foundation.lazy.grid.rememberLazyGridState(),
+                                   /** MXB2: UP from a tile of the first row (instead of the default move). */
+                                   onUpFromTop: (() -> Unit)? = null) {
     // M740 (audit B11): the first card takes the focus ONCE, when the grid appears — not again
     // whenever a refresh or the Recent re-order puts another recording first
     val grabbed = remember { mutableStateOf(!autoFocus) }
     var focused by remember { mutableStateOf<DvrEntry?>(null) }
     var infoEntry by remember { mutableStateOf<DvrEntry?>(null) }
-    LazyVerticalGrid(GridCells.Fixed(4), Modifier.fillMaxWidth().weight(1f).padding(8.dp)) {
+    val upFromTop = onUpFromTop
+    LazyVerticalGrid(GridCells.Fixed(4), Modifier.fillMaxWidth().weight(1f).padding(8.dp), state = gridState) {
         if (prevPage != null) item(key = "_pgprev") { ArcPageTile(prevPage, forward = false) }
         items(list.size, key = { i -> recKey(list[i], i) }) { i ->   // M831
             val e = list[i]
+            val topRow = upFromTop != null && i + (if (prevPage != null) 1 else 0) < 4
             // M514-fix: the recordings grid as well — after picking a date, focus should land
             // on the first programme, not hop back to "Recently watched"
-            Box(Modifier.arcAutoFocus(!grabbed.value && e.uuid == list.firstOrNull()?.uuid) { grabbed.value = true }) {
+            Box(Modifier.arcAutoFocus(!grabbed.value && e.uuid == list.firstOrNull()?.uuid) { grabbed.value = true }
+                .then(if (firstFocus != null && i == 0) Modifier.focusRequester(firstFocus) else Modifier)
+                .then(if (topRow && upFromTop != null) Modifier.onPreviewKeyEvent { ev ->
+                    val k = ev.nativeKeyEvent
+                    if (k.keyCode != android.view.KeyEvent.KEYCODE_DPAD_UP) false
+                    else { if (k.action == android.view.KeyEvent.ACTION_DOWN) upFromTop(); true }
+                } else Modifier)) {
                 ArcRecCard(e, loaded.channelPicons[e.channelName], loader, context, progressTick,
                     onFocus = { focused = e }, onClick = { if (onPlay != null) onPlay(e) else playDvr(context, e) }, onLong = { infoEntry = e })
                 DownloadBadge(e.uuid, Modifier.align(Alignment.TopEnd))   // M802 (issue #36)
