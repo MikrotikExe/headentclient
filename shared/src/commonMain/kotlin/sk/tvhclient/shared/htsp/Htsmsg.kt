@@ -84,6 +84,27 @@ internal object Htsmsg {
     }
 
 
+    /**
+     * MXM1: one String instance per field name. Every message used to get its own copy of each of
+     * its field names ("channelId", "title", ...), and the async metadata keeps the messages: on a
+     * server with 44 000 recordings that was over a million name strings (tens of MB) held for the
+     * whole session. Tvheadend uses a few dozen names, so the table stays tiny; it is capped, and a
+     * name beyond the cap is simply used as decoded.
+     *
+     * Copy-on-write: the readers of several connections decode at the same time. Two writers may
+     * lose each other's entry — that name is then added by the next message.
+     */
+    @kotlin.concurrent.Volatile private var fieldNames: Map<String, String> = emptyMap()
+    private const val MAX_FIELD_NAMES = 512
+
+    private fun fieldName(decoded: String): String {
+        val known = fieldNames
+        val hit = known[decoded]
+        if (hit != null) return hit
+        if (known.size < MAX_FIELD_NAMES) fieldNames = known + (decoded to decoded)
+        return decoded
+    }
+
     /** Deserializes the body of a map (without the length prefix). */
     fun deserializeMap(data: ByteArray): Map<String, Any?> {
         @Suppress("UNCHECKED_CAST")
@@ -114,7 +135,8 @@ internal object Htsmsg {
             // fit into the remaining data — otherwise the data is corrupted, abort.
             if (dl < 0 || nl < 0 || nl > n || pos.toLong() + nl + dl > n) break
             val dlInt = dl.toInt()
-            val name = data.decodeToString(pos, pos + nl)
+            // MXM1: list items carry no name; a map's field names are shared (see fieldName)
+            val name = if (isList || nl == 0) "" else fieldName(data.decodeToString(pos, pos + nl))
             pos += nl
             // M454: we make a copy ONLY where we really need one (the BIN payload
             // goes on into the muxer). STR/S64 are read directly from the original array and

@@ -472,6 +472,39 @@ object HtspData {
         locked { cache.remove(serverId); nowCache.remove(serverId); capCache.remove(serverId) }
     }
 
+    /**
+     * MXM3: the last-good snapshots ([cache], [nowCache]) of servers that are not the active one
+     * and have no live connection. They were kept until the process ended: after "Use server B"
+     * every channel and recording of server A (the raw metadata of a server with 44 000 recordings
+     * is the largest thing the app holds) stayed in memory although nothing could read it — the
+     * snapshot is only the fallback of [metadata] for a server that cannot be reached, and screens
+     * ask for the active server only. A server with a live connection (a stream / the radio still
+     * playing from it) keeps its snapshot.
+     */
+    internal fun dropInactiveSnapshots(activeId: String?) {
+        locked {
+            val ids = ArrayList<String>(cache.keys)
+            ids.addAll(nowCache.keys)
+            for (id in ids) {
+                if (id == activeId || HtspSessions.peek(id) != null) continue
+                cache.remove(id)
+                nowCache.remove(id)
+            }
+        }
+    }
+
+    /**
+     * MXM3: [serverId] stopped being the active server. Its connection is closed as soon as nothing
+     * uses it (no stream, no open recording, no request under way, unused for [idleSec]) and its
+     * snapshots go with it — otherwise both stay for up to six minutes (the idle close) and the
+     * snapshots for good. Returns false when the connection is still in use: ask again later.
+     */
+    suspend fun releaseIfQuiet(serverId: String, idleSec: Long = 15): Boolean {
+        if (!HtspSessions.closeIfQuiet(serverId, idleSec)) return false
+        locked { cache.remove(serverId); nowCache.remove(serverId) }
+        return true
+    }
+
     /** M721: the server was edited or removed — drop the caches AND the connection (never under a running stream). */
     fun reset(serverId: String) {
         clear(serverId)

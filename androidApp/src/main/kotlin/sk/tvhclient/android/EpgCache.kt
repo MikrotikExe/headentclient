@@ -51,7 +51,8 @@ object EpgCache {
                 val t = line.indexOf('\t')
                 if (t <= 0) continue
                 val evs = EpgCacheCodec.decodeChannel(line.substring(t + 1))
-                if (evs.isNotEmpty()) out[line.substring(0, t)] = evs
+                // MXM6: the repeated values shared, no summary next to a description
+                if (evs.isNotEmpty()) out[line.substring(0, t)] = EpgCacheCodec.compact(evs)
             }
         }
         return out

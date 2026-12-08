@@ -25,7 +25,11 @@ internal class ServerSessionCache<T : Any>(
         val e = entries[serverId] ?: return null
         if (e.key != key) return null
         val age = nowSec() - e.ts
-        return if (age in 0 until ttlSec) e.value else null   // a clock set back also ends the entry
+        if (age in 0 until ttlSec) return e.value
+        // a clock set back also ends the entry. MXM8: an ended entry is dropped — it used to stay
+        // (the channel list of every server ever used) until the next load of that server replaced it
+        forget(serverId)
+        return null
     }
 
     fun put(serverId: String, key: String, value: T) {

@@ -171,15 +171,18 @@ class HtspSession internal constructor(
                 "tagAdd" -> upsert(tags, "tagId", merge = false)
                 "tagUpdate" -> upsert(tags, "tagId", merge = !m.containsKey("tagName"))   // M710
                 "tagDelete" -> remove(tags, "tagId")
-                "dvrEntryAdd" -> upsert(dvr, "id", merge = false)
+                "dvrEntryAdd" -> { upsert(dvr, "id", merge = false); slimDvr(m["id"] as? Long) }
                 // M710: a full dvrEntryUpdate (has "enabled") replaces the entry; the stats-only form
                 // (htsp_dvr_entry_update_stats) is merged, but the fields it recomputes are dropped
                 // first — they are sent only when set, so a cleared error or a removed file stays stale.
-                "dvrEntryUpdate" -> if (m.containsKey("enabled")) upsert(dvr, "id", merge = false) else {
-                    (m["id"] as? Long)?.let { id ->
-                        dvr[id]?.let { e -> dvr[id] = HashMap(e).also { c -> for (k in DVR_VOLATILE) c.remove(k) } }   // M799: copy on write
+                "dvrEntryUpdate" -> {
+                    if (m.containsKey("enabled")) upsert(dvr, "id", merge = false) else {
+                        (m["id"] as? Long)?.let { id ->
+                            dvr[id]?.let { e -> dvr[id] = HashMap(e).also { c -> for (k in DVR_VOLATILE) c.remove(k) } }   // M799: copy on write
+                        }
+                        upsert(dvr, "id", merge = true)
                     }
-                    upsert(dvr, "id", merge = true)
+                    slimDvr(m["id"] as? Long)   // MXM2
                 }
                 "dvrEntryDelete" -> remove(dvr, "id")
                 "autorecEntryAdd" -> upsertS(autorecs, merge = false)     // M696
@@ -191,6 +194,41 @@ class HtspSession internal constructor(
                 "accessUpdate" -> client.applyAccessUpdate(m)
                 "initialSyncCompleted" -> { syncDone.complete(Unit); requestEpgWindow() }
             }
+        }
+    }
+
+    // MXM2: one instance of the few values that repeat in every recording (see slimDvr)
+    private val dvrShared = HashMap<String, String>()
+
+    /**
+     * MXM2: the recording just stored by applyMetadata, reduced to what the app reads. A server
+     * that records everything sends tens of thousands of dvrEntryAdd (44 000 measured) and each one
+     * was kept whole for the life of the connection: the message name, owner, creator, comment,
+     * images, the retention settings, the stream details of every file... None of that is read —
+     * the readers are HtspData.mapDvrEntry / dvrScheduled / dvrFinished / dvrRecording and
+     * dvrIdForUuid here. Called under the lock right after the entry was stored, so nobody has seen
+     * the entry yet (M799: an entry handed out by metadata() is never changed).
+     */
+    private fun slimDvr(id: Long?) {
+        if (id == null) return
+        val e = dvr[id] ?: return
+        for (k in DVR_UNREAD) e.remove(k)
+        // the summary is only the fallback for an empty description (mapDvrEntry)
+        if (!(e["description"] as? String).isNullOrBlank()) e.remove("summary")
+        // of the files only the last one's time span is read, and its name when "path" is missing
+        val last = (e["files"] as? List<Any?>)?.lastOrNull() as? Map<String, Any?>
+        if (last != null) {
+            val keep = HashMap<String, Any?>(4)
+            last["start"]?.let { keep["start"] = it }
+            last["stop"]?.let { keep["stop"] = it }
+            if ((e["path"] as? String).isNullOrBlank()) last["filename"]?.let { keep["filename"] = it }
+            e["files"] = listOf(keep)
+        }
+        for (k in DVR_SHARED) {
+            val v = e[k] as? String ?: continue
+            val known = dvrShared[v]
+            if (known != null) e[k] = known
+            else if (dvrShared.size < 4096) dvrShared[v] = v
         }
     }
 
@@ -442,6 +480,16 @@ class HtspSession internal constructor(
         }
     }
 
+    /**
+     * MXM3: nothing uses this connection right now — no stream, no open recording, the initial sync
+     * is over, no request waits for its reply and nothing has asked for [idleSec].
+     */
+    internal suspend fun quiet(idleSec: Long): Boolean {
+        if (hasActiveSubscriptions() || !syncDone.isCompleted) return false
+        if (monoSeconds() - lastUseSec < idleSec) return false
+        return lock.withLock { pending.isEmpty() }
+    }
+
     private fun touch() { lastUseSec = monoSeconds() }
     /** M720: a screen keeps reading the live EPG window — count it as use (no idle close). */
     internal fun keepAlive() = touch()
@@ -486,6 +534,13 @@ class HtspSession internal constructor(
 
         /** M710: dvrEntry fields Tvheadend sends only when set (htsp_build_dvrentry). */
         private val DVR_VOLATILE = listOf("error", "subscriptionError", "streamErrors", "dataErrors", "dataSize", "duplicate")
+        /** MXM2: dvrEntry fields nothing in the app reads (see slimDvr). */
+        private val DVR_UNREAD = listOf(
+            "method", "enabled", "eventId", "autorecId", "timerecId", "retention", "removal", "priority",
+            "owner", "creator", "comment", "image", "fanartImage", "copyrightYear", "ageRating"
+        )
+        /** MXM2: dvrEntry values that are the same in thousands of recordings. */
+        private val DVR_SHARED = listOf("state", "channelName")
     }
 }
 
@@ -539,6 +594,21 @@ object HtspSessions {
         janitorScope.launch { mutex.withLock { sessions.remove(serverId).also { publish() } }?.close() }   // M838
     }
 
+    /**
+     * MXM3: closes the server's session when nothing uses it (see [HtspSession.quiet]) — for a
+     * server that is no longer the active one, instead of waiting for the idle close. Returns true
+     * when the server has no live session afterwards. A request that starts in the same instant
+     * fails like on any lost connection and its caller reconnects.
+     */
+    internal suspend fun closeIfQuiet(serverId: String, idleSec: Long): Boolean {
+        val s = mutex.withLock { sessions[serverId] } ?: return true
+        if (!s.alive) return true
+        if (!s.quiet(idleSec)) return false
+        mutex.withLock { if (sessions[serverId] === s) { sessions.remove(serverId); publish() } }
+        s.close()
+        return true
+    }
+
     private fun ensureJanitor() {
         if (janitor?.isActive == true) return
         janitor = janitorScope.launch {
@@ -551,6 +621,10 @@ object HtspSessions {
                     }.onEach { sessions.remove(it.server.id) }.also { publish() }   // M838
                 }
                 idle.forEach { it.close() }
+                // MXM3: the last snapshots of servers that are neither active nor connected
+                runCatching {
+                    if (sk.tvhclient.shared.Tvh.isStoreReady) HtspData.dropInactiveSnapshots(sk.tvhclient.shared.Tvh.store.activeId)
+                }
             }
         }
     }

@@ -77,6 +77,12 @@ class ChannelsViewModel(app: Application) : AndroidViewModel(app) {
         _epgMap.value = emptyMap()
         nowNextRetries = 0
         streamWaitJob?.cancel()
+        // MXM4: the live window of the previous server is not followed any more. It used to run on
+        // until the new server's load succeeded — with the new server unreachable for good, and its
+        // minute tick kept the old server's connection (and all its metadata) open.
+        liveJob?.cancel()
+        liveJob = null
+        liveServerId = null
         seedEpgFromDisk(serverId)
     }
 

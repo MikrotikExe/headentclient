@@ -119,10 +119,38 @@ class ServersViewModel : ViewModel() {
     }
 
     fun setActive(id: String) {
+        val old = store.activeId
         store.activeId = id
         refresh()
         // a different active server -> reload the data
         TabController.dataReload.value++
+        if (old != null && old != id) {
+            releaseServerLater(old)   // MXM3
+            // MXM4: the player's process cache of now/next belongs to the old server. It was never
+            // cleared on a switch: the next player started from it (programmes of the other server
+            // under channels with the same HTSP ids) and it only ever grew by the new server's
+            // channels. Empty, the player reads the new server's own disk cache (hydrateEpgFromDisk).
+            LivePlaylist.clearEpg()
+        }
+    }
+
+    /**
+     * MXM3: the server that was active until now. Its HTSP connection (with the metadata of all its
+     * channels and recordings) stayed open for up to six minutes and its last snapshot for good,
+     * so after every "Use server" the app carried the previous server along. Released a moment
+     * after the switch — the screens cancel their loads of the old server first — and only when
+     * nothing uses the connection (a stream, the radio or a recording playing from that server
+     * keeps it); asked a few times, after that the idle close takes care of it as before.
+     */
+    private fun releaseServerLater(oldId: String) {
+        viewModelScope.launch {
+            repeat(6) {
+                kotlinx.coroutines.delay(20_000)
+                if (store.activeId == oldId) return@launch   // switched back meanwhile
+                val done = runCatching { sk.tvhclient.shared.htsp.HtspData.releaseIfQuiet(oldId) }.getOrDefault(false)
+                if (done) return@launch
+            }
+        }
     }
 
     /** M720: stops the HTTP comet feed and drops the live EPG window of the server. */

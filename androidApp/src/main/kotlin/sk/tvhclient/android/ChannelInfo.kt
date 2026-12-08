@@ -61,7 +61,11 @@ internal class ChannelInfo(
         } else {
             scope.launch {
                 val list = runCatching {
-                    withContext(Dispatchers.IO) { Tvh.fetchEpgForChannel(srv, Tvh.apiFor(srv), ch.uuid) }
+                    withContext(Dispatchers.IO) {
+                        // MXM9: the HTTP client is closed (one was left open for every channel looked at)
+                        val api = Tvh.apiFor(srv)
+                        try { Tvh.fetchEpgForChannel(srv, api, ch.uuid) } finally { api.close() }
+                    }
                 }.getOrDefault(emptyList())
                 cacheChannelEpg(ch.uuid, list)   // M274: memoize for further displays/reopens
                 if (visible.value) pick(list)?.let { applyInfo(it) }

@@ -58,6 +58,7 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app) {
                     runCatching { EpgCache.load(appCtx, sid, nowSec(), daysBack()) }.getOrDefault(emptyMap())
                 }
                 if (serverId() != sid) return@launch   // M738: the server changed meanwhile
+                if (released) return@launch   // MXM5: the grid was let go while the file was being read
                 if (!replace && disk.isEmpty()) return@launch
                 _epg.update { cur ->
                     var m = disk
@@ -89,8 +90,10 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun ensureServer() {
         val key = Tvh.store.active()?.id + "#" + TabController.dataReload.value
-        if (key == forKey) return
+        if (key == forKey && !released) return   // MXM5: a released grid is loaded again
+        released = false
         forKey = key
+        dataServerId = Tvh.store.active()?.id   // MXM5
         _epg.value = emptyMap()
         freshUuids.clear()   // M830
         inFlight.clear()
@@ -179,7 +182,8 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app) {
                 httpGate.withPermit {
                     // M830: queued before a refresh / server change — the new round loads it itself
                     if (epoch != loadEpoch) return@withPermit
-                    val evs = withContext(Dispatchers.IO) { Tvh.fetchEpgForChannel(server, api, uuid) }
+                    // MXM6: kept compact (EpgCacheCodec.compact)
+                    val evs = withContext(Dispatchers.IO) { EpgCacheCodec.compact(Tvh.fetchEpgForChannel(server, api, uuid)) }
                     if (Tvh.store.active()?.id == server.id) {
                         freshUuids.add(uuid)   // M830
                         _epg.update { EpgCacheCodec.mergeChannel(it, uuid, evs) }
@@ -232,7 +236,7 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app) {
         val run = ++htspRun
         var ok = false
         _loading.value = true
-        viewModelScope.launch {
+        htspJob = viewModelScope.launch {   // MXM5: kept, so that release() can stop it
             try {
                 ok = withContext(Dispatchers.IO) {
                     // M750 (performance audit U2): channels arrive one by one (~300 in ~15 s); publishing
@@ -258,7 +262,7 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app) {
                     try {
                         Tvh.fetchEpgGridProgressive(server) { uuid, evs ->
                             calls++
-                            pending[uuid] = evs
+                            pending[uuid] = EpgCacheCodec.compact(evs)   // MXM6
                             if (android.os.SystemClock.elapsedRealtime() - lastPub >= 400L) flush()
                         }
                     } finally {
@@ -277,6 +281,8 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app) {
                         "grid EPG (${hd.epgDaysForward} days): failed=${hd.lastGridFailed.size} ${hd.lastGridFailed.take(20)}, " +
                         "empty=${hd.lastGridEmpty.size} ${hd.lastGridEmpty.take(20)}, lastEpgError=${hd.lastEpgError ?: "none"}")
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e   // MXM5: stopped by release() (or the ViewModel is gone) — not an error for the log
             } catch (e: Exception) {
                 CrashLogger.report(getApplication(), "EpgGridViewModel", e)
             } finally {
@@ -320,7 +326,8 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app) {
         closeHttpApi()   // M830
         val sid = pendingPersist
         // M830: not while the disk history is still being read — the snapshot would be without it
-        if (sid != null && serverId() == sid && diskLoads == 0) {
+        // MXM5: and not a released grid (it is empty or holds only a part)
+        if (sid != null && serverId() == sid && diskLoads == 0 && !released) {
             val snapshot = _epg.value
             val db = daysBack()
             val n = nowSec()
@@ -331,6 +338,7 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun persist(forServerId: String) {
+        if (released) return   // MXM5: the grid was let go — what is in the map now is not the whole guide
         if (serverId() != forServerId) return
         if (diskLoads > 0) { persistAfterDisk = forServerId; return }   // M830
         val snapshot = _epg.value
@@ -350,6 +358,54 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app) {
         resetHttp()   // M830
         resetHtsp()   // M830
         _gen.value = _gen.value + 1
+    }
+
+    // ---- MXM5: letting the grid go ----
+
+    /** The grid was released: [_epg] is empty (or holds leftovers of a load that was running) until
+     *  [ensureServer] loads it again. Main thread only, like the rest of the state here. */
+    private var released = false
+    /** The server whose programmes [_epg] holds. */
+    private var dataServerId: String? = Tvh.store.active()?.id
+    /** The running HTSP load. */
+    private var htspJob: kotlinx.coroutines.Job? = null
+
+    /**
+     * MXM5: drops the grid from memory. The whole guide of a server (every channel, all the days,
+     * with the descriptions — tens of MB) used to stay for the life of the activity: after
+     * "Use server B" server A's guide was held until the guide was opened again, and it stayed
+     * while the system was short of memory with the app in the background. The disk cache keeps
+     * it; the next [ensureServer] (every loader calls it, and the bumped generation makes a shown
+     * guide call them) reads it back and loads fresh data, exactly as after a server change before.
+     * A released grid is never written to disk ([persist], [onCleared]).
+     */
+    private fun release() {
+        if (released) return
+        if (_epg.value.isEmpty() && htspJob?.isActive != true) return   // nothing held
+        // the same server and configuration as loaded: what arrived since the last save is kept
+        val sid = dataServerId
+        val key = Tvh.store.active()?.id + "#" + TabController.dataReload.value
+        if (sid != null && key == forKey) persist(sid)
+        released = true
+        resetHtsp()          // the running load must not touch the load state any more
+        htspJob?.cancel()
+        htspJob = null
+        _epg.value = emptyMap()
+        _gen.value = _gen.value + 1
+    }
+
+    init {
+        // another server was made active
+        viewModelScope.launch {
+            androidx.compose.runtime.snapshotFlow { TabController.dataReload.value }.collect {
+                if (Tvh.store.active()?.id != dataServerId) release()
+            }
+        }
+        // the system wants memory back while the app is in the background (TvhApplication.onTrimMemory)
+        viewModelScope.launch {
+            val seen = MemoryPressure.backgroundTrims.value
+            MemoryPressure.backgroundTrims.collect { n -> if (n != seen) release() }
+        }
     }
 
     private companion object {

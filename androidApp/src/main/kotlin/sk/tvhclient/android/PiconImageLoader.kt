@@ -43,12 +43,21 @@ object PiconImageLoader {
             val built = build(context.applicationContext, server)
             loader = built
             forKey = key
+            // MXM7: the loader of the previous server / login is replaced — its decoded picons (up
+            // to 32 MB) were held until the last screen let go of it and the collector got to it.
+            // The loader itself stays usable for a screen that still shows it (it only decodes again).
+            runCatching { again?.memoryCache?.clear() }
             return built
         }
     }
 
     /** M738: forget the loader (a server deleted / a backup restored); the next get() builds a new one. */
-    fun invalidate() { synchronized(this) { loader = null; forKey = null } }
+    fun invalidate() {
+        synchronized(this) {
+            runCatching { loader?.memoryCache?.clear() }   // MXM7
+            loader = null; forKey = null
+        }
+    }
 
     /** M761 (audit S6): the system is short of memory — let the decoded picons go (the disk cache stays). */
     fun trimMemory() { runCatching { loader?.memoryCache?.clear() } }

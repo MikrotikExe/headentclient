@@ -29,6 +29,41 @@ object EpgCacheCodec {
             emptyList()
         }
 
+    /**
+     * MXM6: the programmes of one channel as they are kept in memory. Decoded from JSON (the disk
+     * cache, the HTTP grid) or mapped from HTSP, every event carries its own copy of the channel
+     * uuid, the channel name and the genre list, and usually both a summary and a description —
+     * with a guide of 100 000+ events that is tens of MB of repeated data. Here the events of the
+     * list share one instance of each value that repeats, and the summary is dropped when there is
+     * a description (its only reader, [EpgEvent.bestDescription], takes the description then — the
+     * same rule as the live window, M838). Events that need no change are returned as they are.
+     */
+    fun compact(events: List<EpgEvent>): List<EpgEvent> {
+        if (events.isEmpty()) return events
+        var uuid: String? = null
+        var name = ""
+        var genre: List<Int> = emptyList()
+        val out = ArrayList<EpgEvent>(events.size)
+        for (e in events) {
+            val u = e.channelUuid
+            // an equal value keeps the instance seen first; a new value becomes the shared one
+            if (u != null && u != uuid) uuid = u
+            val sharedUuid: String? = if (u == null) null else uuid
+            if (e.channelName != name) name = e.channelName
+            if (e.genre != genre) genre = if (e.genre.isEmpty()) emptyList() else e.genre
+            val dropSummary = e.summary.isNotEmpty() && e.description.isNotBlank()
+            if (sharedUuid === u && name === e.channelName && genre === e.genre && !dropSummary) {
+                out.add(e)
+            } else {
+                out.add(e.copy(
+                    channelUuid = sharedUuid, channelName = name, genre = genre,
+                    summary = if (dropSummary) "" else e.summary
+                ))
+            }
+        }
+        return out
+    }
+
     /** Removes programmes that ended earlier than (nowSec - daysBack), and empty channels. */
     fun prune(
         data: Map<String, List<EpgEvent>>,

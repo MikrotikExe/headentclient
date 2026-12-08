@@ -57,6 +57,12 @@ class TvhApplication : Application() {
         if (level == TRIM_MEMORY_RUNNING_LOW || level == TRIM_MEMORY_RUNNING_CRITICAL || level >= TRIM_MEMORY_BACKGROUND) {
             PiconImageLoader.trimMemory()
         }
+        // MXM5: the app is in the background and the system is collecting memory from such
+        // processes (this level is not sent while a stream, picture-in-picture or the radio keeps
+        // the process in use) — the big in-memory copies that the disk also holds are let go
+        if (level >= TRIM_MEMORY_BACKGROUND) {
+            MemoryPressure.backgroundTrims.value = MemoryPressure.backgroundTrims.value + 1
+        }
     }
 
     override fun onCreate() {
@@ -133,6 +139,15 @@ class TvhApplication : Application() {
             registerReceiver(timeFormatReceiver, IntentFilter(Intent.ACTION_TIME_CHANGED))
         }
     }
+}
+
+/**
+ * MXM5: counts the system's requests for memory while the app is in the background
+ * (TvhApplication.onTrimMemory, level TRIM_MEMORY_BACKGROUND and above). Holders that can read their
+ * data back from disk collect it and let the data go (EpgGridViewModel).
+ */
+object MemoryPressure {
+    val backgroundTrims = kotlinx.coroutines.flow.MutableStateFlow(0)
 }
 
 /** M720: is any activity of the app resumed? (the EPG feeds wake a connection only in front) */

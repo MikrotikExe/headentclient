@@ -1781,7 +1781,10 @@ class PlayerActivity : ComponentActivity() {
                             lifecycleScope.launch {
                                 val list = runCatching {
                                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                                        Tvh.fetchEpgForChannel(server, Tvh.apiFor(server), uuid)
+                                        // MXM9: the HTTP client is closed (one was left open, with its
+                                        // connection pool and threads, for every channel looked at)
+                                        val api = Tvh.apiFor(server)
+                                        try { Tvh.fetchEpgForChannel(server, api, uuid) } finally { api.close() }
                                     }
                                 }.getOrDefault(emptyList())
                                 epg.cacheChannelEpg(uuid, list)   // M274: memoize for further displays/reopens
