@@ -70,6 +70,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -97,6 +98,7 @@ import sk.tvhclient.shared.model.EpgEvent
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 private const val PX_PER_MIN = 4          // the width of 1 minute in dp
@@ -226,6 +228,84 @@ private suspend fun animateRowStep(listState: androidx.compose.foundation.lazy.L
     )
     if (listState.firstVisibleItemIndex != newFirst || listState.firstVisibleItemScrollOffset != 0) {
         listState.scrollToItem(newFirst)
+    }
+}
+
+private const val GUIDE_PREWARM_DELAY_MS = 48L        // after the list came to rest, before measuring ahead
+private const val GUIDE_PREWARM_SLICE_NS = 2_000_000L  // the longest stretch of measuring in one go
+
+/** What [GuidePrewarmEffect] reads when it runs: the current channels and programmes. */
+private class GuidePrewarmSource {
+    var rows: List<ChannelRow> = emptyList()
+    var epg: Map<String, List<EpgEvent>> = emptyMap()
+}
+
+/**
+ * Modern TV guide: measures the texts of the rows NEXT to the visible ones while the list rests, so
+ * that the row a step brings in finds its text layouts in the shared measurer's cache ([GuideRowKit]).
+ *
+ * WHY: a row step puts one new row into the list and that row's 20-30 text layouts were made inside
+ * the frame of the step (or by the list's own prefetch between two frames of the step's animation) —
+ * the largest single piece of main-thread work of a step on a slow TV box. Here the same work is
+ * done ahead, between the steps, in slices of about 2 ms with a return to the message loop after
+ * each (a key press or a frame is served first). It starts only when the list stands still and is
+ * dropped by the next step. Only the measuring is done ahead, nothing is composed and nothing is
+ * kept here: the rows are built exactly as before, and a text that was not prepared (a recording, a
+ * programme that changed meanwhile) is measured when its row is composed, as always.
+ * The rows in the direction of the last step go first: two ahead, one behind.
+ */
+@Composable
+private fun GuidePrewarmEffect(
+    kit: GuideRowKit,
+    listState: androidx.compose.foundation.lazy.LazyListState,
+    rows: List<ChannelRow>,
+    epg: Map<String, List<EpgEvent>>,
+    dayStart: Long,
+    bucket: () -> Int,
+    visBeforeMin: Int,
+    visAfterMin: Int
+) {
+    val currentBucket by androidx.compose.runtime.rememberUpdatedState(bucket)
+    // The channels and the programmes are not keys of the effect (and not states): a key or a state is
+    // compared with equals, and for these two that walks every list of the whole guide. The effect
+    // takes whatever is current when it runs.
+    val source = remember { GuidePrewarmSource() }
+    androidx.compose.runtime.SideEffect { source.rows = rows; source.epg = epg }
+    LaunchedEffect(kit, listState, dayStart, visBeforeMin, visAfterMin) {
+        var lastFirst = -1
+        snapshotFlow {
+            Triple(listState.firstVisibleItemIndex, listState.isScrollInProgress, currentBucket())
+        }.collectLatest { (firstIdx, scrolling, b) ->
+            val down = firstIdx >= lastFirst
+            lastFirst = firstIdx
+            if (scrolling) return@collectLatest
+            kotlinx.coroutines.delay(GUIDE_PREWARM_DELAY_MS)
+            val visible = listState.layoutInfo.visibleItemsInfo
+            if (visible.isEmpty()) return@collectLatest
+            val lo = visible.first().index
+            val hi = visible.last().index
+            val order = if (down) intArrayOf(hi + 1, hi + 2, lo - 1) else intArrayOf(lo - 1, lo - 2, hi + 1)
+            // the same window and the same minutes as the rows use (EpgGridRow / rememberGuideCells)
+            val visStartMin = b * 30 - visBeforeMin
+            val visEndMin = b * 30 + visAfterMin
+            val dayEnd = dayStart + DAY_MIN * 60
+            var sliceStart = System.nanoTime()
+            for (i in order) {
+                val r = source.rows.getOrNull(i) ?: continue
+                val events = source.epg[r.channel.uuid] ?: continue
+                for (ev in events) {
+                    if (ev.stop <= dayStart || ev.start >= dayEnd) continue
+                    val startMin = (((ev.start - dayStart) / 60).toInt()).coerceAtLeast(0)
+                    val endMin = (((ev.stop - dayStart) / 60).toInt()).coerceAtMost(DAY_MIN)
+                    if (startMin >= endMin || endMin <= visStartMin || startMin >= visEndMin) continue
+                    kit.prewarm(ev.start, ev.stop, startMin, endMin, ev.title.ifBlank { "—" })
+                    if (System.nanoTime() - sliceStart > GUIDE_PREWARM_SLICE_NS) {
+                        kotlinx.coroutines.delay(1)
+                        sliceStart = System.nanoTime()
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -635,6 +715,13 @@ fun EpgGridScreen(
     // left/right moves through programmes in time. Our own selection model — automatic
     // Compose focus did not guarantee it (it flew off to the back arrow / outside the time column). ---
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    // One text measurer (with a cache), the styles and the colours for all rows of a modern TV guide:
+    // a row that enters the list finds the texts measured before — see GuideRowKit
+    val guideKit = if (modernUi && isTv) rememberGuideRowKit() else null
+    if (guideKit != null) GuidePrewarmEffect(
+        kit = guideKit, listState = listState, rows = rows, epg = epg, dayStart = dayStart,
+        bucket = { winBucket }, visBeforeMin = visBeforeMin, visAfterMin = visAfterMin
+    )
     val gridFocus = remember { FocusRequester() }
     val coroutineScope = rememberCoroutineScope()
     var scrollJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
@@ -1224,6 +1311,13 @@ fun EpgGridScreen(
                     val rowEvents = remember(uuid, chEvents, dayStart, dayEnd) {
                         (chEvents ?: emptyList()).filter { it.stop > dayStart && it.start < dayEnd }
                     }
+                    // The selection of THIS row. Read directly (idx == selRow), every row step ran the
+                    // item content of all visible rows again, although only two rows change: the one
+                    // that loses the selection and the one that gets it. A derived state invalidates
+                    // a row only when its own value changes.
+                    val rowSelectedStart by remember(idx) {
+                        androidx.compose.runtime.derivedStateOf { if (idx == selRow) selStart else null }
+                    }
                     EpgGridRow(
                         row = row,
                         events = rowEvents,
@@ -1236,8 +1330,9 @@ fun EpgGridScreen(
                         visEndMin = winBucket * 30 + visAfterMin,
                         hScroll = hScroll,
                         loader = loader,
-                        selectedStart = if (idx == selRow) selStart else null,
+                        selectedStart = rowSelectedStart,
                         playing = uuid == focusUuid && !didLeavePlaying,   // M593
+                        guideKit = guideKit,
                         onEventClick = onEventClick,
                         onDvrClick = onDvrClick,
                         onInProgressClick = onInProgressClick
@@ -1852,6 +1947,7 @@ private fun EpgGridRow(
     loader: coil.ImageLoader,
     selectedStart: Long? = null,
     playing: Boolean = false,   // M593: the channel/station that is currently playing in the player
+    guideKit: GuideRowKit? = null,   // shared by the rows of a modern TV guide (EpgGridRowCanvas.kt)
     onEventClick: (ChannelRow, EpgEvent) -> Unit,
     onDvrClick: (ChannelRow, sk.tvhclient.shared.model.DvrEntry) -> Unit,
     onInProgressClick: (ChannelRow, sk.tvhclient.shared.model.DvrEntry) -> Unit
@@ -1885,6 +1981,8 @@ private fun EpgGridRow(
     // M839: the modern guide on a TV draws a row's blocks on one canvas (EpgGridRowCanvas.kt); the
     // classic mode and phones / tablets keep one composable per block. Set to false to switch it off.
     val canvasRow = modern && isTvUiMode(context)
+    // the scroll position as the selected block's bubble reads it while it is placed (ModernGridBlock)
+    val viewportLeft: () -> Int = remember(hScroll) { { hScroll.value } }
     Row(Modifier.height(rowH.dp)) {
         // The channel column. M377: on wide screens (TV/tablet)
         // picon → number → name in a row (as in the Tvheadend web UI) for both modes;
@@ -2079,6 +2177,9 @@ private fun EpgGridRow(
             }
             vs to ve
         }
+        // the cells of a canvas row: once for the row, for both of its parts (rememberGuideCells)
+        val guideCells = if (canvasRow) rememberGuideCells(events, recBlocks, recBounds, dayStart, hmPattern, tzId)
+        else emptyList<GuideCell>()
         // M840: the timeline of a modern TV row is rasterised ONCE into a viewport-sized offscreen layer
         // and that texture is moved while the list scrolls. Measured on a slow TV box (4x Cortex-A35,
         // Mali, 1080p at 59.94 Hz, release build, DOWN x20): with one composable per block (M835), with
@@ -2118,12 +2219,11 @@ private fun EpgGridRow(
             ) {
                 Box(Modifier.width((DAY_MIN * pxMin).dp).height(rowH.dp)) {
                     ModernTvRowBlocks(
-                        row = row, events = events, recBlocks = recBlocks, recBounds = recBounds,
-                        dayStart = dayStart, now = now, visStartMin = visStartMin, visEndMin = visEndMin,
+                        row = row, cells = guideCells,
+                        now = now, visStartMin = visStartMin, visEndMin = visEndMin,
                         rowH = rowH, pxMin = pxMin, compact = epgCompact, selectedStart = selectedStart,
-                        hmPattern = hmPattern, tzId = tzId,
                         onEventClick = onEventClick, onDvrClick = onDvrClick, onInProgressClick = onInProgressClick,
-                        part = ROW_PART_CACHED
+                        part = ROW_PART_CACHED, kit = guideKit
                     )
                     if (showNow && selectedStart == null) ModernNowLine(now, dayStart, pxMin, rowH)
                 }
@@ -2131,12 +2231,11 @@ private fun EpgGridRow(
             if (selectedStart != null) Box(Modifier.matchParentSize().guideOverlayViewport(hScroll)) {
                 Box(Modifier.width((DAY_MIN * pxMin).dp).height(rowH.dp)) {
                     ModernTvRowBlocks(
-                        row = row, events = events, recBlocks = recBlocks, recBounds = recBounds,
-                        dayStart = dayStart, now = now, visStartMin = visStartMin, visEndMin = visEndMin,
+                        row = row, cells = guideCells,
+                        now = now, visStartMin = visStartMin, visEndMin = visEndMin,
                         rowH = rowH, pxMin = pxMin, compact = epgCompact, selectedStart = selectedStart,
-                        hmPattern = hmPattern, tzId = tzId,
                         onEventClick = onEventClick, onDvrClick = onDvrClick, onInProgressClick = onInProgressClick,
-                        part = ROW_PART_SELECTED
+                        part = ROW_PART_SELECTED, viewportLeft = viewportLeft, kit = guideKit
                     )
                     if (showNow) ModernNowLine(now, dayStart, pxMin, rowH)
                 }
@@ -2151,11 +2250,11 @@ private fun EpgGridRow(
         ) {
             Box(Modifier.width((DAY_MIN * pxMin).dp).height(rowH.dp)) {
                 if (canvasRow) ModernTvRowBlocks(   // M839
-                    row = row, events = events, recBlocks = recBlocks, recBounds = recBounds,
-                    dayStart = dayStart, now = now, visStartMin = visStartMin, visEndMin = visEndMin,
+                    row = row, cells = guideCells,
+                    now = now, visStartMin = visStartMin, visEndMin = visEndMin,
                     rowH = rowH, pxMin = pxMin, compact = epgCompact, selectedStart = selectedStart,
-                    hmPattern = hmPattern, tzId = tzId,
-                    onEventClick = onEventClick, onDvrClick = onDvrClick, onInProgressClick = onInProgressClick
+                    onEventClick = onEventClick, onDvrClick = onDvrClick, onInProgressClick = onInProgressClick,
+                    viewportLeft = viewportLeft, kit = guideKit
                 ) else {
                 recBlocks.forEachIndexed { i, rb ->
                     val vStart = recBounds.first[i]
@@ -2354,32 +2453,21 @@ private fun ModernNowLine(now: Long, dayStart: Long, pxMin: Int, rowH: Int) {
 }
 
 /**
- * M839: the blocks of a modern TV guide row — every block is drawn by [ModernGridRowCanvas]; only the
- * selected one is a real [ModernGridBlock] on top of it (the frame, the M377 bubble), and the canvas
- * leaves that one out. The cells are the same as in the composable path and in the same order:
- * the merged recordings, then the programmes no recording covers.
+ * M839: the cells of a modern TV guide row, in drawing order: the merged recordings, then the
+ * programmes no recording covers — the same blocks as in the composable path. Built once per row and
+ * handed to both parts of the row (the cached layer and the selected block above it): the part with
+ * the selected block is composed anew on every row step and used to filter the programmes and build
+ * the whole day's cells a second time, inside the frame of the step.
  */
 @Composable
-private fun ModernTvRowBlocks(
-    row: ChannelRow,
+private fun rememberGuideCells(
     events: List<EpgEvent>,
     recBlocks: List<RecBlock>,
     recBounds: Pair<LongArray, LongArray>,
     dayStart: Long,
-    now: Long,
-    visStartMin: Int,
-    visEndMin: Int,
-    rowH: Int,
-    pxMin: Int,
-    compact: Boolean,
-    selectedStart: Long?,
     hmPattern: String,
-    tzId: String,
-    onEventClick: (ChannelRow, EpgEvent) -> Unit,
-    onDvrClick: (ChannelRow, sk.tvhclient.shared.model.DvrEntry) -> Unit,
-    onInProgressClick: (ChannelRow, sk.tvhclient.shared.model.DvrEntry) -> Unit,
-    part: Int = ROW_PART_ALL   // M840
-) {
+    tzId: String
+): List<GuideCell> {
     val displayEvents = remember(events, recBlocks) {
         events.filter { ev ->
             recBlocks.none { it.start < ev.stop && it.stop > ev.start }
@@ -2388,7 +2476,7 @@ private fun ModernTvRowBlocks(
     // The keys are compared by content: the recordings are merged again every minute, but an equal
     // list keeps these cells — and with them the canvas's text layouts. The time format and the zone
     // are keys because the cells carry the formatted labels.
-    val cells = remember(displayEvents, recBlocks, recBounds, dayStart, hmPattern, tzId) {
+    return remember(displayEvents, recBlocks, recBounds, dayStart, hmPattern, tzId) {
         val out = ArrayList<GuideCell>(recBlocks.size + displayEvents.size)
         recBlocks.forEachIndexed { i, rb ->
             val vStart = recBounds.first[i]
@@ -2415,6 +2503,32 @@ private fun ModernTvRowBlocks(
         }
         out
     }
+}
+
+/**
+ * M839: the blocks of a modern TV guide row — every block is drawn by [ModernGridRowCanvas]; only the
+ * selected one is a real [ModernGridBlock] on top of it (the frame, the M377 bubble), and the canvas
+ * leaves that one out. [cells] come from [rememberGuideCells].
+ */
+@Composable
+private fun ModernTvRowBlocks(
+    row: ChannelRow,
+    cells: List<GuideCell>,
+    now: Long,
+    visStartMin: Int,
+    visEndMin: Int,
+    rowH: Int,
+    pxMin: Int,
+    compact: Boolean,
+    selectedStart: Long?,
+    onEventClick: (ChannelRow, EpgEvent) -> Unit,
+    onDvrClick: (ChannelRow, sk.tvhclient.shared.model.DvrEntry) -> Unit,
+    onInProgressClick: (ChannelRow, sk.tvhclient.shared.model.DvrEntry) -> Unit,
+    part: Int = ROW_PART_ALL,   // M840
+    viewportLeft: (() -> Int)? = null,   // see ModernGridBlock
+    kit: GuideRowKit? = null   // what the guide's rows share (EpgGridRowCanvas.kt); null = this row's own
+) {
+    val rowKit = kit ?: rememberGuideRowKit()
     val currentRow by androidx.compose.runtime.rememberUpdatedState(row)
     val currentOnEvent by androidx.compose.runtime.rememberUpdatedState(onEventClick)
     val currentOnDvr by androidx.compose.runtime.rememberUpdatedState(onDvrClick)
@@ -2444,6 +2558,7 @@ private fun ModernTvRowBlocks(
         skipStart = selectedStart ?: Long.MIN_VALUE,
         now = nowFn,
         onCellClick = onCellClick,
+        kit = rowKit,
         modifier = Modifier.width((DAY_MIN * pxMin).dp).height(rowH.dp)
     )
     // The composed blocks: the selected one, exactly as before; with GUIDE_CANVAS_NARROW off also
@@ -2473,6 +2588,7 @@ private fun ModernTvRowBlocks(
                 progressFrac = if (kind == MgKind.NOW || kind == MgKind.REC) guideNowFrac(now, c.progStart, c.progStop)
                 else 0f,
                 selected = selected,
+                viewportLeft = viewportLeft,
                 onClick = { onCellClick(c) }
             )
         }
@@ -2725,6 +2841,9 @@ private fun ModernGridBlock(
     kind: MgKind,
     progressFrac: Float = 0f,
     selected: Boolean = false,
+    // the left edge of the visible timeline in px of the day-wide row (the horizontal scroll position);
+    // null = the bubble is not kept inside the view
+    viewportLeft: (() -> Int)? = null,
     onClick: () -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
@@ -2880,6 +2999,23 @@ private fun ModernGridBlock(
             Box(
                 Modifier
                     .offset(x = shiftDp.dp)
+                    // requiredWidth centres the wider bubble on the block, so its left part (and with
+                    // it the first characters of the time and the title) lay outside the view when the
+                    // block stood at the left edge of the visible timeline. The bubble moves right
+                    // until its left edge is in view, at most until it meets the block's own left
+                    // edge — the texts then start where the block's texts start. The scroll position
+                    // is read while placing: a scroll moves the bubble without recomposing it.
+                    .then(
+                        if (viewportLeft != null && shiftDp >= 0f) Modifier.offset {
+                            val padPx = 2.dp.roundToPx()
+                            val cardLeft = (startMin * pxMin).dp.roundToPx() + padPx
+                            val innerW = cellW.dp.roundToPx() - 2 * padPx
+                            val left = cardLeft + (innerW - bubbleW.dp.roundToPx()) / 2 + shiftDp.dp.roundToPx()
+                            androidx.compose.ui.unit.IntOffset(
+                                (viewportLeft() - left).coerceIn(0, (cardLeft - left).coerceAtLeast(0)), 0
+                            )
+                        } else Modifier
+                    )
                     .requiredWidth(bubbleW.dp)
                     .fillMaxHeight()
                     .shadow(10.dp, RoundedCornerShape(12.dp))

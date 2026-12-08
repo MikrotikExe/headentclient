@@ -116,7 +116,7 @@ internal fun guideNowFrac(now: Long, from: Long, to: Long): Float =
     (((now - from) / 60).toFloat() / ((to - from) / 60).coerceAtLeast(1)).coerceIn(0f, 1f)
 
 /** M839: the dp values of ModernGridBlock, each rounded to px the way the layout system rounds it. */
-private class GuideMetrics(d: Density, rowH: Int, compact: Boolean, val pxMin: Int, val clipBelowDp: Int) {
+internal class GuideMetrics(d: Density, val rowH: Int, val compact: Boolean, val pxMin: Int, val clipBelowDp: Int) {
     val rowHPx = with(d) { rowH.dp.roundToPx() }
     val padH = with(d) { 2.dp.roundToPx() }
     val padV = with(d) { 3.dp.roundToPx() }
@@ -139,7 +139,7 @@ private class GuideMetrics(d: Density, rowH: Int, compact: Boolean, val pxMin: I
 }
 
 /** M839: the colours of ModernGridBlock, resolved once per theme. */
-private class GuideColors(cs: ColorScheme, light: Boolean) {
+internal class GuideColors(cs: ColorScheme, light: Boolean) {
     val bgBase = if (light) cs.surfaceContainerLowest else cs.surfaceContainer
     val bgNow = lerp(bgBase, cs.primaryContainer, 0.6f)
     val bgPast = if (light) cs.surfaceContainer else cs.surfaceContainerLowest
@@ -194,13 +194,80 @@ private class CellLayout(val cell: GuideCell) {
 }
 
 /** M839: the text styles and the measurer of a row; the layouts are valid for exactly these. */
-private class GuideText(
+internal class GuideText(
     val measurer: TextMeasurer,
     val time: TextStyle,
     val title: TextStyle,
     val badge: TextStyle,
     val recordedBadge: String
 )
+
+/**
+ * How many text layouts the guide's shared measurer keeps (least recently used first out). A screen of
+ * rows needs about 250 (8 rows x 10-17 blocks in the culling window x time and title); the rest is
+ * for the rows around it and the ones just left.
+ */
+internal const val GUIDE_TEXT_CACHE = 1024
+
+/**
+ * What all rows of a guide share: the text measurer with its styles, the colours and the px metrics.
+ *
+ * WHY: every row used to have its own measurer without a cache and its own layouts, thrown away when
+ * the row left the list. A row step brings one row in, and that row's 20-30 text layouts were made
+ * inside the frame of the step — every time, also for a row shown a moment ago. With one measurer
+ * that keeps its results, a text measured once (the same string, style and width) is a lookup: for a
+ * row that comes back, and for a row whose texts were measured ahead in idle time ([prewarm]).
+ * The per-row map of measured blocks stays as it was; it only gets its layouts from here.
+ * Used on the main thread only.
+ */
+internal class GuideRowKit(val text: GuideText, val colors: GuideColors) {
+    private var metrics: GuideMetrics? = null
+
+    /** The metrics for these values — one instance for all rows, as they all ask for the same. */
+    fun metricsFor(d: Density, rowH: Int, compact: Boolean, pxMin: Int, clipBelowDp: Int): GuideMetrics {
+        val m = metrics
+        if (m != null && m.density.density == d.density && m.density.fontScale == d.fontScale &&
+            m.rowH == rowH && m.compact == compact && m.pxMin == pxMin && m.clipBelowDp == clipBelowDp
+        ) return m
+        val fresh = GuideMetrics(d, rowH, compact, pxMin, clipBelowDp)
+        metrics = fresh
+        return fresh
+    }
+
+    /**
+     * Measures the texts of a programme block the way a row will ask for them, so that the row finds
+     * them in the measurer's cache. Nothing is kept here and nothing depends on it: a block that is
+     * later built differently (a recording, another width) is simply measured then. Does nothing
+     * until a row has been composed (the metrics come from the rows).
+     */
+    fun prewarm(start: Long, stop: Long, startMin: Int, endMin: Int, title: String) {
+        val m = metrics ?: return
+        if (startMin >= endMin) return
+        measureCell(GuideCell(start, stop, start, stop, startMin, endMin, title, GUIDE_CELL_PLAIN, title), m, text)
+    }
+}
+
+/** The shared part of the guide rows, valid for the current theme, typography, density and language. */
+@Composable
+internal fun rememberGuideRowKit(): GuideRowKit {
+    val cs = MaterialTheme.colorScheme
+    val light = isLightTheme()
+    val typography = MaterialTheme.typography
+    val recordedBadge = stringResource(R.string.epg_recorded_badge)
+    val measurer = rememberTextMeasurer(cacheSize = GUIDE_TEXT_CACHE)
+    return remember(measurer, cs, light, typography, recordedBadge) {
+        GuideRowKit(
+            GuideText(
+                measurer,
+                time = typography.labelSmall,
+                title = typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                badge = typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                recordedBadge = recordedBadge
+            ),
+            GuideColors(cs, light)
+        )
+    }
+}
 
 /** M839: the layouts of the cells that are inside the window now (cells that left it are dropped). */
 private class GuideLayoutCache {
@@ -328,6 +395,7 @@ private fun hitCell(window: List<CellLayout>, pos: Offset, skipStart: Long): Gui
  * Only the cells inside [visStartMin, visEndMin) are measured and drawn. [skipStart] is the start of
  * the selected cell (composed by the caller on top), Long.MIN_VALUE when the row has no selection.
  * [now] is read in the draw pass only: a tick redraws, it neither recomposes nor measures.
+ * [kit] is what the rows share (the measurer and its cache, the styles, the colours).
  */
 @Composable
 internal fun ModernGridRowCanvas(
@@ -341,26 +409,14 @@ internal fun ModernGridRowCanvas(
     skipStart: Long,
     now: () -> Long,
     onCellClick: (GuideCell) -> Unit,
+    kit: GuideRowKit,
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current
-    val cs = MaterialTheme.colorScheme
-    val light = isLightTheme()
-    val typography = MaterialTheme.typography
-    val recordedBadge = stringResource(R.string.epg_recorded_badge)
-    val measurer = rememberTextMeasurer(cacheSize = 0)   // the layouts are cached below, per cell
-    val colors = remember(cs, light) { GuideColors(cs, light) }
-    val metrics = remember(density.density, density.fontScale, rowH, compact, pxMin, clipBelowDp) {
-        GuideMetrics(density, rowH, compact, pxMin, clipBelowDp)
-    }
-    val text = remember(measurer, typography, recordedBadge) {
-        GuideText(
-            measurer,
-            time = typography.labelSmall,
-            title = typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-            badge = typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-            recordedBadge = recordedBadge
-        )
+    val colors = kit.colors
+    val text = kit.text
+    val metrics = remember(kit, density.density, density.fontScale, rowH, compact, pxMin, clipBelowDp) {
+        kit.metricsFor(density, rowH, compact, pxMin, clipBelowDp)
     }
     // The cache lives as long as its layouts are valid: the same cells (their labels carry the time
     // format and zone), the same px geometry and font scale, the same styles.
