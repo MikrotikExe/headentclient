@@ -2740,7 +2740,15 @@ private fun ModernGridBlock(
         mTitleStyle.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
     )
     val expand = selected && needDp > (cellW - 18f)
-    val bubbleW = if (expand) (needDp + 28f).coerceAtMost(340f).coerceAtLeast(cellW.toFloat()) else 0f
+    // the bubble of a recording also carries the time and the badge on one line: with a short title
+    // that line was wider than the bubble and the time and the badge text were squeezed out
+    val headDp = if (expand && (kind == MgKind.REC || kind == MgKind.RECORDED)) {
+        val small = MaterialTheme.typography.labelSmall
+        val badgeText = if (kind == MgKind.REC) "REC" else "\u2713 " + stringResource(R.string.epg_recorded_badge)
+        measuredTextWidth(timeLabel, small) + 6f + 12f + (if (kind == MgKind.REC) 10f else 0f) +
+            measuredTextWidth(badgeText, small.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
+    } else 0f
+    val bubbleW = if (expand) (maxOf(needDp, headDp) + 28f).coerceAtMost(340f).coerceAtLeast(cellW.toFloat()) else 0f
     val shiftDp = if (expand) {
         val over = (startMin * pxMin + bubbleW) - (DAY_MIN * pxMin)
         // requiredWidth centres the wider bubble on the block: at the start of the day (a programme
