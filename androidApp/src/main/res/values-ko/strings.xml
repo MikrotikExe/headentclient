@@ -531,6 +531,14 @@
     <string name="dvr_profile_unknown">알 수 없는 프로필</string>
     <string name="set_archive_by_profile">보관함을 프로필별로 정렬</string>
     <string name="set_archive_by_profile_note">보관함에 프로필별 섹션을 추가합니다. 녹화물이 사용된 녹화 프로필에 따라 묶입니다.</string>
+    <string name="dvr_by_folder">폴더별</string>
+    <string name="dvr_folder">폴더</string>
+    <string name="dvr_folder_count">폴더: %1$d</string>
+    <string name="dvr_rec_count">녹화: %1$d</string>
+    <string name="dvr_folder_hint">OK로 폴더 열기 · BACK으로 한 단계 위로</string>
+    <string name="arch_folders_title">서버 폴더별 보관함</string>
+    <string name="arch_folders_note">보관함에 “폴더별” 보기를 추가합니다. 녹화를 서버 디스크에 저장된 그대로 보여 줍니다. 서버에서 녹화를 직접 만든 폴더로 정리하는 경우에 유용합니다.</string>
+    <string name="arch_folders_nopaths">서버가 이 계정에 파일 경로를 제공하지 않았습니다.</string>
     <!-- M712 -->
     <string name="test_auth_403_hint">비밀번호가 맞다면 계정에 HTTP 모드에 필요한 “웹 인터페이스” 권한이 없습니다. 서버를 HTSP로 바꾸거나 Tvheadend에서 권한을 추가하세요.</string>
     <!-- M714 -->

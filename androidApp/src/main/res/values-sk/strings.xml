@@ -531,6 +531,14 @@
     <string name="dvr_profile_unknown">Neznámy profil</string>
     <string name="set_archive_by_profile">Triediť archív podľa profilu</string>
     <string name="set_archive_by_profile_note">Do archívu pridá sekciu Podľa profilu: nahrávky zoskupené podľa profilu nahrávania, ktorým vznikli.</string>
+    <string name="dvr_by_folder">Podľa priečinkov</string>
+    <string name="dvr_folder">Priečinok</string>
+    <string name="dvr_folder_count">Priečinky: %1$d</string>
+    <string name="dvr_rec_count">Nahrávky: %1$d</string>
+    <string name="dvr_folder_hint">OK otvorí priečinok · BACK o úroveň vyššie</string>
+    <string name="arch_folders_title">Archív podľa priečinkov servera</string>
+    <string name="arch_folders_note">Pridá do archívu pohľad „Podľa priečinkov“, ktorý zobrazuje nahrávky tak, ako sú uložené na disku servera. Má zmysel, ak si na serveri triedite nahrávky do vlastných priečinkov.</string>
+    <string name="arch_folders_nopaths">Server pre tento účet neposkytol cesty k súborom.</string>
     <!-- M712 -->
     <string name="test_auth_403_hint">Ak je heslo správne, účtu chýba právo „Webové rozhranie“, ktoré HTTP režim potrebuje. Prepni server na HTSP alebo právo pridaj v Tvheadende.</string>
     <!-- M714 -->

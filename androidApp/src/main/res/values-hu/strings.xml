@@ -531,6 +531,14 @@
     <string name="dvr_profile_unknown">Ismeretlen profil</string>
     <string name="set_archive_by_profile">Archívum rendezése profil szerint</string>
     <string name="set_archive_by_profile_note">Profil szerint szakaszt ad az archívumhoz: a felvételek a készítésükhöz használt felvételi profil szerint csoportosítva.</string>
+    <string name="dvr_by_folder">Mappák szerint</string>
+    <string name="dvr_folder">Mappa</string>
+    <string name="dvr_folder_count">Mappák: %1$d</string>
+    <string name="dvr_rec_count">Felvételek: %1$d</string>
+    <string name="dvr_folder_hint">OK megnyitja a mappát · BACK egy szinttel feljebb lép</string>
+    <string name="arch_folders_title">Archívum a szerver mappái szerint</string>
+    <string name="arch_folders_note">Az archívumhoz hozzáadja a „Mappák szerint” nézetet, amely úgy mutatja a felvételeket, ahogy a szerver lemezén tárolódnak. Akkor hasznos, ha a szerveren saját mappákba rendezed a felvételeket.</string>
+    <string name="arch_folders_nopaths">A szerver ehhez a fiókhoz nem adott meg fájlútvonalakat.</string>
     <!-- M712 -->
     <string name="test_auth_403_hint">Ha a jelszó helyes, a fióknak hiányzik a HTTP módhoz szükséges „Webes felület” jogosultság. Állítsd a szervert HTSP-re, vagy add meg a jogot a Tvheadendben.</string>
     <!-- M714 -->

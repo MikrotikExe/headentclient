@@ -531,6 +531,14 @@
     <string name="dvr_profile_unknown">Άγνωστο προφίλ</string>
     <string name="set_archive_by_profile">Ταξινόμηση αρχείου ανά προφίλ</string>
     <string name="set_archive_by_profile_note">Προσθέτει στο αρχείο την ενότητα Ανά προφίλ: εγγραφές ομαδοποιημένες κατά το προφίλ εγγραφής που χρησιμοποιήθηκε.</string>
+    <string name="dvr_by_folder">Ανά φάκελο</string>
+    <string name="dvr_folder">Φάκελος</string>
+    <string name="dvr_folder_count">Φάκελοι: %1$d</string>
+    <string name="dvr_rec_count">Εγγραφές: %1$d</string>
+    <string name="dvr_folder_hint">Το OK ανοίγει τον φάκελο · το BACK πηγαίνει ένα επίπεδο πάνω</string>
+    <string name="arch_folders_title">Αρχείο ανά φακέλους του διακομιστή</string>
+    <string name="arch_folders_note">Προσθέτει στο αρχείο την προβολή «Ανά φάκελο», που εμφανίζει τις εγγραφές όπως είναι αποθηκευμένες στον δίσκο του διακομιστή. Χρήσιμο αν ταξινομείτε τις εγγραφές σας σε δικούς σας φακέλους στον διακομιστή.</string>
+    <string name="arch_folders_nopaths">Ο διακομιστής δεν παρείχε διαδρομές αρχείων για αυτόν τον λογαριασμό.</string>
     <!-- M712 -->
     <string name="test_auth_403_hint">Αν ο κωδικός είναι σωστός, στον λογαριασμό λείπει το δικαίωμα «Διεπαφή ιστού» που χρειάζεται η λειτουργία HTTP. Άλλαξε τον διακομιστή σε HTSP ή πρόσθεσε το δικαίωμα στο Tvheadend.</string>
     <!-- M714 -->

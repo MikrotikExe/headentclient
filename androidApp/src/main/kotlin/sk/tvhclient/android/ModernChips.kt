@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.FlightTakeoff
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Forest
 import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.Groups
@@ -97,6 +98,7 @@ internal fun mgChipFor(key: String): MgChipColors = when (key) {
     "scheduled" -> mgPalette[3]   // M696
     "timers" -> mgPalette[0]
     "profiles" -> mgPalette[4]   // M707
+    "folders" -> mgPalette[3]   // MXD1
     sk.tvhclient.shared.model.DvrClassifier.FILM -> mgPalette[0]
     sk.tvhclient.shared.model.DvrClassifier.SERIAL -> mgPalette[1]
     sk.tvhclient.shared.model.DvrClassifier.SPORT -> mgPalette[2]
@@ -192,6 +194,7 @@ internal fun mgIconFor(rawKey: String): androidx.compose.ui.graphics.vector.Imag
     key == "scheduled" -> Icons.Filled.Event      // M696
     key == "timers" -> Icons.Filled.Alarm
     key == "profiles" -> Icons.Filled.Category   // M707
+    key == "folders" -> Icons.Filled.Folder   // MXD1
     key == "series" -> Icons.Filled.VideoLibrary
     key == sk.tvhclient.shared.model.DvrClassifier.FILM || key.startsWith("mv_") -> Icons.Filled.Movie
     key == sk.tvhclient.shared.model.DvrClassifier.SERIAL -> Icons.Filled.Tv

@@ -531,6 +531,14 @@
     <string name="dvr_profile_unknown">Nieznany profil</string>
     <string name="set_archive_by_profile">Sortuj archiwum według profilu</string>
     <string name="set_archive_by_profile_note">Dodaje do archiwum sekcję Według profilu: nagrania pogrupowane według profilu nagrywania, którym powstały.</string>
+    <string name="dvr_by_folder">Według folderów</string>
+    <string name="dvr_folder">Folder</string>
+    <string name="dvr_folder_count">Foldery: %1$d</string>
+    <string name="dvr_rec_count">Nagrania: %1$d</string>
+    <string name="dvr_folder_hint">OK otwiera folder · BACK przechodzi poziom wyżej</string>
+    <string name="arch_folders_title">Archiwum według folderów serwera</string>
+    <string name="arch_folders_note">Dodaje do archiwum widok „Według folderów”, który pokazuje nagrania tak, jak są zapisane na dysku serwera. Przydatne, jeśli sortujesz nagrania na serwerze do własnych folderów.</string>
+    <string name="arch_folders_nopaths">Serwer nie udostępnił ścieżek plików dla tego konta.</string>
     <!-- M712 -->
     <string name="test_auth_403_hint">Jeśli hasło jest poprawne, kontu brakuje uprawnienia „Interfejs WWW”, którego wymaga tryb HTTP. Przełącz serwer na HTSP albo dodaj uprawnienie w Tvheadend.</string>
     <!-- M714 -->

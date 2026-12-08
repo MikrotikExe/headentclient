@@ -531,6 +531,14 @@
     <string name="dvr_profile_unknown">Perfil desconhecido</string>
     <string name="set_archive_by_profile">Ordenar arquivo por perfil</string>
     <string name="set_archive_by_profile_note">Adiciona ao arquivo a secção Por perfil: gravações agrupadas pelo perfil de gravação com que foram feitas.</string>
+    <string name="dvr_by_folder">Por pasta</string>
+    <string name="dvr_folder">Pasta</string>
+    <string name="dvr_folder_count">Pastas: %1$d</string>
+    <string name="dvr_rec_count">Gravações: %1$d</string>
+    <string name="dvr_folder_hint">OK abre a pasta · BACK sobe um nível</string>
+    <string name="arch_folders_title">Arquivo por pastas do servidor</string>
+    <string name="arch_folders_note">Adiciona ao arquivo a vista «Por pasta», que mostra as gravações tal como estão guardadas no disco do servidor. Útil se organiza as gravações em pastas próprias no servidor.</string>
+    <string name="arch_folders_nopaths">O servidor não forneceu os caminhos dos ficheiros para esta conta.</string>
     <!-- M712 -->
     <string name="test_auth_403_hint">Se a palavra-passe estiver correta, falta à conta a permissão «Interface web» de que o modo HTTP precisa. Muda o servidor para HTSP ou adiciona a permissão no Tvheadend.</string>
     <!-- M714 -->

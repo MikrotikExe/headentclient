@@ -531,6 +531,14 @@
     <string name="dvr_profile_unknown">Непознат профил</string>
     <string name="set_archive_by_profile">Сортирај архиву по профилу</string>
     <string name="set_archive_by_profile_note">Додаје у архиву одељак По профилу: снимци груписани према профилу снимања којим су настали.</string>
+    <string name="dvr_by_folder">По фасциклама</string>
+    <string name="dvr_folder">Фасцикла</string>
+    <string name="dvr_folder_count">Фасцикле: %1$d</string>
+    <string name="dvr_rec_count">Снимци: %1$d</string>
+    <string name="dvr_folder_hint">OK отвара фасциклу · BACK иде ниво више</string>
+    <string name="arch_folders_title">Архива по фасциклама сервера</string>
+    <string name="arch_folders_note">Додаје у архиву приказ „По фасциклама“ који приказује снимке онако како су сачувани на диску сервера. Корисно ако снимке на серверу разврставате у сопствене фасцикле.</string>
+    <string name="arch_folders_nopaths">Сервер за овај налог није дао путање датотека.</string>
     <!-- M712 -->
     <string name="test_auth_403_hint">Ако је лозинка исправна, налогу недостаје право „Веб интерфејс“ које HTTP режим захтева. Пребаци сервер на HTSP или додај право у Tvheadend-у.</string>
     <!-- M714 -->

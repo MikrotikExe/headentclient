@@ -531,6 +531,14 @@
     <string name="dvr_profile_unknown">Unknown profile</string>
     <string name="set_archive_by_profile">Sort archive by profile</string>
     <string name="set_archive_by_profile_note">Adds a By profile section to the archive: recordings grouped by the recording profile they were made with.</string>
+    <string name="dvr_by_folder">By folder</string>
+    <string name="dvr_folder">Folder</string>
+    <string name="dvr_folder_count">Folders: %1$d</string>
+    <string name="dvr_rec_count">Recordings: %1$d</string>
+    <string name="dvr_folder_hint">OK opens the folder · BACK goes one level up</string>
+    <string name="arch_folders_title">Archive by server folders</string>
+    <string name="arch_folders_note">Adds a “By folder” view to the archive that shows the recordings the way they are stored on the server\'s disk. Useful if you sort your recordings into your own folders on the server.</string>
+    <string name="arch_folders_nopaths">The server did not provide file paths for this account.</string>
     <!-- M712 -->
     <string name="test_auth_403_hint">If the password is right, the account is missing the “Web interface” right, which HTTP mode needs. Switch the server to HTSP or add the right in Tvheadend.</string>
     <!-- M714 -->

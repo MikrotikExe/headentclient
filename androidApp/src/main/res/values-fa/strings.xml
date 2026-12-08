@@ -531,6 +531,14 @@
     <string name="dvr_profile_unknown">نمایهٔ ناشناخته</string>
     <string name="set_archive_by_profile">مرتب‌سازی بایگانی بر اساس نمایه</string>
     <string name="set_archive_by_profile_note">بخش بر اساس نمایه را به بایگانی می‌افزاید: ضبط‌ها بر اساس نمایهٔ ضبطی که با آن ساخته شده‌اند گروه‌بندی می‌شوند.</string>
+    <string name="dvr_by_folder">بر اساس پوشه</string>
+    <string name="dvr_folder">پوشه</string>
+    <string name="dvr_folder_count">پوشه‌ها: %1$d</string>
+    <string name="dvr_rec_count">ضبط‌ها: %1$d</string>
+    <string name="dvr_folder_hint">OK پوشه را باز می‌کند · BACK یک سطح بالاتر می‌رود</string>
+    <string name="arch_folders_title">بایگانی بر اساس پوشه‌های سرور</string>
+    <string name="arch_folders_note">نمای «بر اساس پوشه» را به بایگانی می‌افزاید که ضبط‌ها را همان‌گونه که روی دیسک سرور ذخیره شده‌اند نشان می‌دهد. وقتی مفید است که ضبط‌ها را روی سرور در پوشه‌های خودتان مرتب می‌کنید.</string>
+    <string name="arch_folders_nopaths">سرور مسیر فایل‌ها را برای این حساب ارائه نکرد.</string>
     <!-- M712 -->
     <string name="test_auth_403_hint">اگر گذرواژه درست است، حساب مجوز «رابط وب» را که حالت HTTP نیاز دارد ندارد. سرور را به HTSP تغییر دهید یا این مجوز را در Tvheadend اضافه کنید.</string>
     <!-- M714 -->

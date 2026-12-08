@@ -725,6 +725,23 @@ internal fun ArchiveSettings(ctx: android.content.Context) {
             checked = byProfile.value,
             onChange = { v -> ArchiveProfilePref.set(ctx, v) }
         )
+        // MXD1: "By folder" in the archive — off by default, see ArchiveFolderPref
+        val byFolder = ArchiveFolderPref.stateOf(ctx)
+        SettingsSwitchRow(
+            label = stringResource(R.string.arch_folders_title),
+            note = stringResource(R.string.arch_folders_note),
+            checked = byFolder.value,
+            onChange = { v -> ArchiveFolderPref.set(ctx, v) }
+        )
+        // the loaded archive of the active server came without file paths: the view cannot be offered
+        if (byFolder.value && ArchiveFolderPref.noPaths(Tvh.store.active()?.id)) {
+            Text(
+                stringResource(R.string.arch_folders_nopaths),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+            )
+        }
         // M792: the archive by pages — "All" by default, see ArchivePagePref
         val perPage = ArchivePagePref.stateOf(ctx)
         DropdownField(

@@ -531,6 +531,14 @@
     <string name="dvr_profile_unknown">Profil inconnu</string>
     <string name="set_archive_by_profile">Trier les archives par profil</string>
     <string name="set_archive_by_profile_note">Ajoute aux archives une section Par profil : enregistrements regroupés selon le profil d\'enregistrement utilisé.</string>
+    <string name="dvr_by_folder">Par dossier</string>
+    <string name="dvr_folder">Dossier</string>
+    <string name="dvr_folder_count">Dossiers : %1$d</string>
+    <string name="dvr_rec_count">Enregistrements : %1$d</string>
+    <string name="dvr_folder_hint">OK ouvre le dossier · BACK remonte d\'un niveau</string>
+    <string name="arch_folders_title">Archives par dossiers du serveur</string>
+    <string name="arch_folders_note">Ajoute aux archives la vue « Par dossier », qui affiche les enregistrements tels qu\'ils sont stockés sur le disque du serveur. Utile si vous classez vos enregistrements dans vos propres dossiers sur le serveur.</string>
+    <string name="arch_folders_nopaths">Le serveur n\'a pas fourni les chemins des fichiers pour ce compte.</string>
     <!-- M712 -->
     <string name="test_auth_403_hint">Si le mot de passe est correct, il manque au compte le droit « Interface web » nécessaire au mode HTTP. Passe le serveur en HTSP ou ajoute ce droit dans Tvheadend.</string>
     <!-- M714 -->

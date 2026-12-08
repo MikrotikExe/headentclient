@@ -531,6 +531,14 @@
     <string name="dvr_profile_unknown">نامعلوم پروفائل</string>
     <string name="set_archive_by_profile">آرکائیو کو پروفائل کے مطابق ترتیب دیں</string>
     <string name="set_archive_by_profile_note">آرکائیو میں پروفائل کے مطابق سیکشن شامل کرتا ہے: ریکارڈنگز اس ریکارڈنگ پروفائل کے مطابق گروپ کی جاتی ہیں جس سے وہ بنیں۔</string>
+    <string name="dvr_by_folder">فولڈر کے لحاظ سے</string>
+    <string name="dvr_folder">فولڈر</string>
+    <string name="dvr_folder_count">فولڈرز: %1$d</string>
+    <string name="dvr_rec_count">ریکارڈنگز: %1$d</string>
+    <string name="dvr_folder_hint">OK فولڈر کھولتا ہے · BACK ایک سطح اوپر جاتا ہے</string>
+    <string name="arch_folders_title">سرور کے فولڈرز کے مطابق آرکائیو</string>
+    <string name="arch_folders_note">آرکائیو میں ”فولڈر کے لحاظ سے“ منظر شامل کرتا ہے جو ریکارڈنگز کو اسی طرح دکھاتا ہے جیسے وہ سرور کی ڈسک پر محفوظ ہیں۔ یہ تب مفید ہے جب آپ سرور پر ریکارڈنگز کو اپنے فولڈرز میں ترتیب دیتے ہیں۔</string>
+    <string name="arch_folders_nopaths">سرور نے اس اکاؤنٹ کے لیے فائل کے راستے فراہم نہیں کیے۔</string>
     <!-- M712 -->
     <string name="test_auth_403_hint">اگر پاس ورڈ درست ہے تو اکاؤنٹ کے پاس HTTP موڈ کے لیے درکار “ویب انٹرفیس” کی اجازت نہیں۔ سرور کو HTSP پر کریں یا Tvheadend میں اجازت شامل کریں۔</string>
     <!-- M714 -->

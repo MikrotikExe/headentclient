@@ -531,6 +531,14 @@
     <string name="dvr_profile_unknown">Hồ sơ không xác định</string>
     <string name="set_archive_by_profile">Sắp xếp kho lưu trữ theo hồ sơ</string>
     <string name="set_archive_by_profile_note">Thêm mục Theo hồ sơ vào kho lưu trữ: các bản ghi được nhóm theo hồ sơ ghi đã dùng.</string>
+    <string name="dvr_by_folder">Theo thư mục</string>
+    <string name="dvr_folder">Thư mục</string>
+    <string name="dvr_folder_count">Thư mục: %1$d</string>
+    <string name="dvr_rec_count">Bản ghi: %1$d</string>
+    <string name="dvr_folder_hint">OK mở thư mục · BACK lên một cấp</string>
+    <string name="arch_folders_title">Kho lưu trữ theo thư mục của máy chủ</string>
+    <string name="arch_folders_note">Thêm vào kho lưu trữ chế độ xem “Theo thư mục”, hiển thị các bản ghi đúng như cách chúng được lưu trên đĩa của máy chủ. Hữu ích nếu bạn sắp xếp bản ghi vào các thư mục riêng trên máy chủ.</string>
+    <string name="arch_folders_nopaths">Máy chủ không cung cấp đường dẫn tệp cho tài khoản này.</string>
     <!-- M712 -->
     <string name="test_auth_403_hint">Nếu mật khẩu đúng, tài khoản thiếu quyền “Giao diện web” mà chế độ HTTP cần. Hãy chuyển máy chủ sang HTSP hoặc thêm quyền trong Tvheadend.</string>
     <!-- M714 -->

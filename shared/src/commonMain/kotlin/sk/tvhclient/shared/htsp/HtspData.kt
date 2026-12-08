@@ -629,7 +629,10 @@ object HtspData {
             dvrId = id.toString(),
             configId = strOf(d, "configId"),   // M707
             playPosition = longOf(d, "playposition") ?: 0,   // M796
-            playCount = longOf(d, "playcount") ?: 0
+            playCount = longOf(d, "playcount") ?: 0,
+            // MXD1: "path" = the file relative to the recording storage; older servers send only
+            // the name inside "files"
+            filePath = strOf(d, "path").ifBlank { file?.let { strOf(it, "filename") } ?: "" }
         )
     }
 

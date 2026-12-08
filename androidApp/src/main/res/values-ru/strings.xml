@@ -531,6 +531,14 @@
     <string name="dvr_profile_unknown">Неизвестный профиль</string>
     <string name="set_archive_by_profile">Сортировать архив по профилю</string>
     <string name="set_archive_by_profile_note">Добавляет в архив раздел По профилю: записи, сгруппированные по профилю записи, которым они сделаны.</string>
+    <string name="dvr_by_folder">По папкам</string>
+    <string name="dvr_folder">Папка</string>
+    <string name="dvr_folder_count">Папки: %1$d</string>
+    <string name="dvr_rec_count">Записи: %1$d</string>
+    <string name="dvr_folder_hint">OK открывает папку · BACK — на уровень выше</string>
+    <string name="arch_folders_title">Архив по папкам сервера</string>
+    <string name="arch_folders_note">Добавляет в архив вид «По папкам», который показывает записи так, как они хранятся на диске сервера. Полезно, если вы раскладываете записи на сервере по собственным папкам.</string>
+    <string name="arch_folders_nopaths">Сервер не предоставил пути к файлам для этой учётной записи.</string>
     <!-- M712 -->
     <string name="test_auth_403_hint">Если пароль верный, у учётной записи нет права «Веб-интерфейс», которое нужно режиму HTTP. Переключите сервер на HTSP или добавьте право в Tvheadend.</string>
     <!-- M714 -->

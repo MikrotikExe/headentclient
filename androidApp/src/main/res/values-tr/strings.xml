@@ -531,6 +531,14 @@
     <string name="dvr_profile_unknown">Bilinmeyen profil</string>
     <string name="set_archive_by_profile">Arşivi profile göre sırala</string>
     <string name="set_archive_by_profile_note">Arşive Profile göre bölümü ekler: kayıtlar, yapıldıkları kayıt profiline göre gruplanır.</string>
+    <string name="dvr_by_folder">Klasöre göre</string>
+    <string name="dvr_folder">Klasör</string>
+    <string name="dvr_folder_count">Klasörler: %1$d</string>
+    <string name="dvr_rec_count">Kayıtlar: %1$d</string>
+    <string name="dvr_folder_hint">OK klasörü açar · BACK bir üst düzeye çıkar</string>
+    <string name="arch_folders_title">Sunucu klasörlerine göre arşiv</string>
+    <string name="arch_folders_note">Arşive, kayıtları sunucunun diskinde saklandıkları şekilde gösteren “Klasöre göre” görünümünü ekler. Kayıtlarınızı sunucuda kendi klasörlerinize ayırıyorsanız kullanışlıdır.</string>
+    <string name="arch_folders_nopaths">Sunucu bu hesap için dosya yollarını sağlamadı.</string>
     <!-- M712 -->
     <string name="test_auth_403_hint">Parola doğruysa hesapta HTTP modunun gerektirdiği “Web arayüzü” yetkisi yok. Sunucuyu HTSP\'ye geçirin veya yetkiyi Tvheadend\'de ekleyin.</string>
     <!-- M714 -->

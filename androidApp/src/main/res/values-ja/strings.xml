@@ -531,6 +531,14 @@
     <string name="dvr_profile_unknown">不明なプロファイル</string>
     <string name="set_archive_by_profile">アーカイブをプロファイル別に並べる</string>
     <string name="set_archive_by_profile_note">アーカイブに「プロファイル別」を追加します。録画は使用した録画プロファイルごとにまとめられます。</string>
+    <string name="dvr_by_folder">フォルダー別</string>
+    <string name="dvr_folder">フォルダー</string>
+    <string name="dvr_folder_count">フォルダー: %1$d</string>
+    <string name="dvr_rec_count">録画: %1$d</string>
+    <string name="dvr_folder_hint">OK でフォルダーを開く · BACK で 1 つ上の階層へ</string>
+    <string name="arch_folders_title">サーバーのフォルダー別アーカイブ</string>
+    <string name="arch_folders_note">アーカイブに「フォルダー別」表示を追加します。録画をサーバーのディスクに保存されているとおりに表示します。サーバー上で録画を自分のフォルダーに整理している場合に便利です。</string>
+    <string name="arch_folders_nopaths">サーバーはこのアカウントにファイルのパスを提供しませんでした。</string>
     <!-- M712 -->
     <string name="test_auth_403_hint">パスワードが正しい場合、HTTP モードに必要な「Web インターフェース」権限がアカウントにありません。サーバーを HTSP に切り替えるか、Tvheadend で権限を追加してください。</string>
     <!-- M714 -->

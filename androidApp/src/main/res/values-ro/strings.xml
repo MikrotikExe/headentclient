@@ -531,6 +531,14 @@
     <string name="dvr_profile_unknown">Profil necunoscut</string>
     <string name="set_archive_by_profile">Sortează arhiva după profil</string>
     <string name="set_archive_by_profile_note">Adaugă în arhivă secțiunea După profil: înregistrări grupate după profilul de înregistrare folosit.</string>
+    <string name="dvr_by_folder">După dosar</string>
+    <string name="dvr_folder">Dosar</string>
+    <string name="dvr_folder_count">Dosare: %1$d</string>
+    <string name="dvr_rec_count">Înregistrări: %1$d</string>
+    <string name="dvr_folder_hint">OK deschide dosarul · BACK urcă un nivel</string>
+    <string name="arch_folders_title">Arhivă după dosarele serverului</string>
+    <string name="arch_folders_note">Adaugă în arhivă vizualizarea „După dosar”, care arată înregistrările așa cum sunt stocate pe discul serverului. Util dacă îți sortezi înregistrările în dosare proprii pe server.</string>
+    <string name="arch_folders_nopaths">Serverul nu a furnizat căile fișierelor pentru acest cont.</string>
     <!-- M712 -->
     <string name="test_auth_403_hint">Dacă parola este corectă, contului îi lipsește dreptul „Interfață web” necesar modului HTTP. Comută serverul pe HTSP sau adaugă dreptul în Tvheadend.</string>
     <!-- M714 -->

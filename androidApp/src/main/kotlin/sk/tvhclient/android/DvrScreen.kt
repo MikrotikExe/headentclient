@@ -75,6 +75,9 @@ import sk.tvhclient.shared.formatDateFull
 import sk.tvhclient.shared.formatTimeHm
 import sk.tvhclient.shared.model.DvrClassifier
 import sk.tvhclient.shared.model.DvrEntry
+import sk.tvhclient.shared.model.DvrFolder
+import sk.tvhclient.shared.model.DvrFolderTree
+import sk.tvhclient.shared.model.DvrFolders
 import sk.tvhclient.shared.model.ImdbLookup
 import androidx.compose.foundation.lazy.grid.items as gridItems
 
@@ -90,6 +93,7 @@ private sealed class DvrNav {
     data object Channels : DvrNav()
     data object Profiles : DvrNav()                     // M707
     data class Profile(val id: String) : DvrNav()       // M707
+    data class Folders(val path: List<String> = emptyList()) : DvrNav()   // MXD1: folder names from the root down
     data class Dates(val channel: String) : DvrNav()
     data class Day(val channel: String, val dateKey: String) : DvrNav()
     data class Category(val catKey: String) : DvrNav()
@@ -225,6 +229,8 @@ fun DvrScreen(vm: DvrViewModel = viewModel(), resetSignal: Int = 0) {
     val srvPage by vm.page.collectAsState()
     val srvSearch by vm.search.collectAsState()   // M801
     val dvrCats by vm.cats.collectAsState()   // M831
+    val foldersOn = ArchiveFolderPref.stateOf(context).value   // MXD1
+    val folderTree by vm.folders.collectAsState()
     var localPage by remember { mutableStateOf(0) }
     LaunchedEffect(serverPaged, pageSize) { if (serverPaged) vm.loadPage(0) }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { vm.releaseFull() } }
@@ -288,6 +294,7 @@ fun DvrScreen(vm: DvrViewModel = viewModel(), resetSignal: Int = 0) {
                 is DvrNav.Channels -> DvrNav.Root
                 is DvrNav.Profile -> DvrNav.Profiles   // M707
                 is DvrNav.Profiles -> DvrNav.Root
+                is DvrNav.Folders -> if (n.path.isEmpty()) DvrNav.Root else DvrNav.Folders(n.path.dropLast(1))   // MXD1
                 is DvrNav.Recent -> DvrNav.Root
                 is DvrNav.All, is DvrNav.RecordingNow, is DvrNav.Downloads -> DvrNav.Root   // M728, M802
                 is DvrNav.Scheduled, is DvrNav.Timers -> DvrNav.Root   // M696
@@ -402,6 +409,9 @@ fun DvrScreen(vm: DvrViewModel = viewModel(), resetSignal: Int = 0) {
                     val needFull = s.partial && serverPaged && !srvSearchMode && !(nav is DvrNav.Root || nav is DvrNav.All || nav is DvrNav.Downloads ||
                         nav is DvrNav.Recent || nav is DvrNav.RecordingNow || nav is DvrNav.Scheduled || nav is DvrNav.Timers)
                     LaunchedEffect(needFull) { if (needFull) vm.ensureFull() }
+                    // MXD1: "By folder" — the tree is built by the ViewModel in the background from the whole
+                    // archive; with server paging opening the view loads it, like a genre (needFull above)
+                    LaunchedEffect(foldersOn, s.entries, s.partial) { if (foldersOn && !s.partial) vm.ensureFolders() }
                     if (stalePartial) {
                         LoadingStatus()
                     } else if (needFull) {
@@ -446,7 +456,10 @@ fun DvrScreen(vm: DvrViewModel = viewModel(), resetSignal: Int = 0) {
                         androidx.compose.runtime.key(corpusReady, imdbTick) {
                             DvrContent(s.entries, s.channelOrder, s.channelPicons, nav, context, progressTick, viewMode = viewMode, onNav = { nav = it },
                                 recording = s.recording,   // M728
-                                partial = s.partial && serverPaged, pager = pager, byCatOrNull = byCat)
+                                partial = s.partial && serverPaged, pager = pager, byCatOrNull = byCat,
+                                // MXD1: offered unless the loaded recordings prove the server sends no file paths
+                                foldersOffered = foldersOn && !ArchiveFolderPref.noPaths(server0?.id),
+                                folderTree = folderTree?.takeIf { !s.partial })
                         }
                     }
                 }
@@ -472,7 +485,11 @@ private fun DvrContent(
     /** M792: the page of "All recordings" (null = no paging). */
     pager: ArchivePager? = null,
     /** M831: category -> its recordings (DvrViewModel.cats); null = still being classified. */
-    byCatOrNull: Map<String, List<DvrEntry>>? = null
+    byCatOrNull: Map<String, List<DvrEntry>>? = null,
+    /** MXD1: the "By folder" view is offered (the setting is on, the server is not known to send no paths). */
+    foldersOffered: Boolean = false,
+    /** MXD1: the archive by server folders; null = not built yet. */
+    folderTree: DvrFolderTree? = null
 ) {
     val server = remember { Tvh.store.active() }
     val timersOn = TimersPref.stateOf(context).value   // M696
@@ -514,6 +531,8 @@ private fun DvrContent(
             val allCount = if (partial) (pager?.total ?: 0) else entries.size
             val chCount = entries.map { it.channelName }.distinct().size
             val profCount = remember(entries) { entries.map { it.configId }.distinct().size }   // M707
+            // MXD1: the number of top-level folders, once the tree is there (never with a part of the archive)
+            val folderSub: String = if (folderTree != null) "${folderTree.root.folders.size}" else ""
             if (viewMode == ChannelViewMode.LIST) {
                 LazyColumn(Modifier.fillMaxSize()) {
                     item("hdr") { Header(stringResource(R.string.dvr_archive)) }
@@ -544,6 +563,11 @@ private fun DvrContent(
                             sub = if (partial) "" else "$chCount " + stringResource(R.string.dvr_channels_count),
                             iconKey = "channels"
                         ) { onNav(DvrNav.Channels) }
+                    }
+                    if (foldersOffered) {   // MXD1
+                        item("by_folder") {
+                            FolderRow("\uD83D\uDCC1  " + stringResource(R.string.dvr_by_folder), sub = folderSub, iconKey = "folders") { onNav(DvrNav.Folders()) }
+                        }
                     }
                     if (profilesOn) {   // M707
                         item("by_profile") {
@@ -597,6 +621,11 @@ private fun DvrContent(
                             sub = if (partial) "" else "$chCount " + stringResource(R.string.dvr_channels_count),
                             iconKey = "channels"
                         ) { onNav(DvrNav.Channels) }
+                    }
+                    if (foldersOffered) {   // MXD1
+                        item(key = "by_folder", span = { GridItemSpan(maxLineSpan) }) {
+                            FolderRow("\uD83D\uDCC1  " + stringResource(R.string.dvr_by_folder), sub = folderSub, iconKey = "folders") { onNav(DvrNav.Folders()) }
+                        }
                     }
                     if (profilesOn) {   // M707
                         item(key = "by_profile", span = { GridItemSpan(maxLineSpan) }) {
@@ -743,6 +772,23 @@ private fun DvrContent(
                 entries.filter { it.configId == nav.id }.sortedByDescending { it.start }
             }
             RecordingList(list, context, progressTick, header = profileLabel(nav.id, profileNames), viewMode = viewMode)
+        }
+
+        is DvrNav.Folders -> {   // MXD1
+            val tree = folderTree
+            val openPath = nav.path
+            if (!foldersOffered) {
+                // the whole archive turned out to have no file paths -> back to the root
+                LaunchedEffect(Unit) { onNav(DvrNav.Root) }
+            } else if (tree == null) {
+                LoadingStatus()   // the tree is being built
+            } else {
+                val trail = remember(tree, openPath) { DvrFolders.trail(tree.root, openPath) }
+                val names = trail.map { it.name }
+                val title = (listOf(stringResource(R.string.dvr_by_folder)) + names).joinToString("  \u203A  ")
+                FolderLevel(trail.lastOrNull() ?: tree.root, title, context, progressTick, viewMode,
+                    onOpen = { name -> onNav(DvrNav.Folders(names + name)) })
+            }
         }
 
         is DvrNav.Dates -> {
@@ -920,6 +966,70 @@ private fun RecordingList(
             }
         }
     }
+}
+
+/**
+ * MXD1: one level of "By folder" on a phone — the path on top, the sub-folders, then the recordings
+ * stored right in the folder as the usual rows (cards in the grid views).
+ */
+@Composable
+private fun FolderLevel(folder: DvrFolder, path: String, context: Context, progressTick: Int,
+                        viewMode: ChannelViewMode, onOpen: (String) -> Unit) {
+    val dirs = folder.folders
+    val list = folder.entries
+    val modern = isModernUi()
+    if (viewMode == ChannelViewMode.LIST) {
+        LazyColumn(Modifier.fillMaxSize()) {
+            item("hdr") {
+                Header(path)
+                Text(folderSummary(folder), Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            items(dirs, key = { "_dir|" + it.name }) { d ->
+                // the name goes in as it is: FolderRow strips leading symbols in the modern look
+                if (modern) {
+                    ModernFolderRow(d.name, "${d.total}", "folders", onClick = { onOpen(d.name) })
+                } else {
+                    FolderRow("\uD83D\uDCC1  " + d.name, sub = "${d.total}", iconKey = "folders", onClick = { onOpen(d.name) })
+                }
+            }
+            items(list.size, key = { i -> recKey(list[i], i) }) { i ->
+                RecordingRow(list[i], context, progressTick, showDate = true)
+            }
+        }
+    } else {
+        val cols = if (viewMode == ChannelViewMode.GRID) 2 else 3
+        LazyVerticalGrid(columns = GridCells.Fixed(cols), modifier = Modifier.fillMaxSize()) {
+            item(key = "hdr", span = { GridItemSpan(maxLineSpan) }) {
+                Column {
+                    Header(path)
+                    Text(folderSummary(folder), Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            gridItems(dirs, key = { "_dir|" + it.name }) { d ->
+                FolderCard(d.name, sub = "${d.total}", onClick = { onOpen(d.name) })
+            }
+            // the recordings start on a row of their own
+            if (dirs.isNotEmpty() && list.isNotEmpty()) item(key = "_sep", span = { GridItemSpan(maxLineSpan) }) { Spacer(Modifier.height(4.dp)) }
+            items(list.size, key = { i -> recKey(list[i], i) }) { i ->
+                RecordingCard(list[i], context, progressTick)
+            }
+        }
+    }
+}
+
+/**
+ * MXD1: what lies right in [f] — "Folders: 2 · Recordings: 4 · 5.1 GB". The counts are written
+ * with a colon because the app has no plural forms; the size only when the server gave one.
+ */
+@Composable
+private fun folderSummary(f: DvrFolder): String {
+    val parts = ArrayList<String>(3)
+    if (f.folders.isNotEmpty()) parts.add(stringResource(R.string.dvr_folder_count, f.folders.size))
+    if (f.entries.isNotEmpty() || f.folders.isEmpty()) parts.add(stringResource(R.string.dvr_rec_count, f.entries.size))
+    if (f.size > 0) parts.add(DownloadStore.fmtSize(f.size))
+    return parts.joinToString("  \u00B7  ")
 }
 
 /**
@@ -1414,6 +1524,7 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
     val server = remember { Tvh.store.active() }
     val timersOn = TimersPref.stateOf(context).value   // M696
     val profilesOn = ArchiveProfilePref.stateOf(context).value   // M707
+    val foldersOn = ArchiveFolderPref.stateOf(context).value   // MXD1
     val profileNames = rememberProfileNames(server, profilesOn)
     val loader = remember(server?.id) { PiconImageLoader.get(context, server) }
     // M528: request a fresh list on every opening of the archive.
@@ -1476,7 +1587,18 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
     var selSub by remember { mutableStateOf<String?>(null) }
     var selSeries by remember { mutableStateOf<String?>(null) }
     var selProfile by remember { mutableStateOf<String?>(null) }   // M707
-    fun openSection(key: String) { selKey = key; selChannel = null; selChannelDate = null; selSub = null; selSeries = null; selProfile = null }
+    // MXD1: "By folder" — offered with the setting on for the archive of the server (not offline),
+    // unless the loaded recordings prove the server sends no file paths. The tree is built by the
+    // ViewModel off the main thread from the whole archive; with server paging opening the section
+    // loads it, like a genre (needFull below). selFolder = the open folder, names from the root down.
+    val foldersOffered = foldersOn && realLoaded != null && !ArchiveFolderPref.noPaths(server?.id)
+    LaunchedEffect(foldersOn, realLoaded?.entries, partial) { if (foldersOn && realLoaded != null && !partial) vm.ensureFolders() }
+    val folderTree = vm.folders.collectAsState().value?.takeIf { foldersOffered && !partial }
+    var selFolder by remember { mutableStateOf<List<String>>(emptyList()) }
+    val folderTrail = remember(folderTree, selFolder) { folderTree?.let { DvrFolders.trail(it.root, selFolder) } ?: emptyList() }
+    fun openSection(key: String) { selKey = key; selChannel = null; selChannelDate = null; selSub = null; selSeries = null; selProfile = null; selFolder = emptyList() }
+    // the whole archive turned out to have no file paths -> its rail item is gone, so leave the section
+    LaunchedEffect(foldersOffered, selKey) { if (selKey == "_folders" && !foldersOffered) openSection("all") }
     // M807: the last download was deleted -> its rail item is gone, so leave the empty section
     LaunchedEffect(dlItems.isEmpty(), selKey) { if (selKey == "_downloads" && dlItems.isEmpty()) openSection("all") }
     var query by remember { mutableStateOf("") }
@@ -1495,7 +1617,7 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
     // (the first resume is the screen opening)
     LaunchedEffect(progressTick) { if (progressTick > 1 && serverPaged && partial) vm.refresh() }
 
-    LaunchedEffect(selKey) { selChannel = null; selChannelDate = null; selSub = null; selSeries = null; selProfile = null }
+    LaunchedEffect(selKey) { selChannel = null; selChannelDate = null; selSub = null; selSeries = null; selProfile = null; selFolder = emptyList() }
     // BACK at the top level with the focus in the right-hand content first returns the focus to the
     // selected item of the left rail (as in the TV Settings, M836); from the rail it leaves the archive.
     // The rail is a lazy list: it is scrolled to the item first, and when the focus still has not left
@@ -1508,6 +1630,7 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
         if (loaded.recording.isNotEmpty()) add("_recnow")
         if (dlItems.isNotEmpty()) add("_downloads")
         add("_recent"); add("_search"); add("_channels")
+        if (foldersOffered) add("_folders")   // MXD1
         if (profilesOn) add("_profiles")
         add("all"); addAll(cats)
         if (timersOn) { add("_scheduled"); add("_timers") }
@@ -1520,6 +1643,7 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
             selChannelDate != null -> selChannelDate = null
             selSub != null -> selSub = null
             selChannel != null -> selChannel = null
+            selFolder.isNotEmpty() -> selFolder = folderTrail.dropLast(1).map { it.name }   // MXD1: one folder up
             selProfile != null -> selProfile = null   // M707
             contentFocused -> {
                 val idx = railKeys.indexOf(selKey)
@@ -1621,6 +1745,9 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
                 item("_recent") { Box(railSel("_recent")) { ArcRailItem(stringResource(R.string.dvr_recent), recent.size, selKey == "_recent", iconKey = "recent") { openSection("_recent") } } }
                 item("_search") { Box(railSel("_search")) { ArcRailItem(stringResource(R.string.dvr_search), null, selKey == "_search", iconKey = "search") { openSection("_search") } } }
                 item("_channels") { Box(railSel("_channels")) { ArcRailItem(stringResource(R.string.dvr_by_channel), null, selKey == "_channels", iconKey = "channels") { openSection("_channels") } } }
+                if (foldersOffered) {   // MXD1
+                    item("_folders") { Box(railSel("_folders")) { ArcRailItem(stringResource(R.string.dvr_by_folder), null, selKey == "_folders", iconKey = "folders") { openSection("_folders") } } }
+                }
                 if (profilesOn) {   // M707
                     item("_profiles") { Box(railSel("_profiles")) { ArcRailItem(stringResource(R.string.dvr_by_profile), null, selKey == "_profiles", iconKey = "profiles") { openSection("_profiles") } } }
                 }
@@ -1725,6 +1852,23 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
                                 .sortedByDescending { it.start }
                         }
                         ArcRecGrid(list, loaded, loader, context, progressTick)
+                    }
+                    selKey == "_folders" -> {   // MXD1
+                        if (folderTree == null) {   // the tree is being built
+                            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                                androidx.compose.material3.CircularProgressIndicator()
+                            }
+                        } else {
+                            val path = folderTrail.map { it.name }
+                            val cur = folderTrail.lastOrNull() ?: folderTree.root
+                            ArcFolderHeader(if (path.isEmpty()) stringResource(R.string.dvr_by_folder) else path.joinToString("  \u203A  "))
+                            Text(folderSummary(cur), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 4.dp))
+                            // a level keeps its focus over a refresh; another folder is a new grid
+                            androidx.compose.runtime.key(path) {
+                                ArcFolderLevel(cur, loaded, loader, context, progressTick, onOpen = { name -> selFolder = path + name })
+                            }
+                        }
                     }
                     selKey == "_profiles" && selProfile == null -> {   // M707
                         val groups = remember(entries) { groupByProfile(entries) }   // M831
@@ -1835,6 +1979,71 @@ private fun ColumnScope.ArcRecGrid(list: List<DvrEntry>, loaded: DvrState.Loaded
     infoEntry?.let { ent -> ArcInfoDialog(ent) { infoEntry = null } }
 }
 
+
+/**
+ * MXD1: one level of "By folder" — the sub-folders first, then the recordings stored right in the
+ * folder, as the same cards with the same OK / long OK as in [ArcRecGrid]. The strip below
+ * describes the focused tile: a folder (name, how much is in it) or a recording.
+ */
+@Composable
+private fun ColumnScope.ArcFolderLevel(folder: DvrFolder, loaded: DvrState.Loaded, loader: coil.ImageLoader, context: Context, progressTick: Int,
+                                       onOpen: (String) -> Unit) {
+    val dirs = folder.folders
+    val list = folder.entries
+    // the first tile takes the focus once, when the level appears (as in ArcRecGrid, M740)
+    val grabbed = remember { mutableStateOf(false) }
+    var focusedDir by remember { mutableStateOf<String?>(null) }
+    var focused by remember { mutableStateOf<DvrEntry?>(null) }
+    var infoEntry by remember { mutableStateOf<DvrEntry?>(null) }
+    LazyVerticalGrid(GridCells.Fixed(4), Modifier.fillMaxWidth().weight(1f).padding(8.dp)) {
+        items(dirs.size, key = { i -> "_dir|" + dirs[i].name }) { i ->
+            val d = dirs[i]
+            val auto = Modifier.arcAutoFocus(!grabbed.value && i == 0, onRequested = { grabbed.value = true })
+            Box(auto.onFocusChanged { st -> if (st.hasFocus) { focusedDir = d.name; focused = null } }) {
+                ArcFolderCard("\uD83D\uDCC1", d.name, d.total, iconKey = "folders", onClick = { onOpen(d.name) })
+            }
+        }
+        // the recordings start on a row of their own
+        if (dirs.isNotEmpty() && list.isNotEmpty()) item(key = "_sep", span = { GridItemSpan(maxLineSpan) }) { Spacer(Modifier.height(4.dp)) }
+        items(list.size, key = { i -> recKey(list[i], i) }) { i ->
+            val e = list[i]
+            Box(Modifier.arcAutoFocus(!grabbed.value && dirs.isEmpty() && i == 0, onRequested = { grabbed.value = true })) {
+                ArcRecCard(e, loaded.channelPicons[e.channelName], loader, context, progressTick,
+                    onFocus = { focused = e }, onClick = { playDvr(context, e) }, onLong = { infoEntry = e })
+                DownloadBadge(e.uuid, Modifier.align(Alignment.TopEnd))
+            }
+        }
+    }
+    val f = remember(list, focused) { focused?.takeIf { list.contains(it) } }
+    val dir: DvrFolder? = remember(dirs, focusedDir) { dirs.firstOrNull { it.name == focusedDir } ?: dirs.firstOrNull() }
+    val first = list.firstOrNull()
+    if (f != null) {
+        ArcDetail(f)
+    } else if (dir != null) {
+        ArcFolderDetail(dir)
+    } else if (first != null) {
+        ArcDetail(first)
+    }
+    infoEntry?.let { ent -> ArcInfoDialog(ent) { infoEntry = null } }
+}
+
+/** MXD1: the strip below the grid for a focused folder — everything in it and below counts. */
+@Composable
+private fun ArcFolderDetail(f: DvrFolder) {
+    Column(
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
+            .padding(horizontal = 20.dp, vertical = 12.dp)
+    ) {
+        Text(f.name, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        val size = if (f.totalSize > 0) "  \u00B7  " + DownloadStore.fmtSize(f.totalSize) else ""
+        Text(stringResource(R.string.dvr_folder) + "  \u00B7  " + stringResource(R.string.dvr_rec_count, f.total) + size,
+            color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
+        Spacer(Modifier.height(4.dp))
+        Text(stringResource(R.string.dvr_folder_hint), color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
 
 /**
  * M514: the first tile of a new grid requests focus right when it is created.

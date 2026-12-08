@@ -531,6 +531,14 @@
     <string name="dvr_profile_unknown">Onbekend profiel</string>
     <string name="set_archive_by_profile">Archief sorteren op profiel</string>
     <string name="set_archive_by_profile_note">Voegt aan het archief de sectie Per profiel toe: opnames gegroepeerd op het opnameprofiel waarmee ze zijn gemaakt.</string>
+    <string name="dvr_by_folder">Per map</string>
+    <string name="dvr_folder">Map</string>
+    <string name="dvr_folder_count">Mappen: %1$d</string>
+    <string name="dvr_rec_count">Opnamen: %1$d</string>
+    <string name="dvr_folder_hint">OK opent de map · BACK gaat een niveau omhoog</string>
+    <string name="arch_folders_title">Archief per servermap</string>
+    <string name="arch_folders_note">Voegt aan het archief de weergave „Per map” toe, die de opnamen toont zoals ze op de schijf van de server staan. Handig als je je opnamen op de server in eigen mappen sorteert.</string>
+    <string name="arch_folders_nopaths">De server heeft voor dit account geen bestandspaden geleverd.</string>
     <!-- M712 -->
     <string name="test_auth_403_hint">Als het wachtwoord klopt, mist het account het recht ‘Webinterface’ dat de HTTP-modus nodig heeft. Zet de server op HTSP of voeg het recht toe in Tvheadend.</string>
     <!-- M714 -->

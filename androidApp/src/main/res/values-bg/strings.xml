@@ -531,6 +531,14 @@
     <string name="dvr_profile_unknown">Неизвестен профил</string>
     <string name="set_archive_by_profile">Сортиране на архива по профил</string>
     <string name="set_archive_by_profile_note">Добавя в архива раздел По профил: записите, групирани по профила за запис, с който са направени.</string>
+    <string name="dvr_by_folder">По папки</string>
+    <string name="dvr_folder">Папка</string>
+    <string name="dvr_folder_count">Папки: %1$d</string>
+    <string name="dvr_rec_count">Записи: %1$d</string>
+    <string name="dvr_folder_hint">OK отваря папката · BACK връща едно ниво нагоре</string>
+    <string name="arch_folders_title">Архив по папките на сървъра</string>
+    <string name="arch_folders_note">Добавя към архива изглед „По папки“, който показва записите така, както са съхранени на диска на сървъра. Полезно е, ако подреждате записите на сървъра в собствени папки.</string>
+    <string name="arch_folders_nopaths">Сървърът не предостави пътища до файловете за този акаунт.</string>
     <!-- M712 -->
     <string name="test_auth_403_hint">Ако паролата е вярна, на акаунта липсва правото „Уеб интерфейс“, нужно за режим HTTP. Превключи сървъра на HTSP или добави правото в Tvheadend.</string>
     <!-- M714 -->

@@ -531,6 +531,14 @@
     <string name="dvr_profile_unknown">Nepoznat profil</string>
     <string name="set_archive_by_profile">Razvrstaj arhivu po profilu</string>
     <string name="set_archive_by_profile_note">Dodaje u arhivu odjeljak Po profilu: snimke grupirane prema profilu snimanja kojim su nastale.</string>
+    <string name="dvr_by_folder">Po mapama</string>
+    <string name="dvr_folder">Mapa</string>
+    <string name="dvr_folder_count">Mape: %1$d</string>
+    <string name="dvr_rec_count">Snimke: %1$d</string>
+    <string name="dvr_folder_hint">OK otvara mapu · BACK ide razinu više</string>
+    <string name="arch_folders_title">Arhiva po mapama poslužitelja</string>
+    <string name="arch_folders_note">Dodaje u arhivu prikaz „Po mapama” koji prikazuje snimke onako kako su spremljene na disku poslužitelja. Korisno ako snimke na poslužitelju razvrstavate u vlastite mape.</string>
+    <string name="arch_folders_nopaths">Poslužitelj za ovaj račun nije dao putanje datoteka.</string>
     <!-- M712 -->
     <string name="test_auth_403_hint">Ako je lozinka ispravna, računu nedostaje pravo „Web sučelje” koje HTTP način treba. Prebaci poslužitelj na HTSP ili dodaj pravo u Tvheadendu.</string>
     <!-- M714 -->

@@ -531,6 +531,14 @@
     <string name="dvr_profile_unknown">Unbekanntes Profil</string>
     <string name="set_archive_by_profile">Archiv nach Profil sortieren</string>
     <string name="set_archive_by_profile_note">Fügt dem Archiv den Bereich Nach Profil hinzu: Aufnahmen gruppiert nach dem Aufnahmeprofil, mit dem sie erstellt wurden.</string>
+    <string name="dvr_by_folder">Nach Ordner</string>
+    <string name="dvr_folder">Ordner</string>
+    <string name="dvr_folder_count">Ordner: %1$d</string>
+    <string name="dvr_rec_count">Aufnahmen: %1$d</string>
+    <string name="dvr_folder_hint">OK öffnet den Ordner · BACK geht eine Ebene höher</string>
+    <string name="arch_folders_title">Archiv nach Serverordnern</string>
+    <string name="arch_folders_note">Fügt dem Archiv die Ansicht „Nach Ordner“ hinzu, die die Aufnahmen so zeigt, wie sie auf der Festplatte des Servers gespeichert sind. Sinnvoll, wenn du deine Aufnahmen auf dem Server in eigene Ordner sortierst.</string>
+    <string name="arch_folders_nopaths">Der Server hat für dieses Konto keine Dateipfade geliefert.</string>
     <!-- M712 -->
     <string name="test_auth_403_hint">Wenn das Passwort stimmt, fehlt dem Konto das Recht „Web-Oberfläche“, das der HTTP-Modus braucht. Stelle den Server auf HTSP um oder ergänze das Recht in Tvheadend.</string>
     <!-- M714 -->

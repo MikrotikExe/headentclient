@@ -12,6 +12,8 @@ import kotlinx.coroutines.withContext
 import sk.tvhclient.shared.Tvh
 import sk.tvhclient.shared.model.DvrClassifier
 import sk.tvhclient.shared.model.DvrEntry
+import sk.tvhclient.shared.model.DvrFolderTree
+import sk.tvhclient.shared.model.DvrFolders
 
 sealed class DvrState {
     data object Loading : DvrState()
@@ -98,6 +100,43 @@ class DvrViewModel : ViewModel() {
         catsJob?.cancel()
         catsJob = null
         _cats.value = null
+        // MXD1: the folders and what is known about the file paths belong to the same archive
+        dropFolders()
+        ArchiveFolderPref.serverPaths.value = null
+    }
+
+    // ---- MXD1: the archive by server folders (ArchiveFolderPref), built off the main thread ----
+    private val _folders = MutableStateFlow<DvrFolderTree?>(null)
+    /**
+     * The folder tree of the loaded archive; null until it is first built ([ensureFolders]). Like
+     * [cats], the previous tree stays over a refresh until the new one replaces it.
+     */
+    val folders: StateFlow<DvrFolderTree?> = _folders
+    private var foldersJob: kotlinx.coroutines.Job? = null
+    /** The list the tree was built from, or is being built from. */
+    private var foldersSrc: List<DvrEntry>? = null
+
+    private fun dropFolders() {
+        foldersJob?.cancel()
+        foldersJob = null
+        foldersSrc = null
+        _folders.value = null
+    }
+
+    /**
+     * Builds the folder tree of the loaded archive unless it is there already. Only for the whole
+     * archive: with server paging just a part is loaded until the view is opened ([ensureFull]),
+     * and the folders of a part would mislead.
+     */
+    fun ensureFolders() {
+        val st = _state.value as? DvrState.Loaded ?: return
+        if (st.partial || foldersSrc === st.entries) return
+        foldersSrc = st.entries
+        foldersJob?.cancel()
+        foldersJob = viewModelScope.launch {
+            val tree = withContext(Dispatchers.Default) { DvrFolders.build(st.entries) }
+            if (_state.value === st) _folders.value = tree
+        }
     }
 
     /** Classifies [st] in the background and publishes the result if [st] is still the loaded state. */
@@ -180,7 +219,13 @@ class DvrViewModel : ViewModel() {
                         api.close()
                     }
                 }
-                if (Tvh.store.active()?.id == server.id) _page.value = res
+                if (Tvh.store.active()?.id == server.id) {
+                    _page.value = res
+                    // MXD1: the first page already tells whether this server sends file paths
+                    if (res.entries.isNotEmpty() && ArchiveFolderPref.serverPaths.value?.first != server.id) {
+                        ArchiveFolderPref.serverPaths.value = server.id to DvrFolders.hasPaths(res.entries)
+                    }
+                }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -191,7 +236,7 @@ class DvrViewModel : ViewModel() {
     }
 
     /**
-     * The whole archive is needed now (a genre, "By channel", "By profile" or the search was opened
+     * The whole archive is needed now (a genre, "By channel", "By profile", "By folder" or the search was opened
      * with server paging on). Loads it once; [releaseFull] lets the next refresh be a light one again.
      */
     fun ensureFull() {
@@ -316,7 +361,9 @@ class DvrViewModel : ViewModel() {
         val entries: List<DvrEntry>,
         val order: Map<String, Int>,
         val picons: Map<String, String?>,
-        val recording: List<DvrEntry>
+        val recording: List<DvrEntry>,
+        /** MXD1: the recordings came with file paths; null = no recordings to tell from. */
+        val hasPaths: Boolean?
     )
 
     /** M738: the running load (a new one cancels it) and the server the loaded data belongs to. */
@@ -366,7 +413,7 @@ class DvrViewModel : ViewModel() {
                         val picons = channels.associate {
                             it.name to Tvh.piconUrl(server, it.iconPublicUrl)
                         }
-                        Fetched(e, order, picons, rec)
+                        Fetched(e, order, picons, rec, if (e.isEmpty()) null else DvrFolders.hasPaths(e))
                     } finally {
                         api.close()
                     }
@@ -399,6 +446,11 @@ class DvrViewModel : ViewModel() {
                 )
                 // M831: the instance the flow holds (an equal list keeps the old one)
                 (_state.value as? DvrState.Loaded)?.let { classifyAsync(it) }
+                // MXD1: a part of the archive has no folder tree, the one of the whole archive is let go
+                if (light) dropFolders()
+                // no recordings in this load = nothing new is known (a page may have told already)
+                val hasPaths = result.hasPaths
+                if (hasPaths != null) ArchiveFolderPref.serverPaths.value = server.id to hasPaths
                 hasWindow = !light || window
                 loadedOnce = true
             } catch (e: kotlinx.coroutines.CancellationException) {

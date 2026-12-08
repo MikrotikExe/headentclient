@@ -531,6 +531,14 @@
     <string name="dvr_profile_unknown">अज्ञात प्रोफ़ाइल</string>
     <string name="set_archive_by_profile">आर्काइव को प्रोफ़ाइल के अनुसार क्रमबद्ध करें</string>
     <string name="set_archive_by_profile_note">आर्काइव में प्रोफ़ाइल के अनुसार सेक्शन जोड़ता है: रिकॉर्डिंग उस रिकॉर्डिंग प्रोफ़ाइल के अनुसार समूहित होती हैं जिससे वे बनीं।</string>
+    <string name="dvr_by_folder">फ़ोल्डर के अनुसार</string>
+    <string name="dvr_folder">फ़ोल्डर</string>
+    <string name="dvr_folder_count">फ़ोल्डर: %1$d</string>
+    <string name="dvr_rec_count">रिकॉर्डिंग: %1$d</string>
+    <string name="dvr_folder_hint">OK फ़ोल्डर खोलता है · BACK एक स्तर ऊपर जाता है</string>
+    <string name="arch_folders_title">सर्वर के फ़ोल्डर के अनुसार आर्काइव</string>
+    <string name="arch_folders_note">आर्काइव में “फ़ोल्डर के अनुसार” दृश्य जोड़ता है, जो रिकॉर्डिंग को वैसे ही दिखाता है जैसे वे सर्वर की डिस्क पर संग्रहीत हैं। यह तब उपयोगी है जब आप सर्वर पर रिकॉर्डिंग को अपने फ़ोल्डर में छाँटते हैं।</string>
+    <string name="arch_folders_nopaths">सर्वर ने इस खाते के लिए फ़ाइल पथ उपलब्ध नहीं कराए।</string>
     <!-- M712 -->
     <string name="test_auth_403_hint">अगर पासवर्ड सही है, तो खाते में HTTP मोड के लिए ज़रूरी “वेब इंटरफ़ेस” अधिकार नहीं है। सर्वर को HTSP पर करें या Tvheadend में अधिकार जोड़ें।</string>
     <!-- M714 -->

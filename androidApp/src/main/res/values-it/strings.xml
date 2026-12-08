@@ -531,6 +531,14 @@
     <string name="dvr_profile_unknown">Profilo sconosciuto</string>
     <string name="set_archive_by_profile">Ordina l\'archivio per profilo</string>
     <string name="set_archive_by_profile_note">Aggiunge all\'archivio la sezione Per profilo: registrazioni raggruppate in base al profilo di registrazione usato.</string>
+    <string name="dvr_by_folder">Per cartella</string>
+    <string name="dvr_folder">Cartella</string>
+    <string name="dvr_folder_count">Cartelle: %1$d</string>
+    <string name="dvr_rec_count">Registrazioni: %1$d</string>
+    <string name="dvr_folder_hint">OK apre la cartella · BACK sale di un livello</string>
+    <string name="arch_folders_title">Archivio per cartelle del server</string>
+    <string name="arch_folders_note">Aggiunge all\'archivio la vista «Per cartella», che mostra le registrazioni così come sono salvate sul disco del server. Utile se ordini le registrazioni in cartelle tue sul server.</string>
+    <string name="arch_folders_nopaths">Il server non ha fornito i percorsi dei file per questo account.</string>
     <!-- M712 -->
     <string name="test_auth_403_hint">Se la password è corretta, all\'account manca il permesso «Interfaccia web» richiesto dalla modalità HTTP. Passa il server a HTSP o aggiungi il permesso in Tvheadend.</string>
     <!-- M714 -->

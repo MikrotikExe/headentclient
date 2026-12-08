@@ -531,6 +531,14 @@
     <string name="dvr_profile_unknown">ملف تعريف غير معروف</string>
     <string name="set_archive_by_profile">فرز الأرشيف حسب ملف التعريف</string>
     <string name="set_archive_by_profile_note">يضيف قسم حسب الملف الشخصي إلى الأرشيف: التسجيلات مجمعة حسب ملف تعريف التسجيل المستخدم.</string>
+    <string name="dvr_by_folder">حسب المجلد</string>
+    <string name="dvr_folder">مجلد</string>
+    <string name="dvr_folder_count">المجلدات: %1$d</string>
+    <string name="dvr_rec_count">التسجيلات: %1$d</string>
+    <string name="dvr_folder_hint">OK يفتح المجلد · BACK يعود مستوى واحدًا للأعلى</string>
+    <string name="arch_folders_title">الأرشيف حسب مجلدات الخادم</string>
+    <string name="arch_folders_note">يضيف إلى الأرشيف عرض «حسب المجلد» الذي يعرض التسجيلات كما هي مخزنة على قرص الخادم. مفيد إذا كنت ترتب تسجيلاتك في مجلدات خاصة بك على الخادم.</string>
+    <string name="arch_folders_nopaths">لم يوفر الخادم مسارات الملفات لهذا الحساب.</string>
     <!-- M712 -->
     <string name="test_auth_403_hint">إذا كانت كلمة المرور صحيحة، فالحساب يفتقد صلاحية «واجهة الويب» التي يحتاجها وضع HTTP. حوّل الخادم إلى HTSP أو أضف الصلاحية في Tvheadend.</string>
     <!-- M714 -->

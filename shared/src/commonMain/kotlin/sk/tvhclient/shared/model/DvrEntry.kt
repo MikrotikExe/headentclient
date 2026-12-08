@@ -46,7 +46,11 @@ data class DvrEntry(
     // M796 (issue #27): where the recording was left (seconds from the start of the file) and how
     // many times it was played, as the server keeps them (shared with Kodi and other devices).
     @SerialName("playposition") val playPosition: Long = 0,
-    @SerialName("playcount") val playCount: Long = 0
+    @SerialName("playcount") val playCount: Long = 0,
+    // MXD1: where the server keeps the file — HTTP grid "filename" (absolute), HTSP "path"
+    // (relative to the recording storage). "" = the server did not say. Only the folders are
+    // used (DvrFolders); playback never needs it.
+    @SerialName("filename") val filePath: String = ""
 ) {
     val title: String get() = dispTitle.ifBlank { "—" }
 

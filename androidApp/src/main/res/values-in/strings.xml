@@ -531,6 +531,14 @@
     <string name="dvr_profile_unknown">Profil tidak dikenal</string>
     <string name="set_archive_by_profile">Urutkan arsip menurut profil</string>
     <string name="set_archive_by_profile_note">Menambahkan bagian Menurut profil ke arsip: rekaman dikelompokkan menurut profil rekaman yang digunakan.</string>
+    <string name="dvr_by_folder">Berdasarkan folder</string>
+    <string name="dvr_folder">Folder</string>
+    <string name="dvr_folder_count">Folder: %1$d</string>
+    <string name="dvr_rec_count">Rekaman: %1$d</string>
+    <string name="dvr_folder_hint">OK membuka folder · BACK naik satu tingkat</string>
+    <string name="arch_folders_title">Arsip menurut folder server</string>
+    <string name="arch_folders_note">Menambahkan tampilan “Berdasarkan folder” ke arsip, yang menampilkan rekaman sebagaimana disimpan di disk server. Berguna jika Anda menyortir rekaman ke folder sendiri di server.</string>
+    <string name="arch_folders_nopaths">Server tidak memberikan jalur file untuk akun ini.</string>
     <!-- M712 -->
     <string name="test_auth_403_hint">Jika kata sandi benar, akun tidak memiliki hak “Antarmuka web” yang dibutuhkan mode HTTP. Ubah server ke HTSP atau tambahkan hak itu di Tvheadend.</string>
     <!-- M714 -->

@@ -531,6 +531,14 @@
     <string name="dvr_profile_unknown">โปรไฟล์ที่ไม่รู้จัก</string>
     <string name="set_archive_by_profile">จัดเรียงคลังตามโปรไฟล์</string>
     <string name="set_archive_by_profile_note">เพิ่มส่วน ตามโปรไฟล์ ในคลัง: การบันทึกจัดกลุ่มตามโปรไฟล์การบันทึกที่ใช้</string>
+    <string name="dvr_by_folder">ตามโฟลเดอร์</string>
+    <string name="dvr_folder">โฟลเดอร์</string>
+    <string name="dvr_folder_count">โฟลเดอร์: %1$d</string>
+    <string name="dvr_rec_count">รายการบันทึก: %1$d</string>
+    <string name="dvr_folder_hint">OK เปิดโฟลเดอร์ · BACK ขึ้นไปหนึ่งระดับ</string>
+    <string name="arch_folders_title">คลังตามโฟลเดอร์ของเซิร์ฟเวอร์</string>
+    <string name="arch_folders_note">เพิ่มมุมมอง “ตามโฟลเดอร์” ในคลัง ซึ่งแสดงรายการบันทึกตามที่จัดเก็บอยู่บนดิสก์ของเซิร์ฟเวอร์ มีประโยชน์หากคุณจัดเรียงรายการบันทึกลงในโฟลเดอร์ของตัวเองบนเซิร์ฟเวอร์</string>
+    <string name="arch_folders_nopaths">เซิร์ฟเวอร์ไม่ได้ให้พาธของไฟล์สำหรับบัญชีนี้</string>
     <!-- M712 -->
     <string name="test_auth_403_hint">หากรหัสผ่านถูกต้อง บัญชีนี้ไม่มีสิทธิ์ “เว็บอินเทอร์เฟซ” ที่โหมด HTTP ต้องใช้ ให้เปลี่ยนเซิร์ฟเวอร์เป็น HTSP หรือเพิ่มสิทธิ์ใน Tvheadend</string>
     <!-- M714 -->

@@ -531,6 +531,14 @@
     <string name="dvr_profile_unknown">অজানা প্রোফাইল</string>
     <string name="set_archive_by_profile">প্রোফাইল অনুযায়ী আর্কাইভ সাজান</string>
     <string name="set_archive_by_profile_note">আর্কাইভে প্রোফাইল অনুযায়ী বিভাগ যোগ করে: রেকর্ডিংগুলি যে রেকর্ডিং প্রোফাইলে তৈরি হয়েছে সে অনুযায়ী গোষ্ঠীবদ্ধ।</string>
+    <string name="dvr_by_folder">ফোল্ডার অনুসারে</string>
+    <string name="dvr_folder">ফোল্ডার</string>
+    <string name="dvr_folder_count">ফোল্ডার: %1$d</string>
+    <string name="dvr_rec_count">রেকর্ডিং: %1$d</string>
+    <string name="dvr_folder_hint">OK ফোল্ডার খোলে · BACK এক স্তর উপরে যায়</string>
+    <string name="arch_folders_title">সার্ভারের ফোল্ডার অনুযায়ী আর্কাইভ</string>
+    <string name="arch_folders_note">আর্কাইভে “ফোল্ডার অনুসারে” ভিউ যোগ করে, যা রেকর্ডিংগুলো সার্ভারের ডিস্কে যেভাবে সংরক্ষিত আছে সেভাবেই দেখায়। আপনি সার্ভারে রেকর্ডিংগুলো নিজের ফোল্ডারে সাজালে এটি কাজে লাগে।</string>
+    <string name="arch_folders_nopaths">সার্ভার এই অ্যাকাউন্টের জন্য ফাইলের পাথ দেয়নি।</string>
     <!-- M712 -->
     <string name="test_auth_403_hint">পাসওয়ার্ড ঠিক থাকলে অ্যাকাউন্টে HTTP মোডের জন্য প্রয়োজনীয় “ওয়েব ইন্টারফেস” অধিকার নেই। সার্ভার HTSP-তে বদলান বা Tvheadend-এ অধিকার যোগ করুন।</string>
     <!-- M714 -->
