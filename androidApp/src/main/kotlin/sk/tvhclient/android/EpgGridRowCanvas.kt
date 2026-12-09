@@ -203,6 +203,10 @@ private class CellLayout(val cell: GuideCell) {
     var dotX = 0f
     var dotY = 0f
     var dotSize = 0f
+    // a recording: the time at its natural width (one line, not constrained) — the pinned first line
+    // puts the time first and needs it whole, while [time] above is what the badge-first rule of the
+    // card left over for it (measureRecLine); null for a programme, whose [time] already is the whole time
+    var timeFull: TextLayoutResult? = null
     // the pinned labels once the timeline stands (drawPinnedLabels): the time and the title laid out
     // again for the part of the block right of the visible left edge, and the inset they were made for
     var pinTime: TextLayoutResult? = null
@@ -381,6 +385,10 @@ private fun measureRecLine(
     val time = measureLine(t, cell.timeLabel(), t.time, innerW - gap - badgeW, ellipsis = true)
     val lineH = min(max(time.size.height, badgeH), innerH)
     l.time = time
+    // only for the pinned first line (drawPinnedLabels); the card itself draws [time] as before. The same
+    // parameters as the selected block's own measuring of the time (measuredTextWidth in
+    // EpgGridScreen.kt), so both find one entry in the shared measurer's cache.
+    l.timeFull = measureLine(t, cell.timeLabel(), t.time, Int.MAX_VALUE, ellipsis = false)
     l.timeX = innerLeft.toFloat()
     l.timeY = (innerTop + centred(lineH, time.size.height)).toFloat()
     val badgeX = innerLeft + time.size.width + gap
@@ -489,42 +497,49 @@ internal fun ModernGridRowCanvas(
     // derived from the scroll position, so a scroll frame only re-reads it (O(1), PinTracker) and the
     // layers are recorded again only when the value changes. The scroll itself moves the inner layer
     // (translationX, a property of the layer: nothing is recorded again on a scroll frame).
+    // The tracker is built once per window and does not depend on the selection: the selected block
+    // is left out when [pin] is derived (it reads the selection as a state), so a selection entering
+    // or leaving the row (every vertical step: two rows) neither builds the tracker again nor records
+    // the layers again unless the pinned block itself changes. A row with no block that could be
+    // pinned in its window (no programmes, only narrow ones) composes no layers at all.
     if (GUIDE_PIN_LABELS && viewportLeft != null) {
-        val tracker = remember(window, skipStart, text) { PinTracker(window, skipStart, text, metrics) }
-        val pin = remember(tracker, viewportLeft) { derivedStateOf { tracker.state(viewportLeft()) } }
-        Spacer(
-            modifier
-                .graphicsLayer()
-                // the outer layer stands: the card's background over the block's own labels, and the
-                // clip at the end of the block's text column for the moving labels
-                .drawWithContent {
-                    val s = pin.value
-                    if (s < 0) return@drawWithContent
-                    val l = window[s shr 2]
-                    val t = now()
-                    val cell = l.cell
-                    val isNow = cell.rec == GUIDE_CELL_PLAIN && cell.start <= t && t < cell.stop
-                    val isPast = cell.rec == GUIDE_CELL_PLAIN && !isNow && cell.stop <= t
-                    val bg = when { isNow -> colors.bgNow; isPast -> colors.bgPast; else -> colors.bgBase }
-                    // the text column above the progress bar: nothing but the labels is drawn there
-                    drawRect(bg, Offset(l.innerLeft, l.innerTop), Size(l.innerW, max(0f, l.barTop - l.innerTop)))
-                    clipRect(l.innerLeft, l.top, l.innerLeft + l.innerW, l.top + l.height) {
-                        this@drawWithContent.drawContent()
+        val tracker = remember(window, text) { PinTracker(window, text, metrics) }
+        if (tracker.size > 0) {
+            val pin = remember(tracker, viewportLeft) { derivedStateOf { tracker.state(viewportLeft(), currentSkip) } }
+            Spacer(
+                modifier
+                    .graphicsLayer()
+                    // the outer layer stands: the card's background over the block's own labels, and the
+                    // clip at the end of the block's text column for the moving labels
+                    .drawWithContent {
+                        val s = pin.value
+                        if (s < 0) return@drawWithContent
+                        val l = window[s shr 2]
+                        val t = now()
+                        val cell = l.cell
+                        val isNow = cell.rec == GUIDE_CELL_PLAIN && cell.start <= t && t < cell.stop
+                        val isPast = cell.rec == GUIDE_CELL_PLAIN && !isNow && cell.stop <= t
+                        val bg = when { isNow -> colors.bgNow; isPast -> colors.bgPast; else -> colors.bgBase }
+                        // the text column above the progress bar: nothing but the labels is drawn there
+                        drawRect(bg, Offset(l.innerLeft, l.innerTop), Size(l.innerW, max(0f, l.barTop - l.innerTop)))
+                        clipRect(l.innerLeft, l.top, l.innerLeft + l.innerW, l.top + l.height) {
+                            this@drawWithContent.drawContent()
+                        }
                     }
-                }
-                // the inner layer moves with the visible left edge
-                .graphicsLayer {
-                    val s = pin.value
-                    translationX = if (s < 0) 0f else (viewportLeft() - window[s shr 2].left.toInt()).toFloat()
-                }
-                .drawBehind {
-                    val s = pin.value
-                    if (s >= 0) drawPinnedLabels(
-                        window[s shr 2], s and 3, hScrolling != null && hScrolling(), viewportLeft,
-                        colors, text, now()
-                    )
-                }
-        )
+                    // the inner layer moves with the visible left edge
+                    .graphicsLayer {
+                        val s = pin.value
+                        translationX = if (s < 0) 0f else (viewportLeft() - window[s shr 2].left.toInt()).toFloat()
+                    }
+                    .drawBehind {
+                        val s = pin.value
+                        if (s >= 0) drawPinnedLabels(
+                            window[s shr 2], s and 3, hScrolling != null && hScrolling(), viewportLeft,
+                            colors, text, now()
+                        )
+                    }
+            )
+        }
     }
 }
 
@@ -536,13 +551,15 @@ private const val PIN_CUT = 3     // not even the time fits: cut while scrolling
 /**
  * Which block of a row crosses the visible left edge [vp] — the value of [state]: -1 for none, else
  * the block's index in the window times 4 plus one of PIN_*. The blocks that can be pinned are
- * collected once per window (not narrow, measured, not the selected one) with the range of [vp] in
- * which they cross the edge and the widths their first line needs. A scroll frame checks the block
- * found last (or the gap found last) — O(1); the blocks are scanned again only when the edge leaves
- * it. Nothing is allocated per frame.
+ * collected once per window (not narrow, measured) with the range of [vp] in which they cross the
+ * edge and the widths their first line needs; the selected one (its start is the skip of [state])
+ * is left out when it is looked up. A scroll frame checks the block found last (or the gap found
+ * last) — O(1); the blocks are scanned again only when the edge leaves it or the selection changes.
+ * Nothing is allocated per frame.
  */
-private class PinTracker(window: List<CellLayout>, skipStart: Long, t: GuideText, m: GuideMetrics) {
+private class PinTracker(window: List<CellLayout>, t: GuideText, m: GuideMetrics) {
     private val index: IntArray
+    private val start: LongArray    // the cell's start: the selected one is left out (composedElsewhere)
     private val lo: IntArray        // the block crosses the edge for lo <= vp < hi
     private val hi: IntArray
     private val left: IntArray
@@ -553,15 +570,16 @@ private class PinTracker(window: List<CellLayout>, skipStart: Long, t: GuideText
     private var hint = -1
     private var gapLo = 0           // no block crosses the edge for gapLo <= vp < gapHi
     private var gapHi = 0
+    private var lastSkip = Long.MIN_VALUE   // the selection the hint and the gap were found for
+
+    /** How many blocks of the window can be pinned at all. */
+    val size: Int get() = index.size
 
     init {
-        val idx = ArrayList<Int>()
-        for (i in window.indices) {
-            val l = window[i]
-            if (!l.narrow && l.title != null && !composedElsewhere(l, skipStart) && l.innerW >= 1f) idx.add(i)
-        }
-        val n = idx.size
+        var n = 0
+        for (i in window.indices) if (pinnable(window[i])) n++
         index = IntArray(n)
+        start = LongArray(n)
         lo = IntArray(n)
         hi = IntArray(n)
         left = IntArray(n)
@@ -569,31 +587,47 @@ private class PinTracker(window: List<CellLayout>, skipStart: Long, t: GuideText
         needFull = IntArray(n)
         needCheck = IntArray(n)
         needTime = IntArray(n)
-        for (k in 0 until n) {
-            val l = window[idx[k]]
-            index[k] = idx[k]
+        var k = 0
+        for (i in window.indices) {
+            val l = window[i]
+            if (!pinnable(l)) continue
+            index[k] = i
+            start[k] = l.cell.start
             left[k] = l.left.toInt()
             innerW[k] = l.innerW.toInt()
             // inset = vp - left > 0 and something of the text column right of it: innerW - inset > 0
             lo[k] = left[k] + 1
             hi[k] = left[k] + innerW[k]
-            val timeW = l.time?.size?.width ?: 0
+            // the pinned first line puts the time at its natural width (a recording's [CellLayout.time]
+            // may be shortened by the card's badge-first rule) and the badge right after it
+            val cardTimeW = l.time?.size?.width ?: 0
+            val timeW = (l.timeFull ?: l.time)?.size?.width ?: 0
+            val shift = timeW - cardTimeW
             needTime[k] = timeW
-            needFull[k] = if (l.badge != null) l.lineW else timeW
+            needFull[k] = if (l.badge != null) l.lineW + shift else timeW
             needCheck[k] = if (l.cell.rec == GUIDE_CELL_RECORDED && l.badge != null)
-                (l.badgeX - l.innerLeft).toInt() + t.check.size.width + 2 * m.badgePadH
+                (l.badgeX - l.innerLeft).toInt() + shift + t.check.size.width + 2 * m.badgePadH
             else Int.MAX_VALUE
+            k++
         }
     }
 
-    fun state(vp: Int): Int {
-        val h = hint
-        if (h >= 0 && vp >= lo[h] && vp < hi[h]) return pack(h, vp)
-        if (h < 0 && vp >= gapLo && vp < gapHi) return -1
+    /** A block that can be pinned, the selection aside (composedElsewhere is checked in [state]). */
+    private fun pinnable(l: CellLayout): Boolean = !l.narrow && l.title != null && l.innerW >= 1f
+
+    /** [skip] is the start of the selected cell (Long.MIN_VALUE for none), left out as composedElsewhere. */
+    fun state(vp: Int, skip: Long): Int {
+        if (skip == lastSkip) {
+            val h = hint
+            if (h >= 0 && vp >= lo[h] && vp < hi[h]) return pack(h, vp)
+            if (h < 0 && vp >= gapLo && vp < gapHi) return -1
+        }
+        lastSkip = skip
         var found = -1
         var below = Int.MIN_VALUE
         var above = Int.MAX_VALUE
         for (k in lo.indices) {
+            if (start[k] == skip) continue
             when {
                 vp >= lo[k] && vp < hi[k] -> found = k   // the last one is drawn on top
                 hi[k] <= vp -> below = max(below, hi[k])
@@ -638,7 +672,10 @@ private class PinTracker(window: List<CellLayout>, skipStart: Long, t: GuideText
  * is laid out once for the remaining width with an ellipsis and kept with the block until the inset
  * changes; everything else stays exactly as it was drawn while scrolling — so the only change when a
  * scroll settles is the ellipsis. The first line keeps the TIME first: the badge shrinks to its tick
- * (a finished recording) and is left out before the time is cut.
+ * (a finished recording) and is left out before the time is cut. That time is the whole one
+ * (CellLayout.timeFull), and the badge stands right after it: a short recording's card may have
+ * shortened its own time for the badge ("08:00 - …"), and pinned that shortened time stood next to
+ * the tick although the whole time fitted.
  *
  * WHY not the badge-first rule of measureRecLine (the badge keeps its width, the time is ellipsised
  * into the rest, as an unpinned narrow card has it): that needs the time laid out again for every
@@ -654,7 +691,9 @@ private fun DrawScope.drawPinnedLabels(
     val cell = l.cell
     val isNow = cell.rec == GUIDE_CELL_PLAIN && cell.start <= now && now < cell.stop
     val isPast = cell.rec == GUIDE_CELL_PLAIN && !isNow && cell.stop <= now
-    var time = l.time
+    // the time at its natural width (a recording; a programme's time is that already)
+    val full = l.timeFull ?: l.time
+    var time = full
     var title = l.title
     if (!scrolling) {
         // the scroll position is read only here: while scrolling this layer is not recorded again
@@ -662,7 +701,7 @@ private fun DrawScope.drawPinnedLabels(
         val avail = l.innerW.toInt() - inset
         if (inset > 0 && avail > 0) {
             if (l.pinInset != inset) {
-                val ti = l.time
+                val ti = full
                 val tt = l.title
                 l.pinTime = if (ti != null && ti.size.width > avail)
                     measureLine(t, cell.timeLabel(), t.time, avail, ellipsis = true) else ti
@@ -683,15 +722,17 @@ private fun DrawScope.drawPinnedLabels(
     }
     val badge = l.badge
     if (badge != null) {
-        if (mode == PIN_FULL) drawGuideBadge(l, badge, c, cell.rec == GUIDE_CELL_REC, 0f)
+        // the badge follows the whole time (6 dp after it), not the card's own badge-first place
+        val dx = ((full?.size?.width ?: 0) - (l.time?.size?.width ?: 0)).toFloat()
+        if (mode == PIN_FULL) drawGuideBadge(l, badge, c, cell.rec == GUIDE_CELL_REC, dx)
         else if (mode == PIN_CHECK) {
             val check = t.check
             val w = (l.badgeTextX - l.badgeX) * 2f + check.size.width
             if (w > 0f && l.badgeH > 0f) drawRoundRect(
-                c.recordedBadgeBg, Offset(l.badgeX, l.badgeY), Size(w, l.badgeH),
+                c.recordedBadgeBg, Offset(l.badgeX + dx, l.badgeY), Size(w, l.badgeH),
                 CornerRadius(min(9.dp.toPx(), min(w, l.badgeH) / 2f))
             )
-            drawText(check, color = c.recordedBadgeFg, topLeft = Offset(l.badgeTextX, l.badgeTextY))
+            drawText(check, color = c.recordedBadgeFg, topLeft = Offset(l.badgeTextX + dx, l.badgeTextY))
         }
     }
     title?.let {

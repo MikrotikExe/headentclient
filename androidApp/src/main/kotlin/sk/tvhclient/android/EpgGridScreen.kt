@@ -255,6 +255,9 @@ private class GuidePrewarmSource {
  * The rows in the direction of the last step go first: four ahead (nearest first), one behind. A
  * pause between steps is then enough for a few quick steps after it; the next step drops whatever
  * is not done yet, so the longer list costs no frame time.
+ * After them the visible rows are measured for the next windows to the side (a horizontal step that
+ * shifts the window brings a programme or two into EVERY visible row, all measured in one frame).
+ * A horizontal scroll pauses the measuring like a vertical one, so it never competes with its frames.
  */
 @Composable
 private fun GuidePrewarmEffect(
@@ -265,9 +268,11 @@ private fun GuidePrewarmEffect(
     dayStart: Long,
     bucket: () -> Int,
     visBeforeMin: Int,
-    visAfterMin: Int
+    visAfterMin: Int,
+    hScrolling: () -> Boolean
 ) {
     val currentBucket by androidx.compose.runtime.rememberUpdatedState(bucket)
+    val currentHScrolling by androidx.compose.runtime.rememberUpdatedState(hScrolling)
     // The channels and the programmes are not keys of the effect (and not states): a key or a state is
     // compared with equals, and for these two that walks every list of the whole guide. The effect
     // takes whatever is current when it runs.
@@ -275,11 +280,20 @@ private fun GuidePrewarmEffect(
     androidx.compose.runtime.SideEffect { source.rows = rows; source.epg = epg }
     LaunchedEffect(kit, listState, dayStart, visBeforeMin, visAfterMin) {
         var lastFirst = -1
+        var lastBucket = -1
+        var right = true   // the direction of the last horizontal shift of the window
         snapshotFlow {
-            Triple(listState.firstVisibleItemIndex, listState.isScrollInProgress, currentBucket())
+            // a horizontal scroll counts as moving too: nothing is measured ahead during its frames
+            Triple(
+                listState.firstVisibleItemIndex,
+                listState.isScrollInProgress || currentHScrolling(),
+                currentBucket()
+            )
         }.collectLatest { (firstIdx, scrolling, b) ->
             val down = firstIdx >= lastFirst
             lastFirst = firstIdx
+            if (lastBucket >= 0 && b != lastBucket) right = b > lastBucket
+            lastBucket = b
             if (scrolling) return@collectLatest
             kotlinx.coroutines.delay(GUIDE_PREWARM_DELAY_MS)
             val visible = listState.layoutInfo.visibleItemsInfo
@@ -305,6 +319,33 @@ private fun GuidePrewarmEffect(
                     if (System.nanoTime() - sliceStart > GUIDE_PREWARM_SLICE_NS) {
                         kotlinx.coroutines.delay(1)
                         sliceStart = System.nanoTime()
+                    }
+                }
+            }
+            // Last, the visible rows for the NEXT windows to the side: the programmes that a shift of
+            // the window by one bucket (30 min of horizontal scroll) brings into the visible rows, which
+            // are otherwise measured inside the frame of that step (every visible row at once). Two
+            // buckets in the direction of the last shift, one the other way; only the programmes
+            // outside the current window (the ones inside it are measured already).
+            val dir = if (right) 1 else -1
+            for (nb in intArrayOf(b + dir, b + 2 * dir, b - dir)) {
+                if (nb < 0) continue
+                val nStartMin = nb * 30 - visBeforeMin
+                val nEndMin = nb * 30 + visAfterMin
+                for (i in lo..hi) {
+                    val r = source.rows.getOrNull(i) ?: continue
+                    val events = source.epg[r.channel.uuid] ?: continue
+                    for (ev in events) {
+                        if (ev.stop <= dayStart || ev.start >= dayEnd) continue
+                        val startMin = (((ev.start - dayStart) / 60).toInt()).coerceAtLeast(0)
+                        val endMin = (((ev.stop - dayStart) / 60).toInt()).coerceAtMost(DAY_MIN)
+                        if (startMin >= endMin || endMin <= nStartMin || startMin >= nEndMin) continue
+                        if (endMin > visStartMin && startMin < visEndMin) continue
+                        kit.prewarm(ev.start, ev.stop, startMin, endMin, ev.title.ifBlank { "—" })
+                        if (System.nanoTime() - sliceStart > GUIDE_PREWARM_SLICE_NS) {
+                            kotlinx.coroutines.delay(1)
+                            sliceStart = System.nanoTime()
+                        }
                     }
                 }
             }
@@ -723,7 +764,8 @@ fun EpgGridScreen(
     val guideKit = if (modernUi && isTv) rememberGuideRowKit() else null
     if (guideKit != null) GuidePrewarmEffect(
         kit = guideKit, listState = listState, rows = rows, epg = epg, dayStart = dayStart,
-        bucket = { winBucket }, visBeforeMin = visBeforeMin, visAfterMin = visAfterMin
+        bucket = { winBucket }, visBeforeMin = visBeforeMin, visAfterMin = visAfterMin,
+        hScrolling = { hScroll.isScrollInProgress }
     )
     val gridFocus = remember { FocusRequester() }
     val coroutineScope = rememberCoroutineScope()
@@ -2597,6 +2639,7 @@ private fun ModernTvRowBlocks(
                 else 0f,
                 selected = selected,
                 viewportLeft = viewportLeft,
+                measurer = rowKit.text.measurer,
                 onClick = { onCellClick(c) }
             )
         }
@@ -2771,9 +2814,19 @@ private fun dayStartSec(offset: Int): Long {
     return c.timeInMillis / 1000
 }
 
+/**
+ * The width of [text] on one line, in dp. [shared] is the guide's shared measurer (GuideRowKit, with a
+ * large cache) when the caller has one: a measurer remembered here is a new one, with an empty cache,
+ * for every block that becomes selected — every horizontal step measured its title (and a recording's
+ * time and badge) again inside the frame of the step. The result is the same, only cached.
+ */
 @Composable
-private fun measuredTextWidth(text: String, style: androidx.compose.ui.text.TextStyle): Float {
-    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+private fun measuredTextWidth(
+    text: String,
+    style: androidx.compose.ui.text.TextStyle,
+    shared: androidx.compose.ui.text.TextMeasurer? = null
+): Float {
+    val measurer = if (shared != null) shared else androidx.compose.ui.text.rememberTextMeasurer()
     val density = androidx.compose.ui.platform.LocalDensity.current
     return with(density) {
         measurer.measure(
@@ -2852,6 +2905,8 @@ private fun ModernGridBlock(
     // the left edge of the visible timeline in px of the day-wide row (the horizontal scroll position);
     // null = the bubble is not kept inside the view
     viewportLeft: (() -> Int)? = null,
+    // the guide's shared text measurer (GuideRowKit); null = the block measures with its own
+    measurer: androidx.compose.ui.text.TextMeasurer? = null,
     onClick: () -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
@@ -2864,7 +2919,8 @@ private fun ModernGridBlock(
     val mTitleStyle = MaterialTheme.typography.bodyMedium
     val needDp = if (!selected) 0f else measuredTextWidth(
         title,
-        mTitleStyle.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+        mTitleStyle.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+        measurer
     )
     // A recording carries the time and the badge on one line (time, 6 dp, badge with 6 dp padding on
     // each side, REC with a 6 dp dot and a 4 dp gap). That line is measured for every selected
@@ -2876,8 +2932,8 @@ private fun ModernGridBlock(
     val headDp = if (selected && isRecKind) {
         val small = MaterialTheme.typography.labelSmall
         val badgeText = if (kind == MgKind.REC) "REC" else "\u2713 " + stringResource(R.string.epg_recorded_badge)
-        measuredTextWidth(timeLabel, small) + 6f + 12f + (if (kind == MgKind.REC) 10f else 0f) +
-            measuredTextWidth(badgeText, small.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
+        measuredTextWidth(timeLabel, small, measurer) + 6f + 12f + (if (kind == MgKind.REC) 10f else 0f) +
+            measuredTextWidth(badgeText, small.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), measurer)
     } else 0f
     // the line's room in the card: the block without its 2 dp margins, the 10 dp start (the strip) and
     // the 6 dp end padding; 1 dp is kept for the rounding of the single widths to px
