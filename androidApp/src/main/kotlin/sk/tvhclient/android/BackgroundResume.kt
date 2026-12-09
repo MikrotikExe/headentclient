@@ -45,6 +45,8 @@ internal class BackgroundResume(
     }
 
     private var wasPlaying = false
+    /** MXC2: [onUserLeaving] paused a playing player; onStop has not taken it over yet. */
+    private var leftPlaying = false
     /** M540: when we last went to the background (elapsedRealtime). */
     private var stoppedAt = 0L
 
@@ -58,8 +60,36 @@ internal class BackgroundResume(
         if (hooks.inPip() && !activity.isFinishing) return true
         // a car pause is not "was playing": libVLC may still report playing right after the pause,
         // and after the drive the player stays paused until the user taps Play (PlayerActivity.onResume)
-        wasPlaying = engine.ready && engine.player.isPlaying && !hooks.pausedForCar()
+        // MXC2: paused already by onUserLeaving (libVLC may or may not report playing by now)
+        wasPlaying = engine.ready && (engine.player.isPlaying || leftPlaying) && !hooks.pausedForCar()
+        leftPlaying = false
         return false
+    }
+
+    /**
+     * MXC2: TV — the user leaves the player (HOME, another app). onStop comes only once the launcher
+     * is drawn and idle, on a slow box seconds later, and the channel played on over the launcher
+     * until then. The player is paused now the way onStop pauses it ([Hooks.pauseForBackground]);
+     * onStop and the return work as before. Not in picture-in-picture, not while finishing.
+     * Returns true when it paused (the caller mutes libVLC's buffered tail).
+     */
+    fun onUserLeaving(): Boolean {
+        if (!engine.ready || engine.tornDown || activity.isFinishing) return false
+        if (hooks.inPip() || hooks.pausedForCar()) return false
+        if (!engine.player.isPlaying) return false
+        leftPlaying = true
+        hooks.pauseForBackground()
+        return true
+    }
+
+    /**
+     * MXC2: onResume — [onUserLeaving] paused the player but the activity did not stop after all
+     * (the leaving was cancelled): playback goes on as on a return from the background.
+     */
+    fun onResumeAfterLeaving() {
+        if (!leftPlaying) return
+        leftPlaying = false
+        if (engine.ready && !engine.tornDown) hooks.resumeFromBackground()
     }
 
     /** Call from onStop AFTER super.onStop() (when [onStopBeforeSuper] returned false). */

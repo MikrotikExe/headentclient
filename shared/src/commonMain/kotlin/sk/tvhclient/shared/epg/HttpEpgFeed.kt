@@ -48,6 +48,9 @@ object HttpEpgFeed {
     fun ensure(server: TvhServer) {
         val store = LiveEpg.store(server.id)
         store.touch()
+        // MXC1: the app is in the background / the box in standby — the comet long poll would keep a
+        // connection busy on the server; the first reader in front starts the feed again
+        if (sk.tvhclient.shared.htsp.HtspSessions.backgroundHold) return
         locked {
             val j = jobs[server.id]
             if (j != null && j.isActive) return
@@ -58,6 +61,14 @@ object HttpEpgFeed {
     /** Stops the server's feed (server edited / removed). */
     fun stop(serverId: String) {
         locked { jobs[serverId]?.cancel(); jobs = jobs - serverId }
+    }
+
+    /** MXC1: stops the feeds of every server (the app went to the background); returns how many ran. */
+    fun stopAll(): Int = locked {
+        val running = jobs.values.count { it.isActive }
+        for (j in jobs.values) j.cancel()
+        jobs = emptyMap()
+        running
     }
 
     private suspend fun run(server: TvhServer, store: LiveEpgStore) {

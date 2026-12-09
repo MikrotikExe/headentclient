@@ -82,6 +82,10 @@ class TvHomeRefreshWorker(ctx: Context, params: WorkerParameters) : CoroutineWor
             throw e   // the work was stopped by the system
         } catch (t: Throwable) {
             Log.w(TvHomeRefresh.TAG, "failed: $t")
+        } finally {
+            // MXC1: the box in standby / the app in the background — the API and picon requests of
+            // this refresh leave no idle keep-alive connection on the server
+            if (!busy()) runCatching { sk.tvhclient.shared.net.TvhHttpPool.evictIdle() }
         }
         return Result.success()
     }

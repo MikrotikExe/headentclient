@@ -32,24 +32,38 @@ object ConnSlotGuard {
     private const val BACKGROUND_CLOSE_MS = 5_000L
     private const val BACKGROUND_RECHECK_MS = 30_000L
     private const val SCREEN_OFF_SETTLE_MS = 1_000L
+    /** MXC1: the second look at the HTTP pool after a close. */
+    private const val EVICT_AGAIN_MS = 3_000L
 
     private val main = Handler(Looper.getMainLooper())
     private var app: Context? = null
 
     private val backgroundClose = Runnable { closeIfIdle(screenOff = false) }
     private val screenOffClose = Runnable { closeIfIdle(screenOff = true) }
+    /** MXC1: a request that was still running at the close went idle into the pool meanwhile — closed too. */
+    private val evictLater = Runnable { releaseHttp(late = true) }
 
     /** From TvhApplication.onCreate. */
     fun install(ctx: Context) {
         val a = ctx.applicationContext
         app = a
-        HtspSessions.onSlotLog = { msg -> CrashLogger.report(a, "ConnSlot", msg) }   // MXC2
+        HtspSessions.onSlotLog = { msg -> log(a, msg) }   // MXC2
+    }
+
+    /**
+     * MXC4: one ConnSlot line — into the diagnostic log and into logcat (`adb logcat -s ConnSlot`),
+     * so a device test sees the closes as they happen.
+     */
+    fun log(ctx: Context, msg: String) {
+        runCatching { android.util.Log.i("ConnSlot", msg) }
+        CrashLogger.report(ctx, "ConnSlot", msg)
     }
 
     /** An activity of the app started (it is visible again). */
     fun onActivityStarted() {
         main.removeCallbacks(backgroundClose)
         main.removeCallbacks(screenOffClose)
+        main.removeCallbacks(evictLater)   // MXC1
         HtspSessions.releaseHold()
     }
 
@@ -71,7 +85,10 @@ object ConnSlotGuard {
         main.removeCallbacks(screenOffClose)
         // the app is in front (its activity was not stopped by the standby): loaders may connect again;
         // in the background the hold stays until an activity starts
-        if (AppForeground.startedActivities > 0) HtspSessions.releaseHold()
+        if (AppForeground.startedActivities > 0) {
+            main.removeCallbacks(evictLater)   // MXC1
+            HtspSessions.releaseHold()
+        }
     }
 
     private fun closeIfIdle(screenOff: Boolean) {
@@ -84,6 +101,9 @@ object ConnSlotGuard {
         val radioKeeps = RadioPlayerService.onAppHidden(screenOff, tv)
         val downloading = runCatching { DownloadStore.items.value.any { it.pending } }.getOrDefault(false)
         val keep = playerKeeps || radioKeeps || downloading
+        // MXC1: the HTTP side as well — the live EPG comet stops and idle keep-alive sockets close
+        // (also while the radio or a download plays on: those use their own, busy connections)
+        releaseHttp(late = false)
         if (!screenOff && keep) {
             // something plays on in the background — look again later (it may stop from the notification)
             main.removeCallbacks(backgroundClose)
@@ -92,5 +112,28 @@ object ConnSlotGuard {
         }
         val why = if (screenOff) "screen off / standby" else "app in the background, nothing playing"
         HtspSessions.closeAllForBackground(why, keepStreaming = keep)
+    }
+
+    /**
+     * MXC1: the app's HTTP connections to the servers. The comet long poll of the live EPG
+     * (HttpEpgFeed) is stopped — it keeps a connection busy all the time; while
+     * [HtspSessions.backgroundHold] is set it is not started again — and every idle keep-alive
+     * connection of the shared pool (the API, picons, the DVR proxy, the feeder) is closed. A busy one
+     * (a playing stream, a download) is not touched. Looked at again [EVICT_AGAIN_MS] later for a
+     * request that was still running ([late]).
+     */
+    private fun releaseHttp(late: Boolean) {
+        val ctx = app ?: return
+        // the late look: not when the app came back in front meanwhile (the hold is set only by a close)
+        if (late && !HtspSessions.backgroundHold && AppForeground.startedActivities > 0) return
+        val feeds = if (late) 0 else runCatching { sk.tvhclient.shared.epg.HttpEpgFeed.stopAll() }.getOrDefault(0)
+        val pooled = sk.tvhclient.shared.net.TvhHttpPool.evictIdle()
+        if (feeds > 0 || pooled > 0) {
+            log(ctx, "HTTP: ${if (feeds > 0) "live EPG feed stopped ($feeds), " else ""}idle connections closed: $pooled")
+        }
+        if (!late) {
+            main.removeCallbacks(evictLater)
+            main.postDelayed(evictLater, EVICT_AGAIN_MS)
+        }
     }
 }

@@ -65,6 +65,16 @@ class RadioPlayerService : Service() {
     private var streamDropped = false
     private val dropHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val pauseDrop = Runnable { dropPausedStream() }
+    // MXC3: a connection-limit refusal of the station's HTTP stream is retried once, after our own
+    // HTSP connection to the server (which may still hold the account's slot) is closed
+    /** When the stream request went out (elapsedRealtime, at play()); 0 = not yet. */
+    private var startSentAt = 0L
+    /** The station reached Playing since its start (a later error is not a refusal). */
+    private var gotPlaying = false
+    /** The one retry after a refusal was used for this start. */
+    private var refusalRetried = false
+    /** The player whose refusal is being retried (libVLC may report both an error and the end). */
+    private var retryingFor: MediaPlayer? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -86,8 +96,10 @@ class RadioPlayerService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun startPlayback(url: String, name: String, uuid: String) {
+    private fun startPlayback(url: String, name: String, uuid: String, refusalRetry: Boolean = false) {
         curName = name
+        startSentAt = 0L; gotPlaying = false; retryingFor = null   // MXC3
+        if (!refusalRetry) refusalRetried = false
         curUrl = url; curUuid = uuid; streamDropped = false   // MXC4
         dropHandler.removeCallbacks(pauseDrop)
         createChannel()
@@ -124,6 +136,7 @@ class RadioPlayerService : Service() {
             p.setEventListener { ev ->
                 when (ev.type) {
                     MediaPlayer.Event.Playing -> {
+                        gotPlaying = true   // MXC3
                         dropHandler.removeCallbacks(pauseDrop)   // MXC4
                         RadioCenter.playing.value = true
                         acquireLocks()   // M623
@@ -137,7 +150,7 @@ class RadioPlayerService : Service() {
                         dropHandler.postDelayed(pauseDrop, PAUSE_DROP_MS)
                     }
                     MediaPlayer.Event.EncounteredError,
-                    MediaPlayer.Event.EndReached -> stopEverything()
+                    MediaPlayer.Event.EndReached -> { if (!retryAfterRefusal(p)) stopEverything() }   // MXC3
                 }
             }
             player = p
@@ -186,6 +199,7 @@ class RadioPlayerService : Service() {
                 setDirectMedia(vlc, p, url)
                 return@launch
             }
+            startSentAt = android.os.SystemClock.elapsedRealtime()   // MXC3
             p.play()
         }
     }
@@ -206,7 +220,57 @@ class RadioPlayerService : Service() {
         m.addOption(":no-video")
         p.media = m
         m.release()
+        startSentAt = android.os.SystemClock.elapsedRealtime()   // MXC3: libVLC sends the request now
         p.play()
+    }
+
+    /**
+     * MXC3: the station's stream ended before it ever played. When that was the account's connection
+     * limit — the feeder saw the late 405 (HttpTsFeeder.connLimited), or libVLC playing the URL itself
+     * gave up [REFUSAL_MIN_MS]..[REFUSAL_MAX_MS] after the request (Tvheadend holds a request over the
+     * limit for 3–5 s and then answers 405; libVLC only reports an error) — and our own HTSP
+     * connection to the server was alive and idle, that connection is closed and the station is
+     * started once more after [REFUSAL_RETRY_DELAY_MS]. Returns true when it took over (the caller
+     * does not stop); a second refusal stops as before, with the connection-limit message when the
+     * feeder confirmed it. Main thread.
+     */
+    private fun retryAfterRefusal(p: MediaPlayer): Boolean {
+        if (retryingFor === p) return true   // the second event of the same refusal
+        if (player !== p || gotPlaying || startSentAt == 0L) return false
+        val server = curServer ?: Tvh.store.active() ?: return false
+        val feeder = httpFeeder
+        val elapsed = android.os.SystemClock.elapsedRealtime() - startSentAt
+        val confirmed = feeder != null && feeder.connLimited
+        val likely = feeder == null && elapsed in REFUSAL_MIN_MS..REFUSAL_MAX_MS
+        if (!confirmed && !likely) return false
+        val url = curUrl
+        if (refusalRetried || server.connectionMode != "htsp" || url == null) {
+            if (confirmed) showConnLimit()
+            return false
+        }
+        refusalRetried = true
+        retryingFor = p
+        scope.launch {
+            // a refusal seen only by its timing does not teach the app that the account is limited
+            val closed = sk.tvhclient.shared.htsp.HtspSessions.releaseAfterRefusal(
+                server.id, "the radio stream (HTTP)", learn = confirmed)
+            if (player !== p) return@launch
+            if (!closed) {
+                if (confirmed) showConnLimit()
+                stopEverything()
+                return@launch
+            }
+            ConnSlotGuard.log(this@RadioPlayerService, "radio: ${if (confirmed) "connlimit refusal" else "stream failed after ${elapsed / 1000} s"} -> retrying once")
+            kotlinx.coroutines.delay(REFUSAL_RETRY_DELAY_MS)
+            if (player !== p) return@launch
+            startPlayback(url, curName, curUuid, refusalRetry = true)
+        }
+        return true
+    }
+
+    /** MXC3: the same message as the player shows for a connection-limit refusal (M694). */
+    private fun showConnLimit() {
+        runCatching { android.widget.Toast.makeText(this, getString(R.string.err_conn_limit), android.widget.Toast.LENGTH_LONG).show() }
     }
 
     /** Removes user:pass@ from the URL (auth is handled by the feeder via an OkHttp header). M676: shared in MediaFactory. */
@@ -225,7 +289,7 @@ class RadioPlayerService : Service() {
         releasePlayer()
         RadioCenter.playing.value = false
         updateNotification(playing = false)
-        CrashLogger.report(this, "ConnSlot", "radio paused ${PAUSE_DROP_MS / 1000} s -> stream released, Play starts it afresh")
+        ConnSlotGuard.log(this, "radio paused ${PAUSE_DROP_MS / 1000} s -> stream released, Play starts it afresh")
     }
 
     /** MXC4: Play after [dropPausedStream] — the station starts again at live. */
@@ -246,7 +310,7 @@ class RadioPlayerService : Service() {
         val playing = player?.isPlaying == true
         if (!screenOff) return playing
         if (playing && !tv) return true
-        CrashLogger.report(this, "ConnSlot", "screen off -> radio ${if (playing) "playing on a TV box" else "paused"} stopped")
+        ConnSlotGuard.log(this, "screen off -> radio ${if (playing) "playing on a TV box" else "paused"} stopped")
         stopEverything()
         return false
     }
@@ -563,6 +627,11 @@ class RadioPlayerService : Service() {
         private const val PAUSE_DROP_MS = 5_000L
         /** MXC6: after closing our HTSP connection, before the HTTP stream asks for the slot. */
         private const val SLOT_SETTLE_MS = 500L
+        /** MXC3: a stream that fails this long after the request may be a connection-limit refusal (3–5 s hold + 405). */
+        private const val REFUSAL_MIN_MS = HttpTsFeeder.CONN_LIMIT_MIN_MS
+        private const val REFUSAL_MAX_MS = 12_000L
+        /** MXC3: after closing our HTSP connection, before the one retry (as the player and DvrProxy). */
+        private const val REFUSAL_RETRY_DELAY_MS = 1_000L
 
         /** MXC3: the running service (main thread only). */
         private var instance: RadioPlayerService? = null

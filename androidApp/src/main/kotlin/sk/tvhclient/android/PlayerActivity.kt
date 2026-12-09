@@ -745,7 +745,7 @@ class PlayerActivity : ComponentActivity() {
             if (isPlayingState.value) togglePlayPause()
             else runCatching { if (engine.player.isPlaying) engine.player.pause() }
             armHttpPauseDrop(background = true, delayOverrideMs = delayMs)
-            CrashLogger.report(this, "ConnSlot", "player not seen ($why): live stream released in ${delayMs / 1000} s")
+            ConnSlotGuard.log(this, "player not seen ($why): live stream released in ${delayMs / 1000} s")
             return
         }
         if (dvrReleased) return
@@ -763,7 +763,7 @@ class PlayerActivity : ComponentActivity() {
             reconnect.clearPending()
             runCatching { stream.httpFeeder?.stop() }   // the digest path (HttpTsFeeder) holds its own socket
             VlcEngine.stopAsync(engine.player)          // closes libVLC's HTTP / DvrProxy connection
-            CrashLogger.report(this@PlayerActivity, "ConnSlot", "player not seen ($why): recording released at ${dvr.playheadMsState.value / 1000} s, Play reopens it there")
+            ConnSlotGuard.log(this@PlayerActivity, "player not seen ($why): recording released at ${dvr.playheadMsState.value / 1000} s, Play reopens it there")
         }
     }
 
@@ -779,7 +779,7 @@ class PlayerActivity : ComponentActivity() {
         if (isFinishing || isDestroyed) return false
         if (inPipState.value) {
             if (!screenOff) return engine.ready && !engine.tornDown && isPlayingState.value
-            CrashLogger.report(this, "ConnSlot", "screen off -> picture-in-picture player closed")
+            ConnSlotGuard.log(this, "screen off -> picture-in-picture player closed")
             finishAndRemoveTask()
             return false
         }
@@ -2487,6 +2487,7 @@ class PlayerActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         restoreCarVolume()
+        bg.onResumeAfterLeaving()   // MXC2
         if (!pausedForCar) return
         pausedForCar = false
         if (!engine.ready || engine.tornDown || isPlayingState.value || pin.promptState.value) return
@@ -2514,6 +2515,13 @@ class PlayerActivity : ComponentActivity() {
         // inside the app (BACK -> a thumbnail over the TV guide).
         // M431: HOME during radio — no PiP window; in modern mode a handoff to the background
         if (live.playKind == "radio") { radioHandoffIfPossible(); return }
+        // MXC2: TV (no PiP on leaving) — the picture and the sound stop now, not at the late onStop;
+        // muted, so libVLC's buffered audio after the pause is not heard either (onResume restores
+        // the volume). The stream itself is let go later (pauseForBackground / ConnSlotGuard).
+        if (isTvDevice()) {
+            if (!inPipState.value && !isInPictureInPictureMode && bg.onUserLeaving()) muteForCarPause()
+            return
+        }
         if (!isTvDevice() && AutoPipPref.get(this) && pip.supported && isPlayingState.value &&
             !isInPictureInPictureMode) {
             pip.enterIfPossible()

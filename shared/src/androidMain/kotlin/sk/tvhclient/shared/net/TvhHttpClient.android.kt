@@ -24,6 +24,8 @@ actual fun tvhHttpClient(server: TvhServer, json: Json): HttpClient {
     return HttpClient(OkHttp) {
         tvhCommonConfig(json)
         engine {
+            // MXC1: the app's one connection pool — emptied when the app goes to the background (TvhHttpPool)
+            config { connectionPool(TvhHttpPool.pool) }
             if (preemptiveBasic != null) {
                 addInterceptor(Interceptor { chain ->
                     val r = chain.request()

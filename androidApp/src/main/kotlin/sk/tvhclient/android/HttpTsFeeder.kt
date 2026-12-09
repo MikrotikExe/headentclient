@@ -144,8 +144,13 @@ class HttpTsFeeder(
          * the account to end) and then the stream handler returns 405. A 405 that comes
          * immediately is a different refusal (the subscription could not be created), so only
          * a late one counts — otherwise the app would blame the limit for an unrelated error.
+         * MXC5: Tvheadend 4.2.x holds the request only 3 s (tcp.c, release/4.2), 4.3 / master 5 s —
+         * the former bound of 4 s never recognised a 4.2 refusal.
          */
-        fun isConnLimitResponse(code: Int, elapsedMs: Long): Boolean = code == 405 && elapsedMs >= 4000L
+        fun isConnLimitResponse(code: Int, elapsedMs: Long): Boolean = code == 405 && elapsedMs >= CONN_LIMIT_MIN_MS
+
+        /** MXC5: the shortest wait before a connection-limit refusal (4.2.x: 3 s, master: 5 s), with a margin. */
+        const val CONN_LIMIT_MIN_MS = 2_500L
 
         /**
          * M714: the request reached Tvheadend but no response came: the connection was closed

@@ -106,8 +106,10 @@ class HtspSession internal constructor(
     private var slotReleaseJob: Job? = null
     /** MXC2: the last real use (a request, a subscription) — [keepAlive] of a live EPG reader does not count. */
     @kotlin.concurrent.Volatile private var lastRequestSec = monoSeconds()
-    /** MXC2: Tvheadend 4.2.x and older (htspversion < 26) counts every HTSP connection, streaming or not. */
-    val everyConnectionCounts: Boolean get() = (client.serverVersion ?: 0L) in 1L..25L
+    /** MXC2: Tvheadend 4.2.x and older counts every HTSP connection, streaming or not.
+     *  MXC5: 4.2.x reports htspversion 27 (release/4.2, v4.2.8; 4.0.x 20 or less) — the former
+     *  limit of 25 took every 4.2 server for 4.3 (whose tcp_connection_launch counts only streaming). */
+    val everyConnectionCounts: Boolean get() = (client.serverVersion ?: 0L) in 1L..LAST_EVERY_CONNECTION_HTSP
     /** MXC2: the account's slot matters — the server reports a stream limit or refused us with connlimit. */
     internal fun slotMatters(): Boolean = hasStreamLimit || HtspSessions.knownLimited(server.id)
 
@@ -644,6 +646,8 @@ class HtspSession internal constructor(
         /** MXC2: a limited account's connection is closed this long after its last stream ended
          *  (long enough for a zap or a restart on the same connection, which the server does not re-check). */
         const val SLOT_RELEASE_GRACE_MS = 15_000L
+        /** MXC5: the last htspversion of the servers that count every HTSP connection (Tvheadend 4.2.x = 27). */
+        const val LAST_EVERY_CONNECTION_HTSP = 27L
         /** MXC2: Tvheadend 4.2.x with a limit — an idle control connection is closed after this. */
         const val OLD_SERVER_IDLE_CLOSE_SEC = 15L
         /** M757: the server-side queue of a subscription (bytes) before it starts dropping frames. */
@@ -703,6 +707,7 @@ object HtspSessions {
         sessions[server.id] = s
         publish()   // M838
         noteSlotInfo(s)   // MXC2
+        janitorScope.launch { slotLog(s, "connected: slot matters=${s.slotMatters()}, every connection counts=${s.everyConnectionCounts}") }   // MXC5
         ensureJanitor()
         s
     }
@@ -714,7 +719,7 @@ object HtspSessions {
 
     /** MXC2: servers whose account has a stream limit — reported by the server, or learned from a connlimit refusal. */
     @kotlin.concurrent.Volatile private var limitedIds: Set<String> = emptySet()
-    /** MXC2: servers seen with htspversion < 26 (Tvheadend 4.2.x: every HTSP connection counts). */
+    /** MXC2: servers seen with htspversion <= 27 (Tvheadend 4.2.x: every HTSP connection counts). */
     @kotlin.concurrent.Volatile private var oldIds: Set<String> = emptySet()
 
     /** MXC2: the account of this server has (or had, in this process) a stream limit. */
@@ -733,17 +738,20 @@ object HtspSessions {
         else if (id in oldIds) oldIds = oldIds - id
         val a = s.access
         if (s.hasStreamLimit) markLimited(id)
-        // a 4.3+ server that reports the rights and no limit: the limit was removed meanwhile
-        else if (a != null && !s.everyConnectionCounts && (s.serverVersion ?: 0L) >= 26L && id in limitedIds) limitedIds = limitedIds - id
+        // MXC5: the server reported the account's rights (authenticate reply, htspversion > 25 — 4.2.x
+        // too) with no limit: a limit learned earlier from a refusal is gone (removed meanwhile, or
+        // another login on the same server entry). Until M855 this needed htspversion >= 26 and not
+        // "every connection counts", so a remembered limit was never dropped on 4.2.x.
+        else if (a != null && id in limitedIds) limitedIds = limitedIds - id
     }
 
     /** MXC2: one line for the diagnostic log, with the server version and the limits. */
     internal fun slotLog(s: HtspSession, msg: String) {
         val a = s.access
         runCatching {
-            onSlotLog?.invoke("$msg — server ${s.server.name}, Tvheadend ${s.serverSwVersion ?: "?"} (htsp ${s.serverVersion ?: "?"})" +
+            onSlotLog?.invoke("$msg — server ${s.server.name} [${s.server.id}], Tvheadend ${s.serverSwVersion ?: "?"} (htsp ${s.serverVersion ?: "?"})" +
                 ", limits all=${a?.connLimitAll ?: "?"} streaming=${a?.connLimitStreaming ?: "?"} dvr=${a?.connLimitDvr ?: "?"}" +
-                ", streamed=${s.streamed}")
+                ", rights reported=${a != null}, limited (reported or learned)=${knownLimited(s.server.id)}, streamed=${s.streamed}")
         }
     }
 
@@ -781,10 +789,11 @@ object HtspSessions {
      * MXC6: the server refused playback started by the user with connlimit. When OUR session of that
      * server is alive, it is closed so that one retry gets a fresh connection — unless something
      * still streams on it ([force]: the refused start belongs to the only player, close anyway).
-     * Returns true when one was closed.
+     * Returns true when one was closed. [learn]: MXC3 — false for a refusal guessed from its timing
+     * only (the radio played by libVLC itself): the server is not remembered as limited then.
      */
-    suspend fun releaseAfterRefusal(serverId: String, why: String, force: Boolean = false): Boolean {
-        markLimited(serverId)
+    suspend fun releaseAfterRefusal(serverId: String, why: String, force: Boolean = false, learn: Boolean = true): Boolean {
+        if (learn) markLimited(serverId)
         val s = peek(serverId) ?: return false
         if (!force && s.hasActiveSubscriptions()) return false
         mutex.withLock { if (sessions[serverId] === s) { sessions.remove(serverId); publish() } }

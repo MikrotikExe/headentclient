@@ -15,7 +15,8 @@ import sk.tvhclient.shared.net.DigestAuthenticator
  */
 internal object TvhOkHttp {
     /** The base client (default timeouts); use `base.newBuilder()` for a variant. */
-    val base: OkHttpClient by lazy { OkHttpClient() }
+    /** MXC1: on the app's one connection pool (TvhHttpPool), emptied when the app goes to the background. */
+    val base: OkHttpClient by lazy { OkHttpClient.Builder().connectionPool(sk.tvhclient.shared.net.TvhHttpPool.pool).build() }
 
     /**
      * A builder with the server's authentication. [extraHeaders] are added to every request

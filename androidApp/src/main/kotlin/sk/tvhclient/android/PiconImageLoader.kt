@@ -81,6 +81,7 @@ object PiconImageLoader {
         // M712: the server's own host/port as OkHttp sees it (null = cannot tell -> no restriction)
         val ownUrl = server?.baseUrl?.let { runCatching { it.toHttpUrlOrNull() }.getOrNull() }
         val builder = OkHttpClient.Builder()
+            .connectionPool(sk.tvhclient.shared.net.TvhHttpPool.pool)   // MXC1: emptied when the app goes to the background
             .addInterceptor(Interceptor { chain ->
                 // M712: credentials only to the Tvheadend server itself — a picon may be an
                 // external logo URL (icon_public_url when the server's image cache is off)
