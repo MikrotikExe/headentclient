@@ -64,6 +64,8 @@ class HtspSession internal constructor(
     val serverName: String? get() = client.serverName
     /** M471: the rights from accessUpdate (arrives right after login and on every change). */
     val access: HtspClient.Access? get() = client.access
+    /** MXC1: the server limits the streams of this account (limitall / limitstreaming > 0). */
+    val hasStreamLimit: Boolean get() = client.access?.hasStreamLimit == true
 
     // ---- async metadata model (channels, tags, recordings) ----
     private val channels = LinkedHashMap<Long, MutableMap<String, Any?>>()
@@ -86,8 +88,46 @@ class HtspSession internal constructor(
 
     /** M715: recordings open over HTSP (HtspDvrFile) — they keep the connection in use like a stream. */
     @kotlin.concurrent.Volatile private var openFiles = 0
-    internal suspend fun fileOpened() { lock.withLock { openFiles++ } }
-    internal suspend fun fileClosed() { lock.withLock { if (openFiles > 0) openFiles-- } }
+    internal suspend fun fileOpened() { lock.withLock { openFiles++; streamed = true; cancelSlotReleaseLocked() } }   // MXC2
+    internal suspend fun fileClosed() { lock.withLock {
+        if (openFiles > 0) openFiles--
+        if (openFiles == 0 && subCount == 0) armSlotReleaseLocked("recording closed")   // MXC2
+    } }
+
+    // ---- MXC2: the account's connection slot ----
+    // Tvheadend (4.3 / master) turns an HTSP connection into a "streaming" one on its first subscribe
+    // or fileOpen and counts it against the account's connection limit until the TCP connection
+    // closes — unsubscribe does not give the slot back. 4.2.x counts every HTSP connection. So with a
+    // limited account the connection has to be closed once nothing streams on it any more.
+    /** MXC2: this connection has subscribed or opened a recording (the server counts it as streaming). */
+    @kotlin.concurrent.Volatile var streamed = false
+        private set
+    /** MXC2: the pending close after the last stream / open recording ended (touched under [lock]). */
+    private var slotReleaseJob: Job? = null
+    /** MXC2: the last real use (a request, a subscription) — [keepAlive] of a live EPG reader does not count. */
+    @kotlin.concurrent.Volatile private var lastRequestSec = monoSeconds()
+    /** MXC2: Tvheadend 4.2.x and older (htspversion < 26) counts every HTSP connection, streaming or not. */
+    val everyConnectionCounts: Boolean get() = (client.serverVersion ?: 0L) in 1L..25L
+    /** MXC2: the account's slot matters — the server reports a stream limit or refused us with connlimit. */
+    internal fun slotMatters(): Boolean = hasStreamLimit || HtspSessions.knownLimited(server.id)
+
+    /** MXC2: under [lock]. The last stream / open recording ended: close after a short grace (a zap re-subscribes in it). */
+    private fun armSlotReleaseLocked(why: String) {
+        if (!streamed || !alive || !slotMatters()) return
+        slotReleaseJob?.cancel()
+        slotReleaseJob = scope.launch {
+            delay(SLOT_RELEASE_GRACE_MS)
+            val idle = lock.withLock { subCount == 0 && openFiles == 0 }
+            if (!idle || !alive) return@launch
+            HtspSessions.closeForSlot(this@HtspSession, "nothing streamed for ${SLOT_RELEASE_GRACE_MS / 1000} s ($why)")
+        }
+    }
+
+    /** MXC2: under [lock]. A new stream / recording on this connection — it stays. */
+    private fun cancelSlotReleaseLocked() {
+        slotReleaseJob?.cancel()
+        slotReleaseJob = null
+    }
     // M838: the size of [subs], written under the lock with every change of the map — the readers
     // below are not suspending and must not touch the HashMap while a writer rehashes it
     @kotlin.concurrent.Volatile private var subCount = 0
@@ -95,6 +135,20 @@ class HtspSession internal constructor(
 
     internal fun start() {
         scope.launch(Dispatchers.Default) { readLoop() }
+        // MXC2: Tvheadend 4.2.x counts every HTSP connection against the account's limit — with a
+        // limit the idle control connection goes after OLD_SERVER_IDLE_CLOSE_SEC without a request
+        // (the live EPG readers' keepAlive does not hold it); the next use reconnects
+        scope.launch {
+            while (isActive && alive) {
+                delay(5_000)
+                if (!everyConnectionCounts || !slotMatters()) continue
+                if (hasActiveSubscriptions() || !syncDone.isCompleted) continue
+                if (monoSeconds() - lastRequestSec < OLD_SERVER_IDLE_CLOSE_SEC) continue
+                if (lock.withLock { pending.isNotEmpty() }) continue
+                HtspSessions.closeForSlot(this@HtspSession, "idle ${OLD_SERVER_IDLE_CLOSE_SEC} s, every connection counts on this server")
+                break
+            }
+        }
         scope.launch {
             // M408: keepalive. M715: the server answers it even without seq (htsp_reply); such a
             // reply has no seq and no subscriptionId, so the reader passes it to applyMetadata,
@@ -477,6 +531,7 @@ class HtspSession internal constructor(
         if (!alive) throw IllegalStateException("HTSP: connection closed")
         val sub = lock.withLock {
             val id = nextSubId++
+            streamed = true; cancelSlotReleaseLocked()   // MXC2: a zap re-subscribes inside the grace
             HtspSubscription(this, id).also { subs[id] = it; subCount = subs.size }   // M838
         }
         val args = HashMap<String, Any?>()
@@ -516,7 +571,12 @@ class HtspSession internal constructor(
     /** Called by the subscription when it ends; never suspends (it runs in `finally`). */
     internal fun endSubscription(sub: HtspSubscription, unsubscribe: Boolean = true) {
         scope.launch {
-            val removed = lock.withLock { subs.remove(sub.subscriptionId).also { subCount = subs.size } }   // M838
+            val removed = lock.withLock {
+                subs.remove(sub.subscriptionId).also {
+                    subCount = subs.size   // M838
+                    if (subCount == 0 && openFiles == 0) armSlotReleaseLocked("stream ended")   // MXC2
+                }
+            }
             removed?.inbox?.close()
             if (unsubscribe && alive) {
                 runCatching {
@@ -537,9 +597,10 @@ class HtspSession internal constructor(
         return lock.withLock { pending.isEmpty() }
     }
 
-    private fun touch() { lastUseSec = monoSeconds() }
-    /** M720: a screen keeps reading the live EPG window — count it as use (no idle close). */
-    internal fun keepAlive() = touch()
+    private fun touch() { val now = monoSeconds(); lastUseSec = now; lastRequestSec = now }
+    /** M720: a screen keeps reading the live EPG window — count it as use (no idle close).
+     *  MXC2: not as a request — it does not hold a slot-sensitive connection (see start / armSlotReleaseLocked). */
+    internal fun keepAlive() { lastUseSec = monoSeconds() }
 
     /** The connection is gone: fail everyone who waits, end the subscriptions, close the socket. */
     internal fun die(cause: Throwable) {
@@ -580,6 +641,11 @@ class HtspSession internal constructor(
         /** MXN3: the same for a server that is not the active one. Longer than the 30 s at which a
          *  player still open on that server marks its connection as used (PlayerEpgStore.startLive). */
         const val INACTIVE_CLOSE_SEC = 45L
+        /** MXC2: a limited account's connection is closed this long after its last stream ended
+         *  (long enough for a zap or a restart on the same connection, which the server does not re-check). */
+        const val SLOT_RELEASE_GRACE_MS = 15_000L
+        /** MXC2: Tvheadend 4.2.x with a limit — an idle control connection is closed after this. */
+        const val OLD_SERVER_IDLE_CLOSE_SEC = 15L
         /** M757: the server-side queue of a subscription (bytes) before it starts dropping frames. */
         const val QUEUE_DEPTH_BYTES = 5_000_000L
         /** M720: the EPG window is asked for this long after the initial sync. */
@@ -620,21 +686,144 @@ object HtspSessions {
     private fun sameTarget(a: TvhServer, b: TvhServer) =
         a.host == b.host && a.htspPort == b.htspPort && a.username == b.username && a.password == b.password
 
-    /** [ignoreBackoff]: M694 — playback started by the user connects even inside the connlimit backoff. */
-    suspend fun get(server: TvhServer, ignoreBackoff: Boolean = false): HtspSession = mutex.withLock {
+    /** [ignoreBackoff]: M694 — playback started by the user connects even inside the connlimit backoff.
+     *  [ignoreHold]: MXC3 — connects even while the app is held off in the background ([backgroundHold]). */
+    suspend fun get(server: TvhServer, ignoreBackoff: Boolean = false, ignoreHold: Boolean = ignoreBackoff): HtspSession = mutex.withLock {
         val existing = sessions[server.id]
         if (existing != null && existing.alive && sameTarget(existing.server, server)) return@withLock existing
         existing?.close()
         sessions.remove(server.id)
         publish()   // M838
+        // MXC3: the app is in the background with nothing playing (or the screen is off) — no loader
+        // reconnects then; playback started by the user and an open recording (a download) still may
+        if (!ignoreHold && backgroundHold) throw IllegalStateException("HTSP: app in the background")
         val client = HtspData.connectWithRetry(server, ignoreBackoff)
         val s = HtspSession(server, client)
         s.start()
         sessions[server.id] = s
         publish()   // M838
+        noteSlotInfo(s)   // MXC2
         ensureJanitor()
         s
     }
+
+    // ---- MXC2: the account's connection slot ----
+
+    /** MXC2: diagnostics hook (the Android app writes it into the diagnostic log, tag ConnSlot). */
+    var onSlotLog: ((String) -> Unit)? = null
+
+    /** MXC2: servers whose account has a stream limit — reported by the server, or learned from a connlimit refusal. */
+    @kotlin.concurrent.Volatile private var limitedIds: Set<String> = emptySet()
+    /** MXC2: servers seen with htspversion < 26 (Tvheadend 4.2.x: every HTSP connection counts). */
+    @kotlin.concurrent.Volatile private var oldIds: Set<String> = emptySet()
+
+    /** MXC2: the account of this server has (or had, in this process) a stream limit. */
+    fun knownLimited(serverId: String): Boolean = serverId in limitedIds
+    /** MXC2: a limited account on a server that counts every HTSP connection (4.2.x). */
+    fun everyConnectionCountsWithLimit(serverId: String): Boolean = serverId in oldIds && serverId in limitedIds
+
+    /** MXC2: the server refused a connection or a stream with connlimit (HtspData.noteConnLimit). */
+    fun markLimited(serverId: String) {
+        if (serverId !in limitedIds) limitedIds = limitedIds + serverId
+    }
+
+    private fun noteSlotInfo(s: HtspSession) {
+        val id = s.server.id
+        if (s.everyConnectionCounts) { if (id !in oldIds) oldIds = oldIds + id }
+        else if (id in oldIds) oldIds = oldIds - id
+        val a = s.access
+        if (s.hasStreamLimit) markLimited(id)
+        // a 4.3+ server that reports the rights and no limit: the limit was removed meanwhile
+        else if (a != null && !s.everyConnectionCounts && (s.serverVersion ?: 0L) >= 26L && id in limitedIds) limitedIds = limitedIds - id
+    }
+
+    /** MXC2: one line for the diagnostic log, with the server version and the limits. */
+    internal fun slotLog(s: HtspSession, msg: String) {
+        val a = s.access
+        runCatching {
+            onSlotLog?.invoke("$msg — server ${s.server.name}, Tvheadend ${s.serverSwVersion ?: "?"} (htsp ${s.serverVersion ?: "?"})" +
+                ", limits all=${a?.connLimitAll ?: "?"} streaming=${a?.connLimitStreaming ?: "?"} dvr=${a?.connLimitDvr ?: "?"}" +
+                ", streamed=${s.streamed}")
+        }
+    }
+
+    /** MXC2: closes [s] to give the account's slot back to the server (logged). */
+    internal fun closeForSlot(s: HtspSession, why: String) {
+        janitorScope.launch {
+            mutex.withLock { if (sessions[s.server.id] === s) { sessions.remove(s.server.id); publish() } }
+            if (!s.alive) return@launch
+            slotLog(s, "connection closed: $why")
+            s.close()
+        }
+    }
+
+    /**
+     * MXC6: before an HTTP stream of this server (the radio, /dvrfile, a download, the TV input) —
+     * when the account has a stream limit, a session that has streamed (4.2.x: any session) but has
+     * no running subscription and no open recording is closed, so the HTTP stream gets the slot.
+     * A subscription that is just ending (the player handing over to the radio) is waited for up to
+     * [waitMs]. Returns true when a session was closed (the caller then gives the server a moment).
+     */
+    suspend fun releaseForHttp(serverId: String, why: String, waitMs: Long = 1_500L): Boolean {
+        val s = peek(serverId) ?: return false
+        if (!s.slotMatters()) return false
+        if (!s.streamed && !s.everyConnectionCounts) return false
+        var waited = 0L
+        while (s.hasActiveSubscriptions() && waited < waitMs) { delay(100); waited += 100 }
+        if (s.hasActiveSubscriptions() || !s.alive) return false
+        mutex.withLock { if (sessions[serverId] === s) { sessions.remove(serverId); publish() } }
+        slotLog(s, "connection closed before $why")
+        s.close()
+        return true
+    }
+
+    /**
+     * MXC6: the server refused playback started by the user with connlimit. When OUR session of that
+     * server is alive, it is closed so that one retry gets a fresh connection — unless something
+     * still streams on it ([force]: the refused start belongs to the only player, close anyway).
+     * Returns true when one was closed.
+     */
+    suspend fun releaseAfterRefusal(serverId: String, why: String, force: Boolean = false): Boolean {
+        markLimited(serverId)
+        val s = peek(serverId) ?: return false
+        if (!force && s.hasActiveSubscriptions()) return false
+        mutex.withLock { if (sessions[serverId] === s) { sessions.remove(serverId); publish() } }
+        slotLog(s, "connection closed after a connlimit refusal ($why), retrying once")
+        s.close()
+        return true
+    }
+
+    /**
+     * MXC3: the app is in the background with nothing playing, or the screen went off — no loader
+     * may connect ([get] refuses unless the user starts playback) until [releaseHold].
+     */
+    @kotlin.concurrent.Volatile var backgroundHold = false
+        private set
+
+    /**
+     * MXC3: closes the sessions of every server now and holds new ones off ([backgroundHold]).
+     * [keepStreaming]: a session with a running subscription or an open recording stays (the radio
+     * played by the player on a phone with the screen off, a download).
+     */
+    fun closeAllForBackground(why: String, keepStreaming: Boolean = false) {
+        backgroundHold = true
+        janitorScope.launch {
+            val picked = mutex.withLock {
+                val l = sessions.values.filter { !keepStreaming || !it.hasActiveSubscriptions() }
+                for (s in l) sessions.remove(s.server.id)
+                publish()
+                l
+            }
+            for (s in picked) {
+                if (!s.alive) continue
+                slotLog(s, "connection closed: $why")
+                s.close()
+            }
+        }
+    }
+
+    /** MXC3: the app is back in front — loaders may connect again (lazily, as on a cold start). */
+    fun releaseHold() { backgroundHold = false }
 
     /** The live session for the server without connecting (null = none). */
     fun peek(serverId: String): HtspSession? = view[serverId]?.takeIf { it.alive }

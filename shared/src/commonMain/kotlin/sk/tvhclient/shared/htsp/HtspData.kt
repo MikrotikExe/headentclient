@@ -88,6 +88,7 @@ object HtspData {
     }
 
     private fun noteConnLimit(server: TvhServer) {
+        HtspSessions.markLimited(server.id)   // MXC2: a 4.2.x server does not report the limit — learn it here
         val now = currentTimeSeconds()
         val (wait, report) = locked {
             val st = connLimit.getOrPut(server.id) { ConnLimitState(0, 0L) }

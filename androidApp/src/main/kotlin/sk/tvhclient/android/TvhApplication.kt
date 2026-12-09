@@ -15,9 +15,14 @@ class TvhApplication : Application() {
             val a = intent?.action ?: return
             if (a == Intent.ACTION_SCREEN_OFF) {
                 WakeTracker.lastScreenOffAt = android.os.SystemClock.elapsedRealtime()   // M540
+                ConnSlotGuard.onScreenOff()   // MXC3: standby = no connection on the server
                 return
             }
+            // MXC3: the TV screensaver (dream) counts as standby; its end as the screen coming on
+            if (a == Intent.ACTION_DREAMING_STARTED) { ConnSlotGuard.onScreenOff(); return }
+            if (a == Intent.ACTION_DREAMING_STOPPED) { ConnSlotGuard.onScreenOn(); return }
             if (a != Intent.ACTION_SCREEN_ON && a != Intent.ACTION_USER_PRESENT) return
+            ConnSlotGuard.onScreenOn()   // MXC3
             if (!AutostartPref.isWakeEnabled(context)) return
             // M535: just bring a running task to the front (do not tear the player down), otherwise start
             AutostartLaunch.bringToFrontOrStart(context)
@@ -86,6 +91,7 @@ class TvhApplication : Application() {
         CrashLogger.install(this)   // crash diagnostics (M353)
         // M692: connection-limit refusals into the diagnostic log (HtspData throttles it to 1 per 5 min)
         sk.tvhclient.shared.htsp.HtspData.onConnLimit = { msg -> CrashLogger.report(this, "HTSP.connlimit", msg) }
+        ConnSlotGuard.install(this)   // MXC2 / MXC3: the account's connection slot (diagnostic tag ConnSlot)
         // M697: the HTSP grid asks for the range chosen in the Settings (was a fixed 3 days / 80 events)
         sk.tvhclient.shared.htsp.HtspData.epgDaysForward = EpgRangePref.daysForward(this)
         initSecureStorage(this)
@@ -119,6 +125,8 @@ class TvhApplication : Application() {
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_SCREEN_OFF)   // M540: when the box went to sleep (the player swaps the audio output)
             addAction(Intent.ACTION_USER_PRESENT)
+            addAction(Intent.ACTION_DREAMING_STARTED)   // MXC3
+            addAction(Intent.ACTION_DREAMING_STOPPED)   // MXC3
         }
         runCatching { registerReceiver(screenOnReceiver, filter) }
         // M716: the app in front -> (re)start WakeKeeperService when "start on wake" is on; a
@@ -129,9 +137,16 @@ class TvhApplication : Application() {
                 WakeKeeperService.ensure(a)
             }
             override fun onActivityPaused(a: android.app.Activity) { if (resumedActivities > 0) resumedActivities-- }
-            override fun onActivityCreated(a: android.app.Activity, b: android.os.Bundle?) {}
-            override fun onActivityStarted(a: android.app.Activity) { AppForeground.startedActivities++ }   // M822
-            override fun onActivityStopped(a: android.app.Activity) { if (AppForeground.startedActivities > 0) AppForeground.startedActivities-- }   // M822
+            // MXC3: a deep link / shortcut creates its activity — its loaders (started in onCreate) may connect
+            override fun onActivityCreated(a: android.app.Activity, b: android.os.Bundle?) { ConnSlotGuard.onActivityStarted() }
+            override fun onActivityStarted(a: android.app.Activity) {
+                AppForeground.startedActivities++   // M822
+                ConnSlotGuard.onActivityStarted()   // MXC3
+            }
+            override fun onActivityStopped(a: android.app.Activity) {
+                if (AppForeground.startedActivities > 0) AppForeground.startedActivities--   // M822
+                ConnSlotGuard.onActivityStopped(AppForeground.startedActivities)   // MXC3
+            }
             override fun onActivitySaveInstanceState(a: android.app.Activity, b: android.os.Bundle) {}
             override fun onActivityDestroyed(a: android.app.Activity) {}
         })

@@ -153,6 +153,9 @@ class TvHomeRefreshWorker(ctx: Context, params: WorkerParameters) : CoroutineWor
     }
 
     private suspend fun loadHtsp(server: TvhServer, favs: List<String>): Loaded? {
+        // MXC3: Tvheadend 4.2.x counts every HTSP connection against a limited account — the box in
+        // standby does not take the account's only slot for the row (it is refreshed in front)
+        if (sk.tvhclient.shared.htsp.HtspSessions.everyConnectionCountsWithLimit(server.id)) return null
         // HTSP ids are numbers; the cap only bounds the length of the connection
         val ids = favs.filter { it.toLongOrNull() != null }.take(HTSP_MAX_CHANNELS)
         val r = HtspData.nowNextOnce(server, ids, currentTimeSeconds(), HTSP_TIMEOUT_MS) ?: return null

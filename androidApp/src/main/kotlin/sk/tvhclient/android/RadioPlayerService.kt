@@ -56,6 +56,15 @@ class RadioPlayerService : Service() {
     private var artworkFor: String? = null          // the uuid of the station the artwork is for
     private val epgHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val epgExpired = Runnable { updateNotification(player?.isPlaying == true) }
+    // MXC4: a paused station lets go of its stream after PAUSE_DROP_MS — libVLC keeps the HTTP socket
+    // of a paused stream open and Tvheadend counts it against the account's connection limit (the
+    // box in standby held the only slot). Play starts the station afresh at live.
+    private var curUrl: String? = null
+    private var curUuid = ""
+    /** MXC4: the paused stream was dropped; the service, the notification and the mini bar stay. */
+    private var streamDropped = false
+    private val dropHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val pauseDrop = Runnable { dropPausedStream() }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -79,6 +88,8 @@ class RadioPlayerService : Service() {
 
     private fun startPlayback(url: String, name: String, uuid: String) {
         curName = name
+        curUrl = url; curUuid = uuid; streamDropped = false   // MXC4
+        dropHandler.removeCallbacks(pauseDrop)
         createChannel()
         ensureSession()                       // M625
         if (artworkFor != uuid) {             // M625: a new station -> no picon yet
@@ -113,6 +124,7 @@ class RadioPlayerService : Service() {
             p.setEventListener { ev ->
                 when (ev.type) {
                     MediaPlayer.Event.Playing -> {
+                        dropHandler.removeCallbacks(pauseDrop)   // MXC4
                         RadioCenter.playing.value = true
                         acquireLocks()   // M623
                         updateNotification(playing = true)
@@ -121,6 +133,8 @@ class RadioPlayerService : Service() {
                         RadioCenter.playing.value = false
                         releaseLocks()   // M623: while paused the locks are not needed (battery)
                         updateNotification(playing = false)
+                        dropHandler.removeCallbacks(pauseDrop)   // MXC4
+                        dropHandler.postDelayed(pauseDrop, PAUSE_DROP_MS)
                     }
                     MediaPlayer.Event.EncounteredError,
                     MediaPlayer.Event.EndReached -> stopEverything()
@@ -144,6 +158,7 @@ class RadioPlayerService : Service() {
             scope.launch {
                 if (closedTvForStart) kotlinx.coroutines.delay(400)  // M394-fix
                 awaitPreviousStop()   // M737
+                freeSlotForHttp()     // MXC6
                 if (player === p) setDirectMedia(vlc, p, url)
             }
             return
@@ -151,6 +166,7 @@ class RadioPlayerService : Service() {
         scope.launch {
             if (closedTvForStart) kotlinx.coroutines.delay(400)  // M394-fix: so that the TV has time to release the slot
             awaitPreviousStop()   // M737
+            freeSlotForHttp()     // MXC6
             val needsFeeder = withContext(Dispatchers.IO) {
                 runCatching { DvrAuthProbe.needsFeeder(server, stripCreds(url)) }.getOrDefault(false)
             }
@@ -174,6 +190,17 @@ class RadioPlayerService : Service() {
         }
     }
 
+    /**
+     * MXC6: the station is an HTTP stream. In HTSP mode with a limited account the app's HTSP
+     * connection that has streamed (the player just handed the station over) still holds the
+     * account's slot until it closes — it is closed first and the server gets a moment.
+     */
+    private suspend fun freeSlotForHttp() {
+        val s = curServer ?: Tvh.store.active() ?: return
+        if (s.connectionMode != "htsp") return
+        if (sk.tvhclient.shared.htsp.HtspSessions.releaseForHttp(s.id, "the radio stream (HTTP)")) kotlinx.coroutines.delay(SLOT_SETTLE_MS)
+    }
+
     private fun setDirectMedia(vlc: LibVLC, p: MediaPlayer, url: String) {
         val m = Media(vlc, Uri.parse(url))
         m.addOption(":no-video")
@@ -186,11 +213,47 @@ class RadioPlayerService : Service() {
     private fun stripCreds(url: String): String = MediaFactory.stripCreds(url)
 
     private fun togglePlayPause() {
-        val p = player ?: return
+        val p = player ?: run { restartDropped(); return }   // MXC4
         if (p.isPlaying) p.pause() else { requestFocus(); p.play() }
     }
 
+    /** MXC4: the station has been paused for PAUSE_DROP_MS — its stream goes, the paused notification stays. */
+    private fun dropPausedStream() {
+        val p = player ?: return
+        if (p.isPlaying || streamDropped) return
+        streamDropped = true
+        releasePlayer()
+        RadioCenter.playing.value = false
+        updateNotification(playing = false)
+        CrashLogger.report(this, "ConnSlot", "radio paused ${PAUSE_DROP_MS / 1000} s -> stream released, Play starts it afresh")
+    }
+
+    /** MXC4: Play after [dropPausedStream] — the station starts again at live. */
+    private fun restartDropped() {
+        val url = curUrl ?: return
+        if (!streamDropped) return
+        startPlayback(url, curName, curUuid)
+    }
+
+    /**
+     * MXC3: the app went to the background ([screenOff] false) or the screen went off / the box went
+     * to standby. Returns true when the station keeps playing (and keeps its stream). In the
+     * background a playing station plays on and a paused one goes after [PAUSE_DROP_MS] (MXC4). With
+     * the screen off a paused (or dropped) station stops; a playing one stops on a TV box (a box
+     * switched off must not hold a connection) and plays on on a phone (radio with the screen off).
+     */
+    private fun onAppHidden(screenOff: Boolean, tv: Boolean): Boolean {
+        val playing = player?.isPlaying == true
+        if (!screenOff) return playing
+        if (playing && !tv) return true
+        CrashLogger.report(this, "ConnSlot", "screen off -> radio ${if (playing) "playing on a TV box" else "paused"} stopped")
+        stopEverything()
+        return false
+    }
+
     private fun stopEverything() {
+        dropHandler.removeCallbacks(pauseDrop)   // MXC4
+        streamDropped = false
         RadioCenter.active.value = false
         RadioCenter.playing.value = false
         releasePlayer()
@@ -362,7 +425,7 @@ class RadioPlayerService : Service() {
         if (session != null) return
         val ms = runCatching { android.media.session.MediaSession(this, "headent-radio") }.getOrNull() ?: return
         ms.setCallback(object : android.media.session.MediaSession.Callback() {
-            override fun onPlay() { val p = player ?: return; if (!p.isPlaying) { requestFocus(); p.play() } }
+            override fun onPlay() { val p = player ?: run { restartDropped(); return }; if (!p.isPlaying) { requestFocus(); p.play() } }   // MXC4
             override fun onPause() { player?.let { if (it.isPlaying) it.pause() } }
             override fun onStop() { stopEverything() }
             override fun onSkipToNext() { RadioCenter.switchStation(this@RadioPlayerService, +1) }
@@ -468,7 +531,14 @@ class RadioPlayerService : Service() {
     private fun acquireLocks() = locks.acquire()
     private fun releaseLocks() = locks.release()
 
+    override fun onCreate() {
+        super.onCreate()
+        instance = this   // MXC3
+    }
+
     override fun onDestroy() {
+        if (instance === this) instance = null   // MXC3
+        dropHandler.removeCallbacks(pauseDrop)   // MXC4
         releasePlayer()
         releaseLocks()   // M623
         abandonFocus()
@@ -489,6 +559,16 @@ class RadioPlayerService : Service() {
         const val EXTRA_EPG = "epg"
         private const val CHANNEL_ID = "radio_playback"
         private const val NOTIF_ID = 4210
+        /** MXC4: a paused station keeps its stream this long (the player's HTTP_PAUSE_DROP_MS). */
+        private const val PAUSE_DROP_MS = 5_000L
+        /** MXC6: after closing our HTSP connection, before the HTTP stream asks for the slot. */
+        private const val SLOT_SETTLE_MS = 500L
+
+        /** MXC3: the running service (main thread only). */
+        private var instance: RadioPlayerService? = null
+
+        /** MXC3: see the instance's onAppHidden; false when the service does not run. Main thread. */
+        fun onAppHidden(screenOff: Boolean, tv: Boolean): Boolean = instance?.onAppHidden(screenOff, tv) ?: false
 
         /** Stops the mini radio (e.g. when the full player starts). */
         fun stop(context: Context) {

@@ -35,8 +35,17 @@ object LiveHttpBridge {
         @Volatile internal var closed = false
         @Volatile internal var connected = false
 
-        /** Enqueues a TS block; false when the consumer did not drain it in time (10 s). */
-        fun offer(bytes: ByteArray): Boolean = !closed && queue.offer(bytes, 10, TimeUnit.SECONDS)
+        /** Enqueues a TS block; false when the consumer did not drain it in time (10 s).
+         *  MXC5: in short slices — false at once when [close] is called meanwhile (the feeder stopped). */
+        fun offer(bytes: ByteArray): Boolean {
+            var waitedMs = 0L
+            while (!closed) {
+                if (queue.offer(bytes, 200, TimeUnit.MILLISECONDS)) return true
+                waitedMs += 200
+                if (waitedMs >= 10_000L) return false
+            }
+            return false
+        }
 
         /** Ends the stream: the handler writes what is queued and closes the connection. */
         fun close() {

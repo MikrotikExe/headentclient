@@ -616,6 +616,11 @@ class PlayerActivity : ComponentActivity() {
                 opener.replayCurrentLive()
                 return
             }
+            // MXC4: a paused recording that let go of its stream in the background -> reopened at the playhead
+            if (dvrReleased) {
+                reopenReleasedDvr()
+                return
+            }
             // issue #32: HTTP live paused past the grace period dropped its input -> back to live afresh;
             // a quick resume just cancels the timer and goes on from libVLC's buffer
             val httpDropped = httpInputDropped
@@ -675,15 +680,18 @@ class PlayerActivity : ComponentActivity() {
      * - HTSP with timeshift: a pause by the user keeps it (that is the feature); in the background
      *   ([background]) it goes after [HTSP_BG_TIMESHIFT_DROP_MS].
      */
-    private fun armHttpPauseDrop(background: Boolean = false) {
+    private fun armHttpPauseDrop(background: Boolean = false, delayOverrideMs: Long = -1L) {
         httpPauseDropJob?.cancel()
         if (stream.htspStream && stream.htspLive && !background) return
         val pausedUrl = stream.currentStreamUrl
         val pausedFeeder = stream.htspFeeder
         val htsp = stream.htspStream
-        val delayMs = if (htsp && stream.htspLive) HTSP_BG_TIMESHIFT_DROP_MS else HTTP_PAUSE_DROP_MS
+        // MXC3 / MXC4: a player nobody sees (the app in the background, the PiP window closed, the
+        // screen off) passes its own delay — 5 s or none — also for a timeshift subscription
+        val delayMs = if (delayOverrideMs >= 0L) delayOverrideMs
+            else if (htsp && stream.htspLive) HTSP_BG_TIMESHIFT_DROP_MS else HTTP_PAUSE_DROP_MS
         httpPauseDropJob = lifecycleScope.launch {
-            kotlinx.coroutines.delay(delayMs)
+            if (delayMs > 0L) kotlinx.coroutines.delay(delayMs)
             // a zap meanwhile (the switch sets the url before an async auth probe) belongs to the new channel
             if (isPlayingState.value || seekablePlayback || !engine.ready || engine.tornDown) return@launch
             if (htsp) {
@@ -712,6 +720,82 @@ class PlayerActivity : ComponentActivity() {
         httpPauseDropJob?.cancel()
         httpPauseDropJob = null
         httpInputDropped = false
+        dvrReleaseJob?.cancel()   // MXC4: the same for a recording
+        dvrReleaseJob = null
+        dvrReleased = false
+    }
+
+    /** MXC4: a paused recording let go of its stream (libVLC and the feeder stopped); Play reopens it at the playhead. */
+    private var dvrReleased = false
+    private var dvrReleaseJob: Job? = null
+
+    /**
+     * MXC3 / MXC4: the player is not seen — its PiP window was closed in the background, the app went
+     * to the background, the screen went off. A paused stream holds the account's connection slot on
+     * the server (an HTTP socket libVLC keeps open, a /dvrfile read, an HTSP subscription), so it goes
+     * after [delayMs] (0 = now): live the way a paused live stream goes (issue #32 / M790; Play starts
+     * the channel afresh), a recording by stopping libVLC and its feeder (Play reopens it at the
+     * playhead). Pauses a playing stream first. Idempotent.
+     */
+    private fun releaseHiddenStream(delayMs: Long, why: String) {
+        if (!engine.ready || engine.tornDown) return
+        if (!seekablePlayback) {
+            if (httpInputDropped) return
+            if (stream.htspFeeder == null && stream.currentStreamUrl == null) return   // nothing opened (the list-first start)
+            if (isPlayingState.value) togglePlayPause()
+            else runCatching { if (engine.player.isPlaying) engine.player.pause() }
+            armHttpPauseDrop(background = true, delayOverrideMs = delayMs)
+            CrashLogger.report(this, "ConnSlot", "player not seen ($why): live stream released in ${delayMs / 1000} s")
+            return
+        }
+        if (dvrReleased) return
+        if (isPlayingState.value) togglePlayPause()
+        else runCatching { if (engine.player.isPlaying) engine.player.pause() }
+        dvrReleaseJob?.cancel()
+        val url = stream.currentStreamUrl
+        dvrReleaseJob = lifecycleScope.launch {
+            if (delayMs > 0L) kotlinx.coroutines.delay(delayMs)
+            if (isPlayingState.value || !seekablePlayback || dvrReleased) return@launch
+            if (!engine.ready || engine.tornDown || stream.currentStreamUrl != url) return@launch
+            saveDvrProgress()
+            dvrReleased = true
+            reconnect.cancel()
+            reconnect.clearPending()
+            runCatching { stream.httpFeeder?.stop() }   // the digest path (HttpTsFeeder) holds its own socket
+            VlcEngine.stopAsync(engine.player)          // closes libVLC's HTTP / DvrProxy connection
+            CrashLogger.report(this@PlayerActivity, "ConnSlot", "player not seen ($why): recording released at ${dvr.playheadMsState.value / 1000} s, Play reopens it there")
+        }
+    }
+
+    /**
+     * MXC3: the app went to the background with this player not seen ([screenOff] false), or the
+     * screen went off / the box went to standby. Returns true when the player keeps playing in the
+     * background and keeps its stream: the radio with "Radio plays in the background" (M623) — on a
+     * TV box only while the screen is on, on a phone also with the screen off. Everything else lets go
+     * of its stream at once (live: Play / the wake start it afresh; a recording: reopened at the
+     * playhead); a picture-in-picture window is closed when the screen goes off.
+     */
+    private fun onAppHidden(screenOff: Boolean): Boolean {
+        if (isFinishing || isDestroyed) return false
+        if (inPipState.value) {
+            if (!screenOff) return engine.ready && !engine.tornDown && isPlayingState.value
+            CrashLogger.report(this, "ConnSlot", "screen off -> picture-in-picture player closed")
+            finishAndRemoveTask()
+            return false
+        }
+        val radioPlaying = live.playKind == "radio" && engine.ready && !engine.tornDown && isPlayingState.value
+        if (radioPlaying && (!screenOff || !isTvDevice())) return true
+        releaseHiddenStream(0L, if (screenOff) "screen off" else "app in the background")
+        return false
+    }
+
+    /** MXC4: Play on a recording released by [releaseHiddenStream] — the stream is opened again at the playhead. */
+    private fun reopenReleasedDvr() {
+        val pos = dvr.playheadMsState.value
+        dvrReleased = false
+        isPlayingState.value = true
+        reconnect.resetDvrReopen()
+        seekDvrTo(pos, pos, dvr.durationMs)
     }
 
     /** Turns off the seek spinner (Playing/Buffering reached 100 %, or a new live start). */
@@ -2191,6 +2275,7 @@ class PlayerActivity : ComponentActivity() {
      *  Backoff against a loop when nothing new is being appended (ReconnectController); reset on a Playing event. */
     private fun reopenDvrLive() {
         if (!seekablePlayback || !dvr.recording) return
+        if (dvrReleased) return   // MXC4: stopped on purpose (not seen), Play reopens it
         val url = stream.currentStreamUrl ?: return
         if (!engine.ready) return
         if (stopOnConnLimit()) return   // M694
@@ -2296,6 +2381,9 @@ class PlayerActivity : ComponentActivity() {
             ) {
                 runCatching { if (engine.player.isPlaying) engine.player.pause() }
                 runCatching { engine.player.detachViews() }
+                // MXC4: the paused stream must not keep the account's slot on the server — it goes after
+                // the same grace as a paused live stream; reopening the app and Play start it again
+                releaseHiddenStream(HTTP_PAUSE_DROP_MS, "PiP window closed")
             }
         }
     }
@@ -2479,8 +2567,9 @@ class PlayerActivity : ComponentActivity() {
                 override fun maybeReparseForTracks() { this@PlayerActivity.maybeReparseForTracks() }
                 override fun bumpTrackList() { tracks.bumpListVersion() }
                 override fun saveDvrProgress() { this@PlayerActivity.saveDvrProgress() }
-                override fun onReachedEnd() { dvr.reachedEnd = true }
+                override fun onReachedEnd() { if (!dvrReleased) dvr.reachedEnd = true }   // MXC4: our own stop is not the end
                 override fun showPlaybackError() {
+                    if (dvrReleased) return   // MXC4: stopped on purpose
                     if (stopOnConnLimit()) return   // M694
                     Toast.makeText(this@PlayerActivity, getString(R.string.playback_error, "VLC"), Toast.LENGTH_LONG).show()
                 }
@@ -2695,6 +2784,12 @@ class PlayerActivity : ComponentActivity() {
             if (a.isFinishing || a.isDestroyed) return false
             a.runOnUiThread { runCatching { a.finish() } }
             return true
+        }
+
+        /** MXC3: see the instance's onAppHidden; false when there is no player. Main thread. */
+        fun onAppHidden(screenOff: Boolean): Boolean {
+            val a = liveInstance?.get() ?: return false
+            return runCatching { a.onAppHidden(screenOff) }.getOrDefault(false)
         }
 
         /** M429: close the player if it is hanging in a PiP thumbnail — including a pinned window.

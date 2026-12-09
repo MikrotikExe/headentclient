@@ -196,6 +196,11 @@ object Tvh {
             sk.tvhclient.shared.epg.HttpEpgFeed.ensure(server)
         } else if (live.feedAlive) {
             sk.tvhclient.shared.htsp.HtspSessions.keepAlive(server.id)   // a reader is here: no idle close
+        } else if (sk.tvhclient.shared.htsp.HtspSessions.everyConnectionCountsWithLimit(server.id) ||
+            sk.tvhclient.shared.htsp.HtspSessions.backgroundHold) {
+            // MXC2: Tvheadend 4.2.x with a limit counts every HTSP connection — a reader of the
+            // window does not reconnect on its own (it would hold the account's only slot all the
+            // time); the next screen load or playback does. MXC3: nothing while held in the background.
         } else {
             val now = currentTimeSeconds()
             if (now - htspWake >= 60) {

@@ -129,6 +129,12 @@ class TvInputProbeService : TvInputService() {
                 val t = withContext(Dispatchers.IO) { runCatching { resolve(uri) }.getOrNull() }
                 if (t == null) { unavailable("channel not resolved"); return@launch }
                 awaitPreviousStop()
+                // MXC6: the TV input plays over HTTP — our HTSP connection that has streamed would
+                // hold a limited account's slot
+                if (t.server.connectionMode == "htsp" &&
+                    sk.tvhclient.shared.htsp.HtspSessions.releaseForHttp(t.server.id, "the TV input stream (HTTP)")) {
+                    kotlinx.coroutines.delay(500)
+                }
                 // the same URL and auth decision as the radio service: creds in the URL (basic),
                 // a digest-only server through the feeder
                 val url = Tvh.liveUrl(t.server, t.uuid, t.name, t.server.profile.ifBlank { "pass" })

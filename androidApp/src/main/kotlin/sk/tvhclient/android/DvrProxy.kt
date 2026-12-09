@@ -49,6 +49,23 @@ object DvrProxy {
     @Volatile var lastConnLimitAt = 0L
         private set
 
+    /**
+     * MXC6: /dvrfile over HTTP counts against the account's connection limit while its socket is
+     * open. In HTSP mode the app's HTSP connection that has streamed holds the slot until it closes —
+     * it is closed first (only when nothing streams on it and the account has a limit). Call off the
+     * main thread; blocks for a moment when it closed one.
+     */
+    private fun freeSlotForHttp(server: TvhServer, why: String) {
+        if (server.connectionMode != "htsp") return
+        val closed = runCatching { runBlocking { sk.tvhclient.shared.htsp.HtspSessions.releaseForHttp(server.id, why, waitMs = 0L) } }.getOrDefault(false)
+        if (closed) runCatching { Thread.sleep(SLOT_SETTLE_MS) }
+    }
+
+    /** MXC6: after closing our HTSP connection, before the HTTP request asks for the slot. */
+    private const val SLOT_SETTLE_MS = 500L
+    /** MXC6: after a connlimit refusal and closing our HTSP connection, before the one retry. */
+    private const val REFUSAL_RETRY_DELAY_MS = 1_000L
+
     @Synchronized
     private fun ensureStarted(): Int {
         socket?.takeIf { !it.isClosed }?.let { return it.localPort }
@@ -145,6 +162,7 @@ object DvrProxy {
         if (server.connectionMode != "htsp") return false
         val key = server.id + "|" + server.username + "|" + server.password.hashCode()
         htspFileNeeded[key]?.let { return it }
+        freeSlotForHttp(server, "the /dvrfile probe")   // MXC6
         val code = try {
             val req = Request.Builder().url(MediaFactory.stripCreds(upstreamUrl)).header("Range", "bytes=0-0").build()
             client(server).newBuilder().callTimeout(5, TimeUnit.SECONDS).build().newCall(req).execute().use { it.code }
@@ -200,6 +218,7 @@ object DvrProxy {
             val n = java.io.RandomAccessFile(f, "r").use { it.read(b) }
             return@runCatching classify(b, 0, n)   // M833: the shared check
         }
+        freeSlotForHttp(server, "the recording's container probe")   // MXC6
         val req = Request.Builder().url(MediaFactory.stripCreds(upstreamUrl)).header("Range", "bytes=0-188").build()
         client(server).newBuilder().callTimeout(5, TimeUnit.SECONDS).build().newCall(req).execute().use { resp ->
             if (resp.code != 200 && resp.code != 206) return@use null
@@ -408,8 +427,21 @@ object DvrProxy {
             if (method == "HEAD") head() else get()
             if (range != null) header("Range", range!!)
         }.build()
-        val sent = SystemClock.elapsedRealtime()
-        client(server).newCall(req).execute().use { resp ->
+        freeSlotForHttp(server, "a recording over HTTP (/dvrfile)")   // MXC6
+        var sent = SystemClock.elapsedRealtime()
+        var first = client(server).newCall(req).execute()
+        // MXC6: refused with the connection limit while our HTSP connection to the server is alive ->
+        // that connection is closed and the request is sent once more
+        if (server.connectionMode == "htsp" &&
+            HttpTsFeeder.isConnLimitResponse(first.code, SystemClock.elapsedRealtime() - sent) &&
+            runCatching { runBlocking { sk.tvhclient.shared.htsp.HtspSessions.releaseAfterRefusal(server.id, "a recording over HTTP (/dvrfile)") } }.getOrDefault(false)
+        ) {
+            runCatching { first.close() }
+            runCatching { Thread.sleep(REFUSAL_RETRY_DELAY_MS) }
+            sent = SystemClock.elapsedRealtime()
+            first = client(server).newCall(req).execute()
+        }
+        first.use { resp ->
             // M694: a late 405 = the account's connection limit; the player reports it
             if (HttpTsFeeder.isConnLimitResponse(resp.code, SystemClock.elapsedRealtime() - sent)) {
                 lastConnLimitAt = SystemClock.elapsedRealtime()

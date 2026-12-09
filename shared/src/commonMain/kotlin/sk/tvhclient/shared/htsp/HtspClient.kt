@@ -70,8 +70,15 @@ class HtspClient(
         val streaming: Boolean = false,
         val dvr: Boolean = false,
         val failedDvr: Boolean = false,
-        val connLimitDvr: Int = 0
-    )
+        val connLimitDvr: Int = 0,
+        /** MXC1: the account's limit of all connections (limitall; 0 = none). */
+        val connLimitAll: Int = 0,
+        /** MXC1: the account's limit of streaming connections (limitstreaming; 0 = none). */
+        val connLimitStreaming: Int = 0
+    ) {
+        /** MXC1: the server limits how many connections of this account may stream at once. */
+        val hasStreamLimit: Boolean get() = connLimitAll > 0 || connLimitStreaming > 0
+    }
 
     /** The last received rights (null = the server did not send them). */
     var access: Access? = null
@@ -84,7 +91,9 @@ class HtspClient(
             streaming = flag("streaming"),
             dvr = flag("dvr"),
             failedDvr = flag("faileddvr"),
-            connLimitDvr = ((m["limitdvr"] as? Long) ?: 0L).toInt()
+            connLimitDvr = ((m["limitdvr"] as? Long) ?: 0L).toInt(),
+            connLimitAll = ((m["limitall"] as? Long) ?: 0L).toInt(),             // MXC1
+            connLimitStreaming = ((m["limitstreaming"] as? Long) ?: 0L).toInt()  // MXC1
         )
     }
 

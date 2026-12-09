@@ -57,7 +57,8 @@ class HtspDvrFile private constructor(
          * up in the connection's recordings). Throws when it does not exist or the server refuses it.
          */
         suspend fun open(server: TvhServer, dvrId: String): HtspDvrFile {
-            val s = HtspSessions.get(server)
+            // MXC3: a recording being read (the player, a download) is not held off in the background
+            val s = HtspSessions.get(server, ignoreHold = true)
             val numeric = dvrId.takeIf { it.length < 16 }?.toLongOrNull()
                 ?: s.dvrIdForUuid(dvrId)
                 ?: throw IllegalArgumentException("HTSP: unknown recording $dvrId")

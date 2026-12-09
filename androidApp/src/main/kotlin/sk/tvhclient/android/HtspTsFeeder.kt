@@ -142,6 +142,7 @@ class HtspTsFeeder(
      */
     fun startHttp(channelId: Long, scope: CoroutineScope, profile: String? = null): String {
         this.scope = scope
+        stopped = false   // MXC5
         if (!streamMarked) { streamMarked = true; sk.tvhclient.shared.htsp.HtspData.streamStarted() }   // M595
         val (src, url) = LiveHttpBridge.open()
         bridge = src
@@ -153,6 +154,7 @@ class HtspTsFeeder(
 
     fun start(channelId: Long, scope: CoroutineScope, profile: String? = null): FileDescriptor {
         this.scope = scope
+        stopped = false   // MXC5
         if (!streamMarked) { streamMarked = true; sk.tvhclient.shared.htsp.HtspData.streamStarted() }   // M595
         // M838: the pipe and its writer thread (M458) are built by [TsPipe]; this pipe is still
         // closed by [stop] / [startPipeCloser] / the feed's finish below, step by step as before
@@ -168,7 +170,7 @@ class HtspTsFeeder(
         tsWriter = writer
         launchFeed(channelId, scope, profile,
             // clean jump: once a jump has swapped in a new pipe, the stream goes into that one
-            sink = { bytes -> (jumpPipe?.queue ?: queue).offer(bytes, 10, java.util.concurrent.TimeUnit.SECONDS) },
+            sink = { bytes -> offerUntilStopped(bytes) { jumpPipe?.queue ?: queue } },   // MXC5
             finish = {
                 runCatching { queue.offer(ByteArray(0)) }   // M481
                 runCatching { writer.interrupt() }
@@ -235,6 +237,28 @@ class HtspTsFeeder(
         }
     }
 
+    /**
+     * MXC5: [stop] was called. The feed's thread may be blocked handing a block to a libVLC that does
+     * not read (paused, stopping); until now it waited up to 10 s, and only then did the subscription
+     * end and the unsubscribe (and the connection's slot release, HtspSession) start.
+     */
+    @Volatile private var stopped = false
+
+    /**
+     * MXC5: the queue's offer in short slices — false (the feed ends) as soon as [stop] is called,
+     * or after 10 s without room as before (M481). [target] is read on every slice: a clean jump may
+     * swap the pipe meanwhile.
+     */
+    private fun offerUntilStopped(bytes: ByteArray, target: () -> java.util.concurrent.LinkedBlockingQueue<ByteArray>): Boolean {
+        var waitedMs = 0L
+        while (!stopped) {
+            if (target().offer(bytes, OFFER_SLICE_MS, java.util.concurrent.TimeUnit.MILLISECONDS)) return true
+            waitedMs += OFFER_SLICE_MS
+            if (waitedMs >= OFFER_MAX_WAIT_MS) return false
+        }
+        return false
+    }
+
     /** Clean jump: the pipe the stream goes into after the last jump (null = still the one of [start]). */
     @Volatile private var jumpPipe: TsPipe? = null
     /** Clean jump: closers of the pipes replaced by a jump that libVLC may still be reading. */
@@ -287,12 +311,23 @@ class HtspTsFeeder(
             // M408: the keepalive is now done by the shared session itself
             try {
                 // M694: playback is a user action -> not blocked by the connlimit backoff
-                val session = HtspSessions.get(server, ignoreBackoff = true)
-                val subscription = session.subscribe(
-                    channelId = channelId,
-                    timeshiftPeriodSec = timeshiftPeriodSec,
-                    profile = profile?.takeIf { it.isNotBlank() }
-                )
+                // MXC6: refused with connlimit while our own connection to the server is alive (it may
+                // hold the slot from an earlier stream) -> that connection is closed and the start is
+                // tried once more on a fresh one; a second refusal is reported as before
+                suspend fun open(): HtspSubscription =
+                    HtspSessions.get(server, ignoreBackoff = true).subscribe(
+                        channelId = channelId,
+                        timeshiftPeriodSec = timeshiftPeriodSec,
+                        profile = profile?.takeIf { it.isNotBlank() }
+                    )
+                val subscription = try {
+                    open()
+                } catch (e: sk.tvhclient.shared.htsp.HtspConnLimitException) {
+                    if (stopped || !HtspSessions.releaseAfterRefusal(server.id, "live playback", force = true)) throw e
+                    kotlinx.coroutines.delay(REFUSAL_RETRY_DELAY_MS)
+                    if (stopped) throw e
+                    open()
+                }
                 sub = subscription
                 subscription.dropOnSkip = flushOnSeek
                 subscription.onSkipEvent = { e -> onSkipEvent?.invoke(e) }
@@ -407,6 +442,7 @@ class HtspTsFeeder(
     var onSkipEvent: ((String) -> Unit)? = null
 
     fun stop() {
+        stopped = true   // MXC5: a feed blocked on a full queue lets go now (offerUntilStopped)
         if (streamMarked) { streamMarked = false; sk.tvhclient.shared.htsp.HtspData.streamStopped() }   // M595
         // M732 (audit R17): no callbacks from a stopped feeder — a late subscriptionStart of the old
         // subscription could otherwise write the codec memo / source info of the NEXT channel
@@ -437,5 +473,14 @@ class HtspTsFeeder(
         while (true) { val r = retiring.poll() ?: break; r() }
         sub = null
         scope = null
+    }
+
+    private companion object {
+        /** MXC5: one wait for room in the queue; [stop] is noticed within it. */
+        const val OFFER_SLICE_MS = 200L
+        /** M481: the longest wait for a libVLC that does not read. */
+        const val OFFER_MAX_WAIT_MS = 10_000L
+        /** MXC6: the pause between closing our connection after a connlimit refusal and the one retry. */
+        const val REFUSAL_RETRY_DELAY_MS = 1_000L
     }
 }
