@@ -47,6 +47,7 @@ import sk.tvhclient.shared.api.ConnectionResult
 import sk.tvhclient.shared.model.TvhServer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 
 // Settings screens (extracted from MainActivity.kt for readability).
 
@@ -1683,6 +1684,44 @@ internal fun AdvancedSettings(ctx: android.content.Context) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
             )
+        }
+        // MXS3: free the memory (GC) and measure it — shown here, written to the log and to logcat
+        run {
+            val memScope = androidx.compose.runtime.rememberCoroutineScope()
+            var memText by remember { mutableStateOf<String?>(null) }
+            var memBusy by remember { mutableStateOf(false) }
+            Spacer(Modifier.height(8.dp))
+            InfoLinkRow(stringResource(R.string.diag_mem_measure)) {
+                if (!memBusy) {
+                    memBusy = true
+                    memText = "\u2026"
+                    memScope.launch {
+                        try {
+                            memText = withContext(Dispatchers.IO) { MemStat.measure(ctx) }
+                            // the log entry is written on the log's own thread; read it a moment later
+                            kotlinx.coroutines.delay(300)
+                            logText = withContext(Dispatchers.IO) { CrashLogger.readText(ctx) }
+                        } finally {
+                            memBusy = false
+                        }
+                    }
+                }
+            }
+            memText?.let { t ->
+                Text(
+                    t,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .dpadReadable()
+                        .padding(horizontal = 8.dp)
+                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                        .padding(10.dp)
+                )
+            }
         }
     }
     SettingsGroup(stringResource(R.string.set_grp_maintenance)) {

@@ -75,7 +75,9 @@ import sk.tvhclient.shared.Tvh
 import sk.tvhclient.shared.api.ChannelRow
 
 @Composable
-fun ChannelsScreen(vm: ChannelsViewModel = viewModel(), resetSignal: Int = 0, onGoToNav: () -> Unit = {}) {
+fun ChannelsScreen(vm: ChannelsViewModel = viewModel(), resetSignal: Int = 0, onGoToNav: () -> Unit = {},
+                   /** MXS2 (phone): BACK from a grid opened from the Home screen goes back to Home. */
+                   onGridBackHome: (() -> Unit)? = null) {
     val state by vm.state.collectAsState()
     val query by vm.query.collectAsState()
     val epgMap by vm.epgMap.collectAsState()
@@ -302,6 +304,10 @@ fun ChannelsScreen(vm: ChannelsViewModel = viewModel(), resetSignal: Int = 0, on
                         } else {
                             epgDismissedGen = epgSignal
                         }
+                    } else if (TabController.epgFromHome && onGridBackHome != null) {
+                        // MXS2: the grid stays shown until this tab is left (no flash of the list)
+                        TabController.clearEpgFromHome()
+                        onGridBackHome()
                     } else {
                         epgDismissedGen = epgSignal
                     }

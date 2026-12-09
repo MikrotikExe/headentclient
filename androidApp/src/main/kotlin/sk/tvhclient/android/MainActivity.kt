@@ -108,7 +108,10 @@ object TabController {
         val coldOpen: Boolean = false,
         // M397: one-shot flag "open the grid now" — the hosts consume it already
         // during composition, so the intro screen has no time to flash
-        val pending: Boolean = false
+        val pending: Boolean = false,
+        // MXS2 (phone): opened from the Home screen — the grid's BACK returns to Home, not to the
+        // Channels tab that hosts the grid
+        val fromHome: Boolean = false
     )
     private var epgRequest = EpgOpenRequest()
     // M827: the old names stay as read-only views of the request; it is written only by the
@@ -118,12 +121,15 @@ object TabController {
     val epgRadio: Boolean get() = epgRequest.radio
     val epgColdOpen: Boolean get() = epgRequest.coldOpen
     val epgPending: Boolean get() = epgRequest.pending
+    val epgFromHome: Boolean get() = epgRequest.fromHome   // MXS2
     // M827: [coldOpen] true sets the flag, false leaves it as it is (as before, when the caller set
     // it itself just before the call)
-    fun openEpgGrid(fromPlayer: Boolean = false, returnUuid: String? = null, radio: Boolean = false, coldOpen: Boolean = false) {
+    fun openEpgGrid(fromPlayer: Boolean = false, returnUuid: String? = null, radio: Boolean = false, coldOpen: Boolean = false,
+                    fromHome: Boolean = false) {
         epgRequest = epgRequest.copy(
             fromPlayer = fromPlayer, returnUuid = returnUuid,
             radio = radio,   // M591
+            fromHome = fromHome,   // MXS2: every opening states it anew
             coldOpen = coldOpen || epgRequest.coldOpen,
             pending = true
         )
@@ -133,7 +139,11 @@ object TabController {
     // only the grid's BACK did it, so after leaving the grid another way the next opening still
     // focused on / returned to the old player channel or stayed in the radio group.
     fun clearEpgOrigin() {
-        epgRequest = epgRequest.copy(fromPlayer = false, returnUuid = null, radio = false)
+        epgRequest = epgRequest.copy(fromPlayer = false, returnUuid = null, radio = false, fromHome = false)
+    }
+    // MXS2: the grid's BACK took the way back to Home
+    fun clearEpgFromHome() {
+        epgRequest = epgRequest.copy(fromHome = false)
     }
     // M827: the grid's BACK took the way back to the player — the radio flag stays (the caller
     // still reads it for the kind of the player)
@@ -1190,14 +1200,17 @@ fun AppMain(initialTab: Int = 0, onExitToHome: (() -> Unit)? = null) {
                 when (t) {
                     0 -> if (modernPhone) ModernPhoneHomeScreen(
                         onOpenChannels = { resetCh++; tab = chIdx },
-                        onOpenEpg = { TabController.openEpgGrid(coldOpen = true) },   // M827
+                        onOpenEpg = { TabController.openEpgGrid(coldOpen = true, fromHome = true) },   // M827, MXS2
                     ) else ChannelsScreen(
                         resetSignal = resetCh,
                         onGoToNav = { runCatching { navFocus.requestFocus() } }
                     )
                     chIdx -> ChannelsScreen(
                         resetSignal = resetCh,
-                        onGoToNav = { runCatching { navFocus.requestFocus() } }
+                        onGoToNav = { runCatching { navFocus.requestFocus() } },
+                        // MXS2: the grid opened from Home returns there with BACK (Home is a tab only
+                        // in the modern mode)
+                        onGridBackHome = if (modernPhone) ({ tab = 0 }) else null
                     )
                     radioIdx -> RadioScreen(
                         resetSignal = resetRadio,

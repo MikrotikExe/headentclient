@@ -360,6 +360,7 @@
     <string name="diag_send">Отправить журнал диагностики</string>
     <string name="diag_clear">Очистить журнал</string>
     <string name="diag_empty">Журнала пока нет — ничего не записано.</string>
+    <string name="diag_mem_measure">Освободить память и измерить</string>
     <string name="diag_email_body">Журнал диагностики вложен. Опишите, что вы делали, когда возникла проблема:</string>
     <string name="epg_today">Сегодня</string>
     <string name="epg_filter">Фильтр</string>

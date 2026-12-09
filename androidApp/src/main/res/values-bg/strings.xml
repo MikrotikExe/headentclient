@@ -360,6 +360,7 @@
     <string name="diag_send">Изпрати диагностичен дневник</string>
     <string name="diag_clear">Изчисти дневника</string>
     <string name="diag_empty">Все още няма дневник — нищо не е записано.</string>
+    <string name="diag_mem_measure">Освободи паметта и измери</string>
     <string name="diag_email_body">Приложен диагностичен дневник. Опишете какво правехте, когато възникна проблемът:</string>
     <string name="epg_today">Днес</string>
     <string name="epg_filter">Филтър</string>

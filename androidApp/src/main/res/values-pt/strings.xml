@@ -360,6 +360,7 @@
     <string name="diag_send">Enviar registo de diagnóstico</string>
     <string name="diag_clear">Limpar registo</string>
     <string name="diag_empty">Ainda sem registo — nada foi gravado.</string>
+    <string name="diag_mem_measure">Libertar memória e medir</string>
     <string name="diag_email_body">Registo de diagnóstico anexado. Descreve o que estavas a fazer quando o problema ocorreu:</string>
     <string name="epg_today">Hoje</string>
     <string name="epg_filter">Filtro</string>

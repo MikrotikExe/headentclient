@@ -1825,6 +1825,9 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
             val railSelIdx = railKeys.indexOf(selKey)
             Column(Modifier.weight(0.74f).fillMaxHeight().onFocusChanged { contentFocused = it.hasFocus }
                 .focusProperties {
+                    // MXS1: RIGHT from the rail into the search section lands on the search field (the
+                    // default move picked the result tile nearest to the rail item)
+                    enter = { if (selKey == "_search") searchFocus else FocusRequester.Default }
                     exit = { dir ->
                         if (dir != FocusDirection.Left || railSelIdx < 0 || railLeftFallback) FocusRequester.Default
                         else if (railState.layoutInfo.visibleItemsInfo.any { it.index == railSelIdx }) railFocus
@@ -2056,9 +2059,10 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
  * - BACK with the keyboard hidden = the editing ends (TV: the field keeps the focus; phone: the
  *   focus is cleared, so the keyboard does not come back when the field is recomposed or the window
  *   regains its focus);
- * - TV: DOWN, ENTER or the Search key end the editing and go to the first result through
+ * - TV: ENTER or the Search key end the editing and go to the first result through
  *   [onToResults] (false = no result there / not right now: the field keeps the focus); DOWN from
- *   the field when not editing does the same; LEFT/RIGHT move the caret while editing;
+ *   the field when not editing does the same, and DOWN while editing too when no soft keyboard is
+ *   shown (MXS1: a shown keyboard takes the D-pad keys itself, they never reach the app);
  * - [closeSignal] changed (phone: another view of the archive opened) = the editing ends.
  * While editing the field itself (the outer box) stays the parent focus target of the text field,
  * so ending the editing hands the focus to it without a moment with no focus at all.
@@ -2124,17 +2128,12 @@ private fun ArcSearchField(
                 if (editing) {
                     when (k.keyCode) {
                         android.view.KeyEvent.KEYCODE_BACK -> { if (down) finish(toResults = false); true }
-                        android.view.KeyEvent.KEYCODE_DPAD_DOWN,
                         android.view.KeyEvent.KEYCODE_ENTER,
                         android.view.KeyEvent.KEYCODE_NUMPAD_ENTER -> if (!tv) false else { if (down) finish(toResults = true); true }
-                        android.view.KeyEvent.KEYCODE_DPAD_LEFT, android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> if (!tv) false else {
-                            if (down) {
-                                val c = shown.selection.end
-                                val to = if (k.keyCode == android.view.KeyEvent.KEYCODE_DPAD_LEFT) c - 1 else c + 1
-                                value = shown.copy(selection = androidx.compose.ui.text.TextRange(to.coerceIn(0, shown.text.length)))
-                            }
-                            true
-                        }
+                        // MXS1: with a soft keyboard shown the D-pad goes to the keyboard window and never
+                        // gets here; with no keyboard shown (a remote / hardware key input) DOWN leaves
+                        // the field to the first result, LEFT/RIGHT stay with the text field (caret)
+                        android.view.KeyEvent.KEYCODE_DPAD_DOWN -> if (!tv || imeVisible) false else { if (down) finish(toResults = true); true }
                         else -> false
                     }
                 } else when (k.keyCode) {

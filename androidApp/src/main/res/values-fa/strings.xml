@@ -360,6 +360,7 @@
     <string name="diag_send">ارسال گزارش عیب‌یابی</string>
     <string name="diag_clear">پاک کردن گزارش</string>
     <string name="diag_empty">هنوز گزارشی نیست — چیزی ثبت نشده است.</string>
+    <string name="diag_mem_measure">آزادسازی حافظه و اندازه‌گیری</string>
     <string name="diag_email_body">گزارش عیب‌یابی پیوست شد. لطفاً شرح دهید هنگام بروز مشکل چه می‌کردید:</string>
     <string name="epg_today">امروز</string>
     <string name="epg_filter">فیلتر</string>

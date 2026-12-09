@@ -360,6 +360,7 @@
     <string name="diag_send">Diagnoseprotokoll senden</string>
     <string name="diag_clear">Protokoll löschen</string>
     <string name="diag_empty">Noch kein Protokoll — nichts aufgezeichnet.</string>
+    <string name="diag_mem_measure">Speicher freigeben und messen</string>
     <string name="diag_email_body">Diagnoseprotokoll angehängt. Bitte beschreibe, was du getan hast, als das Problem auftrat:</string>
     <string name="epg_today">Heute</string>
     <string name="epg_filter">Filter</string>
