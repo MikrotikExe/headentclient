@@ -26,7 +26,7 @@ import sk.tvhclient.shared.storage.EpgCacheCodec
  * HTTP: per channel on demand (ensureChannel) when the row is visible.
  * HTSP: ONE connection, all channels progressively (loadHtsp).
  */
-class EpgGridViewModel(app: Application) : AndroidViewModel(app) {
+class EpgGridViewModel(app: Application) : AndroidViewModel(app), MemStat.Holder {
 
     private val appCtx = app.applicationContext
 
@@ -460,4 +460,12 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app) {
         const val IDLE_RELEASE_MS = 5 * 60_000L    // MXN2
         const val IDLE_CHECK_MS = 60_000L          // MXN2
     }
+
+    /** MXM1: the size of the guide held, for the memory measurement of the diagnostics. */
+    override fun memLine(): String {
+        val m = _epg.value
+        return "guide: " + m.size + " ch, " + MemStat.events(m) + " ev" + (if (released) " (released)" else "")
+    }
+
+    init { MemStat.register(this) }
 }

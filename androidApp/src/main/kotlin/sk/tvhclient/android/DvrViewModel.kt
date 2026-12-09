@@ -60,7 +60,7 @@ class DvrCats(
  * Loads all finished recordings + the list of channels (for the ordering) once;
  * navigation through folders is done by the screen in memory.
  */
-class DvrViewModel : ViewModel() {
+class DvrViewModel : ViewModel(), MemStat.Holder {
 
     private val _state = MutableStateFlow<DvrState>(DvrState.Loading)
     val state: StateFlow<DvrState> = _state
@@ -532,4 +532,19 @@ class DvrViewModel : ViewModel() {
             }
         }
     }
+
+    /** MXM1: the size of what is held, for the memory measurement of the diagnostics. */
+    override fun memLine(): String {
+        val st = _state.value
+        val of = loadedFor?.let { id -> Tvh.store.list().firstOrNull { it.id == id }?.name ?: id.take(4) } ?: "-"
+        val what = if (st is DvrState.Loaded) {
+            st.entries.size.toString() + " rec" + (if (st.partial) " (part)" else "") + " of " + of
+        } else {
+            st::class.simpleName ?: "?"
+        }
+        return "archive: " + what + ", genres " + (if (_cats.value != null) "yes" else "no") +
+            ", memo " + catMemo.size + ", folders " + (if (_folders.value != null) "yes" else "no")
+    }
+
+    init { MemStat.register(this) }
 }

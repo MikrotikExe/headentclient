@@ -169,7 +169,8 @@ object HtspData {
         }
     }.onFailure { sk.tvhclient.shared.api.rethrowIfCancelled(it) }.getOrDefault(emptyList())   // M832
 
-    private data class Cache(val ts: Long, val meta: HtspClient.Metadata, val withEpg: Boolean)
+    /** [session]: MXM1 — the connection [meta] was taken from (its entries are that connection's maps). */
+    private data class Cache(val ts: Long, val meta: HtspClient.Metadata, val withEpg: Boolean, val session: HtspSession? = null)
     private val cache = HashMap<String, Cache>()
     private data class NowCache(val ts: Long, val map: Map<String, List<EpgEvent>>)
     private val nowCache = HashMap<String, NowCache>()
@@ -194,8 +195,11 @@ object HtspData {
         val key = server.id
         val c = locked { cache[key] }
         if (c != null && connLimitActive(server)) return c.meta   // M692
+        var from: HtspSession? = null
         val meta = try {
-            HtspSessions.get(server).metadata()
+            val s = HtspSessions.get(server)
+            from = s
+            s.metadata()
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Throwable) {
@@ -203,7 +207,7 @@ object HtspData {
             c?.meta?.let { return it }
             throw e
         }
-        if (meta.channels.isNotEmpty()) locked { cache[key] = Cache(nowSec, meta, false) }
+        if (meta.channels.isNotEmpty()) locked { cache[key] = Cache(nowSec, meta, false, from) }
         return meta
     }
 
@@ -507,11 +511,61 @@ object HtspData {
             val ids = ArrayList<String>(cache.keys)
             ids.addAll(nowCache.keys)
             for (id in ids) {
-                if (id == activeId || HtspSessions.peek(id) != null) continue
+                val live = HtspSessions.peek(id)
+                if (id == activeId) {
+                    // MXM1: the active server's snapshot was taken from a connection that has been
+                    // replaced (closed for the account's slot 15 s after a stream, for the background
+                    // or the box's standby, idle, or lost) and a newer connection is live. The dead
+                    // connection empties its own maps, but the snapshot's lists kept every one of its
+                    // recordings — next to the new connection's copy, until some screen happened to
+                    // ask for the full metadata again (a server with 44 000 recordings: tens of MB
+                    // twice). The snapshot is only the fallback for a server that cannot be reached
+                    // (or within a connlimit backoff); the live connection answers now, and the next
+                    // metadata() stores that connection's snapshot.
+                    val c = cache[id]
+                    if (c != null && live != null && c.session != null && c.session !== live) cache.remove(id)
+                    continue
+                }
+                if (live != null) continue
                 cache.remove(id)
                 nowCache.remove(id)
             }
         }
+    }
+
+    /**
+     * MXM1: what the snapshots hold — one line for the memory measurement of the diagnostics
+     * (server id prefix, recordings / channels in the snapshot, whether its connection is the live
+     * one) and the servers with a live HTSP connection.
+     */
+    fun memSummary(): String {
+        val servers = runCatching {
+            if (!sk.tvhclient.shared.Tvh.isStoreReady) emptyList<TvhServer>() else sk.tvhclient.shared.Tvh.store.list()
+        }.getOrDefault(emptyList<TvhServer>())
+        val names = HashMap<String, String>()
+        for (sv in servers) names[sv.id] = sv.name.ifBlank { sv.id.take(4) }
+        val conns = servers.filter { HtspSessions.peek(it.id) != null }.map { names[it.id] ?: it.id.take(4) }
+        return snapshotSummary(names) + "; HTSP connections: " + (if (conns.isEmpty()) "none" else conns.joinToString(" "))
+    }
+
+    private fun snapshotSummary(names: Map<String, String>): String = locked {
+        if (cache.isEmpty() && nowCache.isEmpty()) return@locked "snapshots: none"
+        val sb = StringBuilder("snapshots:")
+        for ((id, c) in cache) {
+            val live = HtspSessions.peek(id)
+            val conn = when {
+                c.session == null -> "?"
+                c.session === live -> "live"
+                live != null -> "replaced"
+                else -> "closed"
+            }
+            sb.append(' ').append(names[id] ?: id.take(4)).append("(rec ").append(c.meta.dvr.size)
+                .append(", ch ").append(c.meta.channels.size).append(", ").append(conn).append(')')
+        }
+        for ((id, n) in nowCache) {
+            sb.append(' ').append(names[id] ?: id.take(4)).append("(now/next ").append(n.map.size).append(')')
+        }
+        sb.toString()
     }
 
     /** M721: the server was edited or removed — drop the caches AND the connection (never under a running stream). */

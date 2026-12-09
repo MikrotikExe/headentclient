@@ -1650,48 +1650,16 @@ internal fun AdvancedSettings(ctx: android.content.Context) {
                     .padding(horizontal = 8.dp, vertical = 6.dp)
             )
         }
-        if (hasLog) {
-            InfoLinkRow(stringResource(R.string.diag_send)) { CrashLogReporter.share(ctx) }
-            Spacer(Modifier.height(8.dp))
-            InfoLinkRow(stringResource(R.string.diag_clear)) {
-                CrashLogger.clear(ctx); PlayerLogCapture.clear(ctx); logText = ""; hasPlayerLog = false   // M730
-            }
-            Spacer(Modifier.height(8.dp))
-            if (hasPlayerLog) {   // M730: the player log is attached to the e-mail, not shown here
-                Text(
-                    stringResource(R.string.diag_player_log_note),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
-                )
-            }
-            Text(
-                logText.take(4000),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .dpadReadable()   // M395-fix2: a long log can be read to the end with the D-pad
-                    .padding(horizontal = 8.dp)
-                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                    .padding(10.dp)
-            )
-        } else {
-            Text(
-                stringResource(R.string.diag_empty),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
-            )
-        }
-        // MXS3: free the memory (GC) and measure it — shown here, written to the log and to logcat
+        // MXS3: free the memory (GC) and measure it — shown here, written to the log and to logcat.
+        // MXM2: above the log (it used to be under up to 4000 characters of it — about 24 presses of
+        // DOWN on a TV remote)
         run {
             val memScope = androidx.compose.runtime.rememberCoroutineScope()
             var memText by remember { mutableStateOf<String?>(null) }
             var memBusy by remember { mutableStateOf(false) }
             Spacer(Modifier.height(8.dp))
-            InfoLinkRow(stringResource(R.string.diag_mem_measure)) {
+            // MXM2: the running measurement shows on the button itself (a few seconds on a box)
+            InfoLinkRow(stringResource(R.string.diag_mem_measure) + (if (memBusy) " \u2026" else "")) {
                 if (!memBusy) {
                     memBusy = true
                     memText = "\u2026"
@@ -1722,6 +1690,45 @@ internal fun AdvancedSettings(ctx: android.content.Context) {
                         .padding(10.dp)
                 )
             }
+        }
+        if (hasLog) {
+            InfoLinkRow(stringResource(R.string.diag_send)) { CrashLogReporter.share(ctx) }
+            Spacer(Modifier.height(8.dp))
+            InfoLinkRow(stringResource(R.string.diag_clear)) {
+                CrashLogger.clear(ctx); PlayerLogCapture.clear(ctx); logText = ""; hasPlayerLog = false   // M730
+            }
+            Spacer(Modifier.height(8.dp))
+            if (hasPlayerLog) {   // M730: the player log is attached to the e-mail, not shown here
+                Text(
+                    stringResource(R.string.diag_player_log_note),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                )
+            }
+            // MXM2: the newest entries first — the oldest 4000 characters were entries from months
+            // ago and a new one (the memory measurement, the connection slot) never showed.
+            // "Send log" still shares the whole file.
+            val logShown = remember(logText) { CrashLogger.newestFirst(logText, 4000) }
+            Text(
+                logShown,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .dpadReadable()   // M395-fix2: a long log can be read to the end with the D-pad
+                    .padding(horizontal = 8.dp)
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    .padding(10.dp)
+            )
+        } else {
+            Text(
+                stringResource(R.string.diag_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+            )
         }
     }
     SettingsGroup(stringResource(R.string.set_grp_maintenance)) {

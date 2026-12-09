@@ -379,6 +379,21 @@ object LiveEpg {
         view[serverId]?.clear()
     }
 
+    /** MXM1: the windows held — one line for the memory measurement of the diagnostics. */
+    fun memSummary(names: Map<String, String> = emptyMap()): String {
+        val v = view
+        if (v.isEmpty()) return "live windows: none"
+        val sb = StringBuilder("live windows:")
+        for ((id, st) in v) {
+            val snap = st.snapshot
+            var n = 0
+            for (l in snap.values) n += l.size
+            sb.append(' ').append(names[id] ?: id.take(4)).append("(ch ").append(snap.size).append(", ev ").append(n)
+                .append(if (st.feedAlive) ", feed" else "").append(')')
+        }
+        return sb.toString()
+    }
+
     /**
      * Merges a fresh window into a longer per-channel list (e.g. the daily guide a screen cached):
      * the window's events replace the same time span, programmes beyond the window are kept.

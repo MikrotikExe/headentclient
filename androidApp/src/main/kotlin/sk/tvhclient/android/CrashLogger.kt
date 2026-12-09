@@ -52,6 +52,13 @@ object CrashLogger {
         async { write(app, "WARN", where, null, message, at) }
     }
 
+    /** MXM2: an informational entry (a measurement asked for by the user), not a problem. */
+    fun info(context: Context, where: String, message: String) {
+        val app = context.applicationContext
+        val at = Date()
+        async { write(app, "INFO", where, null, message, at) }
+    }
+
     /**
      * M759 (audit S7): reports are written on one background thread — they used to do file I/O on
      * the caller's thread, usually the main one. A fatal crash is still written synchronously
@@ -136,6 +143,31 @@ object CrashLogger {
 
     fun readText(context: Context): String =
         runCatching { logFile(context).readText() }.getOrDefault("")
+
+    /**
+     * MXM2: the log for the screen — its entries newest first, as many whole entries as fit into
+     * [maxChars] (the newest one is cut when it alone is longer). An entry starts with "[" at the
+     * beginning of a line ("[date time] LEVEL @ where", see [write]); what stands before the first
+     * one (the header) counts as the oldest entry.
+     */
+    fun newestFirst(text: String, maxChars: Int): String {
+        val out = StringBuilder()
+        var end = text.length
+        while (end > 0 && out.length < maxChars) {
+            val nl = text.lastIndexOf("\n[", end - 1)
+            val start = if (nl < 0) 0 else nl + 1
+            val entry = text.substring(start, end).trim()
+            if (entry.isNotEmpty()) {
+                if (out.isNotEmpty()) {
+                    if (out.length + 2 + entry.length > maxChars) break   // only whole older entries
+                    out.append("\n\n")
+                }
+                out.append(entry)
+            }
+            end = if (nl < 0) 0 else nl
+        }
+        return if (out.length > maxChars) out.substring(0, maxChars) else out.toString()
+    }
 
     fun clear(context: Context) {
         runCatching { logFile(context).delete() }

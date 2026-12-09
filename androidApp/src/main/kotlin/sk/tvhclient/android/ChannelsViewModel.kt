@@ -30,7 +30,7 @@ sealed class ChannelsState {
 
 enum class ChannelViewMode { LIST, GRID, TILES }
 
-class ChannelsViewModel(app: Application) : AndroidViewModel(app) {
+class ChannelsViewModel(app: Application) : AndroidViewModel(app), MemStat.Holder {
 
     private val appCtx = app.applicationContext
     private fun sid(): String = Tvh.store.active()?.id ?: "default"
@@ -300,4 +300,12 @@ class ChannelsViewModel(app: Application) : AndroidViewModel(app) {
         api?.close()
         super.onCleared()
     }
+
+    /** MXM1: the size of the now/next map, for the memory measurement of the diagnostics. */
+    override fun memLine(): String {
+        val m = _epgMap.value
+        return "now/next map: " + m.size + " ch, " + MemStat.events(m) + " ev"
+    }
+
+    init { MemStat.register(this) }
 }
