@@ -108,7 +108,10 @@ internal class GuideCell(
     val endMin: Int,
     val title: String,
     val rec: Int,
-    val payload: Any
+    val payload: Any,
+    // where a classic block's progress counts from (GridBlock): a recording from its drawn start, a
+    // programme from its own start; the modern blocks use [progStart] / [progStop]
+    val progFrom: Long = start
 ) {
     private var label: String? = null
 
@@ -244,7 +247,7 @@ internal const val GUIDE_TEXT_CACHE = 1024
  * The per-row map of measured blocks stays as it was; it only gets its layouts from here.
  * Used on the main thread only.
  */
-internal class GuideRowKit(val text: GuideText, val colors: GuideColors) {
+internal class GuideRowKit(val text: GuideText, val colors: GuideColors) : GuidePrewarm {
     private var metrics: GuideMetrics? = null
 
     /** The metrics for these values — one instance for all rows, as they all ask for the same. */
@@ -264,11 +267,19 @@ internal class GuideRowKit(val text: GuideText, val colors: GuideColors) {
      * later built differently (a recording, another width) is simply measured then. Does nothing
      * until a row has been composed (the metrics come from the rows).
      */
-    fun prewarm(start: Long, stop: Long, startMin: Int, endMin: Int, title: String) {
+    override fun prewarm(start: Long, stop: Long, startMin: Int, endMin: Int, title: String) {
         val m = metrics ?: return
         if (startMin >= endMin) return
         measureCell(GuideCell(start, stop, start, stop, startMin, endMin, title, GUIDE_CELL_PLAIN, title), m, text)
     }
+}
+
+/**
+ * Measures the texts of a programme block into a guide's shared text cache the way its rows will ask
+ * for them (GuidePrewarmEffect) — the modern rows (GuideRowKit) and the classic ones (ClassicGuideKit).
+ */
+internal fun interface GuidePrewarm {
+    fun prewarm(start: Long, stop: Long, startMin: Int, endMin: Int, title: String)
 }
 
 /** The shared part of the guide rows, valid for the current theme, typography, density and language. */
