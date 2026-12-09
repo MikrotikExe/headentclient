@@ -520,11 +520,13 @@ private fun DvrContent(
     // M831: uuid -> recording, one map per loaded list (it was rebuilt on every return from the
     // player), built only when a watched position is looked up
     val byUuid = remember(entries) { lazy(LazyThreadSafetyMode.NONE) { entries.associateBy { it.uuid } } }
+    val recNow = rememberRecNow(recording)   // MXR1: the running recordings for the rows and cards
     // M831: a genre folder opened before the categories are ready waits for them
     if (byCatOrNull == null && (nav is DvrNav.Category || nav is DvrNav.Subgenre || nav is DvrNav.Series)) {
         LoadingStatus()
         return
     }
+    androidx.compose.runtime.CompositionLocalProvider(LocalRecNow provides recNow) {
     when (nav) {
         is DvrNav.Root -> {
             // Folders: Recently watched + By channel + categories
@@ -928,6 +930,8 @@ private fun DvrContent(
             RecordingList(eps, context, progressTick, header = nav.seriesTitle, viewMode = viewMode, showDate = true)   // M836
         }
     }
+    Unit
+    }   // MXR1: CompositionLocalProvider
 }
 
 @Composable
@@ -1131,6 +1135,8 @@ private fun RecordingCard(entry: DvrEntry, context: Context, progressTick: Int, 
     val info = remember(entry.uuid, progressTick, PlayPosSync.tick.value) {
         server?.let { WatchProgress.get(context, it.id, entry.uuid, entry.dvrId) }
     }
+    val recNow = LocalRecNow.current   // MXR1
+    val recOn = recNow?.isOn(entry) ?: entry.isRecordingNow
     val modernRec = isModernUi()
     val cs = MaterialTheme.colorScheme
     Column(
@@ -1183,7 +1189,12 @@ private fun RecordingCard(entry: DvrEntry, context: Context, progressTick: Int, 
                     modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(3.dp),
                     trackColor = MaterialTheme.colorScheme.surfaceVariant
                 )
+            } else if (recOn && info?.completed != true) {
+                // MXR1: a running recording that is not partly watched — how much is recorded so far
+                RecProgressBar(recFraction(entry, recNow),
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(3.dp))
             }
+            if (recOn) RecPill(Modifier.align(Alignment.TopStart).padding(6.dp))   // MXR1
         }
         Spacer(Modifier.height(4.dp))
         Text(
@@ -1225,6 +1236,8 @@ private fun RecordingRow(entry: DvrEntry, context: Context, progressTick: Int, o
     val info = remember(entry.uuid, progressTick, PlayPosSync.tick.value) {
         server?.let { WatchProgress.get(context, it.id, entry.uuid, entry.dvrId) }
     }
+    val recNow = LocalRecNow.current   // MXR1
+    val recOn = recNow?.isOn(entry) ?: entry.isRecordingNow
     val modernRec = isModernUi()
     val cs = MaterialTheme.colorScheme
     Row(
@@ -1267,8 +1280,18 @@ private fun RecordingRow(entry: DvrEntry, context: Context, progressTick: Int, o
             }
         }
         Column(Modifier.weight(1f)) {
-            Text(entry.title, style = MaterialTheme.typography.titleSmall,
-                maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (recOn) {
+                // MXR1: a running recording — the "● REC" pill of the programme guide before the title
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    RecPill()
+                    Spacer(Modifier.width(6.dp))
+                    Text(entry.title, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleSmall,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+            } else {
+                Text(entry.title, style = MaterialTheme.typography.titleSmall,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
             val minText = stringResource(R.string.dur_min, (entry.durationSec / 60).toInt())   // M740
             val meta = buildString {
                 if (entry.channelName.isNotBlank()) append(entry.channelName)
@@ -1305,6 +1328,12 @@ private fun RecordingRow(entry: DvrEntry, context: Context, progressTick: Int, o
                         trackColor = MaterialTheme.colorScheme.surfaceVariant
                     )
                 }
+            }
+            // MXR1: a running recording without the green line — how much is recorded so far
+            val greenShown = info != null && !info.completed && info.posMs > 0 && info.fraction > 0f
+            if (recOn && info?.completed != true && !greenShown) {
+                Spacer(Modifier.height(4.dp))
+                RecProgressBar(recFraction(entry, recNow), Modifier.fillMaxWidth().height(3.dp))
             }
         }
         if (onPlay == null) DownloadButton(entry)   // M802 (issue #36)
@@ -2200,6 +2229,7 @@ private fun ColumnScope.ArcRecGrid(list: List<DvrEntry>, loaded: DvrState.Loaded
     var focused by remember { mutableStateOf<DvrEntry?>(null) }
     var infoEntry by remember { mutableStateOf<DvrEntry?>(null) }
     val upFromTop = onUpFromTop
+    val recNow = rememberRecNow(loaded.recording)   // MXR1
     LazyVerticalGrid(GridCells.Fixed(4), Modifier.fillMaxWidth().weight(1f).padding(8.dp), state = gridState) {
         if (prevPage != null) item(key = "_pgprev") { ArcPageTile(prevPage, forward = false) }
         items(list.size, key = { i -> recKey(list[i], i) }) { i ->   // M831
@@ -2215,7 +2245,8 @@ private fun ColumnScope.ArcRecGrid(list: List<DvrEntry>, loaded: DvrState.Loaded
                     else { if (k.action == android.view.KeyEvent.ACTION_DOWN) upFromTop(); true }
                 } else Modifier)) {
                 ArcRecCard(e, loaded.channelPicons[e.channelName], loader, context, progressTick,
-                    onFocus = { focused = e }, onClick = { if (onPlay != null) onPlay(e) else playDvr(context, e) }, onLong = { infoEntry = e })
+                    onFocus = { focused = e }, onClick = { if (onPlay != null) onPlay(e) else playDvr(context, e) }, onLong = { infoEntry = e },
+                    recNow = recNow)
                 DownloadBadge(e.uuid, Modifier.align(Alignment.TopEnd))   // M802 (issue #36)
             }
         }
@@ -2249,6 +2280,7 @@ private fun ColumnScope.ArcFolderLevel(folder: DvrFolder, loaded: DvrState.Loade
     var focusedDir by remember { mutableStateOf<String?>(null) }
     var focused by remember { mutableStateOf<DvrEntry?>(null) }
     var infoEntry by remember { mutableStateOf<DvrEntry?>(null) }
+    val recNow = rememberRecNow(loaded.recording)   // MXR1
     LazyVerticalGrid(GridCells.Fixed(4), Modifier.fillMaxWidth().weight(1f).padding(8.dp), state = gridState) {
         items(dirs.size, key = { i -> "_dir|" + dirs[i].name }) { i ->
             val d = dirs[i]
@@ -2263,7 +2295,8 @@ private fun ColumnScope.ArcFolderLevel(folder: DvrFolder, loaded: DvrState.Loade
             val e = list[i]
             Box(Modifier.arcAutoFocus(!grabbed.value && dirs.isEmpty() && i == 0, onRequested = { grabbed.value = true })) {
                 ArcRecCard(e, loaded.channelPicons[e.channelName], loader, context, progressTick,
-                    onFocus = { focused = e }, onClick = { playDvr(context, e) }, onLong = { infoEntry = e })
+                    onFocus = { focused = e }, onClick = { playDvr(context, e) }, onLong = { infoEntry = e },
+                    recNow = recNow)
                 DownloadBadge(e.uuid, Modifier.align(Alignment.TopEnd))
             }
         }
@@ -2809,6 +2842,79 @@ private fun ArcRailItem(label: String, count: Int?, selected: Boolean, iconKey: 
     }
 }
 
+/**
+ * MXR1: what the archive knows about the recordings running right now — the uuids of the
+ * "Recording now" section (DvrState.Loaded.recording, Tvh.fetchDvrInProgress) and a clock that
+ * moves every 30 s while any recording runs. One clock per screen / grid; only the cards of the
+ * running recordings read it, so only they redraw.
+ */
+private class RecNow(val uuids: Set<String>, val nowSec: androidx.compose.runtime.State<Long>) {
+    fun isOn(e: DvrEntry): Boolean = e.uuid in uuids || e.isRecordingNow
+}
+
+/** MXR1: the phone archive provides it around its lists (DvrContent); null = no running recordings known. */
+private val LocalRecNow = androidx.compose.runtime.compositionLocalOf<RecNow?> { null }
+
+@Composable
+private fun rememberRecNow(recording: List<DvrEntry>): RecNow {
+    val uuids = remember(recording) { recording.mapTo(HashSet()) { it.uuid } }
+    val running = uuids.isNotEmpty()
+    val now = androidx.compose.runtime.produceState(System.currentTimeMillis() / 1000, running) {
+        value = System.currentTimeMillis() / 1000
+        while (running) {
+            kotlinx.coroutines.delay(30_000)
+            value = System.currentTimeMillis() / 1000
+        }
+    }
+    return remember(uuids, now) { RecNow(uuids, now) }
+}
+
+/** MXR1: how much of the programme is recorded so far (scheduled start/stop), 0..1. */
+@Composable
+private fun recFraction(e: DvrEntry, rn: RecNow?): Float {
+    val now = rn?.nowSec?.value ?: (System.currentTimeMillis() / 1000)
+    val len = e.stop - e.start
+    if (len <= 0) return 0f
+    return ((now - e.start).toFloat() / len.toFloat()).coerceIn(0f, 1f)
+}
+
+/** MXR1: the red line of a running recording — the size and shape of the "partly watched" line. */
+@Composable
+private fun RecProgressBar(fraction: Float, modifier: Modifier) {
+    val red = androidx.compose.ui.graphics.Color(0xFFE53935)
+    LinearProgressIndicator(
+        progress = { fraction },
+        modifier = modifier,
+        color = red,
+        trackColor = red.copy(alpha = 0.25f)
+    )
+}
+
+/** MXR1: the "● REC" pill of the programme guide (EpgGridScreen MgRecBadge, live) for the archive. */
+@Composable
+private fun RecPill(modifier: Modifier = Modifier) {
+    val light = isLightTheme()
+    val bg = if (light) androidx.compose.ui.graphics.Color(0xFFFDECEA) else androidx.compose.ui.graphics.Color(0xFF3A1D20)
+    val fg = if (light) androidx.compose.ui.graphics.Color(0xFFC62828) else androidx.compose.ui.graphics.Color(0xFFEF8A88)
+    Row(
+        modifier.background(bg, RoundedCornerShape(9.dp))
+            .padding(horizontal = 6.dp, vertical = 1.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier.size(6.dp)
+                .background(androidx.compose.ui.graphics.Color(0xFFE53935), androidx.compose.foundation.shape.CircleShape)
+        )
+        Spacer(Modifier.width(4.dp))
+        Text(
+            "REC",
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = fg, maxLines = 1
+        )
+    }
+}
+
 @Composable
 private fun ArcPicon(picon: String?, fallback: String, loader: coil.ImageLoader, context: Context) {
     Box(
@@ -2831,10 +2937,13 @@ private fun ArcPicon(picon: String?, fallback: String, loader: coil.ImageLoader,
 
 @Composable
 private fun ArcRecCard(e: DvrEntry, picon: String?, loader: coil.ImageLoader, context: Context, progressTick: Int,
-                       onFocus: () -> Unit, onClick: () -> Unit, onLong: () -> Unit) {
+                       onFocus: () -> Unit, onClick: () -> Unit, onLong: () -> Unit,
+                       /** MXR1: the running recordings of the archive (null = none known). */
+                       recNow: RecNow? = null) {
     val server = remember { Tvh.store.active() }
     val info = remember(e.uuid, progressTick, PlayPosSync.tick.value) { server?.let { WatchProgress.get(context, it.id, e.uuid, e.dvrId) } }
     val seen = info?.completed == true
+    val recOn = recNow?.isOn(e) ?: e.isRecordingNow   // MXR1
     var longFired by remember { mutableStateOf(false) }
     Column(
         Modifier.padding(6.dp).onFocusChanged { if (it.isFocused) onFocus() }
@@ -2876,7 +2985,12 @@ private fun ArcRecCard(e: DvrEntry, picon: String?, loader: coil.ImageLoader, co
                     modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(3.dp),
                     trackColor = MaterialTheme.colorScheme.surfaceVariant
                 )
+            } else if (recOn && !seen) {
+                // MXR1: a running recording that is not partly watched — how much is recorded so far
+                RecProgressBar(recFraction(e, recNow),
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(3.dp))
             }
+            if (recOn) RecPill(Modifier.align(Alignment.TopStart).padding(6.dp))   // MXR1
         }
         Spacer(Modifier.height(6.dp))
         Text(e.title, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium,
