@@ -26,7 +26,10 @@ class TeletextDecoder {
         // M810: second G0 set designation (X/28/0 or M/29/0, the set ESC switches to), -1 = not designated
         val secondSet: Int = -1,
         // M810: X/26 enhancement — G2 characters per row (40 bytes, 0 = none), null = the row has none
-        val g2: Array<ByteArray?>? = null
+        val g2: Array<ByteArray?>? = null,
+        // MXT1: X/26 modes 0x10–0x1F — a G0 character with a diacritical mark, already composed
+        // (per row, 40 chars, '\u0000' = none), null = the page has none
+        val dia: Array<CharArray?>? = null
     ) {
         val isSubtitle: Boolean get() = (flags and FLAG_SUBTITLE) != 0
         val isNewsflash: Boolean get() = (flags and FLAG_NEWSFLASH) != 0
@@ -45,6 +48,8 @@ class TeletextDecoder {
         var x28Second: Int = -1
         /** M810: X/26 — G2 characters (see [Page.g2]) and the state of the triplet parser. */
         val g2: Array<ByteArray?> = arrayOfNulls(25)
+        /** MXT1: X/26 — composed G0 characters with a diacritical mark (see [Page.dia]). */
+        val dia: Array<CharArray?> = arrayOfNulls(25)
         var x26Seen = false       // the first X/26 of this transmission wipes the inherited G2 characters
         var x26Next = 0           // the designation code expected next (a gap = the active row is unknown)
         var x26Row = -1           // active row, -1 = unknown
@@ -146,9 +151,12 @@ class TeletextDecoder {
             val b = building[i] ?: continue
             if (!b.dirty || (b.flags and FLAG_SUBTITLE) == 0) continue
             b.dirty = false
+            // MXT1: the X/26 characters travel with the subtitle too (accented capitals)
+            val g2 = if (b.g2.any { it != null }) Array(25) { r -> b.g2[r]?.copyOf() } else null
+            val dia = if (b.dia.any { it != null }) Array(25) { r -> b.dia[r]?.copyOf() } else null
             cb(Page(
                 b.number, b.subpage, Array(25) { r -> b.rows[r].copyOf() }, b.rowPresent.copyOf(),
-                charsetOf(i, b), b.flags, b.links.copyOf(), now()
+                charsetOf(i, b), b.flags, b.links.copyOf(), now(), secondOf(i, b), g2, dia
             ))
         }
     }
@@ -156,6 +164,10 @@ class TeletextDecoder {
     /** M555: page set: X/28/0 > (M/29/0 region + C12–C14) > (region 0 + C12–C14) */
     private fun charsetOf(idx: Int, b: Building): Int =
         if (b.x28Set >= 0) b.x28Set else TeletextCharset.compose(magSet[idx], b.natOpt)
+
+    /** M810: the second G0 set of the page (X/28/0 > M/29/0), -1 = not designated. */
+    private fun secondOf(idx: Int, b: Building): Int =
+        if (b.x28Second >= 0) b.x28Second else magSecond[idx]
 
     /** M833: scratch buffers of the single decoder thread (one VBI line with the bits reversed; the header's hamming nibbles). */
     private val lineBuf = ByteArray(42)
@@ -224,6 +236,8 @@ class TeletextDecoder {
         // M810: the G2 characters are kept like the rows (a new X/26 transmission replaces them all)
         val pg2 = prev?.g2
         if (pg2 != null) for (i in 1 until 25) nb.g2[i] = pg2[i]?.copyOf()
+        val pdia = prev?.dia   // MXT1
+        if (pdia != null) for (i in 1 until 25) nb.dia[i] = pdia[i]?.copyOf()
         building[idx] = nb
         lastHeader = headerText(d, charset); lastHeaderPage = number
     }
@@ -287,12 +301,22 @@ class TeletextDecoder {
      * position, and the column triplet "character from the G2 set" (mode 0x0F). The Arabic G2 set holds
      * letter forms that are missing from G0 (ain, heh, hamza carriers, Persian letters), so without it
      * Arabic pages show the broadcaster's Level 1 fallback characters. Objects (Level 2.5) are skipped.
+     *
+     * MXT1 — column triplets with mode 0x10–0x1F: "G0 character with diacritical mark" (mode − 0x10 =
+     * the G2 column 4 diacritic, 0 = none; data = the basic Latin G0 code). Czech and Slovak teletext
+     * sends every accented capital (Á Č Ř Š Ž …) this way — the Level 1 row holds only the bare letter.
+     * The character is composed here (it does not depend on the page set); the renderer decides
+     * whether to show it. A later triplet for the same cell replaces an earlier one of either kind.
      */
     private fun x26(mag: Int, d: ByteArray) {
         val b = building[mag and 7] ?: return
         val dc = unham(d[2])
         if (dc < 0) { b.x26Row = -1; return }
-        if (!b.x26Seen) { b.x26Seen = true; for (i in b.g2.indices) b.g2[i] = null }
+        if (!b.x26Seen) {
+            b.x26Seen = true
+            for (i in b.g2.indices) b.g2[i] = null
+            for (i in b.dia.indices) b.dia[i] = null   // MXT1
+        }
         if (b.x26Stop) return
         if (dc != b.x26Next) b.x26Row = -1          // a packet was lost: wait for the next row address
         b.x26Next = dc + 1
@@ -311,6 +335,14 @@ class TeletextDecoder {
             } else if (mode == 0x0F && data >= 0x20 && b.x26Row in 0..24) {
                 val r = b.g2[b.x26Row] ?: ByteArray(40).also { b.g2[b.x26Row] = it }
                 r[addr] = data.toByte()
+                b.dia[b.x26Row]?.set(addr, '\u0000')   // MXT1: the later triplet wins
+                b.dirty = true
+            } else if (mode >= 0x10 && data >= 0x20 && b.x26Row in 0..24) {
+                // MXT1: G0 character with a diacritical mark
+                val r = b.dia[b.x26Row] ?: CharArray(40).also { b.dia[b.x26Row] = it }
+                r[addr] = TeletextCharset.composed(mode - 0x10, data)
+                b.g2[b.x26Row]?.set(addr, 0)
+                b.dirty = true
             }
         }
     }
@@ -341,9 +373,10 @@ class TeletextDecoder {
         building[idx] = null
         val charset = charsetOf(idx, b)   // M808: shared with flushSubtitles
         // M810: the second G0 set and the G2 characters travel with the page
-        val second = if (b.x28Second >= 0) b.x28Second else magSecond[idx]
+        val second = secondOf(idx, b)
         val g2 = if (b.g2.any { it != null }) b.g2 else null
-        val pg = Page(b.number, b.subpage, b.rows, b.rowPresent, charset, b.flags, b.links, now(), second, g2)
+        val dia = if (b.dia.any { it != null }) b.dia else null   // MXT1
+        val pg = Page(b.number, b.subpage, b.rows, b.rowPresent, charset, b.flags, b.links, now(), second, g2, dia)
         // M808: a subtitle page closed by a header inside the same PES packet (not flushed yet)
         if (b.dirty && pg.isSubtitle) { b.dirty = false; onSubtitlePage?.invoke(pg) }
         val slot = pages[b.number]
@@ -427,7 +460,7 @@ object TeletextRenderer {
         var skipNext = false
         for (r in 0 until 25) {
             if (skipNext) { out[r] = null; skipNext = false; continue }
-            val cells = renderRow(page.rows[r], page.charset, reveal, page.g2?.get(r), page.secondSet)   // M810
+            val cells = renderRow(page.rows[r], page.charset, reveal, page.g2?.get(r), page.secondSet, page.dia?.get(r))   // M810, MXT1
             out[r] = cells
             if (cells.any { it.doubleHeight }) skipNext = true
         }
@@ -435,16 +468,19 @@ object TeletextRenderer {
     }
 
     /**
-     * M810: [g2] = the row's X/26 G2 characters (0 = none), used only when the designation has the
-     * Arabic G2 set; [secondSet] = the designated second G0 set (-1 = none), used only when the
-     * default G0 set is Arabic (ESC then switches between Arabic and Latin).
+     * M810: [g2] = the row's X/26 G2 characters (0 = none), used when the designation has the Arabic
+     * G2 set (MXT1: or the Latin G2 set); [secondSet] = the designated second G0 set (-1 = none), used
+     * only when the default G0 set is Arabic (ESC then switches between Arabic and Latin).
+     * MXT1: [dia] = the row's X/26 G0 characters with a diacritical mark ('\u0000' = none), shown
+     * wherever the cell's G0 set is a Latin one.
      */
     fun renderRow(
-        row: ByteArray, charset: Int, reveal: Boolean, g2: ByteArray? = null, secondSet: Int = -1
+        row: ByteArray, charset: Int, reveal: Boolean, g2: ByteArray? = null, secondSet: Int = -1,
+        dia: CharArray? = null
     ): Array<TeletextCell> {
-        // M810: the other scripts keep the behaviour they had — ESC and G2 are evaluated only for Arabic
+        // M810: the other scripts keep the behaviour they had — ESC is evaluated only for Arabic
         val arabicG0 = TeletextCharset.isArabicG0(charset)
-        val g2Row = if (g2 != null && TeletextCharset.hasArabicG2(charset)) g2 else null
+        val g2Row = if (g2 != null && TeletextCharset.g2Kind(charset) != TeletextCharset.G2_NONE) g2 else null
         val altSet = if (arabicG0) TeletextCharset.secondG0(charset, secondSet) else charset
         var alt = false
         var arabic = false
@@ -485,9 +521,10 @@ object TeletextRenderer {
                 continue
             }
             // M810: a G2 character addressed to this cell by X/26 replaces the Level 1 character
-            val g = if (g2Row != null) g2Row[i].toInt() and 0x7F else 0
-            if (g >= 0x20) {
-                val gc = if (conceal && !reveal) ' ' else TeletextCharset.arabicG2(g)
+            // MXT1: so does a G0 character with a diacritical mark (Latin sets only)
+            val xc = x26Char(g2Row, dia, if (alt) altSet else charset, charset, i)
+            if (xc != '\u0000') {
+                val gc = if (conceal && !reveal) ' ' else xc
                 if (TeletextCharset.isArabic(gc)) arabic = true
                 cells.add(TeletextCell(gc, fg, bg, -1, false, dbl, conceal && !reveal, flash))
                 continue
@@ -503,6 +540,26 @@ object TeletextRenderer {
         }
         if (arabic) shapeArabic(cells)   // M810
         return cells.toTypedArray()
+    }
+
+    /**
+     * MXT1: the character X/26 puts into column [i] of a row, '\u0000' = none (the Level 1 character
+     * stays). [g2] = the row's G2 codes (0 = none), [dia] = its composed G0 characters with a
+     * diacritical mark; [cellSet] = the G0 set in force at the cell (ESC may have switched it),
+     * [pageSet] = the page designation (it selects the G2 set). Shared with [TeletextSubtitles].
+     */
+    fun x26Char(g2: ByteArray?, dia: CharArray?, cellSet: Int, pageSet: Int, i: Int): Char {
+        val g = if (g2 != null) g2[i].toInt() and 0x7F else 0
+        if (g >= 0x20) {
+            return when (TeletextCharset.g2Kind(pageSet)) {
+                TeletextCharset.G2_ARABIC -> TeletextCharset.arabicG2(g)
+                TeletextCharset.G2_LATIN -> TeletextCharset.latinG2(g)
+                else -> '\u0000'
+            }
+        }
+        val d = if (dia != null) dia[i] else '\u0000'
+        if (d != '\u0000' && TeletextCharset.isLatinG0(cellSet)) return d
+        return '\u0000'
     }
 
     /** M810: contextual letter forms of the row, see [TeletextCharset.shapeArabic]. */
@@ -656,6 +713,67 @@ object TeletextCharset {
      * two-language decoders for these regions behave.
      */
     fun secondG0(set: Int, second: Int): Int = if (second >= 0) second and 0x7F else set and 0x78
+
+    /** MXT1: which G2 set the designation uses (table 32) — only the Arabic and the Latin one are known. */
+    const val G2_NONE = 0
+    const val G2_LATIN = 1
+    const val G2_ARABIC = 2
+    fun g2Kind(set: Int): Int = when {
+        hasArabicG2(set) -> G2_ARABIC
+        resolve(set) < 100 -> G2_LATIN      // every Latin G0 designation pairs with the Latin G2 set
+        else -> G2_NONE                     // Cyrillic / Greek G2 are not implemented
+    }
+
+    /** MXT1: is the G0 set of this designation a Latin one (any national option)? */
+    fun isLatinG0(set: Int): Boolean = resolve(set) < 100
+
+    // MXT1: Latin G2 (EN 300 706 table 36), 0x20..0x7F. Column 4 (0x41..0x4F) holds the 15
+    // diacritical marks as spacing characters; X/26 modes 0x11..0x1F refer to them by number.
+    private const val LATIN_G2 =
+        "\u00A0¡¢£\$¥#§¤\u2018\u201C«←↑→↓" +
+        "°±²³×µ¶·÷\u2019\u201D»¼½¾¿" +
+        " `´ˆ˜¯˘˙¨.˚¸_˝˛ˇ" +
+        "\u2015¹®©™♪₠‰α   ⅛⅜⅝⅞" +
+        "ΩÆĐªĦ ĲĿŁØŒºÞŦŊŉ" +
+        "ĸæđðħıĳŀłøœßþŧŋ "
+
+    /** MXT1: a character of the Latin G2 set (X/26, mode 0x0F). */
+    fun latinG2(c: Int): Char = if (c < 0x20 || c > 0x7F) ' ' else LATIN_G2[c - 0x20]
+
+    // MXT1: G0 character + diacritical mark (X/26 modes 0x11..0x1F) → the precomposed letter. Index =
+    // the diacritic number (G2 column 4): 1 grave, 2 acute, 3 circumflex, 4 tilde, 5 macron, 6 breve,
+    // 7 dot above, 8 diaeresis, 9 dot below, 10 ring, 11 cedilla, 12 underline, 13 double acute,
+    // 14 ogonek, 15 caron. Generated as the NFC composition of letter + combining mark (only the
+    // combinations Unicode has as one character; anything else keeps the bare letter).
+    private val DIA_BASE = arrayOf(
+        "", "AEINOUWYaeinouwy", "ACEGIKLMNOPRSUWYZacegiklmnoprsuwyz", "ACEGHIJOSUWYZaceghijosuwyz",
+        "AEINOUVYaeinouvy", "AEGIOUYaegiouy", "AEGIOUaegiou",
+        "ABCDEFGHIMNOPRSTWXYZabcdefghmnoprstwxyz", "AEHIOUWXYaehiotuwxy",
+        "ABDEHIKLMNORSTUVWYZabdehiklmnorstuvwyz", "AUauwy", "CDEGHKLNRSTcdeghklnrst", "",
+        "OUou", "AEIOUaeiou", "ACDEGHIKLNORSTUZacdeghijklnorstuz"
+    )
+    private val DIA_COMPOSED = arrayOf(
+        "", "ÀÈÌǸÒÙẀỲàèìǹòùẁỳ", "ÁĆÉǴÍḰĹḾŃÓṔŔŚÚẂÝŹáćéǵíḱĺḿńóṕŕśúẃýź", "ÂĈÊĜĤÎĴÔŜÛŴŶẐâĉêĝĥîĵôŝûŵŷẑ",
+        "ÃẼĨÑÕŨṼỸãẽĩñõũṽỹ", "ĀĒḠĪŌŪȲāēḡīōūȳ", "ĂĔĞĬŎŬăĕğĭŏŭ",
+        "ȦḂĊḊĖḞĠḢİṀṄȮṖṘṠṪẆẊẎŻȧḃċḋėḟġḣṁṅȯṗṙṡṫẇẋẏż", "ÄËḦÏÖÜẄẌŸäëḧïöẗüẅẍÿ",
+        "ẠḄḌẸḤỊḲḶṂṆỌṚṢṬỤṾẈỴẒạḅḍẹḥịḳḷṃṇọṛṣṭụṿẉỵẓ", "ÅŮåůẘẙ", "ÇḐȨĢḨĶĻŅŖŞŢçḑȩģḩķļņŗşţ", "",
+        "ŐŰőű", "ĄĘĮǪŲąęįǫų", "ǍČĎĚǦȞǏǨĽŇǑŘŠŤǓŽǎčďěǧȟǐǰǩľňǒřšťǔž"
+    )
+
+    /**
+     * MXT1: X/26 "G0 character with diacritical mark": [diacritic] 0..15 (mode − 0x10), [c] = the
+     * code in the basic Latin G0 set (no national option — EN 300 706 12.3.4). Mode 0x10 with data
+     * 0x2A is the "@" character (the table's own exception).
+     */
+    fun composed(diacritic: Int, c: Int): Char {
+        if (c < 0x20 || c > 0x7F) return ' '
+        if (c == 0x7F) return '█'
+        if (diacritic == 0 && c == 0x2A) return '@'
+        val base = c.toChar()
+        if (diacritic !in 1..15) return base
+        val idx = DIA_BASE[diacritic].indexOf(base)
+        return if (idx >= 0) DIA_COMPOSED[diacritic][idx] else base
+    }
 
     /** M810: a character of the Arabic G2 set (X/26, mode 0x0F). */
     fun arabicG2(c: Int): Char = if (c < 0x20 || c > 0x7F) ' ' else ARABIC_G2[c - 0x20]

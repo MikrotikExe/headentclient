@@ -45,6 +45,8 @@ internal class StreamOpener(
         fun teletextSetHtspAvailable(available: Boolean)
         /** M808: [targetMs] = the packet's time on the player's timeline (teletext subtitles). */
         fun teletextFeedHtsp(es: ByteArray, off: Int, len: Int, targetMs: Long)   // M833: a slice of the HTSP message
+        /** MXT3: a TELETEXT track other than the first one (only its subtitle pages are used). */
+        fun teletextFeedHtspExtra(es: ByteArray, off: Int, len: Int, targetMs: Long) {}
         /** M713: live HTTP through the feeder — teletext is read from the same stream. */
         fun teletextAttachFeeder(feeder: HttpTsFeeder)
         fun subtitlePage(page: sk.tvhclient.shared.htsp.DvbSubtitleDecoder.DecodedPage, ms: Long)
@@ -245,6 +247,8 @@ internal class StreamOpener(
             hooks.resetTeletext()
             feeder.onTeletextAvailable = { a -> hooks.teletextSetHtspAvailable(a) }
             feeder.onTeletext = { es, off, len, ms -> hooks.teletextFeedHtsp(es, off, len, ms) }   // M808: + the time
+            feeder.onTeletextExtra = { es, off, len, ms -> hooks.teletextFeedHtspExtra(es, off, len, ms) }   // MXT3
+            feeder.onSubsDiag = { msg -> CrashLogger.info(ctx, "Subs", msg) }   // MXT3
             feeder.onWaitingForTuner = { hooks.onWaitingForTuner() }   // M715
             feeder.onVideoCodec = { c, h, f -> hooks.onVideoCodec(c, h, f) }  // M722 / M730 / M758
             feeder.onSourceInfo = { si -> hooks.onSourceInfo(si) }      // M724

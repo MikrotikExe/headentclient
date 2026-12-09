@@ -182,10 +182,12 @@ class TeletextArabicTest {
         g2[0] = 0x54; g2[1] = 0x56                           // "TV" from the Arabic G2 set
         val cells = render(row(3, 0x43, 0x46, 0x44, 0x63), g2 = g2)
         assertEquals("TV \uFE8F\uFE8E\uFE98\uFEDB", text(cells, 0, 7))
-        // G2 characters are not applied to designations with another G2 set
-        val latin = render(row(0, 0x41), set = 0x06, g2 = g2)
-        assertEquals('A', latin[0].ch)
-        assertEquals(' ', latin[1].ch)
+        // G2 characters are not applied to designations with a G2 set that is not implemented
+        // (MXT1: a Latin designation now takes them from the Latin G2 set — 0x54 = ™)
+        val cyr = render(row(0, 0x41), set = 0x24, g2 = g2)
+        assertEquals(TeletextCharset.g0(0x41, 0x24), cyr[0].ch)
+        assertEquals(' ', cyr[1].ch)
+        assertEquals('™', render(row(0, 0x41), set = 0x06, g2 = g2)[0].ch)
     }
 
     // ------------------------------------------------------------------ the whole decoder

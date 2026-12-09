@@ -13,8 +13,13 @@ package sk.tvhclient.shared.subs
  * "turn subtitles on automatically" the first available language of the priority list -> off.
  */
 object SubtitleChoice {
-    /** One subtitle track of the stream. [lang] = ISO 639-1 if known, otherwise the raw code or null. */
-    data class Track(val id: Int, val lang: String?, val name: String, val cc: Boolean = false)
+    /**
+     * One subtitle track of the stream. [lang] = ISO 639-1 if known, otherwise the raw code or null.
+     * MXT2: [teletext] = libVLC's own teletext track (the whole teletext drawn over the picture —
+     * page 100 unless the stream names a subtitle page); it is never chosen automatically or by
+     * language, only by its name after the user picked it.
+     */
+    data class Track(val id: Int, val lang: String?, val name: String, val cc: Boolean = false, val teletext: Boolean = false)
 
     sealed class Decision {
         /** Subtitles off. */
@@ -31,6 +36,7 @@ object SubtitleChoice {
     fun valueFor(track: Track?): String = when {
         track == null -> OFF
         track.cc -> "cc:" + track.name
+        track.teletext -> "n:" + track.name   // MXT2: a language would bring back the DVB track instead
         !track.lang.isNullOrBlank() -> "l:" + track.lang.lowercase()
         else -> "n:" + track.name
     }
@@ -67,7 +73,7 @@ object SubtitleChoice {
             r == OFF -> return Decision.Off
             r.startsWith("l:") -> {
                 val code = r.substring(2)
-                return tracks.firstOrNull { !it.cc && matches(it, code) }?.let { Decision.Pick(it.id) } ?: Decision.Keep
+                return tracks.firstOrNull { !it.cc && !it.teletext && matches(it, code) }?.let { Decision.Pick(it.id) } ?: Decision.Keep
             }
             r.startsWith("n:") -> {
                 val name = r.substring(2)
@@ -82,9 +88,20 @@ object SubtitleChoice {
         if (!autoOn) return Decision.Off
         for (code in langs) {
             if (code.isBlank()) continue
-            tracks.firstOrNull { !it.cc && matches(it, code) }?.let { return Decision.Pick(it.id) }
+            tracks.firstOrNull { !it.cc && !it.teletext && matches(it, code) }?.let { return Decision.Pick(it.id) }
         }
         return Decision.Off
+    }
+
+    // MXT2: libVLC names its teletext track after the ES description ("Teletext", "Teletext subtitles")
+    // and translates it with the device language; the codec description is translated the same way.
+    private val teletextWords = listOf("teletext", "telx", "videotext", "télétexte", "teletexto", "televideo", "telegazeta", "teletekst", "text-tv", "tekst-tv")
+
+    /** MXT2: does a libVLC track name or codec description denote a teletext track? */
+    fun isTeletextName(s: String?): Boolean {
+        if (s.isNullOrBlank()) return false
+        val l = s.lowercase()
+        return teletextWords.any { l.contains(it) }
     }
 
     private val episodeTail = Regex("""\s*[(\[]\s*\d+\s*(/\s*\d+)?\s*[)\]]\s*$""")

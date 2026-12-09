@@ -101,6 +101,10 @@ class HtspTsFeeder(
         private set
     /** M552: teletext PES payload for TeletextSession. M808: + its time on the player's timeline (ms; TeletextSubtitles.NO_TIME = unknown). */
     @Volatile var onTeletext: ((ByteArray, Int, Int, Long) -> Unit)? = null   // M833: a slice (array, offset, length), valid as long as it is held
+    /** MXT3: the PES payload of a TELETEXT track other than the first (for its subtitle pages), as [onTeletext]. */
+    @Volatile var onTeletextExtra: ((ByteArray, Int, Int, Long) -> Unit)? = null
+    /** MXT3: diagnostic lines about the channel's teletext / subtitle streams (feeder thread). */
+    @Volatile var onSubsDiag: ((String) -> Unit)? = null
     /** M808: the languages of the channel's teletext subtitle pages (TEXTSUB streams of subscriptionStart). */
     @Volatile var teletextSubLangs: List<String> = emptyList()
         private set
@@ -378,6 +382,8 @@ class HtspTsFeeder(
                     },
                     onTeletext = { es, off, len, ms -> onTeletext?.invoke(es, off, len, ms) },   // M808: + the time
                     onTeletextSubLangs = { l -> teletextSubLangs = l },   // M808
+                    onTeletextExtra = { es, off, len, ms -> onTeletextExtra?.invoke(es, off, len, ms) },   // MXT3
+                    onSubsDiag = { msg -> onSubsDiag?.invoke(msg) },   // MXT3
                     // M714: no free tuner before the start -> end with the reason (the server would
                     // keep retrying silently and the player would wait on a black screen)
                     onSubStatus = { _, err ->
@@ -448,6 +454,7 @@ class HtspTsFeeder(
         // subscription could otherwise write the codec memo / source info of the NEXT channel
         onVideoCodec = null; onSourceInfo = null; onSignal = null; onSubtitleStreams = null; onDiag = null; onServerDrops = null; onSkipEvent = null
         onTeletextAvailable = null; onTeletext = null; onSubtitlePage = null; onWaitingForTuner = null
+        onTeletextExtra = null; onSubsDiag = null   // MXT3
         job?.cancel()
         job = null
         // M481: terminate the writer thread WITHOUT blocking.

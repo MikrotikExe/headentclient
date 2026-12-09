@@ -383,6 +383,7 @@ class PlayerActivity : ComponentActivity() {
                 override fun resetTeletext() { closeTeletext(); teletext.reset() }   // M552/M553
                 override fun teletextSetHtspAvailable(available: Boolean) { teletext.setHtspAvailable(available) }
                 override fun teletextFeedHtsp(es: ByteArray, off: Int, len: Int, targetMs: Long) { teletext.feedHtsp(es, off, len, targetMs) }   // M808: + the time
+                override fun teletextFeedHtspExtra(es: ByteArray, off: Int, len: Int, targetMs: Long) { teletext.feedHtspExtra(es, off, len, targetMs) }   // MXT3
                 override fun teletextAttachFeeder(feeder: HttpTsFeeder) { teletext.attachFeeder(feeder) }   // M713
                 override fun subtitlePage(page: sk.tvhclient.shared.htsp.DvbSubtitleDecoder.DecodedPage, ms: Long) { subOverlay?.onPage(page, ms) }
                 override fun subtitleReset() { subOverlay?.reset() }

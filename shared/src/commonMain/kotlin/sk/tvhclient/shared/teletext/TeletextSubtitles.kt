@@ -78,13 +78,16 @@ object TeletextSubtitles {
             val row = page.rows[r]
             val dbl = row.any { val c = it.toInt() and 0x7F; c == 0x0D || c == 0x0F }
             if (dbl) skip = true
-            val segs = extractRow(row, page.charset, boxed)
+            val segs = extractRow(row, page.charset, boxed, page.g2?.get(r), page.dia?.get(r))   // MXT1
             if (segs.isNotEmpty()) lines.add(Line(r, dbl, segs))
         }
         return Cue(page.number, lines)
     }
 
-    private fun extractRow(row: ByteArray, charset: Int, boxed: Boolean): List<Segment> {
+    /** MXT1: [g2] / [dia] = the row's X/26 characters (see [TeletextDecoder.Page]), they replace the Level 1 ones. */
+    private fun extractRow(
+        row: ByteArray, charset: Int, boxed: Boolean, g2: ByteArray? = null, dia: CharArray? = null
+    ): List<Segment> {
         val ch = CharArray(40) { ' ' }
         val col = IntArray(40) { 7 }
         var fg = 7
@@ -102,7 +105,15 @@ object TeletextSubtitles {
                 }
                 continue
             }
-            if (!box || c == 0x7F) continue
+            if (!box) continue
+            // MXT1: an accented letter (or a G2 character) addressed to this cell by X/26
+            val xc = TeletextRenderer.x26Char(g2, dia, charset, charset, i)
+            if (xc != '\u0000') {
+                ch[i] = xc
+                col[i] = if (fg == 0) 7 else fg
+                continue
+            }
+            if (c == 0x7F) continue
             // mosaic graphics are not text; capital letters stay letters even in mosaic mode
             if (mosaic && c !in 0x40..0x5F) continue
             ch[i] = TeletextCharset.g0(c, charset)

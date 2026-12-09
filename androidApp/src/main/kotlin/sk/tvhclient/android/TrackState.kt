@@ -190,11 +190,13 @@ internal class TrackState(
     private fun vlcSubTracks(mp: MediaPlayer): List<sk.tvhclient.shared.subs.SubtitleChoice.Track> {
         val descs = runCatching { mp.spuTracks }.getOrNull() ?: return emptyList()
         val langs = mp.trackLanguages()
+        val ttx = mp.teletextTrackIds()   // MXT2
         return descs.filter { it.id >= 0 }.map { d ->
             val name = d.name ?: ""
             sk.tvhclient.shared.subs.SubtitleChoice.Track(
                 d.id, iso639to1(langs[d.id]) ?: langs[d.id]?.lowercase()?.ifBlank { null }, name,
-                cc = name.contains("caption", ignoreCase = true)
+                cc = name.contains("caption", ignoreCase = true),
+                teletext = d.id in ttx || sk.tvhclient.shared.subs.SubtitleChoice.isTeletextName(name)
             )
         }
     }
@@ -207,10 +209,17 @@ internal class TrackState(
     fun applyPendingSpuRestore(htspStream: Boolean, @Suppress("UNUSED_PARAMETER") seekable: Boolean) {
         if (htspStream) return
         val mp = player() ?: return
-        when (val d = decideSubtitles(vlcSubTracks(mp))) {
+        val tracks = vlcSubTracks(mp)
+        when (val d = decideSubtitles(tracks)) {
             is sk.tvhclient.shared.subs.SubtitleChoice.Decision.Pick -> if (mp.spuTrack != d.id) mp.spuTrack = d.id
             sk.tvhclient.shared.subs.SubtitleChoice.Decision.Off -> if (mp.spuTrack != -1) mp.spuTrack = -1
-            sk.tvhclient.shared.subs.SubtitleChoice.Decision.Keep -> {}
+            sk.tvhclient.shared.subs.SubtitleChoice.Decision.Keep -> {
+                // MXT2: libVLC selects its teletext track on its own (seen on Czech public channels:
+                // the whole page 100 drawn over the picture). Only a pick by hand (remembered by its
+                // name, so the decision above returns Pick for it) may keep it.
+                val cur = mp.spuTrack
+                if (cur >= 0 && tracks.any { it.id == cur && it.teletext }) mp.spuTrack = -1
+            }
         }
     }
 
@@ -317,6 +326,27 @@ internal class TrackState(
         const val SYNC_DESIRED_SPU = 4
         private const val SYNC_DELAY_MS = 100L
     }
+}
+
+/**
+ * MXT2: ids of the libVLC subtitle tracks whose codec is teletext (libVLC-Android reports the codec
+ * description, possibly translated, or the fourcc "telx" — see [sk.tvhclient.shared.subs.SubtitleChoice.isTeletextName]).
+ */
+internal fun MediaPlayer.teletextTrackIds(): Set<Int> {
+    val out = HashSet<Int>()
+    val m = media ?: return out
+    try {
+        val count = m.trackCount
+        for (i in 0 until count) {
+            val t = m.getTrack(i) ?: continue
+            if (t.type != org.videolan.libvlc.interfaces.IMedia.Track.Type.Text) continue
+            if (sk.tvhclient.shared.subs.SubtitleChoice.isTeletextName(t.codec)) out.add(t.id)
+        }
+    } catch (_: Throwable) {
+    } finally {
+        runCatching { m.release() }
+    }
+    return out
 }
 
 /**

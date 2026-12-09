@@ -57,6 +57,14 @@ class TeletextSession(private val ctx: Context) {
     private var httpJob: Job? = null
     private var mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
 
+    /**
+     * MXT3: the TELETEXT tracks after the first one (HTSP) — only their subtitle pages are used, and
+     * only those the first track does not carry (the page view keeps showing the first track).
+     */
+    private val extraDecoder = TeletextDecoder().also { it.now = { System.currentTimeMillis() } }
+    /** MXT3: subtitle pages seen on the first track; the extra tracks' copies of them are ignored (decoder thread). */
+    @Volatile private var primarySubPages: Set<Int> = emptySet()
+
     init {
         decoder.onPageUpdated = { _ ->
             // M567 (audit): the diagnostic log of the first page was removed — in normal operation
@@ -67,7 +75,8 @@ class TeletextSession(private val ctx: Context) {
                 mainHandler.post { pageVersion.value++ ; if (!availableState.value) availableState.value = true }
             }
         }
-        decoder.onSubtitlePage = { pg -> onSubtitlePage(pg) }   // M808
+        decoder.onSubtitlePage = { pg -> onSubtitlePage(pg, false) }   // M808
+        extraDecoder.onSubtitlePage = { pg -> onSubtitlePage(pg, true) }   // MXT3
     }
 
     // ---- M808: teletext subtitles ----
@@ -95,10 +104,17 @@ class TeletextSession(private val ctx: Context) {
         lastCueEmpty = false
     }
 
-    private fun onSubtitlePage(pg: TeletextDecoder.Page) {
+    private fun onSubtitlePage(pg: TeletextDecoder.Page, extra: Boolean) {
         val n = pg.number
         if (!TeletextSubtitles.isSubtitlePageNumber(n)) return
+        if (!extra) {
+            if (n !in primarySubPages) primarySubPages = primarySubPages + n
+        } else if (n in primarySubPages) {
+            return
+        }
         if (n !in seenSubPages) {
+            // MXT3: which track a subtitle page came from (diagnostics: "page 888 never arrived")
+            CrashLogger.info(ctx, "Subs", "teletext subtitle page ${TeletextSubtitles.pageLabel(n)} found on the ${if (extra) "second (or later)" else "first"} TELETEXT track")
             val all = seenSubPages + n
             seenSubPages = all
             val list = TeletextSubtitles.sortPages(all)
@@ -127,6 +143,8 @@ class TeletextSession(private val ctx: Context) {
         subGen++
         subPage = -1
         seenSubPages = emptySet()
+        primarySubPages = emptySet()   // MXT3
+        extraDecoder.clear()
         feedMs = TeletextSubtitles.NO_TIME
         subPagesState.value = emptyList()
         decoder.clear()
@@ -143,6 +161,12 @@ class TeletextSession(private val ctx: Context) {
     fun feedHtsp(payload: ByteArray, off: Int, len: Int, targetMs: Long = TeletextSubtitles.NO_TIME) {   // M833: a slice
         feedMs = targetMs
         decoder.feedPes(payload, off, len)
+    }
+
+    /** MXT3: a TELETEXT track other than the first — fed to [extraDecoder] for its subtitle pages. */
+    fun feedHtspExtra(payload: ByteArray, off: Int, len: Int, targetMs: Long = TeletextSubtitles.NO_TIME) {
+        feedMs = targetMs
+        extraDecoder.feedPes(payload, off, len)
     }
 
     // ---- HTTP: the player's own stream (M713) ----

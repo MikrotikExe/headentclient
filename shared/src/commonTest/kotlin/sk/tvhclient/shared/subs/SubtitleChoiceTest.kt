@@ -70,4 +70,31 @@ class SubtitleChoiceTest {
         assertNull(SubtitleChoice.titleKey("  "))
         assertNull(SubtitleChoice.titleKey(null))
     }
+
+    // MXT2: libVLC's own teletext track (HTTP streams) is never picked automatically or by language
+    private val vlcTtx = Track(7, "cs", "Teletext - [Czech]", teletext = true)
+    private val vlcDvb = Track(8, "cs", "DVB subtitles: hearing impaired - [Czech]")
+
+    @Test fun vlcTeletextTrackIsNeverAutoSelected() {
+        assertEquals(Decision.Pick(8), d(null, auto = true, langs = listOf("cs"), tracks = listOf(vlcTtx, vlcDvb)))
+        assertEquals(Decision.Off, d(null, auto = true, langs = listOf("cs"), tracks = listOf(vlcTtx)))
+        assertEquals(Decision.Pick(8), d("l:cs", tracks = listOf(vlcTtx, vlcDvb)))
+        assertEquals(Decision.Keep, d("l:cs", tracks = listOf(vlcTtx)))
+        assertEquals(Decision.Off, d(null, auto = false, tracks = listOf(vlcTtx, vlcDvb)))
+    }
+
+    @Test fun vlcTeletextTrackPickedByHandIsKeptByName() {
+        val v = SubtitleChoice.valueFor(vlcTtx)
+        assertEquals("n:Teletext - [Czech]", v)
+        assertEquals(Decision.Pick(7), d(v, tracks = listOf(vlcTtx, vlcDvb)))
+        assertEquals("l:cs", SubtitleChoice.valueFor(vlcDvb))
+    }
+
+    @Test fun teletextNames() {
+        assertEquals(true, SubtitleChoice.isTeletextName("Teletext - [Czech]"))
+        assertEquals(true, SubtitleChoice.isTeletextName("Teletext subtitles"))
+        assertEquals(true, SubtitleChoice.isTeletextName("Videotext - [Deutsch]"))
+        assertEquals(false, SubtitleChoice.isTeletextName("DVB subtitles: hearing impaired - [Czech]"))
+        assertEquals(false, SubtitleChoice.isTeletextName(null))
+    }
 }

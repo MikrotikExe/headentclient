@@ -146,6 +146,48 @@ class HtspSubscription internal constructor(
         const val SKIP_CONFIRM_TIMEOUT_MS = 2000L
         val VIDEO_TYPES = setOf("MPEG2VIDEO", "H264", "HEVC", "VP8", "VP9", "AV1", "MPEG4VIDEO", "THEORA")
         val TUNER_LOST = setOf("subscriptionOverridden", "noFreeAdapter")
+
+        /** MXT3: the stream types logged by [subtitleStreamsDiag]. */
+        private val SUB_TYPES = setOf("TELETEXT", "TEXTSUB", "DVBSUB")
+
+        /**
+         * MXT3: one diagnostic line about the teletext / subtitle streams of a subscriptionStart
+         * ([streams] = its "streams" list): every field the server sent for them, so a device log
+         * shows what arrives (page numbers, ids…). null = the channel has none.
+         */
+        fun subtitleStreamsDiag(streams: List<Any?>): String? {
+            val parts = ArrayList<String>()
+            for (it in streams) {
+                val sm = it as? Map<*, *> ?: continue
+                val typ = sm["type"] as? String ?: continue
+                if (typ !in SUB_TYPES) continue
+                val sb = StringBuilder()
+                sb.append(typ).append(" idx=").append(sm["index"] ?: "?")
+                val keys = sm.keys.mapNotNull { k -> k as? String }.filter { k -> k != "type" && k != "index" }.sorted()
+                for (k in keys) {
+                    val v = sm[k]
+                    sb.append(' ').append(k).append('=').append(if (v is Htsmsg.Bin) "bin(${v.length})" else v.toString())
+                }
+                parts.add(sb.toString())
+            }
+            return if (parts.isEmpty()) null else parts.joinToString("; ")
+        }
+
+        /** MXT3: a TEXTSUB payload as a short single-line sample for the log (UTF-8, NUL and line breaks shown). */
+        fun textSubSample(buf: ByteArray, off: Int, len: Int, max: Int = 120): String {
+            val t = buf.decodeToString(off, off + len)
+            val sb = StringBuilder()
+            for (ch in t) {
+                when {
+                    ch == '\n' -> sb.append(" | ")
+                    ch == '\u0000' -> sb.append("\\0")
+                    ch < ' ' -> sb.append('?')
+                    else -> sb.append(ch)
+                }
+                if (sb.length >= max) { sb.append('…'); break }
+            }
+            return sb.toString()
+        }
     }
 
     /** subscriptionSpeed: 0 = pause, 100 = normal (positive FF, negative RW). */
@@ -214,9 +256,21 @@ class HtspSubscription internal constructor(
          * this subscription so far (its queue was full: B first, then P, then everything) and the
          * bytes waiting in its queue.
          */
-        onQueueStatus: (bDrops: Long, pDrops: Long, iDrops: Long, queuedBytes: Long) -> Unit = { _, _, _, _ -> }
+        onQueueStatus: (bDrops: Long, pDrops: Long, iDrops: Long, queuedBytes: Long) -> Unit = { _, _, _, _ -> },
+        /**
+         * MXT3: a TELETEXT stream other than the first one (the first goes to [onTeletext]) — the same
+         * slice and time; the app reads only its subtitle pages (a broadcaster may carry them on a
+         * separate teletext PID).
+         */
+        onTeletextExtra: (ByteArray, Int, Int, Long) -> Unit = { _, _, _, _ -> },
+        /** MXT3: diagnostic lines about the teletext / subtitle streams (once per change of the stream list, first TEXTSUB packets). */
+        onSubsDiag: (String) -> Unit = {}
     ) {
         var teletextEs = -1   // M552
+        var teletextExtra: Set<Int> = emptySet()   // MXT3: the other TELETEXT streams
+        var textSubEs: Set<Int> = emptySet()       // MXT3: TEXTSUB streams (logged, not shown yet)
+        val textSubLogged = HashSet<Int>()         // MXT3: "first packet" logged (index), "first text" logged (-1 - index)
+        var lastSubsDiag: String? = null
         var lastAvPts: Long? = null   // M808: the pts of the picture (sound on radio) muxed last
         var waitingForTuner = false   // M715
         try {
@@ -245,7 +299,13 @@ class HtspSubscription internal constructor(
                             TsMuxer.Stream(idx, typ, lang, comp, anc, ch, sri)
                         }
                         // M552: teletext — the first track of type TELETEXT
-                        teletextEs = streams.firstOrNull { it.type == "TELETEXT" }?.index ?: -1
+                        val ttxAll = streams.filter { it.type == "TELETEXT" }.map { it.index }
+                        teletextEs = ttxAll.firstOrNull() ?: -1
+                        teletextExtra = ttxAll.drop(1).toSet()   // MXT3
+                        textSubEs = streams.filter { it.type == "TEXTSUB" }.map { it.index }.toSet()
+                        subtitleStreamsDiag(sl)?.let { d ->   // MXT3: once per stream list
+                            if (d != lastSubsDiag) { lastSubsDiag = d; onSubsDiag("subscriptionStart: $d") }
+                        }
                         hasVideo = streams.any { it.type in VIDEO_TYPES }   // M715
                         videoEs = streams.firstOrNull { it.type in VIDEO_TYPES }?.index ?: -1
                         onTeletextAvailable(teletextEs >= 0)
@@ -282,6 +342,28 @@ class HtspSubscription internal constructor(
                         val streamIdx = (m["stream"] as? Long)?.toInt() ?: continue
                         val pts = m["pts"] as? Long
                         val dts = m["dts"] as? Long
+                        if (streamIdx in textSubEs) {
+                            // MXT3: Tvheadend's own decoding of a teletext subtitle page (UTF-8 text,
+                            // empty = clear). Not shown yet — the first packet and the first text of
+                            // each stream go to the log so a device test shows the real payload.
+                            val empty = esBin.length <= 1
+                            val key = if (empty) streamIdx else -1 - streamIdx
+                            if (textSubLogged.add(key)) {
+                                onSubsDiag("TEXTSUB idx=$streamIdx ${if (empty) "first packet" else "first text"}: len=${esBin.length} pts=$pts " +
+                                    "duration=${m["duration"]} \"${textSubSample(esBin.data, esBin.offset, esBin.length)}\"")
+                            }
+                            continue
+                        }
+                        if (streamIdx in teletextExtra) {   // MXT3: as below, for the subtitle pages only
+                            val ttxMs = if (skipDropping || cleanSkipPending) {
+                                lastAvPts = null
+                                sk.tvhclient.shared.teletext.TeletextSubtitles.NO_TIME
+                            } else {
+                                sk.tvhclient.shared.teletext.TeletextSubtitles.targetMs(pts, lastAvPts, mx.timelineOriginPts())
+                            }
+                            onTeletextExtra(esBin.data, esBin.offset, esBin.length, ttxMs)
+                            continue
+                        }
                         if (streamIdx == teletextEs) {   // M552
                             // M808: the time for teletext subtitles; none while the old position of a
                             // jump is being dropped (as the DVB subtitles below, M804)
