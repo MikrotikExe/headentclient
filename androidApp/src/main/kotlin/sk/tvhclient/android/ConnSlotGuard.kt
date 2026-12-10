@@ -34,6 +34,10 @@ object ConnSlotGuard {
     private const val SCREEN_OFF_SETTLE_MS = 1_000L
     /** MXC1: the second look at the HTTP pool after a close. */
     private const val EVICT_AGAIN_MS = 3_000L
+    /** MXC2: an unchanged background decision is logged again after this. */
+    private const val DECISION_RELOG_MS = 300_000L
+    private var lastDecision: String? = null
+    private var lastDecisionAt = 0L
 
     private val main = Handler(Looper.getMainLooper())
     private var app: Context? = null
@@ -57,6 +61,12 @@ object ConnSlotGuard {
     fun log(ctx: Context, msg: String) {
         runCatching { android.util.Log.i("ConnSlot", msg) }
         CrashLogger.report(ctx, "ConnSlot", msg)
+    }
+
+    /** MXC3: the same without a context at hand (a feeder) — the application's, once [install] ran. */
+    fun log(msg: String) {
+        val ctx = app
+        if (ctx != null) log(ctx, msg) else runCatching { android.util.Log.i("ConnSlot", msg) }
     }
 
     /** An activity of the app started (it is visible again). */
@@ -101,6 +111,20 @@ object ConnSlotGuard {
         val radioKeeps = RadioPlayerService.onAppHidden(screenOff, tv)
         val downloading = runCatching { DownloadStore.items.value.any { it.pending } }.getOrDefault(false)
         val keep = playerKeeps || radioKeeps || downloading
+        // MXC2: the decision in the log (what keeps the connections, if anything) — a repeated
+        // "kept" look every 30 s is written once every 5 minutes only
+        val decision = "${if (screenOff) "screen off" else "app in the background"}: player keeps=$playerKeeps, radio keeps=$radioKeeps, download running=$downloading -> " +
+            when {
+                !screenOff && keep -> "nothing closed, looked at again in ${BACKGROUND_RECHECK_MS / 1000} s"
+                keep -> "connections without a stream closed"
+                else -> "every connection closed"
+            }
+        val nowMs = android.os.SystemClock.elapsedRealtime()
+        if (decision != lastDecision || nowMs - lastDecisionAt >= DECISION_RELOG_MS) {
+            lastDecision = decision
+            lastDecisionAt = nowMs
+            log(ctx, "background check — $decision")
+        }
         // MXC1: the HTTP side as well — the live EPG comet stops and idle keep-alive sockets close
         // (also while the radio or a download plays on: those use their own, busy connections)
         releaseHttp(late = false)

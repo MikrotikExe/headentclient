@@ -321,6 +321,11 @@ class RadioPlayerService : Service() {
         RadioCenter.active.value = false
         RadioCenter.playing.value = false
         releasePlayer()
+        // MXC1: the radio stopped (the mini player's X, the notification, STOP, the screen off) — a
+        // limited account's HTSP connection of that server goes now, not after a grace (Tvheadend
+        // 4.2 counts it too); not while a full player takes over (it stops the radio as it starts)
+        val sid = curServer?.id
+        if (sid != null && !PlayerActivity.isOpen()) sk.tvhclient.shared.htsp.HtspSessions.releaseAfterPlayer(sid, "radio stopped")
         releaseLocks()   // M623
         abandonFocus()
         releaseSession()  // M625

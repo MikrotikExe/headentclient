@@ -175,6 +175,33 @@ class TeletextX26Test {
         assertEquals("ůlice", text(assertNotNull(cells[3]), 0, 5))
     }
 
+    /** A page header carrying [text] from column 8 (the header's display columns). */
+    private fun headerUnitText(mag: Int, tens: Int, units: Int, natOpt: Int, text: String): ByteArray {
+        val u = headerUnit(mag, tens, units, natOpt)
+        for (i in text.indices) u[6 + 8 + i] = rev(odd(text[i].code and 0x7F)).toByte()
+        return u
+    }
+
+    // MXC4: X/26 reaches the header row only through "address display row 0" (mode 0x07, address 63;
+    // the row address group 40..63 means rows 24 and 1..23). The decoder applies it to row 0 of the
+    // page like to any other row, and the teletext view draws a found page's own row 0 (columns
+    // 8..31) — so a header without "Č" means the broadcaster sent no row-0 triplets for it.
+    @Test fun headerRowTakesX26AddressedToRow0() {
+        val dec = TeletextDecoder()
+        dec.feedPes(pes(
+            headerUnitText(1, 0, 0, natOpt = czech, text = "CT HD 100 Ct 10.12."),
+            tripletUnit(1, 26, 0, intArrayOf(
+                triplet(63, 0x07, 0),          // address display row 0
+                triplet(8, 0x1F, 0x43),        // column 8: C + caron
+                triplet(18, 0x1F, 0x43)        // column 18: C + caron
+            )),
+            headerUnit(1, 0, 1, natOpt = czech)       // commits page 100
+        ))
+        val page = assertNotNull(dec.page(0x100))
+        val hdr = assertNotNull(TeletextRenderer.render(page)[0])
+        assertEquals("ČT HD 100 Čt 10.12.", text(hdr, 8, 19))
+    }
+
     @Test fun pageWithoutX26RendersAsBefore() {
         val dec = TeletextDecoder()
         dec.feedPes(pes(

@@ -107,8 +107,12 @@ class HttpTsFeeder(
                         noStart = true   // M714: the subscription could not be created
                         return@use
                     }
-                    if (isConnLimitResponse(resp.code, android.os.SystemClock.elapsedRealtime() - sentAt)) {
+                    val answeredMs = android.os.SystemClock.elapsedRealtime() - sentAt
+                    if (isConnLimitResponse(resp.code, answeredMs)) {
                         connLimited = true   // M694: do not pass the error page to libVLC
+                        // MXC3: the refusal into the diagnostic log as well (until now only a Toast)
+                        ConnSlotGuard.log("HTTP stream refused with connlimit: 405 after $answeredMs ms (${if (isLive) "live" else "recording"})" +
+                            " — server ${server.name} [${server.id}], ${sk.tvhclient.shared.htsp.HtspSessions.slotSummary(server.id)}")
                         return@use
                     }
                     // total file size: from Content-Range "bytes A-B/TOTAL", otherwise Content-Length

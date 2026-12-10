@@ -205,6 +205,12 @@ object Tvh {
             val now = currentTimeSeconds()
             if (now - htspWake >= 60) {
                 htspWake = now
+                // MXC2: a limited account — logged, so a socket seen after a slot close is explained
+                // (Tvheadend 4.3 counts only a connection that has streamed; this one does not stream)
+                if (sk.tvhclient.shared.htsp.HtspSessions.knownLimited(server.id)) {
+                    sk.tvhclient.shared.htsp.HtspSessions.slotNote("wake:${server.id}",
+                        "the live EPG reader reconnects the closed connection (no stream on it, not counted by Tvheadend 4.3) — server ${server.name} [${server.id}]")
+                }
                 bgScope.launch {
                     runCatching { sk.tvhclient.shared.htsp.HtspSessions.get(server) }
                 }

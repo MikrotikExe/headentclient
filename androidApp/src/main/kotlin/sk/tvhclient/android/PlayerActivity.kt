@@ -2319,9 +2319,26 @@ class PlayerActivity : ComponentActivity() {
             connLimitShownFor = feeder
             if (msg != R.string.err_conn_limit) CrashLogger.report(this, "PlayerActivity.noStart", getString(msg))
             Toast.makeText(this, getString(msg), Toast.LENGTH_LONG).show()
+            if (msg == R.string.err_conn_limit) {
+                // MXC3: into the ConnSlot log (HTTP mode wrote nothing) and the player closes instead of
+                // staying open black — the same for HTSP and HTTP (both end here); a new attempt is the user's
+                val srv = live.server
+                val path = when {
+                    feeder === htspF -> "HTSP"
+                    feeder === httpF -> "HTTP"
+                    else -> "HTTP through the recording proxy"
+                }
+                val sinceSec = (android.os.SystemClock.elapsedRealtime() - openedAtMs) / 1000
+                ConnSlotGuard.log(this, "playback refused with connlimit ($path) $sinceSec s after the player opened — server ${srv?.name ?: "?"} [${srv?.id ?: "?"}]" +
+                    (if (srv != null) ", " + sk.tvhclient.shared.htsp.HtspSessions.slotSummary(srv.id) else "") + " -> player closed")
+                if (!isFinishing) finish()
+            }
         }
         return true
     }
+
+    /** MXC3: when this player instance was created (the time of a refusal in the ConnSlot line). */
+    private val openedAtMs = android.os.SystemClock.elapsedRealtime()
 
     /**
      * M714: a live channel played straight by libVLC. When Tvheadend cannot start it (no free
@@ -2382,9 +2399,12 @@ class PlayerActivity : ComponentActivity() {
             ) {
                 runCatching { if (engine.player.isPlaying) engine.player.pause() }
                 runCatching { engine.player.detachViews() }
-                // MXC4: the paused stream must not keep the account's slot on the server — it goes after
-                // the same grace as a paused live stream; reopening the app and Play start it again
-                releaseHiddenStream(HTTP_PAUSE_DROP_MS, "PiP window closed")
+                // MXC4: the paused stream must not keep the account's slot on the server; reopening the
+                // app and Play start it again. MXC1: the user closed the window = left playback — the
+                // stream goes now and a limited account's connection right after its unsubscribe
+                releaseHiddenStream(0L, "PiP window closed")
+                val sid = (live.server ?: sk.tvhclient.shared.Tvh.store.active())?.id
+                if (sid != null) sk.tvhclient.shared.htsp.HtspSessions.releaseAfterPlayer(sid, "PiP window closed")
             }
         }
     }
@@ -2536,6 +2556,25 @@ class PlayerActivity : ComponentActivity() {
         if (bg.onStopBeforeSuper()) { super.onStop(); return }
         super.onStop()
         bg.onStopAfterSuper()
+        if (isFinishing) releaseSlotOnExit("player closed")   // MXC1: after the feeders were stopped (teardownPlayerAsync)
+    }
+
+    /** MXC1: [releaseSlotOnExit] has run for this instance (onStop and onDestroy both lead to it). */
+    private var exitSlotReleased = false
+
+    /**
+     * MXC1: the user left playback (exit dialog, STOP, BACK, the PiP window closed, a refusal). A
+     * limited account's HTSP connection of the player's server is closed as soon as this player's
+     * unsubscribe has been sent — not 15 s later (HtspSessions.releaseAfterPlayer). Not when a newer
+     * player instance took over (a zap into a new activity): its stream uses the same connection.
+     */
+    private fun releaseSlotOnExit(why: String) {
+        if (exitSlotReleased) return
+        val newer = liveInstance?.get()
+        if (newer != null && newer !== this) return
+        exitSlotReleased = true
+        val id = (live.server ?: sk.tvhclient.shared.Tvh.store.active())?.id ?: return
+        sk.tvhclient.shared.htsp.HtspSessions.releaseAfterPlayer(id, why)
     }
 
     // ------------------------------------------------------------------
@@ -2704,6 +2743,9 @@ class PlayerActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        // MXC1: finished while already stopped (e.g. closed after its PiP window was dismissed) —
+        // onStop did not run again; the feeders stop in teardownPlayerAsync below
+        if (isFinishing) releaseSlotOnExit("player closed")
         CommBreaks.release(this)   // M798; M829: a newer player instance keeps its breaks
         liveStartHandler.removeCallbacksAndMessages(null)   // M829: the 12 s start watchdog must not hold the finished activity
         PlayerLogCapture.stop(this)   // M730 / M736: a newer player instance keeps its capture
@@ -2793,6 +2835,12 @@ class PlayerActivity : ComponentActivity() {
             if (a.isFinishing || a.isDestroyed) return false
             a.runOnUiThread { runCatching { a.finish() } }
             return true
+        }
+
+        /** MXC1: a player instance is open (not finishing) — e.g. the full player that stops the radio as it starts. */
+        fun isOpen(): Boolean {
+            val a = liveInstance?.get() ?: return false
+            return !a.isFinishing && !a.isDestroyed
         }
 
         /** MXC3: see the instance's onAppHidden; false when there is no player. Main thread. */

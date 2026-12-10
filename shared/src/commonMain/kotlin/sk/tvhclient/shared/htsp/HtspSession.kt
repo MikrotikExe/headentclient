@@ -134,6 +134,25 @@ class HtspSession internal constructor(
     // below are not suspending and must not touch the HashMap while a writer rehashes it
     @kotlin.concurrent.Volatile private var subCount = 0
     internal fun hasActiveSubscriptions(): Boolean = subCount > 0 || openFiles > 0
+    /** MXC1: subscriptions removed whose unsubscribe is still being written (changed under [lock]). */
+    @kotlin.concurrent.Volatile private var unsubscribing = 0
+    /** MXC1: something streams on this connection or an unsubscribe is still on its way — not to be closed yet. */
+    internal fun slotBusy(): Boolean = subCount > 0 || openFiles > 0 || unsubscribing > 0
+
+    /**
+     * MXC1: closes the connection now when nothing streams on it and every unsubscribe has been
+     * written (the server sees a clean end of the stream). Checked and closed under [lock], so a
+     * subscribe cannot slip in between (it checks [alive] under the same lock). False = kept.
+     */
+    internal suspend fun closeIfIdleNow(): Boolean = lock.withLock {
+        if (!alive || subCount > 0 || openFiles > 0 || unsubscribing > 0) {
+            false
+        } else {
+            cancelSlotReleaseLocked()
+            die(IllegalStateException("closed"))
+            true
+        }
+    }
 
     internal fun start() {
         scope.launch(Dispatchers.Default) { readLoop() }
@@ -532,6 +551,7 @@ class HtspSession internal constructor(
         touch()
         if (!alive) throw IllegalStateException("HTSP: connection closed")
         val sub = lock.withLock {
+            if (!alive) throw IllegalStateException("HTSP: connection closed")   // MXC1: closed meanwhile (closeIfIdleNow)
             val id = nextSubId++
             streamed = true; cancelSlotReleaseLocked()   // MXC2: a zap re-subscribes inside the grace
             HtspSubscription(this, id).also { subs[id] = it; subCount = subs.size }   // M838
@@ -573,16 +593,25 @@ class HtspSession internal constructor(
     /** Called by the subscription when it ends; never suspends (it runs in `finally`). */
     internal fun endSubscription(sub: HtspSubscription, unsubscribe: Boolean = true) {
         scope.launch {
+            var counted = false
             val removed = lock.withLock {
                 subs.remove(sub.subscriptionId).also {
                     subCount = subs.size   // M838
+                    // MXC1: the unsubscribe below is still on its way — closeIfIdleNow waits for it
+                    if (unsubscribe && alive) { unsubscribing++; counted = true }
                     if (subCount == 0 && openFiles == 0) armSlotReleaseLocked("stream ended")   // MXC2
                 }
             }
             removed?.inbox?.close()
-            if (unsubscribe && alive) {
-                runCatching {
-                    client.send("unsubscribe", mapOf("subscriptionId" to sub.subscriptionId.toLong()), withSeq = false)
+            try {
+                if (unsubscribe && alive) {
+                    runCatching {
+                        client.send("unsubscribe", mapOf("subscriptionId" to sub.subscriptionId.toLong()), withSeq = false)
+                    }
+                }
+            } finally {
+                if (counted) kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                    lock.withLock { if (unsubscribing > 0) unsubscribing-- }
                 }
             }
             touch()
@@ -593,16 +622,26 @@ class HtspSession internal constructor(
      * MXM3: nothing uses this connection right now — no stream, no open recording, the initial sync
      * is over, no request waits for its reply and nothing has asked for [idleSec].
      */
-    internal suspend fun quiet(idleSec: Long): Boolean {
-        if (hasActiveSubscriptions() || !syncDone.isCompleted) return false
-        if (monoSeconds() - lastUseSec < idleSec) return false
-        return lock.withLock { pending.isEmpty() }
+    internal suspend fun quiet(idleSec: Long): Boolean = quietReason(idleSec) == null
+
+    /** MXC2: why the connection is not [quiet] (null = it is) — for the ConnSlot lines of the janitor. */
+    internal suspend fun quietReason(idleSec: Long): String? {
+        if (subCount > 0) return "a stream runs on it"
+        if (openFiles > 0) return "a recording is open on it"
+        if (!syncDone.isCompleted) return "the initial sync is not done"
+        val idle = monoSeconds() - lastUseSec
+        if (idle < idleSec) return "used ${idle} s ago by $lastUseBy (needs $idleSec s without use)"
+        if (lock.withLock { pending.isNotEmpty() }) return "a request waits for its reply"
+        return null
     }
 
-    private fun touch() { val now = monoSeconds(); lastUseSec = now; lastRequestSec = now }
+    /** MXC2: what used the connection last (a request, or the reader named in [keepAlive]). */
+    @kotlin.concurrent.Volatile private var lastUseBy = "a request"
+
+    private fun touch() { val now = monoSeconds(); lastUseSec = now; lastRequestSec = now; lastUseBy = "a request" }
     /** M720: a screen keeps reading the live EPG window — count it as use (no idle close).
      *  MXC2: not as a request — it does not hold a slot-sensitive connection (see start / armSlotReleaseLocked). */
-    internal fun keepAlive() { lastUseSec = monoSeconds() }
+    internal fun keepAlive(why: String = "the live EPG reader") { lastUseSec = monoSeconds(); lastUseBy = why }
 
     /** The connection is gone: fail everyone who waits, end the subscriptions, close the socket. */
     internal fun die(cause: Throwable) {
@@ -692,25 +731,51 @@ object HtspSessions {
 
     /** [ignoreBackoff]: M694 — playback started by the user connects even inside the connlimit backoff.
      *  [ignoreHold]: MXC3 — connects even while the app is held off in the background ([backgroundHold]). */
-    suspend fun get(server: TvhServer, ignoreBackoff: Boolean = false, ignoreHold: Boolean = ignoreBackoff): HtspSession = mutex.withLock {
-        val existing = sessions[server.id]
-        if (existing != null && existing.alive && sameTarget(existing.server, server)) return@withLock existing
+    suspend fun get(server: TvhServer, ignoreBackoff: Boolean = false, ignoreHold: Boolean = ignoreBackoff): HtspSession {
+        // MXC2: one connect per server at a time (parallel callers never open two connections), but
+        // the registry's [mutex] is no longer held while connecting. A connect takes up to about a
+        // minute when the server does not answer (8 s per attempt, two addresses, three rounds) and
+        // every close for the slot (closeForSlot, closeAllForBackground, the janitor, releaseForHttp)
+        // waited for the same mutex — a server switch to an unreachable server kept the previous
+        // server's connection open for minutes, also in the background.
+        val connectLock = mutex.withLock { connectLocks.getOrPut(server.id) { Mutex() } }
+        return connectLock.withLock {
+            val existing = mutex.withLock { sessions[server.id] }
+            if (existing != null && existing.alive && sameTarget(existing.server, server)) existing
+            else connectLocked(server, existing, ignoreBackoff, ignoreHold)
+        }
+    }
+
+    /** MXC2: the body of [get] under the server's connect lock. */
+    private suspend fun connectLocked(server: TvhServer, existing: HtspSession?, ignoreBackoff: Boolean, ignoreHold: Boolean): HtspSession {
+        mutex.withLock {
+            if (sessions[server.id] === existing) sessions.remove(server.id)
+            publish()   // M838
+        }
         existing?.close()
-        sessions.remove(server.id)
-        publish()   // M838
         // MXC3: the app is in the background with nothing playing (or the screen is off) — no loader
         // reconnects then; playback started by the user and an open recording (a download) still may
         if (!ignoreHold && backgroundHold) throw IllegalStateException("HTSP: app in the background")
         val client = HtspData.connectWithRetry(server, ignoreBackoff)
+        // MXC2: the app went to the background while connecting (the close no longer waits for a connect)
+        if (!ignoreHold && backgroundHold) {
+            runCatching { client.close() }
+            throw IllegalStateException("HTSP: app in the background")
+        }
         val s = HtspSession(server, client)
         s.start()
-        sessions[server.id] = s
-        publish()   // M838
+        mutex.withLock {
+            sessions[server.id] = s
+            publish()   // M838
+        }
         noteSlotInfo(s)   // MXC2
         janitorScope.launch { slotLog(s, "connected: slot matters=${s.slotMatters()}, every connection counts=${s.everyConnectionCounts}") }   // MXC5
         ensureJanitor()
-        s
+        return s
     }
+
+    /** MXC2: the connect lock of each server (the map itself under [mutex]). */
+    private val connectLocks = HashMap<String, Mutex>()
 
     // ---- MXC2: the account's connection slot ----
 
@@ -755,6 +820,13 @@ object HtspSessions {
         }
     }
 
+    /** MXC3: the server's version and limits for a ConnSlot line, as far as they are known. */
+    fun slotSummary(serverId: String): String {
+        val s = peek(serverId) ?: return "version and limits not known (no HTSP connection), limited (learned)=${knownLimited(serverId)}"
+        val a = s.access
+        return "Tvheadend ${s.serverSwVersion ?: "?"} (htsp ${s.serverVersion ?: "?"}), limits all=${a?.connLimitAll ?: "?"} streaming=${a?.connLimitStreaming ?: "?"}, limited (reported or learned)=${knownLimited(serverId)}"
+    }
+
     /** MXC2: closes [s] to give the account's slot back to the server (logged). */
     internal fun closeForSlot(s: HtspSession, why: String) {
         janitorScope.launch {
@@ -777,13 +849,42 @@ object HtspSessions {
         if (!s.slotMatters()) return false
         if (!s.streamed && !s.everyConnectionCounts) return false
         var waited = 0L
-        while (s.hasActiveSubscriptions() && waited < waitMs) { delay(100); waited += 100 }
+        while (s.slotBusy() && waited < waitMs) { delay(100); waited += 100 }   // MXC1: the unsubscribe written too
         if (s.hasActiveSubscriptions() || !s.alive) return false
         mutex.withLock { if (sessions[serverId] === s) { sessions.remove(serverId); publish() } }
         slotLog(s, "connection closed before $why")
         s.close()
         return true
     }
+
+    /**
+     * MXC1: the user left playback — the player closed (exit dialog, STOP, BACK, the PiP window
+     * closed), the radio stopped. When the account's slot matters and nothing else streams on the
+     * server's connection, it is closed NOW — after the player's unsubscribe has been written, so the
+     * server sees a clean end — instead of after the 15 s grace (which stays for a zap or a restart
+     * inside an open player). The stream of the closing player ends a moment later (its feeder
+     * stops in onStop), so the connection is watched for up to [waitMs]; whatever still streams
+     * after that (another player, a recording, a download) keeps it, and the grace applies as before.
+     */
+    fun releaseAfterPlayer(serverId: String, why: String, waitMs: Long = PLAYER_EXIT_WAIT_MS) {
+        janitorScope.launch {
+            val s = peek(serverId) ?: return@launch
+            if (!s.slotMatters()) return@launch
+            if (!s.streamed && !s.everyConnectionCounts) return@launch   // 4.3: a control connection is not counted
+            var waited = 0L
+            while (s.alive && s.slotBusy() && waited < waitMs) { delay(100); waited += 100 }
+            if (!s.alive) return@launch
+            if (!s.closeIfIdleNow()) {
+                slotLog(s, "user left playback ($why) — connection kept: something else still streams on it (a stream, a recording or a download), it closes ${HtspSession.SLOT_RELEASE_GRACE_MS / 1000} s after that ends")
+                return@launch
+            }
+            mutex.withLock { if (sessions[serverId] === s) { sessions.remove(serverId); publish() } }
+            slotLog(s, "connection closed at once: user left playback ($why), unsubscribe sent, waited $waited ms")
+        }
+    }
+
+    /** MXC1: how long [releaseAfterPlayer] waits for the closing player's stream to end. */
+    private const val PLAYER_EXIT_WAIT_MS = 10_000L
 
     /**
      * MXC6: the server refused playback started by the user with connlimit. When OUR session of that
@@ -817,12 +918,14 @@ object HtspSessions {
     fun closeAllForBackground(why: String, keepStreaming: Boolean = false) {
         backgroundHold = true
         janitorScope.launch {
-            val picked = mutex.withLock {
+            val (picked, kept) = mutex.withLock {
                 val l = sessions.values.filter { !keepStreaming || !it.hasActiveSubscriptions() }
+                val k = sessions.values.filter { it !in l }
                 for (s in l) sessions.remove(s.server.id)
                 publish()
-                l
+                l to k
             }
+            for (s in kept) slotLog(s, "connection kept ($why): a stream, a recording or a download runs on it")   // MXC2
             for (s in picked) {
                 if (!s.alive) continue
                 slotLog(s, "connection closed: $why")
@@ -837,8 +940,33 @@ object HtspSessions {
     /** The live session for the server without connecting (null = none). */
     fun peek(serverId: String): HtspSession? = view[serverId]?.takeIf { it.alive }
 
-    /** M720: marks the server's live session as in use (a reader of the EPG window is in front). */
-    fun keepAlive(serverId: String) { peek(serverId)?.keepAlive() }
+    /** M720: marks the server's live session as in use (a reader of the EPG window is in front).
+     *  MXC2: a ConnSlot line (once a minute per server) when this holds off a close that matters —
+     *  the server is not the active one (the janitor's close) or its account's slot matters. */
+    fun keepAlive(serverId: String, why: String = "the live EPG reader") {
+        val s = peek(serverId) ?: return
+        s.keepAlive(why)
+        val active = activeServerId()
+        if (serverId != active || s.slotMatters()) {
+            slotNote("keep:$serverId", "connection kept in use by $why (no idle close while it reads) — server ${s.server.name} [$serverId], active=${serverId == active}, slot matters=${s.slotMatters()}, streamed=${s.streamed}")
+        }
+    }
+
+    /** MXC2: the active server's id, null when the store is not open yet. */
+    private fun activeServerId(): String? =
+        runCatching { if (sk.tvhclient.shared.Tvh.isStoreReady) sk.tvhclient.shared.Tvh.store.activeId else null }.getOrNull()
+
+    /** MXC2: when each rate-limited ConnSlot line was written last (copy on write). */
+    @kotlin.concurrent.Volatile private var noteTimes: Map<String, Long> = emptyMap()
+
+    /** MXC2: a ConnSlot line at most once a minute per [key]. */
+    fun slotNote(key: String, msg: String) {
+        val now = monoSeconds()
+        val last = noteTimes[key]
+        if (last != null && now - last < 60) return
+        noteTimes = noteTimes + (key to now)
+        runCatching { onSlotLog?.invoke(msg) }
+    }
 
     internal fun forget(s: HtspSession) {
         janitorScope.launch {
@@ -862,7 +990,10 @@ object HtspSessions {
                         !it.hasActiveSubscriptions() && now - it.lastUseSec >= HtspSession.IDLE_CLOSE_SEC
                     }.onEach { sessions.remove(it.server.id) }.also { publish() }   // M838
                 }
-                idle.forEach { it.close() }
+                idle.forEach {
+                    if (it.alive) slotLog(it, "connection closed: unused for ${HtspSession.IDLE_CLOSE_SEC} s")   // MXC2
+                    it.close()
+                }
                 // MXN3: a server that is not the active one any more. Its connection is closed as
                 // soon as nothing uses it (HtspSession.quiet: no stream, no open recording, no
                 // request under way, nothing asked for INACTIVE_CLOSE_SEC) and its last snapshot
@@ -875,8 +1006,14 @@ object HtspSessions {
                         val activeId = sk.tvhclient.shared.Tvh.store.activeId
                         val others = mutex.withLock { sessions.values.filter { it.server.id != activeId } }
                         for (s in others) {
-                            if (!s.quiet(HtspSession.INACTIVE_CLOSE_SEC)) continue
+                            // MXC2: every decision about a server that is not the active one in the log
+                            val why = s.quietReason(HtspSession.INACTIVE_CLOSE_SEC)
+                            if (why != null) {
+                                slotNote("janitor:${s.server.id}", "not the active server: connection kept — $why — server ${s.server.name} [${s.server.id}], streamed=${s.streamed}")
+                                continue
+                            }
                             mutex.withLock { if (sessions[s.server.id] === s) { sessions.remove(s.server.id); publish() } }
+                            if (s.alive) slotLog(s, "connection closed: not the active server, nothing used it for ${HtspSession.INACTIVE_CLOSE_SEC} s")
                             s.close()
                         }
                         HtspData.dropInactiveSnapshots(activeId)
