@@ -52,6 +52,19 @@ object ConnSlotGuard {
         val a = ctx.applicationContext
         app = a
         HtspSessions.onSlotLog = { msg -> log(a, msg) }   // MXC2
+        HtspSessions.onSlotInfo = { msg -> info(a, msg) }   // MXA2
+    }
+
+    /** MXA2: an informational ConnSlot line (INFO in the diagnostic log, not a warning). */
+    fun info(ctx: Context, msg: String) {
+        runCatching { android.util.Log.i("ConnSlot", msg) }
+        CrashLogger.info(ctx, "ConnSlot", msg)
+    }
+
+    /** MXA3: the same without a context at hand — the application's, once [install] ran. */
+    fun info(msg: String) {
+        val ctx = app
+        if (ctx != null) info(ctx, msg) else runCatching { android.util.Log.i("ConnSlot", msg) }
     }
 
     /**
@@ -128,6 +141,8 @@ object ConnSlotGuard {
         // MXC1: the HTTP side as well — the live EPG comet stops and idle keep-alive sockets close
         // (also while the radio or a download plays on: those use their own, busy connections)
         releaseHttp(late = false)
+        // MXA3: the recording proxy's loopback listener too, when no player and no download can use it
+        DvrProxy.closeIfUnused(if (screenOff) "screen off / standby" else "app in the background")
         if (!screenOff && keep) {
             // something plays on in the background — look again later (it may stop from the notification)
             main.removeCallbacks(backgroundClose)

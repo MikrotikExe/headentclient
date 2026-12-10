@@ -59,7 +59,9 @@ internal class PlaybackKeys(
      *  Any other key cancels it, so after moving in the bar OK activates the highlighted item again. */
     private var okListArmed = false
 
-    private fun afterZap() {
+    /** After a zap: the zap bar, the modern overlay at the new channel or the focused controls.
+     *  MXA4: also called by the digit zap (PlayerActivity numEntry), so it shows the same bar. */
+    fun afterZap() {
         if (!ZapOverlayPref.get(ctx)) actions.showZapBar()
         else if (modernTvActive()) actions.openModernOverlayAtCurrent()
         else actions.showControlsFocused()

@@ -57,9 +57,53 @@ object DvrProxy {
      */
     private fun freeSlotForHttp(server: TvhServer, why: String) {
         if (server.connectionMode != "htsp") return
+        // MXA1: never the connection this proxy itself reads a recording over (HTSP fileRead) — a
+        // read in progress, or one that ended moments ago (libVLC's next Range request of a seek
+        // opens the file again on the same connection)
+        if (proxyUsesHtsp(server.id)) return
+        // MXA1: once per start — the probes and the first request of one start follow each other
+        val now = SystemClock.elapsedRealtime()
+        freedAt[server.id]?.let { if (now - it < FREED_RECENTLY_MS) return }
+        freedAt[server.id] = now
         val closed = runCatching { runBlocking { sk.tvhclient.shared.htsp.HtspSessions.releaseForHttp(server.id, why, waitMs = 0L) } }.getOrDefault(false)
         if (closed) runCatching { Thread.sleep(SLOT_SETTLE_MS) }
     }
+
+    /**
+     * MXA1: tokens whose next proxied request is the start of a playback or a download ([urlFor] was
+     * just called for them). Only that request may free the slot or retry after a connlimit refusal —
+     * never the Range requests of a recording that already plays (every seek, the TS position seek,
+     * libVLC's reconnect), which until now each closed the HTSP connection, slept 500 ms and could
+     * retry once more.
+     */
+    private val startPending = ConcurrentHashMap.newKeySet<String>()
+    /** MXA1: when [freeSlotForHttp] last looked at a server (elapsedRealtime) — once per start. */
+    private val freedAt = ConcurrentHashMap<String, Long>()
+    /** MXA1: HTSP reads of this proxy in progress per server id ([HtspDvrFile] on the shared connection). */
+    private val htspReads = ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicInteger>()
+    /** MXA1: when the last HTSP read of this proxy ended, per server id (elapsedRealtime). */
+    private val htspReadEndedAt = ConcurrentHashMap<String, Long>()
+
+    private fun htspReadBegin(serverId: String) {
+        htspReads.getOrPut(serverId) { java.util.concurrent.atomic.AtomicInteger(0) }.incrementAndGet()
+    }
+
+    private fun htspReadEnd(serverId: String) {
+        htspReads[serverId]?.decrementAndGet()
+        htspReadEndedAt[serverId] = SystemClock.elapsedRealtime()
+    }
+
+    /** MXA1: this proxy reads a recording of the server over HTSP now, or did so moments ago. */
+    private fun proxyUsesHtsp(serverId: String): Boolean {
+        if ((htspReads[serverId]?.get() ?: 0) > 0) return true
+        val ended = htspReadEndedAt[serverId] ?: return false
+        return SystemClock.elapsedRealtime() - ended < HTSP_READ_GRACE_MS
+    }
+
+    /** MXA1: an HTSP read of the proxy that ended this recently still counts as using the connection. */
+    private const val HTSP_READ_GRACE_MS = 30_000L
+    /** MXA1: the slot was looked at this recently (a probe of the same start) — not again. */
+    private const val FREED_RECENTLY_MS = 10_000L
 
     /** MXC6: after closing our HTSP connection, before the HTTP request asks for the slot. */
     private const val SLOT_SETTLE_MS = 500L
@@ -69,10 +113,84 @@ object DvrProxy {
     @Synchronized
     private fun ensureStarted(): Int {
         socket?.takeIf { !it.isClosed }?.let { return it.localPort }
-        val s = ServerSocket(0, 16, InetAddress.getByName("127.0.0.1"))
+        // MXA3: a listener closed by [closeIfUnused] comes back on the same port when it is free, so a
+        // URL handed out before still reaches it; otherwise on a new one
+        val addr = InetAddress.getByName("127.0.0.1")
+        var reopened: ServerSocket? = null
+        if (lastPort > 0) {
+            val t = ServerSocket()
+            try {
+                t.reuseAddress = true
+                t.bind(java.net.InetSocketAddress(addr, lastPort), 16)
+                reopened = t
+            } catch (_: Throwable) {
+                runCatching { t.close() }
+            }
+        }
+        val s = reopened ?: ServerSocket(0, 16, addr)
+        lastPort = s.localPort
         socket = s
-        Thread({ LoopbackHttp.acceptLoop(s, pool) { handle(it) } }, "HeadentClient:dvrProxyAccept").apply { isDaemon = true }.start()
+        Thread({ LoopbackHttp.acceptLoop(s, pool) { serveCounted(it) } }, "HeadentClient:dvrProxyAccept").apply { isDaemon = true }.start()
         return s.localPort
+    }
+
+    // ---- MXA3: the listener is closed when nothing uses it ----
+
+    /** MXA3: proxied connections being handled now. */
+    private val activeConns = java.util.concurrent.atomic.AtomicInteger(0)
+    /** MXA3: when the last proxied connection ended (elapsedRealtime). */
+    @Volatile private var lastConnEndAt = 0L
+    /** MXA3: the port of the last listener (see [ensureStarted]). */
+    @Volatile private var lastPort = 0
+    private val main by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
+    private val idleCheck = Runnable { closeIfUnused("unused for ${IDLE_CLOSE_MS / 1000} s", idle = true) }
+    /** MXA3: no connection for this long (and no player, no download) -> the listener is closed. */
+    private const val IDLE_CLOSE_MS = 60_000L
+
+    /** MXA3: [handle] with the count of connections in use and the idle check after the last one. */
+    private fun serveCounted(sock: Socket) {
+        activeConns.incrementAndGet()
+        try {
+            handle(sock)
+        } finally {
+            activeConns.decrementAndGet()
+            lastConnEndAt = SystemClock.elapsedRealtime()
+            main.removeCallbacks(idleCheck)
+            main.postDelayed(idleCheck, IDLE_CLOSE_MS)
+        }
+    }
+
+    /**
+     * MXA3: closes the loopback listener when nothing can use it — no proxied connection is open, no
+     * player is open (a player keeps its proxied URL for a seek or a resume, also when it released the
+     * stream in the background) and no download is queued or running. [urlFor] opens it again. From
+     * the idle check ([idle]: only after [IDLE_CLOSE_MS] without a connection) and from the slot guard
+     * when the app goes to the background. Main thread.
+     */
+    fun closeIfUnused(why: String, idle: Boolean = false) {
+        var closed = false
+        var recheck = false
+        synchronized(this) {
+            val s = socket
+            if (s == null || s.isClosed) {
+                socket = null
+            } else if (activeConns.get() > 0 ||
+                (idle && SystemClock.elapsedRealtime() - lastConnEndAt < IDLE_CLOSE_MS - 1_000L)) {
+                // a connection is open, or a newer one ended meanwhile: its own idle check follows
+            } else if (PlayerActivity.isOpen() ||
+                runCatching { DownloadStore.items.value.any { it.pending } }.getOrDefault(true)) {
+                recheck = idle   // looked at again while the listener is open
+            } else {
+                runCatching { s.close() }
+                socket = null
+                closed = true
+            }
+        }
+        if (recheck) {
+            main.removeCallbacks(idleCheck)
+            main.postDelayed(idleCheck, IDLE_CLOSE_MS)
+        }
+        if (closed) ConnSlotGuard.info("recording proxy closed ($why), the next recording opens it again")
     }
 
     /**
@@ -149,6 +267,7 @@ object DvrProxy {
         val token = tokens.getOrPut(if (viaHtsp) server.id + "|htsp" else server.id) { UUID.randomUUID().toString().replace("-", "") }
         targets[token] = server   // the latest server object (credentials may have been edited)
         if (viaHtsp) htspTokens.add(token)
+        startPending.add(token)   // MXA1: the next request of this token starts a playback / a download
         "http://127.0.0.1:$port/$token" + bare.substring(base.length)
     }.getOrNull()
 
@@ -182,13 +301,16 @@ object DvrProxy {
     /** M715: [container] of a recording read over HTSP. */
     fun containerHtsp(server: TvhServer, upstreamUrl: String): String? = runCatching {
         val id = MediaFactory.stripCreds(upstreamUrl).substringAfter("/dvrfile/", "").substringBefore('?')
-        runBlocking {
-            val f = HtspDvrFile.open(server, id)
-            try {
-                val bin = f.read(0, 189)
-                if (bin == null) null else classify(bin.data, bin.offset, bin.length)
-            } finally { f.close() }
-        }
+        htspReadBegin(server.id)   // MXA1
+        try {
+            runBlocking {
+                val f = HtspDvrFile.open(server, id)
+                try {
+                    val bin = f.read(0, 189)
+                    if (bin == null) null else classify(bin.data, bin.offset, bin.length)
+                } finally { f.close() }
+            }
+        } finally { htspReadEnd(server.id) }
     }.getOrNull()
 
     private fun classify(b: ByteArray, o: Int, n: Int): String? {
@@ -255,7 +377,8 @@ object DvrProxy {
         if (viaHtsp) {
             val id = MediaFactory.stripCreds(upstreamUrl).substringAfter("/dvrfile/", "").substringBefore('?')
             return { from, len ->
-                runCatching {
+                htspReadBegin(server.id)   // MXA1
+                try { runCatching {
                     val f = HtspDvrFile.open(server, id)
                     try {
                         val buf = ByteArray(len)
@@ -268,7 +391,7 @@ object DvrProxy {
                         }
                         if (n > 0) TsTimeIndex.RangeRead(buf, n, f.size) else null
                     } finally { f.close() }
-                }.getOrNull()
+                }.getOrNull() } finally { htspReadEnd(server.id) }
             }
         }
         val url = MediaFactory.stripCreds(upstreamUrl)
@@ -416,23 +539,33 @@ object DvrProxy {
         val token = path.substringBefore('/')
         val server = targets[token] ?: run { simple(404, "Not Found"); return }
         val rest = "/" + path.substringAfter('/', "")
+        // MXA1: the first request after urlFor = the start of a playback or a download (see [startPending])
+        val atStart = startPending.remove(token)
         // M739 (audit R10): only recordings — the proxy adds the account's login, so it must not
         // forward anything else (e.g. GET-callable /api calls) for whoever learned the token
         if (!rest.startsWith("/dvrfile/") || rest.contains("..")) { simple(403, "Forbidden"); return }
         localFile(server, rest)?.let { serveLocal(it, method, range, out); return }   // M802: a downloaded recording
-        if (token in htspTokens) { serveHtsp(server, rest, method, range, out, ::simple); return }   // M715
+        if (token in htspTokens) {   // M715
+            htspReadBegin(server.id)   // MXA1: this connection must not be closed for an HTTP stream meanwhile
+            try { serveHtsp(server, rest, method, range, out, ::simple) } finally { htspReadEnd(server.id) }
+            return
+        }
         val url = server.baseUrl.trimEnd('/') + rest
 
         val req = Request.Builder().url(url).apply {
             if (method == "HEAD") head() else get()
             if (range != null) header("Range", range!!)
         }.build()
-        freeSlotForHttp(server, "a recording over HTTP (/dvrfile)")   // MXC6
+        // MXA1: only the first request after urlFor (the start of a playback or a download) may free
+        // the slot, and only when the container probe has not just done it. A seek's Range request of
+        // a recording that already plays goes straight to the server, as before M855.
+        if (atStart) freeSlotForHttp(server, "a recording over HTTP (/dvrfile)")   // MXC6
         var sent = SystemClock.elapsedRealtime()
         var first = client(server).newCall(req).execute()
         // MXC6: refused with the connection limit while our HTSP connection to the server is alive ->
-        // that connection is closed and the request is sent once more
-        if (server.connectionMode == "htsp" &&
+        // that connection is closed and the request is sent once more. MXA1: at the start only, and
+        // never the connection this proxy reads a recording over.
+        if (atStart && server.connectionMode == "htsp" && !proxyUsesHtsp(server.id) &&
             HttpTsFeeder.isConnLimitResponse(first.code, SystemClock.elapsedRealtime() - sent) &&
             runCatching { runBlocking { sk.tvhclient.shared.htsp.HtspSessions.releaseAfterRefusal(server.id, "a recording over HTTP (/dvrfile)") } }.getOrDefault(false)
         ) {

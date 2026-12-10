@@ -363,7 +363,9 @@ class PlayerActivity : ComponentActivity() {
         ChannelNumberEntry(lifecycleScope) { typed ->
             // M824: searched in the player's own list — the index is then used in live.uuids
             val idx = live.channelsState.value.indexOfFirst { it.number == typed }
-            if (idx in live.uuids.indices) { switcher.switchToIndex(idx); pokeControls() }
+            // MXA4: the same bar as after CH+/CH- (modern mode: the overlay at the new channel) —
+            // pokeControls alone showed nothing there, so the first BACK opened the exit dialog
+            if (idx in live.uuids.indices) { switcher.switchToIndex(idx); playbackKeys.afterZap() }
         }
     }
 

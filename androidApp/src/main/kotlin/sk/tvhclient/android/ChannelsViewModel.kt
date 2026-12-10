@@ -291,6 +291,14 @@ class ChannelsViewModel(app: Application) : AndroidViewModel(app), MemStat.Holde
             }
             while (true) {
                 kotlinx.coroutines.delay(60_000)
+                // MXA2: the active server changed (Settings -> Servers -> Use) without Home or Channels
+                // loading again — this reader follows the previous server no more; until now it
+                // reconnected that server's closed connection every minute. The next load starts the
+                // reader of the new server (switchEpgServerIfNeeded / startLive).
+                if (Tvh.store.activeId != server.id) {
+                    if (liveServerId == server.id) liveServerId = null
+                    throw kotlinx.coroutines.CancellationException("active server changed")
+                }
                 if (AppForeground.isForeground) Tvh.liveEpg(server)   // in front: keep the feed/connection alive, restart it when it is gone
             }
         }

@@ -948,9 +948,30 @@ object HtspSessions {
         s.keepAlive(why)
         val active = activeServerId()
         if (serverId != active || s.slotMatters()) {
-            slotNote("keep:$serverId", "connection kept in use by $why (no idle close while it reads) — server ${s.server.name} [$serverId], active=${serverId == active}, slot matters=${s.slotMatters()}, streamed=${s.streamed}")
+            // MXA2: an informational line, written when its state changes (or every 10 minutes) — it
+            // used to be a warning every minute for as long as a screen read the EPG window
+            val state = "active=${serverId == active}, slot matters=${s.slotMatters()}, streamed=${s.streamed}"
+            slotInfoOnChange("keep:$serverId", state, "connection kept in use by $why (no idle close while it reads) — server ${s.server.name} [$serverId], $state")
         }
     }
+
+    /** MXA2: diagnostics hook for informational ConnSlot lines (falls back to [onSlotLog]). */
+    var onSlotInfo: ((String) -> Unit)? = null
+
+    /** MXA2: the state and time of the last line of each [slotInfoOnChange] key (copy on write). */
+    @kotlin.concurrent.Volatile private var infoNotes: Map<String, Pair<String, Long>> = emptyMap()
+
+    /** MXA2: an informational ConnSlot line when [state] differs from the last one of [key], else at most every 10 minutes. */
+    fun slotInfoOnChange(key: String, state: String, msg: String) {
+        val now = monoSeconds()
+        val last = infoNotes[key]
+        if (last != null && last.first == state && now - last.second < INFO_RELOG_SEC) return
+        infoNotes = infoNotes + (key to (state to now))
+        runCatching { (onSlotInfo ?: onSlotLog)?.invoke(msg) }
+    }
+
+    /** MXA2: an unchanged informational line is written again after this. */
+    private const val INFO_RELOG_SEC = 600L
 
     /** MXC2: the active server's id, null when the store is not open yet. */
     private fun activeServerId(): String? =

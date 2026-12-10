@@ -382,8 +382,14 @@ class PlayerEpgStore(
             }
             while (true) {
                 kotlinx.coroutines.delay(30_000)
+                // MXA2: the player plays another server now — this reader is not its reader any more
+                val cur = liveServer()
+                if (cur != null && cur.id != srv.id) throw kotlinx.coroutines.CancellationException("player server changed")
                 applyCachedEpgToChannels()
-                if (AppForeground.isForeground) Tvh.liveEpg(srv)   // keeps the feed alive (HTTP) / wakes an idle-closed connection (HTSP)
+                // keeps the feed alive (HTTP) / wakes an idle-closed connection (HTSP). MXA2: only for
+                // the active server — after a switch in the settings the previous server's connection
+                // is not reconnected every 30 s (a stream of the player keeps it open on its own)
+                if (AppForeground.isForeground && Tvh.store.activeId == srv.id) Tvh.liveEpg(srv)
             }
         }
     }
