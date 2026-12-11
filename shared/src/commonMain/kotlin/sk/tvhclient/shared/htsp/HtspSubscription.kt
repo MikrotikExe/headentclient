@@ -345,12 +345,14 @@ class HtspSubscription internal constructor(
                         if (streamIdx in textSubEs) {
                             // MXT3: Tvheadend's own decoding of a teletext subtitle page (UTF-8 text,
                             // empty = clear). Not shown yet — the first packet and the first text of
-                            // each stream go to the log so a device test shows the real payload.
+                            // each stream go to the log with their size and timing.
+                            // M866: without the subtitle text itself — the log is written even with
+                            // detailed logging off and the user may share it.
                             val empty = esBin.length <= 1
                             val key = if (empty) streamIdx else -1 - streamIdx
                             if (textSubLogged.add(key)) {
                                 onSubsDiag("TEXTSUB idx=$streamIdx ${if (empty) "first packet" else "first text"}: len=${esBin.length} pts=$pts " +
-                                    "duration=${m["duration"]} \"${textSubSample(esBin.data, esBin.offset, esBin.length)}\"")
+                                    "duration=${m["duration"]}")
                             }
                             continue
                         }
