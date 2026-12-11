@@ -2205,7 +2205,12 @@ class PlayerActivity : ComponentActivity() {
                 }
             }
             // M430 / M628: the compact zapping bar — number · channel / programme · time / progress
-            if (zapBar.visible.value && !info.visible.value) ZapBarOverlay(zapBar)
+            if (zapBar.visible.value && !info.visible.value) {
+                ZapBarOverlay(zapBar)
+                // M863: BACK first closes the zap bar (after a digit zap or CH+/CH-), not the exit dialog;
+                // registered while the bar is shown, so it takes precedence over the player's handlers
+                androidx.activity.compose.BackHandler { zapBar.hide() }
+            }
             // Programme info (details) — an overlay in the player's style (M630: ChannelInfoOverlay)
             if (info.visible.value) {
                 ChannelInfoOverlay(
