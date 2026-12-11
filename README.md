@@ -36,6 +36,20 @@ Jetpack Compose and libVLC.
 - Recording playback with resume and a categorized archive — series, genre groups, an
   optional *By profile* view, and *Recording now* that plays from the start while the
   recording is still running
+- **Large archives** — recordings by pages (50 / 100 / 200 / All); over the HTTP API the
+  server does the title search and the per-channel lists, and memory stays low even with
+  tens of thousands of recordings
+- **Resume position shared through the server** — stored in the same `playposition`
+  field Kodi / pvr.hts uses, so playback continues on another device
+- **Download recordings** to the device and play them without a connection to the
+  server (Wi-Fi only by default; on TV boxes optionally to an external disk)
+- **Commercial breaks** from Comskip marked on the seek bar, with an offer to skip or
+  automatic skipping (HTSP)
+- Optional **archive by server folders**, and a red **REC** mark with a progress line on
+  recordings in progress
+- **Server connection limit** — the app closes its connection as soon as playback ends and
+  holds no connection in the background, with the screen off or during the screensaver,
+  so an account limited to one connection is free for another device right away
 - Seeking inside recordings and the archive — drag the bar, or move a marker in 30 s
   steps with the remote (holding an arrow accelerates and scales with the recording's
   length; the jump happens once, when the button is released)
@@ -53,8 +67,9 @@ Jetpack Compose and libVLC.
 - **Start with the last channel (TV)** — resumes the channel or radio station you
   were last watching, with the full channel list and groups loaded
 - **Teletext** (EN 300 706) decoded by the app itself, over HTSP and HTTP — colour,
-  mosaic graphics, subpages, Fastext links and all European character sets;
-  remote or touch controls
+  mosaic graphics, subpages, Fastext links, all European character sets and accented
+  capitals sent as page enhancements; teletext subtitle pages over HTSP; remote or
+  touch controls
 - **Favourites row on the Android TV home screen** — a row of favourite channels with
   picons and now/next programme, published through the TV provider like Netflix or
   YouTube rows; OK starts the channel.
