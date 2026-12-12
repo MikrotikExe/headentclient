@@ -200,29 +200,49 @@ internal class ExoEngine(private val ctx: Context, private val cb: Callbacks) {
     fun frameRate(): Float = player?.videoFormat?.frameRate?.takeIf { it >= 10f && it <= 130f } ?: measuredFps
 
     // M871: many broadcast streams state no frame rate (over HTTP nothing else knows it either) — it is
-    // measured from the presentation times of the pictures: the median step of FPS_SAMPLES pictures,
-    // snapped to the nearest usual rate. Runs on the playback thread; the result goes to the main one.
+    // measured from the presentation times of the pictures. M873: as the number of pictures over
+    // the time they span, not the step between two of them: an interlaced channel comes out of the
+    // decoder as 50 pictures a second whose times are not evenly spaced (the second field of a frame
+    // gets a made-up time), and the single step read 60 fps for a 25i channel (measured over ADB
+    // on 12 Dec 2026 — the display stayed at 59.94 Hz). Runs on the playback thread; the result
+    // goes to the main one, snapped to the nearest usual rate.
     @Volatile private var measuredFps = 0f
     private var fpsGen = -1
+    private var fpsFirstUs = Long.MIN_VALUE
     private var fpsLastUs = Long.MIN_VALUE
-    private val fpsSteps = LongArray(FPS_SAMPLES)
     private var fpsCount = 0
+    private var fpsDone = false
     private val frameListener = VideoFrameMetadataListener { presentationTimeUs, _, _, _ ->
         val g = gen
-        if (fpsGen != g) { fpsGen = g; fpsCount = 0; fpsLastUs = Long.MIN_VALUE }
-        if (fpsCount >= FPS_SAMPLES) return@VideoFrameMetadataListener
+        if (fpsGen != g) { fpsGen = g; fpsCount = 0; fpsFirstUs = Long.MIN_VALUE; fpsDone = false }
+        if (fpsDone) return@VideoFrameMetadataListener
         val last = fpsLastUs
+        if (fpsFirstUs == Long.MIN_VALUE || presentationTimeUs < last || presentationTimeUs - last > 200_000L) {
+            // the first picture, or a jump in the timeline: the count starts here
+            fpsFirstUs = presentationTimeUs
+            fpsLastUs = presentationTimeUs
+            fpsCount = 0
+            return@VideoFrameMetadataListener
+        }
         fpsLastUs = presentationTimeUs
-        if (last == Long.MIN_VALUE) return@VideoFrameMetadataListener
-        val step = presentationTimeUs - last
-        if (step <= 0L || step > 200_000L) return@VideoFrameMetadataListener   // a jump, not a picture step
-        fpsSteps[fpsCount++] = step
-        if (fpsCount == FPS_SAMPLES) {
-            val median = fpsSteps.sortedArray()[FPS_SAMPLES / 2]
-            val raw = 1_000_000f / median
-            val fps = USUAL_FPS.minByOrNull { kotlin.math.abs(it - raw) } ?: return@VideoFrameMetadataListener
-            if (kotlin.math.abs(fps - raw) > 0.03f * fps) return@VideoFrameMetadataListener
-            main.post { if (g == gen && active) { measuredFps = fps; cb.onFrameRate(fps) } }
+        fpsCount++
+        if (fpsCount >= FPS_SAMPLES) {
+            val span = presentationTimeUs - fpsFirstUs
+            if (span <= 0L) { fpsFirstUs = Long.MIN_VALUE; return@VideoFrameMetadataListener }
+            val raw = fpsCount * 1_000_000f / span
+            val fps = USUAL_FPS.minByOrNull { kotlin.math.abs(it - raw) }
+            if (fps == null || kotlin.math.abs(fps - raw) > 0.03f * fps) {
+                fpsFirstUs = Long.MIN_VALUE   // not a usual rate (pictures were dropped): measure again
+                return@VideoFrameMetadataListener
+            }
+            fpsDone = true
+            main.post {
+                if (g == gen && active) {
+                    measuredFps = fps
+                    CrashLogger.info(ctx, "Exo", "frame rate measured: $fps fps (raw $raw over $fpsCount pictures)")
+                    cb.onFrameRate(fps)
+                }
+            }
         }
     }
 
@@ -529,7 +549,7 @@ internal class ExoEngine(private val ctx: Context, private val cb: Callbacks) {
     companion object {
         private const val NO_PICTURE_MS = 10_000L
         private const val NOT_READY_MS = 15_000L
-        private const val FPS_SAMPLES = 48
+        private const val FPS_SAMPLES = 150
         private val USUAL_FPS = floatArrayOf(23.976f, 24f, 25f, 29.97f, 30f, 50f, 59.94f, 60f)
     }
 }
