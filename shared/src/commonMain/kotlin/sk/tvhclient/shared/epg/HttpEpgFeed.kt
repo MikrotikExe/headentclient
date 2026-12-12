@@ -76,6 +76,7 @@ object HttpEpgFeed {
         var boxid: String? = null
         var cometOk = true
         var lastFull = 0L
+        var lastProbe = 0L
         var failures = 0
         val me = kotlin.coroutines.coroutineContext[Job]
         try {
@@ -97,6 +98,13 @@ object HttpEpgFeed {
                         delay(minOf(60_000L, 5_000L * failures))
                         continue
                     }
+                }
+                // M874: programmes running past their scheduled end (see probeOverruns)
+                if (now - lastProbe >= OVERRUN_PROBE_SEC) {
+                    lastProbe = now
+                    try { probeOverruns(api, store, now) }
+                    catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                    catch (_: Throwable) { }
                 }
                 if (cometOk) {
                     try {
@@ -139,6 +147,31 @@ object HttpEpgFeed {
         }
     }
 
+    /**
+     * M874: over HTTP "now" was decided by the schedule alone, so when a broadcast ran late (a match
+     * with extra time, a live show) the list showed the next programme while the previous one was
+     * still on air — over HTSP the server's pointer keeps the running one (M715). The HTTP API has
+     * no such pointer and its grid never returns a programme past its end, but the server keeps an
+     * overrunning programme in its schedule (epg.c: the channel timer does not expire the current
+     * event while the broadcaster reports it as running) and `events/load` still returns it by id.
+     * So the programmes that ended a minute or more ago are asked for by id: the ones the server
+     * still has become the channel's pointer, exactly like the HTSP one; the rest is cleared.
+     * A programme that is being recorded is left out — the recording keeps it alive on the server
+     * after its end (the padding), which says nothing about what is on air.
+     */
+    private suspend fun probeOverruns(api: TvhApi, store: LiveEpgStore, now: Long) {
+        val candidates = store.overrunCandidates(now)
+        if (candidates.isEmpty()) { store.retainNowPointers(emptySet()); return }
+        val alive = api.epgLoad(candidates.values)
+            .filter { it.dvrUuid.isBlank() && it.stop <= now }
+            .mapNotNull { it.eventId }.toHashSet()
+        val keep = HashSet<String>()
+        for ((ch, id) in candidates) {
+            if (id in alive) { keep.add(ch); store.setNowPointer(ch, id) }
+        }
+        store.retainNowPointers(keep)
+    }
+
     /** The `epg` notifications: {"notificationClass":"epg","create":[ids],"update":[ids],"delete":[ids]}. */
     private suspend fun apply(messages: List<JsonObject>, api: TvhApi, store: LiveEpgStore) {
         if (messages.isEmpty()) return
@@ -174,6 +207,8 @@ object HttpEpgFeed {
     /** Without the comet (no "Web interface" right) the window is reloaded this often. */
     const val POLL_RELOAD_SEC = 10 * 60L
     const val POLL_IDLE_MS = 30_000L
+    /** M874: how often the programmes past their end are checked on the server. */
+    const val OVERRUN_PROBE_SEC = 30L
     /** No reader for this long -> the feed stops (the data stays). */
     const val IDLE_STOP_SEC = 300L
     /** An EIT storm can list thousands of ids; one poll loads at most this many (the reload covers the rest). */

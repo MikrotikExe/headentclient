@@ -38,6 +38,12 @@ data class EpgEvent(
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     @SerialName("image") val image: String = "",
     /**
+     * M874: the uuid of the recording made of this programme (HTTP grid / load, `dvrUuid`); empty =
+     * none. Not written to the disk cache when empty.
+     */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    @SerialName("dvrUuid") val dvrUuid: String = "",
+    /**
      * M715: the server still holds this programme as the running one after its scheduled end
      * (EIT running status, epg.c: ch_epg_now is not moved on while the event is running — e.g.
      * a match with extra time). Only HTSP tells it (the channel's eventId); not stored on disk.

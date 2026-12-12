@@ -199,6 +199,38 @@ class LiveEpgStore internal constructor(val serverId: String) {
         scheduleFlush()
     }
 
+    /**
+     * M874: the programmes that should be over by the schedule — per channel the one that ended
+     * last, between [EpgEvent.OVERRUN_MIN_SEC] and [EpgEvent.MAX_OVERRUN_SEC] ago (channelUuid ->
+     * eventId). The HTTP feed asks the server whether it still holds them: over HTTP nothing else
+     * tells that a programme runs past its scheduled end (HTSP sends the channel's pointer).
+     */
+    suspend fun overrunCandidates(nowSec: Long = currentTimeSeconds()): Map<String, Long> = mutex.withLock {
+        val out = HashMap<String, Long>()
+        for ((ch, ids) in byChannel) {
+            var best: EpgEvent? = null
+            for (id in ids) {
+                val e = events[id] ?: continue
+                val over = nowSec - e.stop
+                if (over < EpgEvent.OVERRUN_MIN_SEC || over >= EpgEvent.MAX_OVERRUN_SEC) continue
+                if (best == null || e.stop > best.stop) best = e
+            }
+            best?.eventId?.let { out[ch] = it }
+        }
+        out
+    }
+
+    /** M874: the pointers of the channels in [keep] stay, every other one is cleared (HTTP feed). */
+    suspend fun retainNowPointers(keep: Set<String>) {
+        mutex.withLock {
+            val gone = nowPointer.keys.filter { it !in keep }
+            if (gone.isEmpty()) return
+            for (ch in gone) nowPointer.remove(ch)
+            dirty = true
+        }
+        scheduleFlush()
+    }
+
     /** The window is complete; [alive] = a push feed keeps it current from now on. */
     suspend fun markSynced(alive: Boolean, nowSec: Long = currentTimeSeconds()) {
         feedAlive = alive

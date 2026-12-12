@@ -65,6 +65,25 @@ class LiveEpgStoreTest {
     }
 
     @Test
+    fun overrunCandidatesAreTheProgrammesThatJustEnded() = runTest {   // M874
+        val s = LiveEpgStore("t3b")
+        s.upsert(listOf(
+            ev(1, "a", now - 3600, now - 90, "Match"),          // ended 90 s ago -> asked for
+            ev(2, "a", now - 90, now + 600, "News"),
+            ev(3, "b", now - 3600, now - 20, "Just over"),      // under a minute: clock skew, not an overrun
+            ev(4, "c", now - 600, now + 600, "Running")
+        ), now)
+        assertEquals(mapOf("a" to 1L), s.overrunCandidates(now))
+        // the server still has it -> the pointer keeps it "now"; cleared again when it is gone
+        s.setNowPointer("a", 1)
+        s.publish(now)
+        assertEquals("Match", s.currentFor("a", now)?.title)
+        s.retainNowPointers(emptySet())
+        s.publish(now)
+        assertEquals("News", s.currentFor("a", now)?.title)
+    }
+
+    @Test
     fun freshnessFollowsTheFeed() = runTest {
         val s = LiveEpgStore("t4")
         assertFalse(s.isFresh(now))
