@@ -216,6 +216,7 @@ class PlayerActivity : ComponentActivity() {
         override fun onEnded() { exoDvrStopped(error = false, what = "end of the data") }   // M876
         override fun onFirstFrame() {
             vlcEvents.hasVideo.value = true
+            AudioRouteDiag.log(this@PlayerActivity, "exo")   // M877
             // M869: the rate from the video track when the HTSP description did not state one
             exoEngine?.frameRate()?.let { if (it >= 10f) exoApplyAfr(it) }
         }
@@ -2862,7 +2863,7 @@ class PlayerActivity : ComponentActivity() {
                 override fun applyPendingSpuRestore() { tracks.requestSync(TrackState.SYNC_SPU_RESTORE, this@PlayerActivity::syncTracks) }
                 override fun restoreSessionAudio() { tracks.requestSync(TrackState.SYNC_AUDIO, this@PlayerActivity::syncTracks) }   // M784
                 override fun applyDesiredSpu() { tracks.requestSync(TrackState.SYNC_DESIRED_SPU, this@PlayerActivity::syncTracks) }   // M772: + closed captions
-                override fun maybeApplyAfr() { afr.apply(); probeVideoCodec() }   // M722: the codec too
+                override fun maybeApplyAfr() { afr.apply(); probeVideoCodec(); AudioRouteDiag.log(this@PlayerActivity, "vlc") }   // M722: the codec too; M877
                 override fun keepScreenOn(on: Boolean) { this@PlayerActivity.keepScreenOn(on) }
                 override fun hideSeekSpinner() { this@PlayerActivity.hideSeekSpinner() }
                 override fun onVoutOpened() { this@PlayerActivity.onVoutOpened() }   // M756-fix
