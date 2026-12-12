@@ -393,6 +393,20 @@ internal fun AppearanceSettings(ctx: android.content.Context) {
             TabController.settingsDirty.value = true
         }
     )
+    // M875: the clock in the corner of the picture while watching
+    SettingsGroupDivider()
+    run {
+        var clock by remember { mutableStateOf(PlayerClockPref.get(ctx)) }
+        SettingsSwitchRow(
+            label = stringResource(R.string.player_clock_title),
+            note = stringResource(R.string.player_clock_note),
+            checked = clock,
+            onChange = { on ->
+                clock = on
+                PlayerClockPref.set(ctx, on)
+            }
+        )
+    }
 
     // Solid backdrop for the player info bar — TV only, in modern mode
     // (there is no such overlay on a phone, so it is not shown there). Off by default.

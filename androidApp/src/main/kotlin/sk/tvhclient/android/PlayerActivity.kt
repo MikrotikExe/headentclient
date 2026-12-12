@@ -1519,6 +1519,7 @@ class PlayerActivity : ComponentActivity() {
             "pip" -> enterPipAndMinimize()
             "info" -> { toggleInfo(); pokeControls() }
             "sleep" -> openSleepMenu()
+            "clock" -> { PlayerClockPref.toggle(this); pokeControls() }   // M875
             "rec" -> { toggleRecordCurrent(); pokeControls() }   // M490
             "txt" -> openTeletext()   // M553
         }
@@ -3694,6 +3695,9 @@ private fun PlayerUi(
         if (scrubSecState != Int.MIN_VALUE) ScrubSecondsOverlay(scrubSecState)
         // the overlay with the channel number currently being typed
         if (signals.numberEntry.isNotEmpty()) NumberEntryOverlay(signals.numberEntry)
+        // M875: the clock in the corner — only while nothing else of the player is on the screen
+        if (PlayerClockPref.stateOf(ctx).value && !barVisible && !showChannelList && !showInfo && menu == null &&
+            !flags.inPip && !modern.visible && !inPreview) PlayerClockOverlay()
 
         // M661: the control bar (the top info block + seekbar + buttons) is in PlayerControlBar.kt
         PlayerControlsOverlay(

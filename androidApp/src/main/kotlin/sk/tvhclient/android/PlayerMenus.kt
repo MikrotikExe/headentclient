@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Article
+import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.FiberManualRecord
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.List
@@ -60,6 +61,7 @@ internal fun ModernMoreMenu(
         when (id) {
             "list" -> stringResource(R.string.tab_channels)
             "sleep" -> stringResource(R.string.sleep_timer)
+            "clock" -> stringResource(R.string.player_clock_short)   // M875
             "profile" -> stringResource(R.string.field_profile)
             "rec" -> stringResource(if (recActive) R.string.dvr_rec_cancel_button else R.string.dvr_rec_button)   // M490
             "teletext" -> stringResource(R.string.teletext)   // M553
@@ -101,6 +103,7 @@ internal fun ModernMoreMenu(
                         when (ids.getOrNull(idx)) {
                             "list" -> Icons.Default.List
                             "sleep" -> Icons.Default.Timer
+                            "clock" -> Icons.Default.AccessTime   // M875
                             "profile" -> Icons.Default.Tune
                             "rec" -> if (recActive) Icons.Default.Stop else Icons.Default.FiberManualRecord
                             "teletext" -> Icons.AutoMirrored.Filled.Article   // M553-fix3

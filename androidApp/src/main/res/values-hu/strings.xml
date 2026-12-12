@@ -662,4 +662,8 @@
     <string name="player_engine_fallback_note">Ha az ExoPlayer nem tud lejátszani egy csatornát (hiányzó dekóder, fekete kép), a csatorna VLC-ben nyílik meg.</string>
     <string name="player_engine_fell_back">Az ExoPlayer nem tudta lejátszani ezt a csatornát, a VLC játssza</string>
     <string name="si_player">Lejátszó</string>
+    <!-- M875: the clock in the corner of the player -->
+    <string name="player_clock_title">Óra nézés közben</string>
+    <string name="player_clock_note">A kép jobb felső sarkában mutatja a pontos időt. Elrejtőzik, amíg a csatornalista vagy a vezérlők nyitva vannak.</string>
+    <string name="player_clock_short">Óra</string>
 </resources>

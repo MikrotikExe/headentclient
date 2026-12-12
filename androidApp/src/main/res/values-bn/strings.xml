@@ -662,4 +662,8 @@
     <string name="player_engine_fallback_note">ExoPlayer কোনো চ্যানেল চালাতে না পারলে (ডিকোডার নেই, কালো ছবি) চ্যানেলটি VLC-তে খোলে।</string>
     <string name="player_engine_fell_back">ExoPlayer এই চ্যানেলটি চালাতে পারেনি, VLC চালাচ্ছে</string>
     <string name="si_player">প্লেয়ার</string>
+    <!-- M875: the clock in the corner of the player -->
+    <string name="player_clock_title">দেখার সময় ঘড়ি</string>
+    <string name="player_clock_note">ছবির উপরের ডান কোণে বর্তমান সময় দেখায়। চ্যানেল তালিকা বা নিয়ন্ত্রণ খোলা থাকলে লুকিয়ে থাকে।</string>
+    <string name="player_clock_short">ঘড়ি</string>
 </resources>

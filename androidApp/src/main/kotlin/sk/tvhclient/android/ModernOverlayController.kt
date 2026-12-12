@@ -110,6 +110,7 @@ internal class ModernOverlayController(
     // M383: "profile" is added only when the switcher is available (HTTP live)
     fun moreIds(): List<String> = buildList {
         add("list"); add("sleep"); add("info")
+        add("clock")   // M875: the corner clock on / off
         if (profileSwitchAvailable()) add("profile")
         if (dvrRecordVisible()) add("rec")   // M490
         if (teletextVisible()) add("teletext")   // M553
@@ -122,6 +123,7 @@ internal class ModernOverlayController(
             "list" -> { close(); actions.openChannelList() }
             "sleep" -> { close(); actions.openSleepMenu() }
             "info" -> { close(); actions.toggleInfo() }
+            "clock" -> { close(); PlayerClockPref.toggle(sk.tvhclient.shared.storage.AppContextHolder.context) }   // M875
             "profile" -> { close(); actions.openProfileMenu() }
             "rec" -> { close(); actions.toggleRecordCurrent() }   // M490
             "teletext" -> actions.openTeletext()   // M553

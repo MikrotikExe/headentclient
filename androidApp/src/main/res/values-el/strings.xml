@@ -662,4 +662,8 @@
     <string name="player_engine_fallback_note">Αν το ExoPlayer δεν μπορεί να αναπαράγει ένα κανάλι (λείπει αποκωδικοποιητής, μαύρη εικόνα), το κανάλι ανοίγει στο VLC.</string>
     <string name="player_engine_fell_back">Το ExoPlayer δεν μπόρεσε να αναπαράγει αυτό το κανάλι, παίζει το VLC</string>
     <string name="si_player">Αναπαραγωγή</string>
+    <!-- M875: the clock in the corner of the player -->
+    <string name="player_clock_title">Ρολόι κατά την προβολή</string>
+    <string name="player_clock_note">Εμφανίζει την τρέχουσα ώρα στην πάνω δεξιά γωνία της εικόνας. Κρύβεται όσο είναι ανοιχτή η λίστα καναλιών ή τα χειριστήρια.</string>
+    <string name="player_clock_short">Ρολόι</string>
 </resources>

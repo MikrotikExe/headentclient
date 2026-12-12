@@ -662,4 +662,8 @@
     <string name="player_engine_fallback_note">หาก ExoPlayer เล่นช่องไม่ได้ (ไม่มีตัวถอดรหัส ภาพดำ) ช่องจะเปิดใน VLC</string>
     <string name="player_engine_fell_back">ExoPlayer เล่นช่องนี้ไม่ได้ กำลังเล่นด้วย VLC</string>
     <string name="si_player">ตัวเล่น</string>
+    <!-- M875: the clock in the corner of the player -->
+    <string name="player_clock_title">นาฬิการะหว่างรับชม</string>
+    <string name="player_clock_note">แสดงเวลาปัจจุบันที่มุมขวาบนของภาพ และจะซ่อนเมื่อเปิดรายการช่องหรือแผงควบคุม</string>
+    <string name="player_clock_short">นาฬิกา</string>
 </resources>

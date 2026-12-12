@@ -662,4 +662,8 @@
     <string name="player_engine_fallback_note">Če ExoPlayer kanala ne more predvajati (manjka dekoder, črna slika), se kanal odpre v VLC.</string>
     <string name="player_engine_fell_back">ExoPlayer tega kanala ni mogel predvajati, predvaja VLC</string>
     <string name="si_player">Predvajalnik</string>
+    <!-- M875: the clock in the corner of the player -->
+    <string name="player_clock_title">Ura med gledanjem</string>
+    <string name="player_clock_note">V zgornjem desnem kotu slike prikaže trenutni čas. Skrije se, ko je odprt seznam kanalov ali upravljanje.</string>
+    <string name="player_clock_short">Ura</string>
 </resources>

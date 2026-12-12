@@ -254,6 +254,7 @@ internal fun playerControlOrder(canZap: Boolean, seekable: Boolean = false, pip:
     if (profile) add("profile")
     if (record) add("rec")   // M490: record / cancel the recording of the running programme
     add("sleep")
+    add("clock")   // M875: the corner clock on / off
 }
 
 // M679: fmtMs moved into UiTime.kt (together with fmtClock/fmtRange)

@@ -278,3 +278,35 @@ internal fun ChannelInfoOverlay(
         }
     }
 }
+
+/**
+ * M875: the clock in the top right corner of the picture (PlayerClockPref). Shown only while nothing
+ * else of the player is open — the channel list and the control bar have a clock of their own.
+ */
+@Composable
+internal fun PlayerClockOverlay() {
+    var nowSec by remember { mutableStateOf(System.currentTimeMillis() / 1000) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        while (true) {
+            nowSec = System.currentTimeMillis() / 1000
+            // wake up just after the next full minute
+            kotlinx.coroutines.delay((60 - nowSec % 60) * 1000L + 300L)
+        }
+    }
+    Box(Modifier.fillMaxSize()) {
+        Box(
+            Modifier.align(Alignment.TopEnd)
+                .padding(top = 20.dp, end = 24.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.45f))
+                .padding(horizontal = 12.dp, vertical = 5.dp)
+        ) {
+            Text(
+                fmtClock(nowSec),
+                color = androidx.compose.ui.graphics.Color.White,
+                fontSize = 20.sp,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+            )
+        }
+    }
+}

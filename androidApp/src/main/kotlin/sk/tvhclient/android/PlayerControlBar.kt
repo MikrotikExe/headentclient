@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.automirrored.filled.Article
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.ClosedCaption
@@ -478,6 +479,12 @@ internal fun PlayerControlsOverlay(
                             icon = Icons.Default.Timer, selected = selCtrl == "sleep", scale = bk,
                             onClick = onOpenSleep
                         )
+                        // M875: the clock in the corner of the picture, on / off
+                        "clock" -> CircleButton(
+                            icon = Icons.Default.AccessTime, selected = selCtrl == "clock", scale = bk,
+                            active = PlayerClockPref.stateOf(ctx).value,
+                            onClick = { PlayerClockPref.toggle(ctx) }
+                        )
                         // M553: teletext (live channel only; HTSP if it has the track)
                         "txt" -> CircleButton(
                             icon = Icons.AutoMirrored.Filled.Article, selected = selCtrl == "txt", scale = bk,
@@ -557,6 +564,7 @@ internal fun PlayerControlsOverlay(
                             if (has("rec")) barCtrl("rec")     // M490-fix: the three-row bar too
                             if (has("txt")) barCtrl("txt")     // M553
                             barCtrl("sleep")
+                            barCtrl("clock")   // M875
                             if (lockVisible) barCtrl("lock")
                         }
                     }
@@ -602,6 +610,7 @@ internal fun PlayerControlsOverlay(
                         if (has("profile")) barCtrl("profile")
                         if (has("rec")) barCtrl("rec")     // M490
                         barCtrl("sleep")
+                        barCtrl("clock")   // M875
                         if (lockVisible) barCtrl("lock")
                     }
                 }
