@@ -32,12 +32,13 @@ internal object AudioRouteDiag {
                 AudioManager::class.java.getMethod("getOutputLatency", Int::class.javaPrimitiveType)
                     .invoke(am, AudioManager.STREAM_MUSIC) as? Int
             }.getOrNull()
-            val line = "engine=$engine, app output=${AudioOutputPref.get(ctx)}/${AudioModulePref.get(ctx)}, " +
-                "system surround mode=${surroundName(surround)}, reported output latency=${latency?.let { "$it ms" } ?: "unknown"}, " +
-                "outputs: ${outs.ifEmpty { "none" }}"
-            if (line == last) return
-            last = line
-            CrashLogger.info(ctx, "AudioRoute", line)
+            // M878: the reported latency wanders by a few ms from one start to the next — it is not
+            // part of what makes an entry new (measured on the box: one entry per recording opened)
+            val route = "engine=$engine, app output=${AudioOutputPref.get(ctx)}/${AudioModulePref.get(ctx)}, " +
+                "system surround mode=${surroundName(surround)}, outputs: ${outs.ifEmpty { "none" }}"
+            if (route == last) return
+            last = route
+            CrashLogger.info(ctx, "AudioRoute", "$route, reported output latency=${latency?.let { "$it ms" } ?: "unknown"}")
         }
     }
 

@@ -192,6 +192,9 @@ internal class ExoEngine(private val ctx: Context, private val cb: Callbacks) {
     /** M876: [seekFile] on whatever recording is open by its URL (the position ticker's one-off jump). */
     fun seekOpenFile(ms: Long): Boolean = fileUrl?.let { seekFile(it, ms) } ?: false
 
+    /** M878: the recording played to its end and stays there (Play then starts it again). */
+    val ended: Boolean get() = active && !halted && fileMode && player?.playbackState == Player.STATE_ENDED
+
     /** M876: the length ExoPlayer read from the file (0 = unknown). */
     fun durationMs(): Long = player?.let { if (active) it.duration.takeIf { d -> d != C.TIME_UNSET && d > 0 } else null } ?: 0L
 

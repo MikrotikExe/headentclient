@@ -859,6 +859,15 @@ class PlayerActivity : ComponentActivity() {
                 opener.replayCurrentLive()
                 return
             }
+            // M878: a recording ExoPlayer played to its end — Play starts it again from the beginning
+            // (libVLC does that by itself; ExoPlayer stays at the end)
+            if (seekablePlayback && exoActive && exoEngine?.ended == true) {
+                dvr.reachedEnd = false
+                isPlayingState.value = true
+                reconnect.resetDvrReopen()
+                seekDvrTo(0L, dvr.playheadMsState.value, dvr.durationMs)
+                return
+            }
             // MXC4: a paused recording that let go of its stream in the background -> reopened at the playhead
             if (dvrReleased) {
                 reopenReleasedDvr()
