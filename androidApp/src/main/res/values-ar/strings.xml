@@ -653,4 +653,13 @@
     <string name="search_links_heading">المزيد عن البرنامج</string>
     <string name="search_on_csfd">البحث في ČSFD</string>
     <string name="search_on_imdb">البحث في IMDb</string>
+    <!-- M867: playback engine (libVLC / ExoPlayer) -->
+    <string name="player_engine_live_title">مشغّل البث المباشر</string>
+    <string name="player_engine_vlc">VLC (الافتراضي)</string>
+    <string name="player_engine_exo">ExoPlayer (تجريبي)</string>
+    <string name="player_engine_note">ExoPlayer هو مشغّل نظام Android: يستخدم مفككات ترميز الجهاز وغالبًا يكون أكثر سلاسة وأسرع عند تبديل القنوات. ينطبق على الاتصال عبر HTSP. حاليًا بدون ترجمات وبدون timeshift؛ التسجيلات والراديو تبقى على VLC.</string>
+    <string name="player_engine_fallback_title">التبديل إلى VLC عند حدوث خطأ</string>
+    <string name="player_engine_fallback_note">إذا تعذّر على ExoPlayer تشغيل قناة (مفكك ترميز مفقود، صورة سوداء)، تُفتح القناة في VLC.</string>
+    <string name="player_engine_fell_back">تعذّر على ExoPlayer تشغيل هذه القناة، يشغّلها VLC</string>
+    <string name="si_player">المشغّل</string>
 </resources>

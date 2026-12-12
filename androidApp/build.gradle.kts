@@ -159,4 +159,6 @@ dependencies {
     // explicitly instead of relying on Coil's transitive dependency; the same version as in :shared.
     implementation(libs.okhttp)
     implementation(libs.libvlc.all)
+    // M867: the second playback engine (Media3 ExoPlayer, Apache 2.0) — live TV over HTSP, selectable in the settings
+    implementation(libs.androidx.media3.exoplayer)
 }

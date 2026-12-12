@@ -653,4 +653,13 @@
     <string name="search_links_heading">Thêm về chương trình</string>
     <string name="search_on_csfd">Tìm trên ČSFD</string>
     <string name="search_on_imdb">Tìm trên IMDb</string>
+    <!-- M867: playback engine (libVLC / ExoPlayer) -->
+    <string name="player_engine_live_title">Trình phát cho TV trực tiếp</string>
+    <string name="player_engine_vlc">VLC (mặc định)</string>
+    <string name="player_engine_exo">ExoPlayer (thử nghiệm)</string>
+    <string name="player_engine_note">ExoPlayer là trình phát của chính Android: dùng bộ giải mã của thiết bị và thường mượt, nhanh hơn khi chuyển kênh. Áp dụng cho kết nối qua HTSP. Hiện chưa có phụ đề và timeshift; bản ghi và radio vẫn phát bằng VLC.</string>
+    <string name="player_engine_fallback_title">Chuyển sang VLC khi có lỗi</string>
+    <string name="player_engine_fallback_note">Nếu ExoPlayer không phát được kênh (thiếu bộ giải mã, màn hình đen), kênh sẽ mở bằng VLC.</string>
+    <string name="player_engine_fell_back">ExoPlayer không phát được kênh này, VLC đang phát</string>
+    <string name="si_player">Trình phát</string>
 </resources>

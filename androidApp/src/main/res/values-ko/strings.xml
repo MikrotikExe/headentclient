@@ -653,4 +653,13 @@
     <string name="search_links_heading">프로그램 정보 더 보기</string>
     <string name="search_on_csfd">ČSFD에서 검색</string>
     <string name="search_on_imdb">IMDb에서 검색</string>
+    <!-- M867: playback engine (libVLC / ExoPlayer) -->
+    <string name="player_engine_live_title">실시간 TV용 플레이어</string>
+    <string name="player_engine_vlc">VLC(기본값)</string>
+    <string name="player_engine_exo">ExoPlayer(실험적)</string>
+    <string name="player_engine_note">ExoPlayer는 Android 자체 플레이어입니다. 기기의 디코더를 사용하며 채널 전환 시 더 부드럽고 빠른 경우가 많습니다. HTSP 연결에 적용됩니다. 현재는 자막과 타임시프트를 지원하지 않으며 녹화와 라디오는 계속 VLC로 재생합니다.</string>
+    <string name="player_engine_fallback_title">오류 시 VLC로 전환</string>
+    <string name="player_engine_fallback_note">ExoPlayer가 채널을 재생하지 못하면(디코더 없음, 검은 화면) 채널이 VLC에서 열립니다.</string>
+    <string name="player_engine_fell_back">ExoPlayer가 이 채널을 재생하지 못해 VLC로 재생 중입니다</string>
+    <string name="si_player">플레이어</string>
 </resources>

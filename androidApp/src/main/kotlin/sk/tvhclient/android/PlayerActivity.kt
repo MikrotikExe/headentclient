@@ -90,6 +90,94 @@ class PlayerActivity : ComponentActivity() {
     }
     // M655: stream state (feeders, HTSP flags, URL) in StreamState.kt (M677: accessed directly via stream)
     private val stream = StreamState()
+
+    // ---- M867: the second engine (ExoPlayer) for live TV over HTSP — ExoEngine.kt ----
+    private var exoEngine: ExoEngine? = null
+    /** Channels ExoPlayer could not play in this player session — they open in libVLC. */
+    private val exoRefused = HashSet<String>()
+    private val exoActive: Boolean get() = exoEngine?.active == true
+
+    private fun corePlaying(): Boolean = if (exoActive) exoEngine?.playing == true else engine.player.isPlaying
+    private fun corePlay() { if (exoActive) exoEngine?.play() else engine.player.play() }
+    private fun corePause() { if (exoActive) exoEngine?.pause() else engine.player.pause() }
+
+    private fun exoWanted(): Boolean {
+        if (PlayerEnginePref.live(this) != PlayerEnginePref.EXO) return false
+        if (seekablePlayback || live.playKind == "radio" || engine.tornDown) return false
+        val uuid = live.uuids.getOrNull(live.index) ?: return false
+        return uuid !in exoRefused
+    }
+
+    private fun exoOpen(url: String) {
+        val e = exoEngine ?: ExoEngine(this, exoCallbacks).also { exoEngine = it }
+        ExoLive.engine = e   // the player on the screen
+        clearHttpPauseDrop()
+        stall.reset()
+        exoVisible.value = true
+        e.open(url)
+    }
+
+    private fun exoStop() {
+        stream.exoLive = false
+        val e = exoEngine ?: return
+        if (e.active) e.stop()
+        if (ExoLive.engine === e) exoVisible.value = false
+    }
+
+    /** ExoPlayer cannot play the current channel: libVLC takes it over (setting), otherwise the error is shown. */
+    private fun exoCannotPlay(what: String) {
+        if (!exoActive || engine.tornDown || isFinishing) return
+        val uuid = live.uuids.getOrNull(live.index)
+        CrashLogger.report(this, "PlayerActivity.exo", "cannot play ${uuid ?: "?"}: $what" +
+            if (PlayerEnginePref.fallback(this)) " -> libVLC" else "")
+        if (!PlayerEnginePref.fallback(this)) {
+            exoEngine?.halt()
+            Toast.makeText(this, getString(R.string.playback_error, "ExoPlayer"), Toast.LENGTH_LONG).show()
+            return
+        }
+        if (uuid != null) exoRefused.add(uuid)
+        Toast.makeText(this, getString(R.string.player_engine_fell_back), Toast.LENGTH_LONG).show()
+        exoStop()
+        isPlayingState.value = true
+        opener.replayCurrentLive()
+    }
+
+    private val exoCallbacks = object : ExoEngine.Callbacks {
+        override fun onPlayingChanged(playing: Boolean) {
+            isPlayingState.value = playing
+            if (onCar) { if (playing) audioFocus.onPlaying() else audioFocus.onPaused() }
+            keepScreenOn(playing)
+            pip.refreshIfActive()
+        }
+        override fun onStreamActivity() { liveStartGen++ }
+        override fun onStarted() {
+            reconnect.cancel()
+            hideSeekSpinner()
+        }
+        override fun onFirstFrame() { vlcEvents.hasVideo.value = true }
+        override fun onTracks(hasVideo: Boolean) {
+            vlcEvents.hasVideo.value = hasVideo
+            tracks.bumpListVersion()
+        }
+        override fun onDropout(what: String) {
+            if (VlcVerbosePref.get(this@PlayerActivity)) CrashLogger.info(this@PlayerActivity, "Exo", "dropout: $what")
+            if (!seekablePlayback) scheduleReconnect()
+        }
+        override fun onCannotPlay(what: String) { exoCannotPlay(what) }
+        override fun pickAudio(items: List<TrackItem>): Int? {
+            val sid = live.server?.id ?: sk.tvhclient.shared.Tvh.store.active()?.id
+            val uuid = live.uuids.getOrNull(live.index)
+            val remembered = if (sid != null && uuid != null) ChannelPrefs.getLastAudio(this@PlayerActivity, sid, uuid) else ""
+            if (remembered.isNotBlank()) {
+                (items.firstOrNull { it.name == remembered } ?: items.firstOrNull { it.name.contains(remembered) })?.let { return it.id }
+            }
+            for (code in AudioPref.get(this@PlayerActivity)) {
+                val cands = items.filter { AudioPref.matches(it.name, code) }
+                (cands.firstOrNull { !AudioPref.isDescriptive(it.name) } ?: cands.firstOrNull())?.let { return it.id }
+            }
+            return null
+        }
+    }
     // HTSP subtitles: we take the complete language list from the metadata (feeder.subtitleStreams),
     // not from libVLC (which only has the languages that have already "spoken"). We map the selection onto the real
     // libVLC track by the English language name (libVLC does not tag DVB subtitles with a code).
@@ -124,7 +212,7 @@ class PlayerActivity : ComponentActivity() {
             onResumePlayback = {
                 stream.htspFeeder?.resume()
                 isPlayingState.value = true
-                if (engine.ready && !engine.player.isPlaying) engine.player.play()
+                if (engine.ready && !corePlaying()) corePlay()
             },
             onSeekSpinner = { showSeekSpinner() },
             jump = { sec -> timeshiftJump(sec) })
@@ -268,7 +356,7 @@ class PlayerActivity : ComponentActivity() {
     private val reconnect: ReconnectController by lazy {
         ReconnectController(this,
             playerReady = { engine.ready && !engine.tornDown },   // M737: no reconnect onto a closing player
-            isPlaying = { engine.player.isPlaying },
+            isPlaying = { corePlaying() },
             active = { lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) })   // M760
     }
     // the spinner while seeking in timeshift (a short pipe -> libVLC resync)
@@ -380,6 +468,9 @@ class PlayerActivity : ComponentActivity() {
                 override fun tornDown(): Boolean = engine.tornDown   // M737
                 override fun ensureHealthyPlayer() { this@PlayerActivity.ensureHealthyPlayer() }
                 override fun startPlayback() { clearHttpPauseDrop(); engine.startPlayback() }   // a new medium ends a paused HTTP live (issue #32)
+                override fun exoWanted(): Boolean = this@PlayerActivity.exoWanted()   // M867
+                override fun exoOpen(url: String) { this@PlayerActivity.exoOpen(url) }
+                override fun exoStop() { this@PlayerActivity.exoStop() }
                 override fun resetTimeshift() { this@PlayerActivity.resetTimeshift() }
                 override fun engageTimeshiftAtStart() { timeshift.engageAtStart() }
                 override fun resetTeletext() { closeTeletext(); teletext.reset() }   // M552/M553
@@ -437,6 +528,29 @@ class PlayerActivity : ComponentActivity() {
      */
     internal fun streamDetails(onResult: (StreamDetails?) -> Unit) {
         if (!engine.ready || engine.tornDown) { onResult(null); return }
+        // M867: the stream plays in ExoPlayer — its own formats and decoder
+        val exo = if (exoActive) exoEngine?.snapshot() else null
+        if (exo != null) {
+            val src = streamSource.value
+            onResult(StreamDetails(
+                videoCodec = exoCodec(exo.videoMime) ?: src?.videoType,
+                width = exo.width.takeIf { it > 0 } ?: src?.width ?: 0,
+                height = (exo.height.takeIf { it > 0 } ?: src?.height ?: 0).let { h -> if (h == 1088) 1080 else if (h == 544) 540 else h },
+                fps = exo.fps.toDouble(),
+                audioCodec = exoCodec(exo.audioMime) ?: src?.audioType,
+                audioChannels = exo.audioChannels.takeIf { it > 0 } ?: src?.audioChannels ?: 0,
+                audioRate = exo.audioRate.takeIf { it > 0 } ?: src?.audioRate ?: 0,
+                decoder = if (exo.softwareVideo) StreamDetails.DEC_SOFTWARE else StreamDetails.DEC_HARDWARE,
+                source = src,
+                signal = streamSignal.value,
+                htsp = true,
+                live = true,
+                profile = tracks.currentProfile.value,
+                bitrateKbps = 0,
+                player = StreamDetails.PLAYER_EXO
+            ))
+            return
+        }
         val mp = engine.player
         val decoder = when {
             mediaFactory.lastSoftware -> StreamDetails.DEC_SOFTWARE
@@ -470,6 +584,20 @@ class PlayerActivity : ComponentActivity() {
         }
     }
 
+    /** M867: ExoPlayer's sample MIME type -> the codec names the info window knows ([StreamDetails.codecName]). */
+    private fun exoCodec(mime: String?): String? = when (mime) {
+        null -> null
+        "video/avc" -> "H264"
+        "video/hevc" -> "HEVC"
+        "video/mpeg2" -> "MPEG2VIDEO"
+        "video/mp4v-es" -> "MPEG4VIDEO"
+        "audio/mpeg", "audio/mpeg-L2", "audio/mpeg-L1" -> "MPEG2AUDIO"
+        "audio/ac3" -> "AC3"
+        "audio/eac3", "audio/eac3-joc" -> "EAC3"
+        "audio/mp4a-latm" -> "AAC"
+        else -> mime.substringAfter('/').uppercase()
+    }
+
     /**
      * The video codec of the playing live channel is known (HTSP: subscriptionStart, before the
      * first frame; HTTP: the libVLC track once it plays). Remembered per channel, so the next
@@ -482,6 +610,7 @@ class PlayerActivity : ComponentActivity() {
         if (seekablePlayback) return   // recordings keep the global mode
         val uuid = live.uuids.getOrNull(live.index) ?: return
         val memo = ChannelCodecMemo.set(this, live.server?.id, uuid, codec, height, fps)
+        if (exoActive) return   // M867: the decoder choice below is libVLC's
         val wanted = mediaFactory.softwareFor(memo)
         val wantedSmooth = false   // M765: a known channel never takes the no-direct-rendering path (M751) any more
         if ((wanted == mediaFactory.lastSoftware && wantedSmooth == mediaFactory.lastSmooth) || codecRestartedFor == uuid) return
@@ -609,7 +738,7 @@ class PlayerActivity : ComponentActivity() {
                 controlNavState.value = ord.indexOf("play").coerceAtLeast(0)
             }
             isPlayingState.value = false
-            engine.player.pause()
+            corePause()
             if (!seekablePlayback) armHttpPauseDrop()   // issue #32: HTTP live; M790: HTSP without timeshift too
         } else {
             if (onCar) restoreCarVolume()   // a car or audio focus pause muted libVLC (muteForCarPause)
@@ -637,7 +766,7 @@ class PlayerActivity : ComponentActivity() {
             if (stream.htspLive) timeshift.onResumed()
             isPlayingState.value = true
             reconnect.resetDvrReopen()   // manual play -> allow new attempts to load newer data
-            engine.player.play()
+            corePlay()
         }
     }
 
@@ -700,8 +829,10 @@ class PlayerActivity : ComponentActivity() {
             if (htsp) {
                 if (!stream.htspStream || stream.htspFeeder !== pausedFeeder || pausedFeeder == null) return@launch
                 httpInputDropped = true
+                // M867: ExoPlayer stops reading first, so the closed bridge is not taken for a dropout
+                if (exoActive) exoEngine?.halt()
                 pausedFeeder.stop()   // cancels the subscription coroutine -> unsubscribe (HtspSession.endSubscription)
-                VlcEngine.stopAsync(engine.player)   // libVLC off the pipe without the end-of-stream recovery
+                if (!exoActive) VlcEngine.stopAsync(engine.player)   // libVLC off the pipe without the end-of-stream recovery
                 if (VlcVerbosePref.get(this@PlayerActivity)) CrashLogger.report(this@PlayerActivity, "PlayerActivity.htspPause",
                     "paused ${delayMs / 1000} s${if (background) " in the background" else ""} -> HTSP subscription released, Play starts the channel afresh")
                 return@launch
@@ -746,14 +877,14 @@ class PlayerActivity : ComponentActivity() {
             if (httpInputDropped) return
             if (stream.htspFeeder == null && stream.currentStreamUrl == null) return   // nothing opened (the list-first start)
             if (isPlayingState.value) togglePlayPause()
-            else runCatching { if (engine.player.isPlaying) engine.player.pause() }
+            else runCatching { if (corePlaying()) corePause() }
             armHttpPauseDrop(background = true, delayOverrideMs = delayMs)
             ConnSlotGuard.log(this, "player not seen ($why): live stream released in ${delayMs / 1000} s")
             return
         }
         if (dvrReleased) return
         if (isPlayingState.value) togglePlayPause()
-        else runCatching { if (engine.player.isPlaying) engine.player.pause() }
+        else runCatching { if (corePlaying()) corePause() }
         dvrReleaseJob?.cancel()
         val url = stream.currentStreamUrl
         dvrReleaseJob = lifecycleScope.launch {
@@ -944,7 +1075,7 @@ class PlayerActivity : ComponentActivity() {
         if (UiModePref.get(this) != UiModePref.MODERN && isTvDevice()) return false
         val uuid = live.uuids.getOrNull(live.indexState.value) ?: return false
         val server = live.server ?: sk.tvhclient.shared.Tvh.store.active() ?: return false
-        if (!engine.ready || !engine.player.isPlaying) return false
+        if (!engine.ready || !corePlaying()) return false
         val ch = LivePlaylist.channels.firstOrNull { it.uuid == uuid }
         RadioCenter.stations = LivePlaylist.channels.map {
             RadioCenter.RadioStation(it.uuid, it.name, it.piconUrl, it.nowTitle, it.nowStart, it.nowStop)
@@ -2404,7 +2535,7 @@ class PlayerActivity : ComponentActivity() {
             if (lifecycle.currentState < androidx.lifecycle.Lifecycle.State.STARTED &&
                 engine.ready
             ) {
-                runCatching { if (engine.player.isPlaying) engine.player.pause() }
+                runCatching { if (corePlaying()) corePause() }
                 runCatching { engine.player.detachViews() }
                 // MXC4: the paused stream must not keep the account's slot on the server; reopening the
                 // app and Play start it again. MXC1: the user closed the window = left playback — the
@@ -2434,10 +2565,12 @@ class PlayerActivity : ComponentActivity() {
                 this@PlayerActivity.requestPin(onOk = onOk, onCancel = onCancel, channelIndex = channelIndex)
             }
             override fun pausedForCar(): Boolean = this@PlayerActivity.pausedForCar
+            override fun playing(): Boolean = corePlaying()   // M867
+            override fun pauseEngine() { corePause() }
             override fun pauseForBackground() {   // M739
                 afr.cancelPendingResume()
                 if (isPlayingState.value) togglePlayPause()
-                else runCatching { if (engine.player.isPlaying) engine.player.pause() }
+                else runCatching { if (corePlaying()) corePause() }
                 pausedForBackground = true
                 // M790: the server subscription must not outlive the app in the background (standby)
                 if (!seekablePlayback && !httpInputDropped) armHttpPauseDrop(background = true)
@@ -2449,7 +2582,7 @@ class PlayerActivity : ComponentActivity() {
                 pausedForBackground = false
                 if (!engine.ready || engine.tornDown) return
                 if (wasOurs && !isPlayingState.value) togglePlayPause()
-                else runCatching { engine.player.play() }
+                else runCatching { corePlay() }
             }
         })
     }
@@ -2486,11 +2619,13 @@ class PlayerActivity : ComponentActivity() {
 
     /** libVLC can still play out up to ~2 s of buffered audio after a pause: mute until playback resumes. */
     private fun muteForCarPause() {
+        if (exoActive) { exoEngine?.volume = 0f; if (carMutedVolume < 0) carMutedVolume = 100; return }   // M867
         if (carMutedVolume < 0) runCatching { carMutedVolume = engine.player.volume; engine.player.setVolume(0) }
     }
 
     private fun restoreCarVolume() {
         if (carMutedVolume < 0) return
+        exoEngine?.volume = 1f   // M867
         if (engine.ready && !engine.tornDown) runCatching { engine.player.setVolume(carMutedVolume) }
         carMutedVolume = -1
     }
@@ -2668,6 +2803,14 @@ class PlayerActivity : ComponentActivity() {
         // that nobody stopped, and the release then met a playing player)
         reconnect.destroy()
         zap.cancel()
+        // M867: ExoPlayer lets go of the bridge before the feeder closes it (no dropout handling)
+        // (the shared state only when it is still this instance's — a newer player may own it already)
+        exoEngine?.let { e ->
+            e.release()
+            if (ExoLive.engine === e) { ExoLive.engine = null; exoVisible.value = false }
+        }
+        exoEngine = null
+        stream.exoLive = false
         engine.teardownAsync {
             stall.destroy()   // M539
             stream.htspFeeder?.stop(); stream.htspFeeder = null
@@ -2789,6 +2932,8 @@ class PlayerActivity : ComponentActivity() {
 
         /** M539-fix2: the video surface generation (the AndroidView key) — incrementing it = a new SurfaceView. */
         val videoSurfaceGen = androidx.compose.runtime.mutableStateOf(0)
+        /** M867: ExoPlayer has the stream — its surface is composed above libVLC's (idle) one. */
+        val exoVisible = androidx.compose.runtime.mutableStateOf(false)
         // M539: the stalled output watchdog (one-second samples)
         const val EXTRA_UUID = "channel_uuid"
         const val EXTRA_TITLE = "channel_title"
@@ -2925,6 +3070,24 @@ private fun VideoSurface(
             }
         )
     }
+}
+
+/**
+ * M867: the video surface of the ExoPlayer engine ([ExoEngine.createView]) — composed above
+ * libVLC's layout only while ExoPlayer has the stream.
+ */
+@Composable
+private fun ExoVideoSurface(modifier: Modifier) {
+    val engine = ExoLive.engine ?: return
+    AndroidView(
+        modifier = modifier,
+        factory = { ctx ->
+            val v = engine.createView(ctx)
+            (v as? ViewGroup)?.let { kickFrameOnVideoResize(it) }   // M767-fix applies to any SurfaceView
+            v
+        },
+        onRelease = { v -> engine.viewReleased(v) }
+    )
 }
 
 /**
@@ -3443,6 +3606,15 @@ private fun PlayerUi(
             } else Modifier.fillMaxSize(),
             onAttach = callbacks.onAttach,
             onStart = callbacks.onStart
+        )
+        // M867: ExoPlayer's surface, in the same place, while it has the stream
+        if (PlayerActivity.exoVisible.value) ExoVideoSurface(
+            modifier = if (inPreview) {
+                val r = previewRect!!
+                Modifier
+                    .absoluteOffset { IntOffset(r.left.roundToInt(), r.top.roundToInt()) }
+                    .size(with(density) { r.width.toDp() }, with(density) { r.height.toDp() })
+            } else Modifier.fillMaxSize()
         )
 
         // M756 (issue #40): black until the recording's first frames have a settled layout

@@ -653,4 +653,13 @@
     <string name="search_links_heading">Mehr zur Sendung</string>
     <string name="search_on_csfd">Auf ČSFD suchen</string>
     <string name="search_on_imdb">Auf IMDb suchen</string>
+    <!-- M867: playback engine (libVLC / ExoPlayer) -->
+    <string name="player_engine_live_title">Player für Live-TV</string>
+    <string name="player_engine_vlc">VLC (Standard)</string>
+    <string name="player_engine_exo">ExoPlayer (experimentell)</string>
+    <string name="player_engine_note">ExoPlayer ist der Player von Android: Er nutzt die Decoder des Geräts und ist beim Umschalten oft flüssiger und schneller. Gilt für Verbindungen über HTSP. Vorerst ohne Untertitel und Timeshift; Aufnahmen und Radio spielt weiterhin VLC.</string>
+    <string name="player_engine_fallback_title">Bei Fehler zu VLC wechseln</string>
+    <string name="player_engine_fallback_note">Kann ExoPlayer einen Sender nicht abspielen (fehlender Decoder, schwarzes Bild), wird der Sender in VLC geöffnet.</string>
+    <string name="player_engine_fell_back">ExoPlayer konnte diesen Sender nicht abspielen, VLC spielt</string>
+    <string name="si_player">Player</string>
 </resources>

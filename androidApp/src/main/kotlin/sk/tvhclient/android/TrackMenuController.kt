@@ -139,6 +139,14 @@ internal class TrackMenuController(
             tracks.menuKind == "profile" -> {
                 tracks.profileItems.value.getOrNull(id)?.let { applyProfileChange(it) }
             }
+            tracks.menuKind == "audio" && ExoLive.active -> {   // M867
+                val exo = ExoLive.engine
+                exo?.selectAudio(id)
+                val sid = Tvh.store.active()?.id
+                val uuid = live.uuidState.value
+                val name = exo?.audioItems()?.firstOrNull { it.id == id }?.name
+                if (sid != null && uuid != null && !name.isNullOrBlank()) ChannelPrefs.setLastAudio(ctx, sid, uuid, name)
+            }
             tracks.menuKind == "audio" -> {
                 mp.audioTrack = id
                 AudioSessionPick.set(mp, id)   // M782: kept over a seek / reconnect

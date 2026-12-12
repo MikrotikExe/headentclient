@@ -66,6 +66,12 @@ internal class StreamOpener(
         fun onSignal(sig: sk.tvhclient.shared.htsp.HtspSignal)
         /** M771 (issue #41): turn on the channel's remembered HTSP subtitles once the list is known. */
         fun restoreHtspSub(subs: List<sk.tvhclient.shared.htsp.TsMuxer.SubtitleInfo>)
+        /** M867: the live HTSP channel about to open should play in ExoPlayer (setting, not radio, not refused before). */
+        fun exoWanted(): Boolean = false
+        /** M867: ExoPlayer opens the loopback URL of the HTSP feeder and shows its surface. */
+        fun exoOpen(url: String) {}
+        /** M867: the stream leaves ExoPlayer (libVLC gets a medium); a no-op when it is not in use. */
+        fun exoStop() {}
     }
 
     /** M747: the latest medium handed to [setMediaAndPlay]; an older deferred one is dropped. */
@@ -78,6 +84,7 @@ internal class StreamOpener(
      * newest request is carried out. A player without a medium (the first open) is set directly.
      */
     private fun setMediaAndPlay(m: org.videolan.libvlc.Media, after: () -> Unit = {}) {
+        hooks.exoStop()   // M867: every libVLC medium ends an ExoPlayer stream
         val mp = player()
         val gen = ++mediaGen
         val hadMedia = runCatching { mp.media?.let { it.release(); true } ?: false }.getOrDefault(true)
@@ -238,10 +245,13 @@ internal class StreamOpener(
             hooks.ensureHealthyPlayer()
             stream.htspFeeder?.stop()
             stream.httpFeeder?.stop(); stream.httpFeeder = null
+            // M867: ExoPlayer plays live TV without timeshift, subtitles come in a later step
+            val useExo = hooks.exoWanted()
+            @Suppress("NAME_SHADOWING") val timeshift = timeshift && !useExo
             val feeder = HtspTsFeeder(server, if (timeshift) 3600 else 0)
             stream.htspFeeder = feeder
             // our own subtitles: send the decoded page to the overlay (it syncs on time)
-            feeder.onSubtitlePage = { page, ms -> hooks.subtitlePage(page, ms) }
+            if (!useExo) feeder.onSubtitlePage = { page, ms -> hooks.subtitlePage(page, ms) }
             hooks.subtitleReset()
             // M552: teletext — the TELETEXT track goes to our own decoder, not to libVLC
             hooks.resetTeletext()
@@ -266,6 +276,18 @@ internal class StreamOpener(
             if (timeshift && TimeshiftTuningPref.autoStart(ctx)) hooks.engageTimeshiftAtStart()
             feeder.flushOnSeek = TimeshiftTuningPref.flushOnSeek(ctx)
             if (TimeshiftTuningPref.seekLog(ctx)) feeder.onSkipEvent = { e -> TsSeekLog.event(ctx, "feeder: $e") }
+            if (useExo) {
+                // M867: the feeder's MPEG-TS over the loopback bridge (M754) straight into ExoPlayer;
+                // libVLC lets go of whatever it played (a recording, the previous channel) and idles
+                val url = feeder.startHttp(channelId, scope, live.server?.profile)
+                mediaGen++   // a libVLC medium still waiting for its stop is dropped
+                val mp = player()
+                val hadMedia = runCatching { mp.media?.let { it.release(); true } ?: false }.getOrDefault(false)
+                if (hadMedia) VlcEngine.stopThen(mp) {}
+                stream.exoLive = true
+                hooks.exoOpen(url)
+                return true
+            }
             val cachingMs = if (timeshift) TimeshiftTuningPref.htspLiveCachingMs(ctx) else BufferPref.htspMs(ctx)
             val m = if (HtspHttpBridgePref.get(ctx)) {
                 // M754: libVLC reads the stream over loopback HTTP as a live network stream — the
@@ -283,6 +305,7 @@ internal class StreamOpener(
         } catch (e: Throwable) {
             stream.htspFeeder?.stop()
             stream.htspFeeder = null
+            hooks.exoStop()   // M867
             false
         }
     }

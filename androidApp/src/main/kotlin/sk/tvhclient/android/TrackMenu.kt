@@ -38,13 +38,13 @@ internal fun PlayerTrackMenu(
         val htspSpu = menu == "spu" && onPickHtspSpu != null
         val items = when {
             menu == "profile" -> profileItems.mapIndexed { i, name -> TrackItem(i, name) }
-            menu == "audio" -> player.audioTrackItems()
+            menu == "audio" -> if (ExoLive.active) ExoLive.engine?.audioItems() ?: emptyList() else player.audioTrackItems()   // M867
             htspSpu -> (htspSpuItems ?: emptyList()) + player.ccTrackItems()   // M755: + closed captions
             else -> player.spuTrackItems()
         }
         val currentId = when {
             menu == "profile" -> profileItems.indexOf(currentProfile)
-            menu == "audio" -> player.audioTrack
+            menu == "audio" -> if (ExoLive.active) ExoLive.engine?.currentAudioId() ?: -1 else player.audioTrack   // M867
             htspSpu -> htspSpuCurrentId
             else -> player.spuTrack
         }
@@ -62,8 +62,11 @@ internal fun PlayerTrackMenu(
                 if (menu == "profile") {
                     profileItems.getOrNull(id)?.let { onPickProfile(it) }
                 } else if (menu == "audio") {
-                    player.audioTrack = id
-                    AudioSessionPick.set(player, id)   // M782: kept over a seek / reconnect
+                    if (ExoLive.active) ExoLive.engine?.selectAudio(id)   // M867
+                    else {
+                        player.audioTrack = id
+                        AudioSessionPick.set(player, id)   // M782: kept over a seek / reconnect
+                    }
                     // remember the selection for the channel (live)
                     if (liveChannelUuid != null && serverId != null) {
                         val name = items.firstOrNull { it.id == id }?.name

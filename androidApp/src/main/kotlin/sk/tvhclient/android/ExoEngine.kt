@@ -1,0 +1,440 @@
+package sk.tvhclient.android
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.view.Gravity
+import android.view.SurfaceView
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import androidx.media3.common.C
+import androidx.media3.common.Format
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.Tracks
+import androidx.media3.common.VideoSize
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.analytics.AnalyticsListener
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import androidx.media3.extractor.DefaultExtractorsFactory
+import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory
+import kotlin.math.roundToInt
+
+/**
+ * M867: the second playback engine — Media3 ExoPlayer (Android's own player, the device's decoders),
+ * selectable in Settings → Playback next to libVLC. Step 1 plays a live TV channel over HTSP: the
+ * feeder's MPEG-TS is read from the loopback HTTP bridge ([LiveHttpBridge], M754) as a progressive
+ * stream. Recordings, radio, HTTP streams, subtitles and timeshift stay with libVLC.
+ *
+ * libVLC keeps existing next to it (idle, no medium) — the activity routes play / pause / tracks to
+ * whichever engine has the stream ([active]). Everything here runs on the main thread; the callbacks
+ * come on the main thread too.
+ */
+@androidx.annotation.OptIn(markerClass = [UnstableApi::class])
+internal class ExoEngine(private val ctx: Context, private val cb: Callbacks) {
+
+    interface Callbacks {
+        /** The player's play / pause state as the controls show it (true also while it buffers). */
+        fun onPlayingChanged(playing: Boolean)
+        /** The stream has answered (buffering or ready). */
+        fun onStreamActivity()
+        /** Playback really runs (after the start, a rebuffer or a resume). */
+        fun onStarted()
+        /** The first picture of this stream is on the screen. */
+        fun onFirstFrame()
+        /** The track list is known or changed; [hasVideo] false = audio only. */
+        fun onTracks(hasVideo: Boolean)
+        /** The input ended or failed on the way (a dropout) — the usual live reconnect applies. */
+        fun onDropout(what: String)
+        /** This engine cannot play the stream (no decoder, a decoder or parser error, no picture). */
+        fun onCannotPlay(what: String)
+        /** The remembered / preferred audio track among [items] (their id), null = keep the default. */
+        fun pickAudio(items: List<TrackItem>): Int?
+    }
+
+    /** What the info window shows about the stream playing here. */
+    class Snapshot(
+        val videoMime: String?, val width: Int, val height: Int, val fps: Float,
+        val audioMime: String?, val audioChannels: Int, val audioRate: Int,
+        val videoDecoder: String?, val audioDecoder: String?, val droppedFrames: Int
+    ) {
+        /** A software decoder of the platform (not the device's chip). */
+        val softwareVideo: Boolean
+            get() = videoDecoder?.let { it.startsWith("OMX.google.") || it.startsWith("c2.android.") } ?: false
+    }
+
+    private val main = Handler(Looper.getMainLooper())
+    private var player: ExoPlayer? = null
+
+    /** A stream is open on this engine (from [open] until [stop] / [release]). */
+    var active = false
+        private set
+    /** Set by [halt]: the input was dropped on purpose, its end is not a dropout. */
+    private var halted = false
+    private var gen = 0
+    private var firstFrame = false
+    private var everReady = false
+    private var audioPicked = false
+    private var reportedPlaying = false
+    private var videoDecoder: String? = null
+    private var audioDecoder: String? = null
+    private var dropped = 0
+    private var openedAt = 0L
+
+    private var container: FrameLayout? = null
+    private var surface: SurfaceView? = null
+    private var videoAspect = 0f
+
+    private fun build(): ExoPlayer {
+        // the start threshold follows the HTSP buffer of the settings (BufferPref), like the libVLC path
+        val startMs = BufferPref.htspMs(ctx).coerceIn(500, 4000)
+        val load = DefaultLoadControl.Builder()
+            .setBufferDurationsMs(maxOf(15_000, startMs + 1000), 30_000, startMs, startMs + 500)
+            .setPrioritizeTimeOverSizeThresholds(true)
+            .build()
+        // another decoder of the device is tried when the first one fails to start
+        val renderers = DefaultRenderersFactory(ctx).setEnableDecoderFallback(true)
+        val p = ExoPlayer.Builder(ctx)
+            .setRenderersFactory(renderers)
+            .setLoadControl(load)
+            .build()
+        p.addListener(listener)
+        p.addAnalyticsListener(analytics)
+        surface?.let { p.setVideoSurfaceView(it) }
+        return p
+    }
+
+    /** Opens the live MPEG-TS at [url] (the loopback bridge of the HTSP feeder) and plays it. */
+    fun open(url: String) {
+        val p = player ?: build().also { player = it }
+        gen++
+        active = true
+        halted = false
+        firstFrame = false
+        everReady = false
+        audioPicked = false
+        videoDecoder = null
+        audioDecoder = null
+        dropped = 0
+        openedAt = SystemClock.elapsedRealtime()
+        main.removeCallbacksAndMessages(null)
+        runCatching {
+            p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
+                .clearOverridesOfType(C.TRACK_TYPE_AUDIO).build()
+        }
+        // broadcast H.264 often has no IDR pictures and not always access unit delimiters
+        val extractors = DefaultExtractorsFactory().setTsExtractorFlags(
+            DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES or
+                DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS
+        )
+        val http = DefaultHttpDataSource.Factory().setConnectTimeoutMs(8_000).setReadTimeoutMs(20_000)
+        val item = MediaItem.Builder().setUri(url).setMimeType(MimeTypes.VIDEO_MP2T).build()
+        p.setMediaSource(ProgressiveMediaSource.Factory(http, extractors).createMediaSource(item))
+        p.playWhenReady = true
+        p.prepare()
+        // the extractor waits for the format of every stream in the PMT: one that never sends data
+        // (libVLC simply ignores it) would keep the channel buffering for ever
+        val g = gen
+        main.postDelayed({
+            if (g != gen || !active || halted || everReady) return@postDelayed
+            if (player?.playbackState == Player.STATE_BUFFERING && player?.playWhenReady == true)
+                cb.onCannotPlay("not ready ${NOT_READY_MS / 1000} s after the open")
+        }, NOT_READY_MS)
+    }
+
+    fun play() { player?.let { if (active) it.playWhenReady = true } }
+    fun pause() { player?.let { if (active) it.playWhenReady = false } }
+
+    /** Play is requested and the stream is open (true also while buffering), like libVLC's isPlaying for the controls. */
+    val playing: Boolean
+        get() {
+            val p = player ?: return false
+            return active && p.playWhenReady && p.playbackState != Player.STATE_IDLE && p.playbackState != Player.STATE_ENDED
+        }
+
+    var volume: Float
+        get() = player?.volume ?: 1f
+        set(v) { player?.volume = v.coerceIn(0f, 1f) }
+
+    /**
+     * The paused input is dropped on purpose (the server subscription must not outlive a paused or
+     * hidden player): the player stops reading and keeps the last picture; [active] stays, so the
+     * activity still routes Play here — it then opens the channel afresh.
+     */
+    fun halt() {
+        halted = true
+        main.removeCallbacksAndMessages(null)
+        runCatching { player?.stop() }
+        report(false)
+    }
+
+    /** The stream leaves this engine (libVLC takes over, or the player closes). */
+    fun stop() {
+        if (!active && player == null) return
+        active = false
+        halted = true
+        gen++
+        main.removeCallbacksAndMessages(null)
+        runCatching { player?.stop() }
+        runCatching { player?.clearMediaItems() }
+        reportedPlaying = false
+    }
+
+    fun release() {
+        active = false
+        halted = true
+        gen++
+        main.removeCallbacksAndMessages(null)
+        val p = player
+        player = null
+        if (p != null) {
+            runCatching { p.removeListener(listener) }
+            runCatching { p.clearVideoSurface() }
+            runCatching { p.release() }
+        }
+        surface = null
+        container = null
+    }
+
+    // ---- the video view ----
+
+    /** The view for the composition: a container with a centred SurfaceView sized to the video's aspect. */
+    fun createView(context: Context): View {
+        val box = FrameLayout(context)
+        box.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        val sv = SurfaceView(context)
+        // above libVLC's (idle) video surface, still below the window with the controls
+        sv.setZOrderMediaOverlay(true)
+        box.addView(sv, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER))
+        box.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or2, ob ->
+            if (r - l != or2 - ol || b - t != ob - ot) box.post { applyAspect() }
+        }
+        container = box
+        surface = sv
+        player?.setVideoSurfaceView(sv)
+        return box
+    }
+
+    /** The view left the composition. */
+    fun viewReleased(view: View) {
+        if (view !== container) return
+        runCatching { player?.clearVideoSurfaceView(surface) }
+        surface = null
+        container = null
+    }
+
+    private fun applyAspect() {
+        val box = container ?: return
+        val sv = surface ?: return
+        val cw = box.width
+        val ch = box.height
+        if (cw <= 0 || ch <= 0) return
+        val lp = sv.layoutParams as? FrameLayout.LayoutParams ?: return
+        var w = cw
+        var h = ch
+        if (videoAspect > 0f) {
+            if (videoAspect > cw.toFloat() / ch) h = (cw / videoAspect).roundToInt().coerceIn(1, ch)
+            else w = (ch * videoAspect).roundToInt().coerceIn(1, cw)
+        }
+        if (lp.width != w || lp.height != h || lp.gravity != Gravity.CENTER) {
+            lp.width = w
+            lp.height = h
+            lp.gravity = Gravity.CENTER
+            sv.layoutParams = lp
+        }
+    }
+
+    // ---- tracks ----
+
+    private fun audioGroups(): List<Tracks.Group> =
+        player?.currentTracks?.groups?.filter { it.type == C.TRACK_TYPE_AUDIO && it.length > 0 } ?: emptyList()
+
+    /** The audio tracks for the menu; the id is the position among the audio tracks. */
+    fun audioItems(): List<TrackItem> = audioGroups().mapIndexed { i, g ->
+        val f = g.getTrackFormat(0)
+        val lang = langDisplay(f.language)
+        val codec = codecLabel(f.sampleMimeType)
+        val name = when {
+            lang != null && codec != null -> "$lang ($codec)"
+            lang != null -> lang
+            !f.label.isNullOrBlank() -> f.label!!
+            codec != null -> "${ctx.getString(R.string.track_audio)} ${i + 1} ($codec)"
+            else -> "${ctx.getString(R.string.track_audio)} ${i + 1}"
+        }
+        TrackItem(i, name)
+    }
+
+    fun currentAudioId(): Int = audioGroups().indexOfFirst { it.isSelected }
+
+    fun selectAudio(id: Int) {
+        val p = player ?: return
+        val g = audioGroups().getOrNull(id) ?: return
+        runCatching {
+            p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
+                .setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup, 0)).build()
+        }
+    }
+
+    private fun codecLabel(mime: String?): String? = when (mime) {
+        null -> null
+        MimeTypes.AUDIO_MPEG, MimeTypes.AUDIO_MPEG_L2, MimeTypes.AUDIO_MPEG_L1 -> "MPEG"
+        MimeTypes.AUDIO_AC3 -> "AC-3"
+        MimeTypes.AUDIO_E_AC3, MimeTypes.AUDIO_E_AC3_JOC -> "E-AC-3"
+        MimeTypes.AUDIO_AAC -> "AAC"
+        MimeTypes.AUDIO_DTS, MimeTypes.AUDIO_DTS_HD -> "DTS"
+        else -> null
+    }
+
+    fun snapshot(): Snapshot? {
+        val p = player ?: return null
+        if (!active) return null
+        val v: Format? = p.videoFormat
+        val a: Format? = p.audioFormat
+        return Snapshot(
+            videoMime = v?.sampleMimeType,
+            width = v?.width?.takeIf { it > 0 } ?: 0,
+            height = v?.height?.takeIf { it > 0 } ?: 0,
+            fps = v?.frameRate?.takeIf { it > 0f } ?: 0f,
+            audioMime = a?.sampleMimeType,
+            audioChannels = a?.channelCount?.takeIf { it > 0 } ?: 0,
+            audioRate = a?.sampleRate?.takeIf { it > 0 } ?: 0,
+            videoDecoder = videoDecoder, audioDecoder = audioDecoder, droppedFrames = dropped
+        )
+    }
+
+    // ---- events ----
+
+    private fun report(playing: Boolean) {
+        if (reportedPlaying == playing) return
+        reportedPlaying = playing
+        cb.onPlayingChanged(playing)
+    }
+
+    /** No picture [NO_PICTURE_MS] after a video track was selected = the decoder swallows the frames. */
+    private fun armPictureWatch() {
+        val g = gen
+        main.postDelayed({
+            if (g != gen || !active || halted || firstFrame) return@postDelayed
+            val p = player ?: return@postDelayed
+            if (p.playWhenReady && p.playbackState == Player.STATE_READY) cb.onCannotPlay("no picture after ${NO_PICTURE_MS / 1000} s")
+        }, NO_PICTURE_MS)
+    }
+
+    private val listener = object : Player.Listener {
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            if (!active) return
+            when (playbackState) {
+                Player.STATE_BUFFERING, Player.STATE_READY -> {
+                    if (playbackState == Player.STATE_READY) everReady = true
+                    cb.onStreamActivity()
+                    report(playing)
+                }
+                Player.STATE_ENDED -> {
+                    report(false)
+                    if (!halted) cb.onDropout("end of stream")
+                }
+                else -> report(false)
+            }
+        }
+
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            if (active) report(playing)
+        }
+
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (active && isPlaying) cb.onStarted()
+        }
+
+        override fun onRenderedFirstFrame() {
+            if (!active || firstFrame) return
+            firstFrame = true
+            CrashLogger.info(ctx, "Exo", "first picture ${SystemClock.elapsedRealtime() - openedAt} ms after the open" +
+                (videoDecoder?.let { ", decoder $it" } ?: ""))
+            cb.onFirstFrame()
+        }
+
+        override fun onVideoSizeChanged(videoSize: VideoSize) {
+            if (videoSize.width <= 0 || videoSize.height <= 0) return
+            val par = if (videoSize.pixelWidthHeightRatio > 0f) videoSize.pixelWidthHeightRatio else 1f
+            videoAspect = videoSize.width * par / videoSize.height
+            applyAspect()
+        }
+
+        override fun onTracksChanged(tracks: Tracks) {
+            if (!active) return
+            val video = tracks.groups.filter { it.type == C.TRACK_TYPE_VIDEO && it.length > 0 }
+            val audio = tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO && it.length > 0 }
+            if (video.isEmpty() && audio.isEmpty()) return
+            cb.onTracks(video.isNotEmpty())
+            // a track the device has no decoder for is left unselected — the stream would play without it
+            if (video.isNotEmpty() && video.none { it.isSelected }) {
+                cb.onCannotPlay("no decoder for video ${video[0].getTrackFormat(0).sampleMimeType}")
+                return
+            }
+            if (audio.isNotEmpty() && audio.none { it.isSelected }) {
+                cb.onCannotPlay("no decoder for audio ${audio.joinToString { it.getTrackFormat(0).sampleMimeType ?: "?" }}")
+                return
+            }
+            if (video.isNotEmpty() && !firstFrame) armPictureWatch()
+            if (!audioPicked && audio.size >= 2) {
+                audioPicked = true
+                val want = runCatching { cb.pickAudio(audioItems()) }.getOrNull()
+                if (want != null && want != currentAudioId()) selectAudio(want)
+            }
+        }
+
+        override fun onPlayerError(error: PlaybackException) {
+            if (!active || halted) return
+            val what = "${error.errorCodeName} (${error.errorCode})" + (error.cause?.let { ": ${it.javaClass.simpleName} ${it.message ?: ""}" } ?: "")
+            report(false)
+            // 2xxx = input / network: the same as a dropout of the stream; everything else is this
+            // engine's failure (parser 3xxx, decoder 4xxx, audio output 5xxx, unexpected 1xxx)
+            if (error.errorCode in 2000..2999) cb.onDropout(what) else cb.onCannotPlay(what)
+        }
+    }
+
+    private val analytics = object : AnalyticsListener {
+        override fun onVideoDecoderInitialized(
+            eventTime: AnalyticsListener.EventTime, decoderName: String,
+            initializedTimestampMs: Long, initializationDurationMs: Long
+        ) { videoDecoder = decoderName }
+
+        override fun onAudioDecoderInitialized(
+            eventTime: AnalyticsListener.EventTime, decoderName: String,
+            initializedTimestampMs: Long, initializationDurationMs: Long
+        ) { audioDecoder = decoderName }
+
+        override fun onDroppedVideoFrames(eventTime: AnalyticsListener.EventTime, droppedFrames: Int, elapsedMs: Long) {
+            dropped += droppedFrames
+            if (VlcVerbosePref.get(ctx)) CrashLogger.info(ctx, "Exo", "dropped $droppedFrames pictures in $elapsedMs ms (total $dropped)")
+        }
+
+        override fun onAudioUnderrun(eventTime: AnalyticsListener.EventTime, bufferSize: Int, bufferSizeMs: Long, elapsedSinceLastFeedMs: Long) {
+            if (VlcVerbosePref.get(ctx)) CrashLogger.info(ctx, "Exo", "audio underrun (buffer $bufferSizeMs ms, last feed $elapsedSinceLastFeedMs ms ago)")
+        }
+    }
+
+    companion object {
+        private const val NO_PICTURE_MS = 10_000L
+        private const val NOT_READY_MS = 15_000L
+    }
+}
+
+/**
+ * M867: the ExoPlayer engine of the player on the screen, for the parts of the UI that are built
+ * around libVLC's MediaPlayer (the track menu). null / not active = libVLC has the stream.
+ */
+internal object ExoLive {
+    @Volatile var engine: ExoEngine? = null
+    val active: Boolean get() = engine?.active == true
+}

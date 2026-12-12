@@ -23,6 +23,8 @@ internal class StreamState {
     var htspLive: Boolean
         get() = htspLiveState.value
         set(v) { htspLiveState.value = v }
+    /** M867: the live HTSP stream plays in ExoPlayer ([ExoEngine]) — libVLC is idle; never with timeshift. */
+    var exoLive = false
     var currentStreamUrl: String? = null
     /**
      * M703 (issue #19): the URL of a Matroska recording, demuxed by libavformat instead of libVLC's

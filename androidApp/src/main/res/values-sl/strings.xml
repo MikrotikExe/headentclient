@@ -653,4 +653,13 @@
     <string name="search_links_heading">Več o programu</string>
     <string name="search_on_csfd">Išči na ČSFD</string>
     <string name="search_on_imdb">Išči na IMDb</string>
+    <!-- M867: playback engine (libVLC / ExoPlayer) -->
+    <string name="player_engine_live_title">Predvajalnik za TV v živo</string>
+    <string name="player_engine_vlc">VLC (privzeto)</string>
+    <string name="player_engine_exo">ExoPlayer (poskusno)</string>
+    <string name="player_engine_note">ExoPlayer je predvajalnik sistema Android: uporablja dekoderje naprave in je pri preklapljanju kanalov pogosto bolj tekoč in hitrejši. Velja za povezave prek HTSP. Za zdaj brez podnapisov in časovnega zamika; posnetke in radio še naprej predvaja VLC.</string>
+    <string name="player_engine_fallback_title">Ob napaki preklopi na VLC</string>
+    <string name="player_engine_fallback_note">Če ExoPlayer kanala ne more predvajati (manjka dekoder, črna slika), se kanal odpre v VLC.</string>
+    <string name="player_engine_fell_back">ExoPlayer tega kanala ni mogel predvajati, predvaja VLC</string>
+    <string name="si_player">Predvajalnik</string>
 </resources>

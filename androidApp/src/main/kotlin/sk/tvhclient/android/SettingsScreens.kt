@@ -1441,6 +1441,43 @@ internal fun AdvancedSettings(ctx: android.content.Context) {
     }
     // --- player: decoder, deinterlacing, buffer, AFR delay ---
     SettingsGroup(stringResource(R.string.set_grp_player)) {
+    // M867: the playback engine for live TV (libVLC / ExoPlayer) and the return to libVLC on an error
+    run {
+        var eng by remember { mutableStateOf(PlayerEnginePref.live(ctx)) }
+        val engLabel: @Composable (String) -> String = { v ->
+            if (v == PlayerEnginePref.EXO) stringResource(R.string.player_engine_exo)
+            else stringResource(R.string.player_engine_vlc)
+        }
+        DropdownField(
+            label = stringResource(R.string.player_engine_live_title),
+            value = eng,
+            options = PlayerEnginePref.options,
+            optionLabel = engLabel,
+            onSelect = { v ->
+                eng = v
+                PlayerEnginePref.setLive(ctx, v)
+                TabController.settingsDirty.value = true
+            }
+        )
+        Text(
+            stringResource(R.string.player_engine_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.dpadReadable().padding(horizontal = 8.dp, vertical = 4.dp)
+        )
+        var fb by remember { mutableStateOf(PlayerEnginePref.fallback(ctx)) }
+        SettingsSwitchRow(
+            label = stringResource(R.string.player_engine_fallback_title),
+            note = stringResource(R.string.player_engine_fallback_note),
+            checked = fb,
+            onChange = { on ->
+                fb = on
+                PlayerEnginePref.setFallback(ctx, on)
+                TabController.settingsDirty.value = true
+            }
+        )
+    }
+    SettingsGroupDivider()
     run {
         var hw by remember { mutableStateOf(HwDecodePref.get(ctx)) }
         val hwLabel: @Composable (String) -> String = { v ->

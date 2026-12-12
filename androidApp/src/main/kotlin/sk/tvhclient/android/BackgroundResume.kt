@@ -42,6 +42,10 @@ internal class BackgroundResume(
         fun pauseForBackground()
         /** M739: back in front after [pauseForBackground]: the locks again and play (a dropped stream reopens at live). */
         fun resumeFromBackground()
+        /** M867: the engine that has the stream is playing (libVLC or ExoPlayer). */
+        fun playing(): Boolean
+        /** M867: pause the engine that has the stream, nothing else. */
+        fun pauseEngine()
     }
 
     private var wasPlaying = false
@@ -61,7 +65,7 @@ internal class BackgroundResume(
         // a car pause is not "was playing": libVLC may still report playing right after the pause,
         // and after the drive the player stays paused until the user taps Play (PlayerActivity.onResume)
         // MXC2: paused already by onUserLeaving (libVLC may or may not report playing by now)
-        wasPlaying = engine.ready && (engine.player.isPlaying || leftPlaying) && !hooks.pausedForCar()
+        wasPlaying = engine.ready && (hooks.playing() || leftPlaying) && !hooks.pausedForCar()
         leftPlaying = false
         return false
     }
@@ -76,7 +80,7 @@ internal class BackgroundResume(
     fun onUserLeaving(): Boolean {
         if (!engine.ready || engine.tornDown || activity.isFinishing) return false
         if (hooks.inPip() || hooks.pausedForCar()) return false
-        if (!engine.player.isPlaying) return false
+        if (!hooks.playing()) return false
         leftPlaying = true
         hooks.pauseForBackground()
         return true
@@ -118,7 +122,7 @@ internal class BackgroundResume(
             }
             return
         }
-        if (mp.isPlaying || wasPlaying) {
+        if (hooks.playing() || wasPlaying) {
             hooks.pauseForBackground()   // M739: was a bare mp.pause()
         }
         // release the surface so it can be attached again after returning (otherwise a black screen)
@@ -159,7 +163,7 @@ internal class BackgroundResume(
         // parental lock: if we are returning from the background to a locked LIVE channel,
         // ask for the PIN again (every return to the player = PIN, as at start).
         if (locked) {
-            runCatching { if (mp.isPlaying) mp.pause() }
+            runCatching { if (hooks.playing()) hooks.pauseEngine() }
             ParentalLock.clearGrace(activity)   // M263: same as at start
             hooks.requestPin(
                 onOk = { hooks.resumeFromBackground() },

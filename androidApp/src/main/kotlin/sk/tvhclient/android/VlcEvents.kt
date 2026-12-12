@@ -68,6 +68,9 @@ internal class VlcEvents(
     private val videoCheckHandler = Handler(Looper.getMainLooper())
 
     override fun onEvent(event: MediaPlayer.Event) {
+        // M867: ExoPlayer has the stream — libVLC is idle and its late Stopped / EndReached (the stop
+        // of what it played before) must not touch the play state or start a reconnect
+        if (ExoLive.active) return
         when (event.type) {
             MediaPlayer.Event.EncounteredError -> {
                 // live broadcast: try to reconnect (network dropout)

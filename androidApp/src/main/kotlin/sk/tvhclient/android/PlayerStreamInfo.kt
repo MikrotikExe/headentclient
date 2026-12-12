@@ -32,9 +32,13 @@ internal data class StreamDetails(
     val audioCodec: String?, val audioChannels: Int, val audioRate: Int,
     val decoder: String,
     val source: HtspSourceInfo?, val signal: HtspSignal?,
-    val htsp: Boolean, val live: Boolean, val profile: String, val bitrateKbps: Int
+    val htsp: Boolean, val live: Boolean, val profile: String, val bitrateKbps: Int,
+    /** M867: the engine playing the stream. */
+    val player: String = PLAYER_VLC
 ) {
     companion object {
+        const val PLAYER_VLC = "VLC"
+        const val PLAYER_EXO = "ExoPlayer"
         const val DEC_HARDWARE = "hw"
         const val DEC_DECODE = "decode"
         const val DEC_SOFTWARE = "sw"
@@ -100,6 +104,7 @@ internal fun StreamInfoSection(d: StreamDetails, compact: Boolean = false) {
         Spacer(Modifier.height(if (compact) 10.dp else 14.dp))
         Text(stringResource(R.string.si_section), color = playerFg(), fontSize = labelSp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(if (compact) 2.dp else 4.dp))
+        row(stringResource(R.string.si_player), d.player)   // M867
         // video / audio / decoder
         val video = listOfNotNull(
             StreamDetails.codecName(d.videoCodec),

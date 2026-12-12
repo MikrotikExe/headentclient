@@ -653,4 +653,13 @@
     <string name="search_links_heading">Докладніше про програму</string>
     <string name="search_on_csfd">Шукати на ČSFD</string>
     <string name="search_on_imdb">Шукати на IMDb</string>
+    <!-- M867: playback engine (libVLC / ExoPlayer) -->
+    <string name="player_engine_live_title">Плеєр для прямого ефіру</string>
+    <string name="player_engine_vlc">VLC (типово)</string>
+    <string name="player_engine_exo">ExoPlayer (експериментально)</string>
+    <string name="player_engine_note">ExoPlayer — плеєр системи Android: використовує декодери пристрою і часто працює плавніше та швидше під час перемикання каналів. Діє для підключень через HTSP. Поки без субтитрів і timeshift; записи та радіо й далі відтворює VLC.</string>
+    <string name="player_engine_fallback_title">У разі помилки перемикатися на VLC</string>
+    <string name="player_engine_fallback_note">Якщо ExoPlayer не може відтворити канал (немає декодера, чорний екран), канал відкриється у VLC.</string>
+    <string name="player_engine_fell_back">ExoPlayer не зміг відтворити цей канал, відтворює VLC</string>
+    <string name="si_player">Плеєр</string>
 </resources>
