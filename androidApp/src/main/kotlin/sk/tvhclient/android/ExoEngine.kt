@@ -28,6 +28,7 @@ import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import androidx.media3.exoplayer.video.VideoFrameMetadataListener
 import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory
 import kotlin.math.roundToInt
@@ -60,6 +61,8 @@ internal class ExoEngine(private val ctx: Context, private val cb: Callbacks) {
         fun onDropout(what: String)
         /** This engine cannot play the stream (no decoder, a decoder or parser error, no picture). */
         fun onCannotPlay(what: String)
+        /** M871: the frame rate measured from the pictures shown (the track did not state one). */
+        fun onFrameRate(fps: Float) {}
         /** The remembered / preferred audio track among [items] (their id), null = keep the default. */
         fun pickAudio(items: List<TrackItem>): Int?
     }
@@ -112,6 +115,7 @@ internal class ExoEngine(private val ctx: Context, private val cb: Callbacks) {
             .build()
         p.addListener(listener)
         p.addAnalyticsListener(analytics)
+        p.setVideoFrameMetadataListener(frameListener)
         surface?.let { p.setVideoSurfaceView(it) }
         return p
     }
@@ -148,6 +152,7 @@ internal class ExoEngine(private val ctx: Context, private val cb: Callbacks) {
         firstFrame = false
         everReady = false
         audioPicked = false
+        measuredFps = 0f
         videoDecoder = null
         audioDecoder = null
         dropped = 0
@@ -186,8 +191,35 @@ internal class ExoEngine(private val ctx: Context, private val cb: Callbacks) {
     /** M869: the display aspect of the video (16:9 until it is known). */
     val aspect: Float get() = if (videoAspect > 0f) videoAspect else 16f / 9f
 
-    /** M869: the frame rate the video track states (0 = not stated). */
-    fun frameRate(): Float = player?.videoFormat?.frameRate?.takeIf { it >= 10f && it <= 130f } ?: 0f
+    /** M869: the frame rate the video track states, M871: or the measured one (0 = unknown yet). */
+    fun frameRate(): Float = player?.videoFormat?.frameRate?.takeIf { it >= 10f && it <= 130f } ?: measuredFps
+
+    // M871: many broadcast streams state no frame rate (over HTTP nothing else knows it either) — it is
+    // measured from the presentation times of the pictures: the median step of FPS_SAMPLES pictures,
+    // snapped to the nearest usual rate. Runs on the playback thread; the result goes to the main one.
+    @Volatile private var measuredFps = 0f
+    private var fpsGen = -1
+    private var fpsLastUs = Long.MIN_VALUE
+    private val fpsSteps = LongArray(FPS_SAMPLES)
+    private var fpsCount = 0
+    private val frameListener = VideoFrameMetadataListener { presentationTimeUs, _, _, _ ->
+        val g = gen
+        if (fpsGen != g) { fpsGen = g; fpsCount = 0; fpsLastUs = Long.MIN_VALUE }
+        if (fpsCount >= FPS_SAMPLES) return@VideoFrameMetadataListener
+        val last = fpsLastUs
+        fpsLastUs = presentationTimeUs
+        if (last == Long.MIN_VALUE) return@VideoFrameMetadataListener
+        val step = presentationTimeUs - last
+        if (step <= 0L || step > 200_000L) return@VideoFrameMetadataListener   // a jump, not a picture step
+        fpsSteps[fpsCount++] = step
+        if (fpsCount == FPS_SAMPLES) {
+            val median = fpsSteps.sortedArray()[FPS_SAMPLES / 2]
+            val raw = 1_000_000f / median
+            val fps = USUAL_FPS.minByOrNull { kotlin.math.abs(it - raw) } ?: return@VideoFrameMetadataListener
+            if (kotlin.math.abs(fps - raw) > 0.03f * fps) return@VideoFrameMetadataListener
+            main.post { if (g == gen && active) { measuredFps = fps; cb.onFrameRate(fps) } }
+        }
+    }
 
     var volume: Float
         get() = player?.volume ?: 1f
@@ -332,7 +364,7 @@ internal class ExoEngine(private val ctx: Context, private val cb: Callbacks) {
             videoMime = v?.sampleMimeType,
             width = v?.width?.takeIf { it > 0 } ?: 0,
             height = v?.height?.takeIf { it > 0 } ?: 0,
-            fps = v?.frameRate?.takeIf { it > 0f } ?: 0f,
+            fps = v?.frameRate?.takeIf { it > 0f } ?: measuredFps,
             audioMime = a?.sampleMimeType,
             audioChannels = a?.channelCount?.takeIf { it > 0 } ?: 0,
             audioRate = a?.sampleRate?.takeIf { it > 0 } ?: 0,
@@ -455,6 +487,8 @@ internal class ExoEngine(private val ctx: Context, private val cb: Callbacks) {
     companion object {
         private const val NO_PICTURE_MS = 10_000L
         private const val NOT_READY_MS = 15_000L
+        private const val FPS_SAMPLES = 48
+        private val USUAL_FPS = floatArrayOf(23.976f, 24f, 25f, 29.97f, 30f, 50f, 59.94f, 60f)
     }
 }
 

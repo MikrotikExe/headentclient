@@ -169,6 +169,7 @@ class PlayerActivity : ComponentActivity() {
             vlcEvents.hasVideo.value = hasVideo
             tracks.bumpListVersion()
         }
+        override fun onFrameRate(fps: Float) { exoApplyAfr(fps) }   // M871
         override fun onDropout(what: String) {
             if (VlcVerbosePref.get(this@PlayerActivity)) CrashLogger.info(this@PlayerActivity, "Exo", "dropout: $what")
             if (!seekablePlayback) scheduleReconnect()
