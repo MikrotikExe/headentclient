@@ -657,7 +657,7 @@
     <string name="player_engine_live_title">लाइव टीवी के लिए प्लेयर</string>
     <string name="player_engine_vlc">VLC (डिफ़ॉल्ट)</string>
     <string name="player_engine_exo">ExoPlayer (प्रायोगिक)</string>
-    <string name="player_engine_note">ExoPlayer Android का अपना प्लेयर है: यह डिवाइस के डिकोडर इस्तेमाल करता है और चैनल बदलते समय अक्सर अधिक सुगम और तेज़ होता है। HTSP कनेक्शन पर लागू होता है। फ़िलहाल सबटाइटल और timeshift के बिना; रिकॉर्डिंग और रेडियो VLC में ही चलते हैं।</string>
+    <string name="player_engine_note">ExoPlayer Android का अपना प्लेयर है: यह डिवाइस के डिकोडर इस्तेमाल करता है और चैनल बदलते समय अक्सर अधिक सुगम और तेज़ होता है। timeshift, रिकॉर्डिंग और रेडियो VLC में ही चलते हैं।</string>
     <string name="player_engine_fallback_title">त्रुटि होने पर VLC पर जाएँ</string>
     <string name="player_engine_fallback_note">अगर ExoPlayer कोई चैनल नहीं चला पाता (डिकोडर नहीं है, काली तस्वीर), तो चैनल VLC में खुलता है।</string>
     <string name="player_engine_fell_back">ExoPlayer यह चैनल नहीं चला सका, VLC चला रहा है</string>

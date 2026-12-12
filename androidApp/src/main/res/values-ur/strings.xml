@@ -657,7 +657,7 @@
     <string name="player_engine_live_title">لائیو ٹی وی کے لیے پلیئر</string>
     <string name="player_engine_vlc">VLC (ڈیفالٹ)</string>
     <string name="player_engine_exo">ExoPlayer (تجرباتی)</string>
-    <string name="player_engine_note">ExoPlayer اینڈرائیڈ کا اپنا پلیئر ہے: یہ ڈیوائس کے ڈیکوڈرز استعمال کرتا ہے اور چینل بدلتے وقت اکثر زیادہ ہموار اور تیز ہوتا ہے۔ HTSP کنکشن پر لاگو ہوتا ہے۔ فی الحال سب ٹائٹلز اور timeshift کے بغیر؛ ریکارڈنگز اور ریڈیو VLC میں ہی چلتے ہیں۔</string>
+    <string name="player_engine_note">ExoPlayer اینڈرائیڈ کا اپنا پلیئر ہے: یہ ڈیوائس کے ڈیکوڈرز استعمال کرتا ہے اور چینل بدلتے وقت اکثر زیادہ ہموار اور تیز ہوتا ہے۔ timeshift، ریکارڈنگز اور ریڈیو VLC میں ہی چلتے ہیں۔</string>
     <string name="player_engine_fallback_title">خرابی پر VLC پر جائیں</string>
     <string name="player_engine_fallback_note">اگر ExoPlayer کوئی چینل نہ چلا سکے (ڈیکوڈر موجود نہیں، سیاہ تصویر) تو چینل VLC میں کھلتا ہے۔</string>
     <string name="player_engine_fell_back">ExoPlayer یہ چینل نہیں چلا سکا، VLC چلا رہا ہے</string>

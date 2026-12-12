@@ -657,7 +657,7 @@
     <string name="player_engine_live_title">پخش‌کننده برای تلویزیون زنده</string>
     <string name="player_engine_vlc">VLC (پیش‌فرض)</string>
     <string name="player_engine_exo">ExoPlayer (آزمایشی)</string>
-    <string name="player_engine_note">ExoPlayer پخش‌کننده خود اندروید است: از رمزگشاهای دستگاه استفاده می‌کند و هنگام تعویض کانال اغلب روان‌تر و سریع‌تر است. برای اتصال از طریق HTSP اعمال می‌شود. فعلاً بدون زیرنویس و timeshift؛ ضبط‌ها و رادیو همچنان با VLC پخش می‌شوند.</string>
+    <string name="player_engine_note">ExoPlayer پخش‌کننده خود اندروید است: از رمزگشاهای دستگاه استفاده می‌کند و هنگام تعویض کانال اغلب روان‌تر و سریع‌تر است. timeshift، ضبط‌ها و رادیو همچنان با VLC پخش می‌شوند.</string>
     <string name="player_engine_fallback_title">در صورت خطا به VLC برو</string>
     <string name="player_engine_fallback_note">اگر ExoPlayer نتواند کانالی را پخش کند (نبود رمزگشا، تصویر سیاه)، کانال در VLC باز می‌شود.</string>
     <string name="player_engine_fell_back">ExoPlayer نتوانست این کانال را پخش کند، VLC پخش می‌کند</string>

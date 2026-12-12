@@ -657,7 +657,7 @@
     <string name="player_engine_live_title">Player pentru TV în direct</string>
     <string name="player_engine_vlc">VLC (implicit)</string>
     <string name="player_engine_exo">ExoPlayer (experimental)</string>
-    <string name="player_engine_note">ExoPlayer este playerul sistemului Android: folosește decodoarele dispozitivului și este adesea mai fluid și mai rapid la schimbarea canalelor. Se aplică la conexiunile prin HTSP. Deocamdată fără subtitrări și timeshift; înregistrările și radioul rămân în VLC.</string>
+    <string name="player_engine_note">ExoPlayer este playerul sistemului Android: folosește decodoarele dispozitivului și este adesea mai fluid și mai rapid la schimbarea canalelor. Timeshift-ul, înregistrările și radioul rămân în VLC.</string>
     <string name="player_engine_fallback_title">La eroare, treci pe VLC</string>
     <string name="player_engine_fallback_note">Dacă ExoPlayer nu poate reda un canal (decodor lipsă, imagine neagră), canalul se deschide în VLC.</string>
     <string name="player_engine_fell_back">ExoPlayer nu a putut reda acest canal, îl redă VLC</string>

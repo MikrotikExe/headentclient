@@ -657,7 +657,7 @@
     <string name="player_engine_live_title">Prehrávač pre živé TV</string>
     <string name="player_engine_vlc">VLC (predvolený)</string>
     <string name="player_engine_exo">ExoPlayer (experimentálne)</string>
-    <string name="player_engine_note">ExoPlayer je prehrávač systému Android: používa dekodéry zariadenia a býva plynulejší a rýchlejší pri prepínaní kanálov. Platí pri pripojení cez HTSP. Zatiaľ bez titulkov a časového posunu; nahrávky a rádio hrá ďalej VLC.</string>
+    <string name="player_engine_note">ExoPlayer je prehrávač systému Android: používa dekodéry zariadenia a býva plynulejší a rýchlejší pri prepínaní kanálov. Časový posun, nahrávky a rádio hrá ďalej VLC.</string>
     <string name="player_engine_fallback_title">Pri chybe prepnúť na VLC</string>
     <string name="player_engine_fallback_note">Ak ExoPlayer kanál neprehrá (chýbajúci dekodér, čierny obraz), kanál sa otvorí vo VLC.</string>
     <string name="player_engine_fell_back">ExoPlayer tento kanál neprehral, hrá VLC</string>

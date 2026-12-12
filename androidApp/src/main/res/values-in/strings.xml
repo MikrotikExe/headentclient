@@ -657,7 +657,7 @@
     <string name="player_engine_live_title">Pemutar untuk TV langsung</string>
     <string name="player_engine_vlc">VLC (default)</string>
     <string name="player_engine_exo">ExoPlayer (eksperimental)</string>
-    <string name="player_engine_note">ExoPlayer adalah pemutar bawaan Android: memakai dekoder perangkat dan sering lebih lancar serta cepat saat ganti saluran. Berlaku untuk koneksi lewat HTSP. Untuk saat ini tanpa subtitel dan timeshift; rekaman dan radio tetap diputar VLC.</string>
+    <string name="player_engine_note">ExoPlayer adalah pemutar bawaan Android: memakai dekoder perangkat dan sering lebih lancar serta cepat saat ganti saluran. Timeshift, rekaman, dan radio tetap diputar VLC.</string>
     <string name="player_engine_fallback_title">Beralih ke VLC saat terjadi galat</string>
     <string name="player_engine_fallback_note">Jika ExoPlayer tidak dapat memutar saluran (dekoder tidak ada, gambar hitam), saluran dibuka di VLC.</string>
     <string name="player_engine_fell_back">ExoPlayer tidak dapat memutar saluran ini, VLC yang memutar</string>

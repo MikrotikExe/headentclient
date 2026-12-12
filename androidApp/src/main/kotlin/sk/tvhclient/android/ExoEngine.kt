@@ -19,6 +19,9 @@ import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.BaseDataSource
+import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
@@ -115,6 +118,29 @@ internal class ExoEngine(private val ctx: Context, private val cb: Callbacks) {
 
     /** Opens the live MPEG-TS at [url] (the loopback bridge of the HTSP feeder) and plays it. */
     fun open(url: String) {
+        // broadcast H.264 often has no IDR pictures and not always access unit delimiters
+        val http = DefaultHttpDataSource.Factory().setConnectTimeoutMs(8_000).setReadTimeoutMs(20_000)
+        val item = MediaItem.Builder().setUri(url).setMimeType(MimeTypes.VIDEO_MP2T).build()
+        start(ProgressiveMediaSource.Factory(http, extractors()).createMediaSource(item))
+    }
+
+    /**
+     * M870: opens the live stream the HTTP feeder ([HttpTsFeeder]) writes into a pipe — the feeder
+     * does the request (basic / digest auth, the connection-limit answer) exactly as for libVLC, and
+     * the container (MPEG-TS, Matroska) is recognised from the data.
+     */
+    fun openPipe(fd: java.io.FileDescriptor) {
+        val source = DataSource.Factory { PipeDataSource(fd) }
+        val item = MediaItem.Builder().setUri(PipeDataSource.URI).build()
+        start(ProgressiveMediaSource.Factory(source, extractors()).createMediaSource(item))
+    }
+
+    private fun extractors() = DefaultExtractorsFactory().setTsExtractorFlags(
+        DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES or
+            DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS
+    )
+
+    private fun start(source: androidx.media3.exoplayer.source.MediaSource) {
         val p = player ?: build().also { player = it }
         gen++
         active = true
@@ -131,14 +157,7 @@ internal class ExoEngine(private val ctx: Context, private val cb: Callbacks) {
             p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
                 .clearOverridesOfType(C.TRACK_TYPE_AUDIO).build()
         }
-        // broadcast H.264 often has no IDR pictures and not always access unit delimiters
-        val extractors = DefaultExtractorsFactory().setTsExtractorFlags(
-            DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES or
-                DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS
-        )
-        val http = DefaultHttpDataSource.Factory().setConnectTimeoutMs(8_000).setReadTimeoutMs(20_000)
-        val item = MediaItem.Builder().setUri(url).setMimeType(MimeTypes.VIDEO_MP2T).build()
-        p.setMediaSource(ProgressiveMediaSource.Factory(http, extractors).createMediaSource(item))
+        p.setMediaSource(source)
         p.playWhenReady = true
         p.prepare()
         // the extractor waits for the format of every stream in the PMT: one that never sends data
@@ -436,6 +455,45 @@ internal class ExoEngine(private val ctx: Context, private val cb: Callbacks) {
     companion object {
         private const val NO_PICTURE_MS = 10_000L
         private const val NOT_READY_MS = 15_000L
+    }
+}
+
+/**
+ * M870: a live stream read from the feeder's pipe. Not seekable: it can be opened once, from the
+ * start; a second open (ExoPlayer retrying after an error) fails and becomes a dropout, which the
+ * player's reconnect answers with a new feeder. The descriptor belongs to the feeder — it is never
+ * closed here.
+ */
+@androidx.annotation.OptIn(markerClass = [UnstableApi::class])
+private class PipeDataSource(private val fd: java.io.FileDescriptor) : BaseDataSource(/* isNetwork = */ true) {
+    private var input: java.io.FileInputStream? = null
+    private var opened = false
+
+    override fun open(dataSpec: DataSpec): Long {
+        if (opened || dataSpec.position != 0L) throw java.io.IOException("live pipe cannot be reopened or seeked")
+        opened = true
+        transferInitializing(dataSpec)
+        input = java.io.FileInputStream(fd)
+        transferStarted(dataSpec)
+        return C.LENGTH_UNSET.toLong()
+    }
+
+    override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+        if (length == 0) return 0
+        val n = input?.read(buffer, offset, length) ?: -1
+        if (n < 0) return C.RESULT_END_OF_INPUT
+        bytesTransferred(n)
+        return n
+    }
+
+    override fun getUri(): android.net.Uri? = if (input != null) URI else null
+
+    override fun close() {
+        if (input != null) { input = null; transferEnded() }
+    }
+
+    companion object {
+        val URI: android.net.Uri = android.net.Uri.parse("pipe://live")
     }
 }
 

@@ -657,7 +657,7 @@
     <string name="player_engine_live_title">Speler voor live-tv</string>
     <string name="player_engine_vlc">VLC (standaard)</string>
     <string name="player_engine_exo">ExoPlayer (experimenteel)</string>
-    <string name="player_engine_note">ExoPlayer is de speler van Android: hij gebruikt de decoders van het apparaat en is vaak vloeiender en sneller bij het zappen. Geldt voor verbindingen via HTSP. Voorlopig zonder ondertitels en timeshift; opnamen en radio blijven in VLC spelen.</string>
+    <string name="player_engine_note">ExoPlayer is de speler van Android: hij gebruikt de decoders van het apparaat en is vaak vloeiender en sneller bij het zappen. Timeshift, opnamen en radio blijven in VLC spelen.</string>
     <string name="player_engine_fallback_title">Bij een fout overschakelen naar VLC</string>
     <string name="player_engine_fallback_note">Als ExoPlayer een zender niet kan afspelen (ontbrekende decoder, zwart beeld), wordt de zender in VLC geopend.</string>
     <string name="player_engine_fell_back">ExoPlayer kon deze zender niet afspelen, VLC speelt</string>

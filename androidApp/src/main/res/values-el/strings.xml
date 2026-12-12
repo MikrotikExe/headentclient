@@ -657,7 +657,7 @@
     <string name="player_engine_live_title">Πρόγραμμα αναπαραγωγής για ζωντανή TV</string>
     <string name="player_engine_vlc">VLC (προεπιλογή)</string>
     <string name="player_engine_exo">ExoPlayer (πειραματικό)</string>
-    <string name="player_engine_note">Το ExoPlayer είναι το πρόγραμμα αναπαραγωγής του Android: χρησιμοποιεί τους αποκωδικοποιητές της συσκευής και συχνά είναι πιο ομαλό και γρήγορο στην αλλαγή καναλιών. Ισχύει για συνδέσεις μέσω HTSP. Προς το παρόν χωρίς υπότιτλους και timeshift· οι εγγραφές και το ραδιόφωνο παραμένουν στο VLC.</string>
+    <string name="player_engine_note">Το ExoPlayer είναι το πρόγραμμα αναπαραγωγής του Android: χρησιμοποιεί τους αποκωδικοποιητές της συσκευής και συχνά είναι πιο ομαλό και γρήγορο στην αλλαγή καναλιών. Το timeshift, οι εγγραφές και το ραδιόφωνο παραμένουν στο VLC.</string>
     <string name="player_engine_fallback_title">Σε σφάλμα, αλλαγή σε VLC</string>
     <string name="player_engine_fallback_note">Αν το ExoPlayer δεν μπορεί να αναπαράγει ένα κανάλι (λείπει αποκωδικοποιητής, μαύρη εικόνα), το κανάλι ανοίγει στο VLC.</string>
     <string name="player_engine_fell_back">Το ExoPlayer δεν μπόρεσε να αναπαράγει αυτό το κανάλι, παίζει το VLC</string>

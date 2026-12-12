@@ -657,7 +657,7 @@
     <string name="player_engine_live_title">Lecteur pour la TV en direct</string>
     <string name="player_engine_vlc">VLC (par défaut)</string>
     <string name="player_engine_exo">ExoPlayer (expérimental)</string>
-    <string name="player_engine_note">ExoPlayer est le lecteur d\'Android : il utilise les décodeurs de l\'appareil et est souvent plus fluide et plus rapide au changement de chaîne. S\'applique aux connexions HTSP. Pour l\'instant sans sous-titres ni timeshift ; les enregistrements et la radio restent sur VLC.</string>
+    <string name="player_engine_note">ExoPlayer est le lecteur d\'Android : il utilise les décodeurs de l\'appareil et est souvent plus fluide et plus rapide au changement de chaîne. Le timeshift, les enregistrements et la radio restent sur VLC.</string>
     <string name="player_engine_fallback_title">Passer à VLC en cas d\'erreur</string>
     <string name="player_engine_fallback_note">Si ExoPlayer ne peut pas lire une chaîne (décodeur manquant, image noire), la chaîne s\'ouvre dans VLC.</string>
     <string name="player_engine_fell_back">ExoPlayer n\'a pas pu lire cette chaîne, VLC la lit</string>

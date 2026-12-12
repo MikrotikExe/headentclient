@@ -657,7 +657,7 @@
     <string name="player_engine_live_title">直播电视播放器</string>
     <string name="player_engine_vlc">VLC（默认）</string>
     <string name="player_engine_exo">ExoPlayer（实验性）</string>
-    <string name="player_engine_note">ExoPlayer 是 Android 自带的播放器：使用设备的解码器，切换频道时通常更流畅、更快。适用于通过 HTSP 的连接。目前不支持字幕和时移；录像和广播仍由 VLC 播放。</string>
+    <string name="player_engine_note">ExoPlayer 是 Android 自带的播放器：使用设备的解码器，切换频道时通常更流畅、更快。时移、录像和广播仍由 VLC 播放。</string>
     <string name="player_engine_fallback_title">出错时切换到 VLC</string>
     <string name="player_engine_fallback_note">如果 ExoPlayer 无法播放某个频道（缺少解码器、黑屏），该频道会在 VLC 中打开。</string>
     <string name="player_engine_fell_back">ExoPlayer 无法播放此频道，正在用 VLC 播放</string>

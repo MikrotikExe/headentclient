@@ -657,7 +657,7 @@
     <string name="player_engine_live_title">ตัวเล่นสำหรับทีวีสด</string>
     <string name="player_engine_vlc">VLC (ค่าเริ่มต้น)</string>
     <string name="player_engine_exo">ExoPlayer (ทดลอง)</string>
-    <string name="player_engine_note">ExoPlayer คือตัวเล่นของ Android เอง: ใช้ตัวถอดรหัสของอุปกรณ์และมักลื่นและเร็วกว่าเมื่อเปลี่ยนช่อง ใช้กับการเชื่อมต่อผ่าน HTSP ขณะนี้ยังไม่มีคำบรรยายและ timeshift ส่วนรายการบันทึกและวิทยุยังเล่นด้วย VLC</string>
+    <string name="player_engine_note">ExoPlayer คือตัวเล่นของ Android เอง: ใช้ตัวถอดรหัสของอุปกรณ์และมักลื่นและเร็วกว่าเมื่อเปลี่ยนช่อง ส่วน timeshift รายการบันทึก และวิทยุยังเล่นด้วย VLC</string>
     <string name="player_engine_fallback_title">เมื่อเกิดข้อผิดพลาดให้สลับไปใช้ VLC</string>
     <string name="player_engine_fallback_note">หาก ExoPlayer เล่นช่องไม่ได้ (ไม่มีตัวถอดรหัส ภาพดำ) ช่องจะเปิดใน VLC</string>
     <string name="player_engine_fell_back">ExoPlayer เล่นช่องนี้ไม่ได้ กำลังเล่นด้วย VLC</string>

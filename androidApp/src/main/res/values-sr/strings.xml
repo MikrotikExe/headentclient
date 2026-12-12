@@ -657,7 +657,7 @@
     <string name="player_engine_live_title">Плејер за ТВ уживо</string>
     <string name="player_engine_vlc">VLC (подразумевано)</string>
     <string name="player_engine_exo">ExoPlayer (експериментално)</string>
-    <string name="player_engine_note">ExoPlayer је плејер система Android: користи декодере уређаја и често је течнији и бржи при промени канала. Важи за везе преко HTSP-а. За сада без титлова и timeshift-а; снимке и радио и даље пушта VLC.</string>
+    <string name="player_engine_note">ExoPlayer је плејер система Android: користи декодере уређаја и често је течнији и бржи при промени канала. Timeshift, снимке и радио и даље пушта VLC.</string>
     <string name="player_engine_fallback_title">При грешци пређи на VLC</string>
     <string name="player_engine_fallback_note">Ако ExoPlayer не може да пусти канал (недостаје декодер, црна слика), канал се отвара у VLC-у.</string>
     <string name="player_engine_fell_back">ExoPlayer није могао да пусти овај канал, пушта га VLC</string>

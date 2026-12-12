@@ -657,7 +657,7 @@
     <string name="player_engine_live_title">Плеер для прямого эфира</string>
     <string name="player_engine_vlc">VLC (по умолчанию)</string>
     <string name="player_engine_exo">ExoPlayer (экспериментально)</string>
-    <string name="player_engine_note">ExoPlayer — плеер системы Android: использует декодеры устройства и часто работает плавнее и быстрее при переключении каналов. Действует при подключении через HTSP. Пока без субтитров и timeshift; записи и радио по-прежнему воспроизводит VLC.</string>
+    <string name="player_engine_note">ExoPlayer — плеер системы Android: использует декодеры устройства и часто работает плавнее и быстрее при переключении каналов. Timeshift, записи и радио по-прежнему воспроизводит VLC.</string>
     <string name="player_engine_fallback_title">При ошибке переключаться на VLC</string>
     <string name="player_engine_fallback_note">Если ExoPlayer не может воспроизвести канал (нет декодера, чёрный экран), канал откроется в VLC.</string>
     <string name="player_engine_fell_back">ExoPlayer не смог воспроизвести этот канал, воспроизводит VLC</string>

@@ -70,6 +70,8 @@ internal class StreamOpener(
         fun exoWanted(): Boolean = false
         /** M867: ExoPlayer opens the loopback URL of the HTSP feeder and shows its surface. */
         fun exoOpen(url: String) {}
+        /** M870: ExoPlayer reads the live stream of the HTTP feeder from its pipe. */
+        fun exoOpenPipe(fd: java.io.FileDescriptor) {}
         /** M867: the stream leaves ExoPlayer (libVLC gets a medium); a no-op when it is not in use. */
         fun exoStop() {}
     }
@@ -126,6 +128,30 @@ internal class StreamOpener(
         setMediaAndPlay(m)   // M747
     }
 
+    /**
+     * M870: live over HTTP in ExoPlayer. The stream always goes through [HttpTsFeeder] (OkHttp: basic
+     * and digest auth, the connection-limit answer, teletext read from the same stream) and
+     * ExoPlayer reads the feeder's pipe; libVLC lets go of whatever it played and idles.
+     */
+    private fun playLiveExoHttp(server: TvhServer, url: String) {
+        if (hooks.tornDown()) return
+        hooks.resetTeletext()
+        stream.resetForHttp(keepHttpFeeder = true)
+        hooks.resetTimeshift()
+        stream.currentStreamUrl = url
+        hooks.onSourceInfo(null)
+        val feeder = HttpTsFeeder(server, MediaFactory.stripCreds(url), 0L)
+        stream.httpFeeder = feeder
+        hooks.teletextAttachFeeder(feeder)
+        val fd = feeder.start(scope)
+        mediaGen++   // a libVLC medium still waiting for its stop is dropped
+        val mp = player()
+        val hadMedia = runCatching { mp.media?.let { it.release(); true } ?: false }.getOrDefault(false)
+        if (hadMedia) VlcEngine.stopThen(mp) {}
+        stream.exoLive = true
+        hooks.exoOpenPipe(fd)
+    }
+
     /** M390-fix4: in HTTP mode an old (HTSP numeric) channel identity arrived —
      *  the server rejects it (HTTP 400). Find the correct uuid via REST by channel name
      *  or number, fix the playlist and play with the corrected uuid.
@@ -172,6 +198,7 @@ internal class StreamOpener(
     fun playLiveAuto(server: TvhServer, url: String) {
         if (hooks.tornDown()) return   // M737: closing — no stream on a torn-down player
         if (server.connectionMode != "htsp" && healStaleLiveId(server, url)) return
+        if (hooks.exoWanted()) { playLiveExoHttp(server, url); return }   // M870
         // M713: without an account only if teletext has not already switched this session to the feeder
         if (server.username.isEmpty() && stream.liveNeedsFeeder != true) { playHttp(url); return }
         val cached = stream.liveNeedsFeeder
@@ -379,6 +406,8 @@ internal class StreamOpener(
         if (stream.htspStream && srv != null && cid != null) {
             // HTSP channel -> hook it up via HTSP again (keeps HTSP/timeshift)
             playHtspLive(srv, cid, stream.htspLive)
+        } else if (srv != null && url != null && hooks.exoWanted()) {
+            playLiveExoHttp(srv, url)   // M870
         } else if (stream.liveNeedsFeeder == true && srv != null && url != null) {
             playLiveViaFeeder(srv, url)   // HTTP digest-only -> feeder
         } else if (url != null) {
@@ -410,6 +439,8 @@ internal class StreamOpener(
         runCatching {
             if (stream.htspStream && srv != null && cid != null) {
                 playHtspLive(srv, cid, stream.htspLive)
+            } else if (srv != null && url != null && hooks.exoWanted()) {
+                playLiveExoHttp(srv, url)   // M870
             } else if ((stream.liveNeedsFeeder == true || stream.httpFeeder != null) && srv != null && url != null) {
                 // a live feeder is also in use after reconnect attempt 1 (M694), which does not set liveNeedsFeeder
                 playLiveViaFeeder(srv, url)

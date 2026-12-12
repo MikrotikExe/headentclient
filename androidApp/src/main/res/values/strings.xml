@@ -657,7 +657,7 @@
     <string name="player_engine_live_title">Player for live TV</string>
     <string name="player_engine_vlc">VLC (default)</string>
     <string name="player_engine_exo">ExoPlayer (experimental)</string>
-    <string name="player_engine_note">ExoPlayer is Android\'s own player: it uses the device\'s decoders and is often smoother and faster when switching channels. It applies to connections over HTSP. For now without subtitles and timeshift; recordings and radio keep playing in VLC.</string>
+    <string name="player_engine_note">ExoPlayer is Android\'s own player: it uses the device\'s decoders and is often smoother and faster when switching channels. Timeshift, recordings and radio keep playing in VLC.</string>
     <string name="player_engine_fallback_title">Switch to VLC on an error</string>
     <string name="player_engine_fallback_note">When ExoPlayer cannot play a channel (a missing decoder, a black picture), the channel opens in VLC.</string>
     <string name="player_engine_fell_back">ExoPlayer could not play this channel, VLC is playing</string>

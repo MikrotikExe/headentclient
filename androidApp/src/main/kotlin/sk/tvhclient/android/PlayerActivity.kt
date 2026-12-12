@@ -108,7 +108,7 @@ class PlayerActivity : ComponentActivity() {
         return uuid !in exoRefused
     }
 
-    private fun exoOpen(url: String) {
+    private fun exoPrepare(): ExoEngine {
         val e = exoEngine ?: ExoEngine(this, exoCallbacks).also { exoEngine = it }
         ExoLive.engine = e   // the player on the screen
         clearHttpPauseDrop()
@@ -116,8 +116,12 @@ class PlayerActivity : ComponentActivity() {
         afr.cancelPendingResume()
         exoAfrFor = null
         exoVisible.value = true
-        e.open(url)
+        return e
     }
+
+    private fun exoOpen(url: String) { exoPrepare().open(url) }
+    /** M870: live over HTTP — the feeder's pipe. */
+    private fun exoOpenPipe(fd: java.io.FileDescriptor) { exoPrepare().openPipe(fd) }
 
     private fun exoStop() {
         stream.exoLive = false
@@ -513,6 +517,7 @@ class PlayerActivity : ComponentActivity() {
                 override fun startPlayback() { clearHttpPauseDrop(); engine.startPlayback() }   // a new medium ends a paused HTTP live (issue #32)
                 override fun exoWanted(): Boolean = this@PlayerActivity.exoWanted()   // M867
                 override fun exoOpen(url: String) { this@PlayerActivity.exoOpen(url) }
+                override fun exoOpenPipe(fd: java.io.FileDescriptor) { this@PlayerActivity.exoOpenPipe(fd) }   // M870
                 override fun exoStop() { this@PlayerActivity.exoStop() }
                 override fun resetTimeshift() { this@PlayerActivity.resetTimeshift() }
                 override fun engageTimeshiftAtStart() { timeshift.engageAtStart() }
@@ -584,9 +589,9 @@ class PlayerActivity : ComponentActivity() {
                 audioChannels = exo.audioChannels.takeIf { it > 0 } ?: src?.audioChannels ?: 0,
                 audioRate = exo.audioRate.takeIf { it > 0 } ?: src?.audioRate ?: 0,
                 decoder = if (exo.softwareVideo) StreamDetails.DEC_SOFTWARE else StreamDetails.DEC_HARDWARE,
-                source = src,
-                signal = streamSignal.value,
-                htsp = true,
+                source = if (stream.htspStream) src else null,
+                signal = if (stream.htspStream) streamSignal.value else null,
+                htsp = stream.htspStream,
                 live = true,
                 profile = tracks.currentProfile.value,
                 bitrateKbps = 0,
@@ -886,6 +891,7 @@ class PlayerActivity : ComponentActivity() {
             if (stream.currentStreamUrl != pausedUrl || stream.htspStream) return@launch
             httpInputDropped = true
             val feeder = stream.httpFeeder
+            if (exoActive) exoEngine?.halt()   // M870: ExoPlayer stops reading before its pipe closes
             // libVLC's stop() is synchronous and may hang (M535) -> never on the main thread
             if (feeder != null) feeder.stop() else VlcEngine.stopAsync(engine.player)
             ttx.session.stopHttp()   // the teletext side branch (M713) is a second subscription on the same tuner

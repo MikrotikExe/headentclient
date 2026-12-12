@@ -657,7 +657,7 @@
     <string name="player_engine_live_title">Player para TV ao vivo</string>
     <string name="player_engine_vlc">VLC (padrão)</string>
     <string name="player_engine_exo">ExoPlayer (experimental)</string>
-    <string name="player_engine_note">O ExoPlayer é o player do Android: usa os decodificadores do dispositivo e costuma ser mais fluido e rápido ao trocar de canal. Vale para conexões por HTSP. Por enquanto sem legendas e timeshift; gravações e rádio continuam no VLC.</string>
+    <string name="player_engine_note">O ExoPlayer é o player do Android: usa os decodificadores do dispositivo e costuma ser mais fluido e rápido ao trocar de canal. Timeshift, gravações e rádio continuam no VLC.</string>
     <string name="player_engine_fallback_title">Mudar para o VLC em caso de erro</string>
     <string name="player_engine_fallback_note">Se o ExoPlayer não conseguir reproduzir um canal (decodificador ausente, imagem preta), o canal abre no VLC.</string>
     <string name="player_engine_fell_back">O ExoPlayer não conseguiu reproduzir este canal, o VLC está reproduzindo</string>
