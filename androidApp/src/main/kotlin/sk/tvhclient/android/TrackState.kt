@@ -68,7 +68,9 @@ internal class TrackState(
             if (ExoLive.active) ExoLive.engine?.audioItems()?.map { it.id } ?: emptyList()   // M867
             else mp.audioTrackItems().map { it.id }
         } else {
-            val spu = if (htspStream) htspSpuItems() + ttxSpuItems() + mp.ccTrackItems() else mp.spuTrackItems()   // M755, M808
+            val spu = if (htspStream) htspSpuItems() + ttxSpuItems() + mp.ccTrackItems()   // M755, M808
+                else if (ExoLive.active) ExoLive.engine?.textItems() ?: emptyList()   // M872
+                else mp.spuTrackItems()
             listOf(-1) + spu.map { it.id }  // -1 = Off
         }
     }

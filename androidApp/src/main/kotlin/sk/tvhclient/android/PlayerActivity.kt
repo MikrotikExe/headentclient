@@ -237,7 +237,8 @@ class PlayerActivity : ComponentActivity() {
      */
     private fun timeshiftJump(sec: Int) {
         val f = stream.htspFeeder ?: return
-        if (TimeshiftTuningPref.cleanJumps(this) && f.canCleanJump() &&
+        // M872: ExoPlayer always takes the clean jump (a new stream on a new pipe)
+        if ((TimeshiftTuningPref.cleanJumps(this) || exoActive) && f.canCleanJump() &&
             f.skipClean(sec) { fd, closeOld ->
                 // M804: the new medium starts its clock from zero and the fresh muxer has its own
                 // timeline — DVB subtitle pages still queued were timed on the old one: the page on

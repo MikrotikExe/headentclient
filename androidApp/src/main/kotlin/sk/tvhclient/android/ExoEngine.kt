@@ -98,6 +98,7 @@ internal class ExoEngine(private val ctx: Context, private val cb: Callbacks) {
 
     private var container: FrameLayout? = null
     private var surface: SurfaceView? = null
+    private var cueView: ExoCueView? = null
     private var videoAspect = 0f
 
     private fun build(): ExoPlayer {
@@ -159,9 +160,13 @@ internal class ExoEngine(private val ctx: Context, private val cb: Callbacks) {
         openedAt = SystemClock.elapsedRealtime()
         main.removeCallbacksAndMessages(null)
         runCatching {
+            // M872: the stream's own subtitles stay off until one is picked in the menu
             p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
-                .clearOverridesOfType(C.TRACK_TYPE_AUDIO).build()
+                .clearOverridesOfType(C.TRACK_TYPE_AUDIO)
+                .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()
         }
+        cueView?.setCues(emptyList())
         p.setMediaSource(source)
         p.playWhenReady = true
         p.prepare()
@@ -279,6 +284,10 @@ internal class ExoEngine(private val ctx: Context, private val cb: Callbacks) {
         box.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or2, ob ->
             if (r - l != or2 - ol || b - t != ob - ot) box.post { applyAspect() }
         }
+        // M872: the cues of the stream's own subtitles, drawn over the picture
+        val cv = ExoCueView(context) { android.graphics.Rect(sv.left, sv.top, sv.right, sv.bottom) }
+        box.addView(cv, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        cueView = cv
         container = box
         surface = sv
         player?.setVideoSurfaceView(sv)
@@ -291,6 +300,7 @@ internal class ExoEngine(private val ctx: Context, private val cb: Callbacks) {
         runCatching { player?.clearVideoSurfaceView(surface) }
         surface = null
         container = null
+        cueView = null
     }
 
     private fun applyAspect() {
@@ -343,6 +353,34 @@ internal class ExoEngine(private val ctx: Context, private val cb: Callbacks) {
             p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
                 .setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup, 0)).build()
         }
+    }
+
+    // ---- M872: the subtitles ExoPlayer itself decodes (DVB subtitles of an HTTP stream) ----
+
+    private fun textGroups(): List<Tracks.Group> =
+        player?.currentTracks?.groups?.filter { it.type == C.TRACK_TYPE_TEXT && it.length > 0 } ?: emptyList()
+
+    /** The subtitle tracks for the menu; the id is the position among them. */
+    fun textItems(): List<TrackItem> = textGroups().mapIndexed { i, g ->
+        val f = g.getTrackFormat(0)
+        TrackItem(i, langDisplay(f.language) ?: f.label?.takeIf { it.isNotBlank() }
+            ?: "${ctx.getString(R.string.track_subtitles)} ${i + 1}")
+    }
+
+    /** The chosen subtitle track, -1 = off. */
+    fun currentTextId(): Int = textGroups().indexOfFirst { it.isSelected }
+
+    /** [id] from [textItems]; -1 switches the subtitles off. */
+    fun selectText(id: Int) {
+        val p = player ?: return
+        val g = textGroups().getOrNull(id)
+        runCatching {
+            val b = p.trackSelectionParameters.buildUpon().clearOverridesOfType(C.TRACK_TYPE_TEXT)
+            p.trackSelectionParameters = if (g == null) b.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()
+                else b.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+                    .setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup, 0)).build()
+        }
+        if (g == null) cueView?.setCues(emptyList())
     }
 
     private fun codecLabel(mime: String?): String? = when (mime) {
@@ -413,6 +451,10 @@ internal class ExoEngine(private val ctx: Context, private val cb: Callbacks) {
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             if (active && isPlaying) cb.onStarted()
+        }
+
+        override fun onCues(cueGroup: androidx.media3.common.text.CueGroup) {
+            if (active) cueView?.setCues(cueGroup.cues)
         }
 
         override fun onRenderedFirstFrame() {
@@ -489,6 +531,65 @@ internal class ExoEngine(private val ctx: Context, private val cb: Callbacks) {
         private const val NOT_READY_MS = 15_000L
         private const val FPS_SAMPLES = 48
         private val USUAL_FPS = floatArrayOf(23.976f, 24f, 25f, 29.97f, 30f, 50f, 59.94f, 60f)
+    }
+}
+
+/**
+ * M872: draws the cues of the subtitles ExoPlayer decodes — DVB subtitles are bitmaps placed by
+ * fractions of the picture, anything with text goes centred near the bottom. [videoRect] is the
+ * picture's rectangle inside this view.
+ */
+private class ExoCueView(context: Context, private val videoRect: () -> android.graphics.Rect) : View(context) {
+    private var cues: List<androidx.media3.common.text.Cue> = emptyList()
+    private val bitmapPaint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
+    private val textPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.WHITE
+        textAlign = android.graphics.Paint.Align.CENTER
+        setShadowLayer(4f, 0f, 0f, android.graphics.Color.BLACK)
+    }
+    private val dst = android.graphics.RectF()
+
+    fun setCues(list: List<androidx.media3.common.text.Cue>) {
+        if (cues.isEmpty() && list.isEmpty()) return
+        cues = list
+        invalidate()
+    }
+
+    private fun anchored(start: Float, size: Float, anchor: Int): Float = when (anchor) {
+        androidx.media3.common.text.Cue.ANCHOR_TYPE_MIDDLE -> start - size / 2f
+        androidx.media3.common.text.Cue.ANCHOR_TYPE_END -> start - size
+        else -> start
+    }
+
+    override fun onDraw(canvas: android.graphics.Canvas) {
+        if (cues.isEmpty()) return
+        val r = videoRect()
+        val vw = r.width().toFloat()
+        val vh = r.height().toFloat()
+        if (vw <= 0f || vh <= 0f) return
+        val unset = androidx.media3.common.text.Cue.DIMEN_UNSET
+        var textLine = 0
+        for (c in cues) {
+            val bmp = c.bitmap
+            if (bmp != null) {
+                if (c.position == unset || c.line == unset || c.size == unset) continue
+                val w = c.size * vw
+                val h = if (c.bitmapHeight != unset) c.bitmapHeight * vh else w * bmp.height / bmp.width
+                val x = anchored(r.left + c.position * vw, w, c.positionAnchor)
+                val y = anchored(r.top + c.line * vh, h, c.lineAnchor)
+                dst.set(x, y, x + w, y + h)
+                canvas.drawBitmap(bmp, null, dst, bitmapPaint)
+            } else {
+                val text = c.text?.toString()?.trim().orEmpty()
+                if (text.isEmpty()) continue
+                textPaint.textSize = vh * 0.05f
+                val lines = text.split('\n')
+                for (line in lines.asReversed()) {
+                    canvas.drawText(line, r.left + vw / 2f, r.bottom - vh * 0.06f - textLine * textPaint.textSize * 1.25f, textPaint)
+                    textLine++
+                }
+            }
+        }
     }
 }
 

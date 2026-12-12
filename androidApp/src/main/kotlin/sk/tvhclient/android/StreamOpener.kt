@@ -272,9 +272,8 @@ internal class StreamOpener(
             hooks.ensureHealthyPlayer()
             stream.htspFeeder?.stop()
             stream.httpFeeder?.stop(); stream.httpFeeder = null
-            // M867: ExoPlayer plays live TV without timeshift (M869: with our own subtitles)
+            // M867: live TV in ExoPlayer (M869: with our own subtitles, M872: with timeshift)
             val useExo = hooks.exoWanted()
-            @Suppress("NAME_SHADOWING") val timeshift = timeshift && !useExo
             val feeder = HtspTsFeeder(server, if (timeshift) 3600 else 0)
             stream.htspFeeder = feeder
             // our own subtitles: send the decoded page to the overlay (it syncs on time)
@@ -305,14 +304,17 @@ internal class StreamOpener(
             if (TimeshiftTuningPref.seekLog(ctx)) feeder.onSkipEvent = { e -> TsSeekLog.event(ctx, "feeder: $e") }
             if (useExo) {
                 // M867: the feeder's MPEG-TS over the loopback bridge (M754) straight into ExoPlayer;
-                // libVLC lets go of whatever it played (a recording, the previous channel) and idles
-                val url = feeder.startHttp(channelId, scope, live.server?.profile)
+                // libVLC lets go of whatever it played (a recording, the previous channel) and idles.
+                // M872: with timeshift the stream goes through the feeder's pipe instead — a jump
+                // swaps in a new pipe (the clean jump), which the bridge cannot do.
+                val pipe = if (timeshift) feeder.start(channelId, scope, live.server?.profile) else null
+                val url = if (pipe == null) feeder.startHttp(channelId, scope, live.server?.profile) else null
                 mediaGen++   // a libVLC medium still waiting for its stop is dropped
                 val mp = player()
                 val hadMedia = runCatching { mp.media?.let { it.release(); true } ?: false }.getOrDefault(false)
                 if (hadMedia) VlcEngine.stopThen(mp) {}
                 stream.exoLive = true
-                hooks.exoOpen(url)
+                if (pipe != null) hooks.exoOpenPipe(pipe) else hooks.exoOpen(url!!)
                 return true
             }
             val cachingMs = if (timeshift) TimeshiftTuningPref.htspLiveCachingMs(ctx) else BufferPref.htspMs(ctx)
@@ -345,6 +347,12 @@ internal class StreamOpener(
      */
     fun openTimeshiftPipe(fd: java.io.FileDescriptor, closeOld: () -> Unit) {
         if (hooks.tornDown()) { closeOld(); return }
+        if (stream.exoLive) {
+            // M872: ExoPlayer starts afresh on the new pipe; the old one is closed once it has let go
+            hooks.exoOpenPipe(fd)
+            scope.launch { kotlinx.coroutines.delay(1_500); closeOld() }
+            return
+        }
         val m = media.forFeeder(fd, "ts", TimeshiftTuningPref.htspLiveCachingMs(ctx), liveCodec())
         setMediaAndPlay(m) { closeOld() }
         scope.launch { kotlinx.coroutines.delay(10_000); closeOld() }

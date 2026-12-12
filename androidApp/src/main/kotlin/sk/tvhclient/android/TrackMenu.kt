@@ -40,12 +40,14 @@ internal fun PlayerTrackMenu(
             menu == "profile" -> profileItems.mapIndexed { i, name -> TrackItem(i, name) }
             menu == "audio" -> if (ExoLive.active) ExoLive.engine?.audioItems() ?: emptyList() else player.audioTrackItems()   // M867
             htspSpu -> (htspSpuItems ?: emptyList()) + player.ccTrackItems()   // M755: + closed captions
+            ExoLive.active -> ExoLive.engine?.textItems() ?: emptyList()   // M872: ExoPlayer's own subtitle tracks (HTTP)
             else -> player.spuTrackItems()
         }
         val currentId = when {
             menu == "profile" -> profileItems.indexOf(currentProfile)
             menu == "audio" -> if (ExoLive.active) ExoLive.engine?.currentAudioId() ?: -1 else player.audioTrack   // M867
             htspSpu -> htspSpuCurrentId
+            ExoLive.active -> ExoLive.engine?.currentTextId() ?: -1   // M872
             else -> player.spuTrack
         }
         TrackMenu(
@@ -76,6 +78,8 @@ internal fun PlayerTrackMenu(
                     }
                 } else if (htspSpu) {
                     onPickHtspSpu!!(id)
+                } else if (ExoLive.active) {
+                    ExoLive.engine?.selectText(id)   // M872
                 } else {
                     player.spuTrack = id
                     if (menu == "spu") onPickHttpSpu?.invoke(id)   // M392-fix

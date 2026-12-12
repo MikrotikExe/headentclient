@@ -100,7 +100,7 @@ internal class ChannelSwitcher(
     private fun startHtspOrHttp(server: sk.tvhclient.shared.model.TvhServer, cid: Long, ts: Boolean, url: String) {
         if (actions.playHtspLive(server, cid, ts)) {
             stream.htspStream = true
-            stream.htspLive = ts && !stream.exoLive   // M867: ExoPlayer plays without timeshift
+            stream.htspLive = ts
         } else {
             stream.htspStream = false
             stream.htspLive = false
