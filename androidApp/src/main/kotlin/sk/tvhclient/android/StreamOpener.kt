@@ -245,13 +245,13 @@ internal class StreamOpener(
             hooks.ensureHealthyPlayer()
             stream.htspFeeder?.stop()
             stream.httpFeeder?.stop(); stream.httpFeeder = null
-            // M867: ExoPlayer plays live TV without timeshift, subtitles come in a later step
+            // M867: ExoPlayer plays live TV without timeshift (M869: with our own subtitles)
             val useExo = hooks.exoWanted()
             @Suppress("NAME_SHADOWING") val timeshift = timeshift && !useExo
             val feeder = HtspTsFeeder(server, if (timeshift) 3600 else 0)
             stream.htspFeeder = feeder
             // our own subtitles: send the decoded page to the overlay (it syncs on time)
-            if (!useExo) feeder.onSubtitlePage = { page, ms -> hooks.subtitlePage(page, ms) }
+            feeder.onSubtitlePage = { page, ms -> hooks.subtitlePage(page, ms) }
             hooks.subtitleReset()
             // M552: teletext — the TELETEXT track goes to our own decoder, not to libVLC
             hooks.resetTeletext()

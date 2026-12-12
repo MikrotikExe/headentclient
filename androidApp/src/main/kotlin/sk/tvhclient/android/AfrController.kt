@@ -155,6 +155,21 @@ class AfrController(
             }
             return
         }
+        switchMode(fps, isPlaying = { mp.isPlaying }, pause = { mp.pause() }, play = { mp.play() }, same = { player() === mp })
+    }
+
+    /**
+     * M869: the display fitted to a stream ExoPlayer plays (a TV box; on a phone ExoPlayer asks the
+     * surface for the rate itself). [fps] comes from the HTSP stream description or the video track.
+     */
+    fun applyExternal(fps: Float, isPlaying: () -> Boolean, pause: () -> Unit, play: () -> Unit, same: () -> Boolean) {
+        if (!isTvBox || fps < 10f || audioOnly() || !AfrPref.get(activity)) return
+        activity.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).edit().putFloat(KEY_LAST_FPS, fps).apply()
+        switchMode(fps, isPlaying, pause, play, same)
+    }
+
+    /** The display mode for [fps] on a TV box; the player is paused over the HDMI resync through the lambdas. */
+    private fun switchMode(fps: Float, isPlaying: () -> Boolean, pause: () -> Unit, play: () -> Unit, same: () -> Boolean) {
         val disp = if (Build.VERSION.SDK_INT >= 30) activity.display
             else @Suppress("DEPRECATION") activity.windowManager.defaultDisplay
         val cur = disp?.mode ?: return
@@ -189,15 +204,15 @@ class AfrController(
             // shows nothing and plays nothing — the pause prevents a lost start
             // and audio desync. Once it elapses playback resumes by itself.
             val delaySec = AfrDelayPref.get(activity)
-            if (delaySec > 0 && mp.isPlaying) {
+            if (delaySec > 0 && isPlaying()) {
                 cancelPendingResume()
-                mp.pause()
+                pause()
                 val r = Runnable {
                     resumeRunnable = null
                     // M739: only the same player, only while the activity is in front
                     val started = (activity as? androidx.lifecycle.LifecycleOwner)?.lifecycle?.currentState
                         ?.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) ?: true
-                    if (started && player() === mp) runCatching { mp.play() }
+                    if (started && same()) runCatching { play() }
                 }
                 resumeRunnable = r
                 activity.window.decorView.postDelayed(r, delaySec * 1000L)

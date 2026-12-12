@@ -161,6 +161,15 @@ internal class ExoEngine(private val ctx: Context, private val cb: Callbacks) {
             return active && p.playWhenReady && p.playbackState != Player.STATE_IDLE && p.playbackState != Player.STATE_ENDED
         }
 
+    /** M869: the playback position on the stream's own timeline (0 = its first packet), for the subtitle overlay. */
+    fun positionMs(): Long = player?.let { if (active) it.currentPosition else 0L } ?: 0L
+
+    /** M869: the display aspect of the video (16:9 until it is known). */
+    val aspect: Float get() = if (videoAspect > 0f) videoAspect else 16f / 9f
+
+    /** M869: the frame rate the video track states (0 = not stated). */
+    fun frameRate(): Float = player?.videoFormat?.frameRate?.takeIf { it >= 10f && it <= 130f } ?: 0f
+
     var volume: Float
         get() = player?.volume ?: 1f
         set(v) { player?.volume = v.coerceIn(0f, 1f) }

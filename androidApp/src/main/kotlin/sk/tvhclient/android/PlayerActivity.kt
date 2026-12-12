@@ -113,6 +113,8 @@ class PlayerActivity : ComponentActivity() {
         ExoLive.engine = e   // the player on the screen
         clearHttpPauseDrop()
         stall.reset()
+        afr.cancelPendingResume()
+        exoAfrFor = null
         exoVisible.value = true
         e.open(url)
     }
@@ -154,7 +156,11 @@ class PlayerActivity : ComponentActivity() {
             reconnect.cancel()
             hideSeekSpinner()
         }
-        override fun onFirstFrame() { vlcEvents.hasVideo.value = true }
+        override fun onFirstFrame() {
+            vlcEvents.hasVideo.value = true
+            // M869: the rate from the video track when the HTSP description did not state one
+            exoEngine?.frameRate()?.let { if (it >= 10f) exoApplyAfr(it) }
+        }
         override fun onTracks(hasVideo: Boolean) {
             vlcEvents.hasVideo.value = hasVideo
             tracks.bumpListVersion()
@@ -231,7 +237,7 @@ class PlayerActivity : ComponentActivity() {
                 // M804: the new medium starts its clock from zero and the fresh muxer has its own
                 // timeline — DVB subtitle pages still queued were timed on the old one: the page on
                 // screen would never expire and the queued ones would show up minutes later
-                subOverlay?.reset()
+                resetSubtitles()
                 opener.openTimeshiftPipe(fd, closeOld)
             }) return
         f.skip(sec)
@@ -310,6 +316,43 @@ class PlayerActivity : ComponentActivity() {
     // for reattaching the video after returning from the background
     private var videoLayout: VLCVideoLayout? = null
     private var subOverlay: SubtitleOverlayView? = null
+    /** M869: the same overlay above ExoPlayer's surface (its SurfaceView would cut a hole into the one above). */
+    private var exoSubOverlay: SubtitleOverlayView? = null
+    /** The overlay of the engine that has the stream. */
+    private fun subtitleView(): SubtitleOverlayView? = if (exoActive) exoSubOverlay ?: subOverlay else subOverlay
+    private fun resetSubtitles() { subOverlay?.reset(); exoSubOverlay?.reset() }
+
+    /** M869: ExoPlayer's video view was composed — our subtitle overlay goes on top of its surface. */
+    internal fun onExoViewCreated(box: ViewGroup) {
+        exoSubOverlay?.let { old -> old.stopTicker(); (old.parent as? ViewGroup)?.removeView(old) }
+        val ov = SubtitleOverlayView(box.context)
+        ov.layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        box.addView(ov)
+        exoSubOverlay = ov
+        ov.start(
+            clockSource = { exoEngine?.positionMs() ?: 0L },
+            aspectSource = { exoEngine?.aspect ?: (16f / 9f) }
+        )
+    }
+
+    internal fun onExoViewReleased(box: android.view.View) {
+        val ov = exoSubOverlay ?: return
+        if (ov.parent !== box) return
+        ov.stopTicker()
+        exoSubOverlay = null
+    }
+
+    /** M869: the display follows the frame rate of the channel ExoPlayer plays (TV boxes; AfrController). */
+    private var exoAfrFor: String? = null
+    private fun exoApplyAfr(fps: Float) {
+        val e = exoEngine ?: return
+        if (!exoActive || fps < 10f) return
+        val uuid = live.uuids.getOrNull(live.index) ?: return
+        val key = "$uuid@${fps.toInt()}"
+        if (exoAfrFor == key) return
+        exoAfrFor = key
+        afr.applyExternal(fps, isPlaying = { e.playing }, pause = { e.pause() }, play = { e.play() }, same = { exoEngine === e && e.active })
+    }
     // ===== M553 / M627: teletext — state and controls in TeletextController, drawing in TeletextOverlay =====
     private val ttx: TeletextController by lazy {
         TeletextController(this,
@@ -320,7 +363,7 @@ class PlayerActivity : ComponentActivity() {
             onHttpConnLimit = { restartLiveForTeletext() }).also { c ->
             // M808: teletext subtitles — the cues of the chosen page go to the subtitle overlay; a newly
             // found subtitle page refreshes the menu and lets the automatic choice pick it
-            c.session.onSubCue = { cue, ms -> subOverlay?.onCue(cue, ms) }
+            c.session.onSubCue = { cue, ms -> subtitleView()?.onCue(cue, ms) }
             c.session.onSubPagesChanged = {
                 if (!engine.quiet) { tracks.bumpListVersion(); trackMenu.applyAutoHtsp() }
             }
@@ -478,8 +521,8 @@ class PlayerActivity : ComponentActivity() {
                 override fun teletextFeedHtsp(es: ByteArray, off: Int, len: Int, targetMs: Long) { teletext.feedHtsp(es, off, len, targetMs) }   // M808: + the time
                 override fun teletextFeedHtspExtra(es: ByteArray, off: Int, len: Int, targetMs: Long) { teletext.feedHtspExtra(es, off, len, targetMs) }   // MXT3
                 override fun teletextAttachFeeder(feeder: HttpTsFeeder) { teletext.attachFeeder(feeder) }   // M713
-                override fun subtitlePage(page: sk.tvhclient.shared.htsp.DvbSubtitleDecoder.DecodedPage, ms: Long) { subOverlay?.onPage(page, ms) }
-                override fun subtitleReset() { subOverlay?.reset() }
+                override fun subtitlePage(page: sk.tvhclient.shared.htsp.DvbSubtitleDecoder.DecodedPage, ms: Long) { subtitleView()?.onPage(page, ms) }
+                override fun subtitleReset() { resetSubtitles() }
                 override fun onDirectLiveStart() { armLiveStartWatchdog() }   // M714
                 override fun onWaitingForTuner() {   // M715
                     runOnUiThread {
@@ -610,7 +653,10 @@ class PlayerActivity : ComponentActivity() {
         if (seekablePlayback) return   // recordings keep the global mode
         val uuid = live.uuids.getOrNull(live.index) ?: return
         val memo = ChannelCodecMemo.set(this, live.server?.id, uuid, codec, height, fps)
-        if (exoActive) return   // M867: the decoder choice below is libVLC's
+        if (exoActive) {   // M867: the decoder choice below is libVLC's
+            if (fps in 10..120) exoApplyAfr(fps.toFloat())   // M869
+            return
+        }
         val wanted = mediaFactory.softwareFor(memo)
         val wantedSmooth = false   // M765: a known channel never takes the no-direct-rendering path (M751) any more
         if ((wanted == mediaFactory.lastSoftware && wantedSmooth == mediaFactory.lastSmooth) || codecRestartedFor == uuid) return
@@ -1433,7 +1479,7 @@ class PlayerActivity : ComponentActivity() {
         TrackMenuController(this, lifecycleScope, tracks, live, stream,
             player = { if (!engine.quiet) engine.player else null },   // M759 (audit S1)
             hooks = object : TrackMenuController.Hooks {
-                override fun subtitleReset() { subOverlay?.reset() }
+                override fun subtitleReset() { resetSubtitles() }
                 override fun selectTeletextSub(page: Int) { teletext.selectSubPage(page) }   // M808
                 override fun restartCurrentChannel() {
                     val i = live.index
@@ -2914,6 +2960,7 @@ class PlayerActivity : ComponentActivity() {
         reconnect.destroy()
         sleep.cancel()
         subOverlay?.stopTicker()   // stop the subtitle ticker before releasing the mediaPlayer
+        exoSubOverlay?.stopTicker()
         timeshift.destroy()
         tracks.cancelRefresh()
         tracks.destroy()
@@ -3083,10 +3130,16 @@ private fun ExoVideoSurface(modifier: Modifier) {
         modifier = modifier,
         factory = { ctx ->
             val v = engine.createView(ctx)
-            (v as? ViewGroup)?.let { kickFrameOnVideoResize(it) }   // M767-fix applies to any SurfaceView
+            (v as? ViewGroup)?.let {
+                kickFrameOnVideoResize(it)   // M767-fix applies to any SurfaceView
+                (ctx as? PlayerActivity)?.onExoViewCreated(it)   // M869: the subtitle overlay above the surface
+            }
             v
         },
-        onRelease = { v -> engine.viewReleased(v) }
+        onRelease = { v ->
+            (v.context as? PlayerActivity)?.onExoViewReleased(v)
+            engine.viewReleased(v)
+        }
     )
 }
 
