@@ -37,7 +37,8 @@ import kotlin.math.roundToInt
  * M867: the second playback engine — Media3 ExoPlayer (Android's own player, the device's decoders),
  * selectable in Settings → Playback next to libVLC. Step 1 plays a live TV channel over HTSP: the
  * feeder's MPEG-TS is read from the loopback HTTP bridge ([LiveHttpBridge], M754) as a progressive
- * stream. Recordings, radio, HTTP streams, subtitles and timeshift stay with libVLC.
+ * stream. Later steps added HTTP live, subtitles and timeshift; M876: recordings and the archive
+ * ([openFile], opt-in). Radio stays with libVLC.
  *
  * libVLC keeps existing next to it (idle, no medium) — the activity routes play / pause / tracks to
  * whichever engine has the stream ([active]). Everything here runs on the main thread; the callbacks
@@ -59,6 +60,8 @@ internal class ExoEngine(private val ctx: Context, private val cb: Callbacks) {
         fun onTracks(hasVideo: Boolean)
         /** The input ended or failed on the way (a dropout) — the usual live reconnect applies. */
         fun onDropout(what: String)
+        /** M876: the recording played to the end of its data. */
+        fun onEnded() {}
         /** This engine cannot play the stream (no decoder, a decoder or parser error, no picture). */
         fun onCannotPlay(what: String)
         /** M871: the frame rate measured from the pictures shown (the track did not state one). */
@@ -95,6 +98,10 @@ internal class ExoEngine(private val ctx: Context, private val cb: Callbacks) {
     private var audioDecoder: String? = null
     private var dropped = 0
     private var openedAt = 0L
+    /** M876: a recording plays here (its end is an end, not a dropout); [fileUrl] set = opened by URL, it may seek. */
+    private var fileMode = false
+    private var fileUrl: String? = null
+    private var fileStartMs = 0L
 
     private var container: FrameLayout? = null
     private var surface: SurfaceView? = null
@@ -134,19 +141,73 @@ internal class ExoEngine(private val ctx: Context, private val cb: Callbacks) {
      * does the request (basic / digest auth, the connection-limit answer) exactly as for libVLC, and
      * the container (MPEG-TS, Matroska) is recognised from the data.
      */
-    fun openPipe(fd: java.io.FileDescriptor) {
+    fun openPipe(fd: java.io.FileDescriptor, file: Boolean = false) {
         val source = DataSource.Factory { PipeDataSource(fd) }
         val item = MediaItem.Builder().setUri(PipeDataSource.URI).build()
-        start(ProgressiveMediaSource.Factory(source, extractors()).createMediaSource(item))
+        start(ProgressiveMediaSource.Factory(source, extractors()).createMediaSource(item), file = file)
     }
+
+    /**
+     * M876: opens a recording at [url] (the server's /dvrfile or the loopback [DvrProxy]) and plays
+     * it from [startMs] of the file. ExoPlayer reads it with its own Range requests, so it seeks
+     * inside the file ([seekFile]) without the stream being rebuilt. Credentials in the URL
+     * (user:pass@, as libVLC gets them) are sent as a Basic header — Android's HTTP stack ignores them.
+     */
+    fun openFile(url: String, startMs: Long) {
+        val http = DefaultHttpDataSource.Factory().setConnectTimeoutMs(8_000).setReadTimeoutMs(20_000)
+        basicAuth(url)?.let { http.setDefaultRequestProperties(mapOf("Authorization" to it)) }
+        val item = MediaItem.Builder().setUri(MediaFactory.stripCreds(url)).build()
+        start(ProgressiveMediaSource.Factory(http, extractors()).createMediaSource(item), file = true, startMs = startMs.coerceAtLeast(0L))
+        fileUrl = url
+    }
+
+    private fun basicAuth(url: String): String? = runCatching {
+        val i = url.indexOf("://")
+        if (i < 0) return null
+        val rest = url.substring(i + 3)
+        val at = rest.indexOf('@')
+        val slash = rest.indexOf('/')
+        if (at < 0 || (slash in 0 until at)) return null
+        val info = rest.substring(0, at)
+        val user = java.net.URLDecoder.decode(info.substringBefore(':'), "UTF-8")
+        val pass = java.net.URLDecoder.decode(info.substringAfter(':', ""), "UTF-8")
+        "Basic " + android.util.Base64.encodeToString("$user:$pass".toByteArray(Charsets.UTF_8), android.util.Base64.NO_WRAP)
+    }.getOrNull()
+
+    /**
+     * M876: seeks the recording opened by [openFile] to [ms] of the file and plays. false = it cannot
+     * (another file, not ready yet, dropped on purpose, at its end, or a file without seeking) — the
+     * caller opens it again at that time.
+     */
+    fun seekFile(url: String, ms: Long): Boolean {
+        val p = player ?: return false
+        if (!active || halted || !fileMode || fileUrl != url || !everReady) return false
+        if (p.playbackState != Player.STATE_READY && p.playbackState != Player.STATE_BUFFERING) return false
+        if (!p.isCurrentMediaItemSeekable) return false
+        p.seekTo(ms.coerceAtLeast(0L))
+        p.playWhenReady = true
+        return true
+    }
+
+    /** M876: [seekFile] on whatever recording is open by its URL (the position ticker's one-off jump). */
+    fun seekOpenFile(ms: Long): Boolean = fileUrl?.let { seekFile(it, ms) } ?: false
+
+    /** M876: the length ExoPlayer read from the file (0 = unknown). */
+    fun durationMs(): Long = player?.let { if (active) it.duration.takeIf { d -> d != C.TIME_UNSET && d > 0 } else null } ?: 0L
+
+    /** M876: pictures and sound really advance (not paused, not buffering) — the recording's clock ticks only then. */
+    val running: Boolean get() = active && !halted && player?.isPlaying == true
 
     private fun extractors() = DefaultExtractorsFactory().setTsExtractorFlags(
         DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES or
             DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS
     )
 
-    private fun start(source: androidx.media3.exoplayer.source.MediaSource) {
+    private fun start(source: androidx.media3.exoplayer.source.MediaSource, file: Boolean = false, startMs: Long = 0L) {
         val p = player ?: build().also { player = it }
+        fileMode = file
+        fileUrl = null
+        fileStartMs = startMs
         gen++
         active = true
         halted = false
@@ -167,7 +228,7 @@ internal class ExoEngine(private val ctx: Context, private val cb: Callbacks) {
                 .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()
         }
         cueView?.setCues(emptyList())
-        p.setMediaSource(source)
+        if (startMs > 0L) p.setMediaSource(source, startMs) else p.setMediaSource(source)
         p.playWhenReady = true
         p.prepare()
         // the extractor waits for the format of every stream in the PMT: one that never sends data
@@ -271,6 +332,8 @@ internal class ExoEngine(private val ctx: Context, private val cb: Callbacks) {
         main.removeCallbacksAndMessages(null)
         runCatching { player?.stop() }
         runCatching { player?.clearMediaItems() }
+        fileMode = false
+        fileUrl = null
         reportedPlaying = false
     }
 
@@ -453,13 +516,23 @@ internal class ExoEngine(private val ctx: Context, private val cb: Callbacks) {
             if (!active) return
             when (playbackState) {
                 Player.STATE_BUFFERING, Player.STATE_READY -> {
-                    if (playbackState == Player.STATE_READY) everReady = true
+                    if (playbackState == Player.STATE_READY) {
+                        // M876: a recording asked to start inside the file, but this file has no seeking
+                        // here (no length, no index) — it would play from its beginning under a wrong clock
+                        if (!everReady && fileMode && fileUrl != null && fileStartMs > 0L &&
+                            player?.isCurrentMediaItemSeekable != true) {
+                            everReady = true
+                            cb.onCannotPlay("the recording cannot be opened at ${fileStartMs / 1000} s (no seeking)")
+                            return
+                        }
+                        everReady = true
+                    }
                     cb.onStreamActivity()
                     report(playing)
                 }
                 Player.STATE_ENDED -> {
                     report(false)
-                    if (!halted) cb.onDropout("end of stream")
+                    if (!halted) { if (fileMode) cb.onEnded() else cb.onDropout("end of stream") }
                 }
                 else -> report(false)
             }

@@ -71,7 +71,13 @@ internal class StreamOpener(
         /** M867: ExoPlayer opens the loopback URL of the HTSP feeder and shows its surface. */
         fun exoOpen(url: String) {}
         /** M870: ExoPlayer reads the live stream of the HTTP feeder from its pipe. */
-        fun exoOpenPipe(fd: java.io.FileDescriptor) {}
+        fun exoOpenPipe(fd: java.io.FileDescriptor, file: Boolean = false) {}
+        /** M876: ExoPlayer is chosen for recordings and the archive (and has not been refused). */
+        fun exoDvrWanted(): Boolean = false
+        /** M876: the recording at [url] opens in ExoPlayer at [startMs] of the file. */
+        fun exoOpenFile(url: String, startMs: Long) {}
+        /** M876: seek the recording ExoPlayer already plays; false = it has to be opened again. */
+        fun exoSeekFile(url: String, ms: Long): Boolean = false
         /** M867: the stream leaves ExoPlayer (libVLC gets a medium); a no-op when it is not in use. */
         fun exoStop() {}
     }
@@ -105,6 +111,19 @@ internal class StreamOpener(
             after()
         }
     }
+
+    /** M876: libVLC lets go of what it played (a medium still waiting for its stop is dropped) — ExoPlayer takes the stream. */
+    private fun idleVlc() {
+        mediaGen++
+        startPositionJob?.cancel(); startPositionJob = null
+        tsSeekJob?.cancel(); tsSeekJob = null
+        val mp = player()
+        val hadMedia = runCatching { mp.media?.let { it.release(); true } ?: false }.getOrDefault(false)
+        if (hadMedia) VlcEngine.stopThen(mp) {}
+    }
+
+    /** M876: a recording (not a live /stream/ URL) that ExoPlayer should play. */
+    private fun exoFile(url: String): Boolean = !url.contains("/stream/") && hooks.exoDvrWanted()
 
     /** M722: what the current live channel's video looked like last time (ChannelCodecMemo), null = unknown. */
     private fun liveCodec(): ChannelCodecMemo.Memo? =
@@ -226,6 +245,11 @@ internal class StreamOpener(
         hooks.resetTimeshift()
         stream.currentStreamUrl = url
         hooks.onSourceInfo(null)   // M724: HTTP has no source info
+        if (exoFile(url)) {   // M876: the recording plays in ExoPlayer (its own Range requests, native seeking)
+            idleVlc()
+            hooks.exoOpenFile(url, 0L)
+            return
+        }
         // M722: a live channel brings its remembered codec (MPEG-2 -> software); a recording not
         val m = media.forUrl(url, demuxFor(url), if (url.contains("/stream/")) liveCodec() else null)   // M703
         setMediaAndPlay(m) {   // M747
@@ -252,6 +276,11 @@ internal class StreamOpener(
         val feeder = HttpTsFeeder(server, MediaFactory.stripCreds(url), startByte)
         stream.httpFeeder = feeder
         val fd = feeder.start(scope)
+        if (exoFile(url)) {   // M876: the pipe goes to ExoPlayer (it cannot seek either — a seek restarts the feed)
+            idleVlc()
+            hooks.exoOpenPipe(fd, file = true)
+            return
+        }
         // M509: do NOT force the TS demuxer (demux = null). A recording can be in any container
         // depending on the DVR profile (matroska, mp4, webm) — hard-coded ts meant that
         // VLC did not parse the file, found no video track and the app showed black with
@@ -364,6 +393,12 @@ internal class StreamOpener(
     private fun playUrlDirect(url: String, startTimeSec: Long?, startFraction: Float? = null) {
         if (hooks.tornDown()) return   // M737: closing — no stream on a torn-down player
         startPositionJob?.cancel(); startPositionJob = null
+        if (exoFile(url)) {   // M876: ExoPlayer starts at the time (it finds the place by the file's own clock)
+            idleVlc()
+            val ms = startTimeSec?.let { it * 1000L } ?: 0L
+            hooks.exoOpenFile(url, ms)
+            return
+        }
         hooks.ensureHealthyPlayer()   // M539
         // M730 (audit B8): a live reconnect keeps the channel's codec hint — without it the 3rd+ reconnect
         // of an MPEG-2 channel went back to the hardware decoder and the one-off codec restart was spent
@@ -482,6 +517,11 @@ internal class StreamOpener(
         // M727 (issue #28): a finished TS recording — find the byte by the file's own clock
         // (a few short Range reads), start there and seed the bar with the time actually found.
         // Falls back to the old estimate when the index is not usable.
+        if (!stream.dvrViaFeeder && exoFile(url)) {   // M876: ExoPlayer seeks inside the open file, or opens it at the time
+            tsSeekJob?.cancel(); tsSeekJob = null
+            if (!hooks.exoSeekFile(url, fileMs)) { idleVlc(); hooks.exoOpenFile(url, fileMs) }
+            return
+        }
         val idx = stream.tsIndex
         if (!stream.dvrViaFeeder && idx != null && url == stream.tsUrl) {
             tsSeekJob?.cancel()

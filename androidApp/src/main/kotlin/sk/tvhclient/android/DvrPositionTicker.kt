@@ -57,6 +57,10 @@ internal fun DvrPositionTicker(
         while (true) {
             if (busy()) { kotlinx.coroutines.delay(1000); continue }   // M737 (audit K6)
             val nowMs = System.currentTimeMillis()
+            // M876: ExoPlayer has the recording — libVLC is idle and its position / state mean nothing.
+            // The clock then runs purely off the wall clock while ExoPlayer really plays.
+            val exo = ExoLive.active
+            val enginePlaying = if (exo) ExoLive.engine?.running == true else player.isPlaying
             val curLen = lengthMsLive.value
             val curOff = offsetMsLive.value
             // the reachable range (without the margin) - neither the playhead nor a reopen goes into it
@@ -97,7 +101,16 @@ internal fun DvrPositionTicker(
             // pre-programme content). We seek by POSITION (a fraction), not setTime - on
             // a growing TS that is more reliable. Fraction = offset / (offset + elapsed time of
             // the programme) = the location of the programme start in the current buffer.
-            if (!initialSeekDone() && recordingLive && curOff > 0 &&
+            if (exo) {
+                // M876: the same one-off jump as a seek inside ExoPlayer's file (done once it can seek)
+                if (!initialSeekDone() && recordingLive && curOff > 0 &&
+                    !askResume() && pendingResumeMs() == 0L && curLen > 0 &&
+                    ExoLive.engine?.seekOpenFile(curOff) == true) {
+                    onPosFractionSet((curOff.toFloat() / (curOff + curLen)).coerceIn(0f, 1f))
+                    onPosTimeMsSet(0L)
+                    onInitialSeekDoneSet(true)
+                }
+            } else if (!initialSeekDone() && recordingLive && curOff > 0 &&
                 !askResume() && pendingResumeMs() == 0L && curLen > 0 && player.isSeekable) {
                 val f = (curOff.toFloat() / (curOff + curLen)).coerceIn(0f, 1f)
                 player.position = f
@@ -106,7 +119,7 @@ internal fun DvrPositionTicker(
                 onInitialSeekDoneSet(true)
             }
             if (!dragging()) {
-                val p = player.position
+                val p = if (exo) -1f else player.position
                 if (p in 0f..1f) {
                     // A position jump = a seek occurred (slider/D-pad/double-click) -> align
                     // the playback clock with the real position. We map file->programme time:
@@ -126,7 +139,7 @@ internal fun DvrPositionTicker(
                     if (!rebuiltBySeek()) onPosFractionSet(p)
                 }
                 // The playback clock: while playing, add the real elapsed time.
-                if (lastPlayTickMs() > 0L && player.isPlaying) {
+                if (lastPlayTickMs() > 0L && enginePlaying) {
                     val d = (nowMs - lastPlayTickMs()).coerceIn(0L, 3000L)
                     val next = posTimeMs() + d
                     // M836: the total of a finished recording comes from the entry (slot + padding) and
@@ -154,7 +167,7 @@ internal fun DvrPositionTicker(
                 // M495: after the media is rebuilt the fraction from player.position is invalid,
                 // so the position on the bar must be derived from the clock (otherwise the indicator
                 // would jump to the start and would not match the time).
-                if (rebuiltBySeek()) {
+                if (rebuiltBySeek() || exo) {
                     val denom = (curOff + curLen).coerceAtLeast(1L)
                     onPosFractionSet(((curOff + posTimeMs()).toFloat() / denom).coerceIn(0f, 1f))
                 }
@@ -177,7 +190,7 @@ internal fun DvrPositionTicker(
             // (paused). Leaving the player saves as before (PlayerActivity.saveDvrProgress in
             // onStop/onDestroy and at the end of the recording), and only that tells the server (M796).
             sinceSave++
-            val playingNow = player.isPlaying
+            val playingNow = enginePlaying
             val pausedNow = wasPlaying && !playingNow
             wasPlaying = playingNow
             val posNow = posTimeMs()

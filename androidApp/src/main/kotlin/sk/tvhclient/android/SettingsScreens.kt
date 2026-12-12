@@ -1473,6 +1473,19 @@ internal fun AdvancedSettings(ctx: android.content.Context) {
                 TabController.settingsDirty.value = true
             }
         )
+        // M876: recordings and the archive (experimental, libVLC by default)
+        var dvrEng by remember { mutableStateOf(PlayerEnginePref.dvr(ctx)) }
+        DropdownField(
+            label = stringResource(R.string.player_engine_dvr_title),
+            value = dvrEng,
+            options = PlayerEnginePref.options,
+            optionLabel = engLabel,
+            onSelect = { v ->
+                dvrEng = v
+                PlayerEnginePref.setDvr(ctx, v)
+                TabController.settingsDirty.value = true
+            }
+        )
         Text(
             stringResource(R.string.player_engine_note),
             style = MaterialTheme.typography.bodySmall,

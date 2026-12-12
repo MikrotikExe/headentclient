@@ -108,6 +108,18 @@ class PlayerActivity : ComponentActivity() {
         return uuid !in exoRefused
     }
 
+    /** M876: ExoPlayer could not play (or seek) this recording — libVLC has it until the player closes. */
+    private var exoDvrRefused = false
+
+    /** M876: recordings and the archive in ExoPlayer (Settings → Advanced → Player), unless it was refused. */
+    private fun exoDvrWanted(): Boolean =
+        seekablePlayback && !exoDvrRefused && !engine.tornDown &&
+            PlayerEnginePref.dvr(this) == PlayerEnginePref.EXO
+
+    /** M876: the length of what plays, from whichever engine has it (the fallback when the entry states none). */
+    private fun coreLength(): Long =
+        if (exoActive) exoEngine?.durationMs() ?: 0L else if (!engine.quiet) engine.player.length else 0L
+
     private fun exoPrepare(): ExoEngine {
         val e = exoEngine ?: ExoEngine(this, exoCallbacks).also { exoEngine = it }
         ExoLive.engine = e   // the player on the screen
@@ -121,7 +133,31 @@ class PlayerActivity : ComponentActivity() {
 
     private fun exoOpen(url: String) { exoPrepare().open(url) }
     /** M870: live over HTTP — the feeder's pipe. */
-    private fun exoOpenPipe(fd: java.io.FileDescriptor) { exoPrepare().openPipe(fd) }
+    private fun exoOpenPipe(fd: java.io.FileDescriptor, file: Boolean = false) { exoPrepare().openPipe(fd, file) }
+    /** M876: a recording by its URL. */
+    private fun exoOpenFile(url: String, startMs: Long) { exoPrepare().openFile(url, startMs) }
+    private fun exoSeekFile(url: String, ms: Long): Boolean = exoActive && exoEngine?.seekFile(url, ms) == true
+
+    /**
+     * M876: the recording in ExoPlayer ended ([error] false) or its input failed — the same decisions
+     * libVLC's EndReached / EncounteredError get in [VlcEvents].
+     */
+    private fun exoDvrStopped(error: Boolean, what: String) {
+        if (!seekablePlayback || dvrReleased) return
+        if (!error) isPlayingState.value = false
+        if (VlcVerbosePref.get(this)) CrashLogger.info(this, "Exo", "recording ${if (error) "input failed" else "ended"}: $what")
+        val stillWritten = dvr.recording &&
+            (error || dvr.progStopSec <= 0 || System.currentTimeMillis() / 1000 < dvr.progStopSec)
+        when {
+            stillWritten -> { if (!error) saveDvrProgress(); reopenDvrLive() }   // newer data / a failed read: reopen at the playhead
+            dvrSeek.recoverAfterSeek() -> {}   // M594: the seek hit the end of the file
+            error -> {
+                reconnect.reconnecting.value = false
+                if (!stopOnConnLimit()) Toast.makeText(this, getString(R.string.playback_error, "ExoPlayer"), Toast.LENGTH_LONG).show()
+            }
+            else -> { dvr.reachedEnd = true; keepScreenOn(false); saveDvrProgress() }
+        }
+    }
 
     private fun exoStop() {
         stream.exoLive = false
@@ -133,6 +169,22 @@ class PlayerActivity : ComponentActivity() {
     /** ExoPlayer cannot play the current channel: libVLC takes it over (setting), otherwise the error is shown. */
     private fun exoCannotPlay(what: String) {
         if (!exoActive || engine.tornDown || isFinishing) return
+        if (seekablePlayback) {   // M876: a recording — libVLC reopens it where the clock is
+            CrashLogger.report(this, "PlayerActivity.exo", "cannot play the recording: $what" +
+                if (PlayerEnginePref.fallback(this)) " -> libVLC" else "")
+            if (!PlayerEnginePref.fallback(this)) {
+                exoEngine?.halt()
+                Toast.makeText(this, getString(R.string.playback_error, "ExoPlayer"), Toast.LENGTH_LONG).show()
+                return
+            }
+            exoDvrRefused = true
+            Toast.makeText(this, getString(R.string.player_engine_fell_back), Toast.LENGTH_LONG).show()
+            exoStop()
+            isPlayingState.value = true
+            val pos = dvr.playheadMsState.value
+            seekDvrTo(pos, pos, dvr.durationMs)
+            return
+        }
         val uuid = live.uuids.getOrNull(live.index)
         CrashLogger.report(this, "PlayerActivity.exo", "cannot play ${uuid ?: "?"}: $what" +
             if (PlayerEnginePref.fallback(this)) " -> libVLC" else "")
@@ -158,8 +210,10 @@ class PlayerActivity : ComponentActivity() {
         override fun onStreamActivity() { liveStartGen++ }
         override fun onStarted() {
             reconnect.cancel()
+            if (seekablePlayback) { dvrSeek.onPlaying(); reconnect.resetDvrReopen() }   // M876
             hideSeekSpinner()
         }
+        override fun onEnded() { exoDvrStopped(error = false, what = "end of the data") }   // M876
         override fun onFirstFrame() {
             vlcEvents.hasVideo.value = true
             // M869: the rate from the video track when the HTSP description did not state one
@@ -172,7 +226,7 @@ class PlayerActivity : ComponentActivity() {
         override fun onFrameRate(fps: Float) { exoApplyAfr(fps) }   // M871
         override fun onDropout(what: String) {
             if (VlcVerbosePref.get(this@PlayerActivity)) CrashLogger.info(this@PlayerActivity, "Exo", "dropout: $what")
-            if (!seekablePlayback) scheduleReconnect()
+            if (!seekablePlayback) scheduleReconnect() else exoDvrStopped(error = true, what = what)   // M876
         }
         override fun onCannotPlay(what: String) { exoCannotPlay(what) }
         override fun pickAudio(items: List<TrackItem>): Int? {
@@ -353,7 +407,7 @@ class PlayerActivity : ComponentActivity() {
     private fun exoApplyAfr(fps: Float) {
         val e = exoEngine ?: return
         if (!exoActive || fps < 10f) return
-        val uuid = live.uuids.getOrNull(live.index) ?: return
+        val uuid = live.uuids.getOrNull(live.index) ?: stream.currentStreamUrl ?: return   // M876: a recording has no channel
         val key = "$uuid@${fps.toInt()}"
         if (exoAfrFor == key) return
         exoAfrFor = key
@@ -464,7 +518,7 @@ class PlayerActivity : ComponentActivity() {
     // M648: seek target calculation, M594 recovery and the double-tap in DvrSeek.kt
     private val dvrSeek: DvrSeek by lazy {
         DvrSeek(this, lifecycleScope,
-            durMs = { if (dvr.durationMs > 0) dvr.durationMs else (if (!engine.quiet) engine.player.length else 0L) },
+            durMs = { if (dvr.durationMs > 0) dvr.durationMs else coreLength() },
             recording = { dvr.recording },
             playheadMs = { dvr.playheadMsState.value },
             seekable = { engine.ready && seekablePlayback },
@@ -519,7 +573,10 @@ class PlayerActivity : ComponentActivity() {
                 override fun startPlayback() { clearHttpPauseDrop(); engine.startPlayback() }   // a new medium ends a paused HTTP live (issue #32)
                 override fun exoWanted(): Boolean = this@PlayerActivity.exoWanted()   // M867
                 override fun exoOpen(url: String) { this@PlayerActivity.exoOpen(url) }
-                override fun exoOpenPipe(fd: java.io.FileDescriptor) { this@PlayerActivity.exoOpenPipe(fd) }   // M870
+                override fun exoOpenPipe(fd: java.io.FileDescriptor, file: Boolean) { this@PlayerActivity.exoOpenPipe(fd, file) }   // M870
+                override fun exoDvrWanted(): Boolean = this@PlayerActivity.exoDvrWanted()   // M876
+                override fun exoOpenFile(url: String, startMs: Long) { this@PlayerActivity.exoOpenFile(url, startMs) }
+                override fun exoSeekFile(url: String, ms: Long): Boolean = this@PlayerActivity.exoSeekFile(url, ms)
                 override fun exoStop() { this@PlayerActivity.exoStop() }
                 override fun resetTimeshift() { this@PlayerActivity.resetTimeshift() }
                 override fun engageTimeshiftAtStart() { timeshift.engageAtStart() }
@@ -950,7 +1007,8 @@ class PlayerActivity : ComponentActivity() {
             reconnect.cancel()
             reconnect.clearPending()
             runCatching { stream.httpFeeder?.stop() }   // the digest path (HttpTsFeeder) holds its own socket
-            VlcEngine.stopAsync(engine.player)          // closes libVLC's HTTP / DvrProxy connection
+            if (exoActive) exoEngine?.halt()            // M876: ExoPlayer lets go of its connection the same way
+            else VlcEngine.stopAsync(engine.player)     // closes libVLC's HTTP / DvrProxy connection
             ConnSlotGuard.log(this@PlayerActivity, "player not seen ($why): recording released at ${dvr.playheadMsState.value / 1000} s, Play reopens it there")
         }
     }
@@ -1026,7 +1084,7 @@ class PlayerActivity : ComponentActivity() {
             kotlinx.coroutines.delay(6000)
             seekingState.value = false
         }
-        coverVideo()   // M756 (issue #40)
+        if (!exoActive) coverVideo()   // M756 (issue #40); ExoPlayer keeps its picture until the new one
         opener.seekDvrFile(url, fileMs, offsetMs, fromMs, dur)   // M670: the body is in StreamOpener
         // M594: the time and target of the last seek — when an end/error arrives right after it,
         // it is a hit EOF (the file is shorter than the duration from the EPG) and not a real end
@@ -1275,7 +1333,7 @@ class PlayerActivity : ComponentActivity() {
     private val scrub: ScrubController by lazy {
         ScrubController(lifecycleScope,
             barMs = { if (dvr.recording) (dvr.durationMs - 45_000L).coerceAtLeast(1L) else dvr.durationMs },
-            durMs = { if (dvr.durationMs > 0) dvr.durationMs else (if (!engine.quiet) engine.player.length else 0L) },
+            durMs = { if (dvr.durationMs > 0) dvr.durationMs else coreLength() },
             playheadMs = { dvr.playheadMsState.value },
             seekable = { engine.ready && seekablePlayback },
             seekAbsolute = { ms -> dvrSeek.seekAbsolute(ms) },
@@ -1811,7 +1869,7 @@ class PlayerActivity : ComponentActivity() {
         if (dvr.recording) {
             DvrDurationTicker(
                 scope = lifecycleScope,
-                playerLength = { if (!engine.quiet) engine.player.length else 0L },
+                playerLength = { coreLength() },
                 isRecording = { dvr.recording },
                 current = { dvr.durationMs },
                 set = { dvr.durationMs = it; dvr.durationState.value = it }
@@ -3470,6 +3528,7 @@ private fun PlayerUi(
                 get() {
                     val known = knownDurationState.value
                     return if (known > 0) known
+                        else if (ExoLive.active) ExoLive.engine?.durationMs() ?: 0L   // M876
                         else if (dvrActivity?.engineQuiet() == true) 0L else player.length.coerceAtLeast(0L)   // M737
                 }
         }

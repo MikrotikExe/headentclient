@@ -10,6 +10,7 @@ import android.content.Context
 object PlayerEnginePref {
     private const val PREFS = "app_prefs"
     private const val KEY_LIVE = "player_engine_live"
+    private const val KEY_DVR = "player_engine_dvr"
     private const val KEY_FALLBACK = "player_engine_fallback"
 
     const val VLC = "vlc"
@@ -23,6 +24,16 @@ object PlayerEnginePref {
     fun setLive(context: Context, value: String) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().putString(KEY_LIVE, if (value in options) value else VLC).apply()
+    }
+
+    /** M876: the engine for recordings and the archive (experimental, libVLC by default). */
+    fun dvr(context: Context): String =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_DVR, VLC)
+            ?.takeIf { it in options } ?: VLC
+
+    fun setDvr(context: Context, value: String) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString(KEY_DVR, if (value in options) value else VLC).apply()
     }
 
     fun fallback(context: Context): Boolean =
