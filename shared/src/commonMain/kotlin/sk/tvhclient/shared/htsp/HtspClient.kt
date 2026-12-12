@@ -110,18 +110,45 @@ class HtspClient(
         try {
             val sel = SelectorManager(Dispatchers.Default)
             selector = sel
-            val s = withTimeoutOrNull(8_000) {
-                // M757 (audit H3): a bigger receive buffer keeps a burst on our side instead of in the
-                // server's (small) subscription queue; no Nagle delay for the small control messages;
-                // TCP keep-alive so a silently dead peer is noticed. The system may cap the buffer.
-                aSocket(sel).tcp().connect(host, port) {
-                    noDelay = true
-                    keepAlive = true
-                    receiveBufferSize = 1024 * 1024
+            // M868 (issue #51): a name with several addresses (IPv6 + IPv4) — each one is tried, the
+            // one that worked last time first; an address that does not answer gets a short wait,
+            // the last one the full one
+            val targets = sk.tvhclient.shared.net.ConnectTargets.order(
+                host,
+                if (sk.tvhclient.shared.net.ConnectTargets.isIpLiteral(host)) emptyList()
+                else withContext(Dispatchers.Default) { sk.tvhclient.shared.net.resolveAllHostsBlocking(host) },
+                sk.tvhclient.shared.net.ConnectTargets.remembered(host)
+            )
+            var s: Socket? = null
+            var lastError: Throwable? = null
+            for ((i, address) in targets.withIndex()) {
+                val waitMs = if (i == targets.lastIndex) 8_000L else 3_000L
+                try {
+                    s = withTimeoutOrNull(waitMs) {
+                        // M757 (audit H3): a bigger receive buffer keeps a burst on our side instead of in the
+                        // server's (small) subscription queue; no Nagle delay for the small control messages;
+                        // TCP keep-alive so a silently dead peer is noticed. The system may cap the buffer.
+                        aSocket(sel).tcp().connect(address, port) {
+                            noDelay = true
+                            keepAlive = true
+                            receiveBufferSize = 1024 * 1024
+                        }
+                    }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    lastError = e
                 }
-            } ?: run {
+                if (s != null) {
+                    if (address != host) sk.tvhclient.shared.net.ConnectTargets.remember(host, address)
+                    break
+                }
+            }
+            if (s == null) {
                 sel.close()
-                throw IllegalStateException("port $port unreachable (timeout) — is HTSP forwarded?")
+                val tried = if (targets.size > 1) " (tried ${targets.joinToString()})" else ""
+                // the socket's own error as it is (callers tell an unknown name from a refusal by its type)
+                throw lastError ?: IllegalStateException("port $port unreachable (timeout)$tried — is HTSP forwarded?")
             }
             socket = s
             read = s.openReadChannel()
