@@ -660,8 +660,8 @@
     <string name="player_engine_exo">ExoPlayer (experimental)</string>
     <string name="player_engine_note">O ExoPlayer é o player do Android: usa os decodificadores do dispositivo e costuma ser mais fluido e rápido ao trocar de canal. O rádio continua no VLC.</string>
     <string name="player_engine_fallback_title">Mudar para o VLC em caso de erro</string>
-    <string name="player_engine_fallback_note">Se o ExoPlayer não conseguir reproduzir um canal (decodificador ausente, imagem preta), o canal abre no VLC.</string>
-    <string name="player_engine_fell_back">O ExoPlayer não conseguiu reproduzir este canal, o VLC está reproduzindo</string>
+    <string name="player_engine_fallback_note">Quando o ExoPlayer não consegue reproduzir um canal ou uma gravação (decodificador ausente, imagem preta), a reprodução abre no VLC.</string>
+    <string name="player_engine_fell_back">O ExoPlayer não conseguiu reproduzir isto, o VLC está reproduzindo</string>
     <string name="si_player">Player</string>
     <!-- M875: the clock in the corner of the player -->
     <string name="player_clock_title">Relógio durante a reprodução</string>

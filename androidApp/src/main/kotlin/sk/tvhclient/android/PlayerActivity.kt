@@ -128,15 +128,47 @@ class PlayerActivity : ComponentActivity() {
         afr.cancelPendingResume()
         exoAfrFor = null
         exoVisible.value = true
+        // M879: a recording's teletext goes to our teletext decoder (its subtitle pages join the menu)
+        e.onTeletext = if (seekablePlayback) { b, o, l, ms -> teletext.feedHtsp(b, o, l, ms) } else null
+        ExoLive.ttxItems = { if (seekablePlayback) tracks.ttxSpuItems() else emptyList() }
+        ExoLive.ttxCurrent = { if (exoTtxPage >= 0) TTX_SUB_ID_BASE + exoTtxPage else -1 }
+        ExoLive.onPickTtx = { page -> pickExoTtx(page) }
         return e
+    }
+
+    /** M879: the teletext subtitle page shown over a recording in ExoPlayer, -1 = none. */
+    private var exoTtxPage = -1
+
+    private fun pickExoTtx(page: Int) {
+        if (page == exoTtxPage) return
+        exoTtxPage = page
+        resetSubtitles()
+        teletext.selectSubPage(page)
+        // what is buffered ahead was read before the page was chosen — read it again from here
+        if (page >= 0) exoEngine?.refill()
+        tracks.bumpListVersion()
+    }
+
+    /** M879: ExoPlayer's subtitle menu no longer points at this activity. */
+    private fun exoDetachMenu() {
+        ExoLive.ttxItems = { emptyList() }
+        ExoLive.ttxCurrent = { -1 }
+        ExoLive.onPickTtx = {}
     }
 
     private fun exoOpen(url: String) { exoPrepare().open(url) }
     /** M870: live over HTTP — the feeder's pipe. */
     private fun exoOpenPipe(fd: java.io.FileDescriptor, file: Boolean = false) { exoPrepare().openPipe(fd, file) }
     /** M876: a recording by its URL. */
-    private fun exoOpenFile(url: String, startMs: Long) { exoPrepare().openFile(url, startMs) }
-    private fun exoSeekFile(url: String, ms: Long): Boolean = exoActive && exoEngine?.seekFile(url, ms) == true
+    private fun exoOpenFile(url: String, startMs: Long) {
+        resetSubtitles()   // M879: cues queued for the old position
+        exoPrepare().openFile(url, startMs)
+    }
+    private fun exoSeekFile(url: String, ms: Long): Boolean {
+        val ok = exoActive && exoEngine?.seekFile(url, ms) == true
+        if (ok) resetSubtitles()   // M879
+        return ok
+    }
 
     /**
      * M876: the recording in ExoPlayer ended ([error] false) or its input failed — the same decisions
@@ -2930,7 +2962,7 @@ class PlayerActivity : ComponentActivity() {
         // (the shared state only when it is still this instance's — a newer player may own it already)
         exoEngine?.let { e ->
             e.release()
-            if (ExoLive.engine === e) { ExoLive.engine = null; exoVisible.value = false }
+            if (ExoLive.engine === e) { ExoLive.engine = null; exoVisible.value = false; exoDetachMenu() }
         }
         exoEngine = null
         stream.exoLive = false

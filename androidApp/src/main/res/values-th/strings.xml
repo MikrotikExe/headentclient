@@ -660,8 +660,8 @@
     <string name="player_engine_exo">ExoPlayer (ทดลอง)</string>
     <string name="player_engine_note">ExoPlayer คือตัวเล่นของ Android เอง: ใช้ตัวถอดรหัสของอุปกรณ์และมักลื่นและเร็วกว่าเมื่อเปลี่ยนช่อง ส่วนวิทยุยังเล่นด้วย VLC</string>
     <string name="player_engine_fallback_title">เมื่อเกิดข้อผิดพลาดให้สลับไปใช้ VLC</string>
-    <string name="player_engine_fallback_note">หาก ExoPlayer เล่นช่องไม่ได้ (ไม่มีตัวถอดรหัส ภาพดำ) ช่องจะเปิดใน VLC</string>
-    <string name="player_engine_fell_back">ExoPlayer เล่นช่องนี้ไม่ได้ กำลังเล่นด้วย VLC</string>
+    <string name="player_engine_fallback_note">เมื่อ ExoPlayer เล่นช่องหรือรายการบันทึกไม่ได้ (ไม่มีตัวถอดรหัส ภาพดำ) จะเปิดใน VLC</string>
+    <string name="player_engine_fell_back">ExoPlayer เล่นรายการนี้ไม่ได้ กำลังเล่นด้วย VLC</string>
     <string name="si_player">ตัวเล่น</string>
     <!-- M875: the clock in the corner of the player -->
     <string name="player_clock_title">นาฬิการะหว่างรับชม</string>

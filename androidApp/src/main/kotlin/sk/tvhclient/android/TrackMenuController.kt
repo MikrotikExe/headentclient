@@ -161,7 +161,7 @@ internal class TrackMenuController(
                 }
             }
             htspStream -> pickHtspSpu(id)
-            ExoLive.active -> ExoLive.engine?.selectText(id)   // M872: ExoPlayer's own subtitle tracks (HTTP)
+            ExoLive.active -> ExoLive.pickText(id)   // M872: ExoPlayer's own subtitle tracks (HTTP); M879: teletext pages
             else -> {
                 mp.spuTrack = id
                 tracks.httpSpuUserPick(id)   // M392-fix: overwrites the persistent wanted state

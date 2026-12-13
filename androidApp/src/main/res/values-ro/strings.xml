@@ -660,8 +660,8 @@
     <string name="player_engine_exo">ExoPlayer (experimental)</string>
     <string name="player_engine_note">ExoPlayer este playerul sistemului Android: folosește decodoarele dispozitivului și este adesea mai fluid și mai rapid la schimbarea canalelor. Radioul rămâne în VLC.</string>
     <string name="player_engine_fallback_title">La eroare, treci pe VLC</string>
-    <string name="player_engine_fallback_note">Dacă ExoPlayer nu poate reda un canal (decodor lipsă, imagine neagră), canalul se deschide în VLC.</string>
-    <string name="player_engine_fell_back">ExoPlayer nu a putut reda acest canal, îl redă VLC</string>
+    <string name="player_engine_fallback_note">Când ExoPlayer nu poate reda un canal sau o înregistrare (decodor lipsă, imagine neagră), redarea se deschide în VLC.</string>
+    <string name="player_engine_fell_back">ExoPlayer nu a putut reda acest conținut, redă VLC</string>
     <string name="si_player">Player</string>
     <!-- M875: the clock in the corner of the player -->
     <string name="player_clock_title">Ceas în timpul vizionării</string>

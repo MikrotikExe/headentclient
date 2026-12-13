@@ -29,7 +29,18 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.exoplayer.video.VideoFrameMetadataListener
+import android.util.SparseArray
+import androidx.media3.common.util.ParsableByteArray
+import androidx.media3.common.util.TimestampAdjuster
 import androidx.media3.extractor.DefaultExtractorsFactory
+import androidx.media3.extractor.Extractor
+import androidx.media3.extractor.ExtractorOutput
+import androidx.media3.extractor.ExtractorsFactory
+import androidx.media3.extractor.text.DefaultSubtitleParserFactory
+import androidx.media3.extractor.ts.ElementaryStreamReader
+import androidx.media3.extractor.ts.PesReader
+import androidx.media3.extractor.ts.TsExtractor
+import androidx.media3.extractor.ts.TsPayloadReader
 import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory
 import kotlin.math.roundToInt
 
@@ -99,7 +110,7 @@ internal class ExoEngine(private val ctx: Context, private val cb: Callbacks) {
     private var dropped = 0
     private var openedAt = 0L
     /** M876: a recording plays here (its end is an end, not a dropout); [fileUrl] set = opened by URL, it may seek. */
-    private var fileMode = false
+    @Volatile private var fileMode = false
     private var fileUrl: String? = null
     private var fileStartMs = 0L
 
@@ -130,7 +141,6 @@ internal class ExoEngine(private val ctx: Context, private val cb: Callbacks) {
 
     /** Opens the live MPEG-TS at [url] (the loopback bridge of the HTSP feeder) and plays it. */
     fun open(url: String) {
-        // broadcast H.264 often has no IDR pictures and not always access unit delimiters
         val http = DefaultHttpDataSource.Factory().setConnectTimeoutMs(8_000).setReadTimeoutMs(20_000)
         val item = MediaItem.Builder().setUri(url).setMimeType(MimeTypes.VIDEO_MP2T).build()
         start(ProgressiveMediaSource.Factory(http, extractors()).createMediaSource(item))
@@ -192,6 +202,17 @@ internal class ExoEngine(private val ctx: Context, private val cb: Callbacks) {
     /** M876: [seekFile] on whatever recording is open by its URL (the position ticker's one-off jump). */
     fun seekOpenFile(ms: Long): Boolean = fileUrl?.let { seekFile(it, ms) } ?: false
 
+    /**
+     * M879: reads the recording again from where it plays — what was buffered ahead was read
+     * before a teletext subtitle page was chosen, so its subtitles would only start after the buffer.
+     */
+    fun refill() {
+        val p = player ?: return
+        if (!active || halted || !fileMode || fileUrl == null || !everReady) return
+        if (p.playbackState != Player.STATE_READY && p.playbackState != Player.STATE_BUFFERING) return
+        if (p.isCurrentMediaItemSeekable) p.seekTo(p.currentPosition)
+    }
+
     /** M878: the recording played to its end and stays there (Play then starts it again). */
     val ended: Boolean get() = active && !halted && fileMode && player?.playbackState == Player.STATE_ENDED
 
@@ -201,10 +222,90 @@ internal class ExoEngine(private val ctx: Context, private val cb: Callbacks) {
     /** M876: pictures and sound really advance (not paused, not buffering) — the recording's clock ticks only then. */
     val running: Boolean get() = active && !halted && player?.isPlaying == true
 
-    private fun extractors() = DefaultExtractorsFactory().setTsExtractorFlags(
-        DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES or
+    /**
+     * The extractors: Media3's defaults, with our own MPEG-TS extractor tried first. It is built
+     * exactly as the default one (same flags, subtitle parsing), only its payload reader factory
+     * also takes the teletext stream ([TtxPayloadFactory], M879) — Media3 itself ignores teletext.
+     */
+    private fun extractors(): ExtractorsFactory {
+        // broadcast H.264 often has no IDR pictures and not always access unit delimiters
+        val flags = DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES or
             DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS
-    )
+        val defaults = DefaultExtractorsFactory().setTsExtractorFlags(flags)
+        return ExtractorsFactory {
+            val ts = TsExtractor(
+                TsExtractor.MODE_SINGLE_PMT, 0, DefaultSubtitleParserFactory(), TimestampAdjuster(0),
+                TtxPayloadFactory(DefaultTsPayloadReaderFactory(flags)), TsExtractor.DEFAULT_TIMESTAMP_SEARCH_BYTES
+            )
+            arrayOf<Extractor>(ts, *defaults.createExtractors())
+        }
+    }
+
+    // ---- M879: teletext of a recording (for its subtitle pages) ----
+
+    /**
+     * The teletext packets of the recording ExoPlayer reads, each with its time on the player's
+     * timeline (ms, [sk.tvhclient.shared.teletext.TeletextSubtitles.NO_TIME] = unknown). Called on
+     * the loading thread, which runs ahead of the picture by the buffer; the buffer passed is
+     * reused, so it has to be consumed before returning. Only for recordings — a live HTTP
+     * channel's teletext is read from the feeder.
+     */
+    @Volatile var onTeletext: ((ByteArray, Int, Int, Long) -> Unit)? = null
+
+    /** Media3's readers, plus ours for a private-data stream that carries teletext (descriptor 0x56 / 0x46). */
+    private inner class TtxPayloadFactory(private val base: TsPayloadReader.Factory) : TsPayloadReader.Factory {
+        override fun createInitialPayloadReaders(): SparseArray<TsPayloadReader> = base.createInitialPayloadReaders()
+
+        override fun createPayloadReader(streamType: Int, esInfo: TsPayloadReader.EsInfo): TsPayloadReader? =
+            base.createPayloadReader(streamType, esInfo)
+                ?: if (isTeletext(esInfo.descriptorBytes)) PesReader(TtxReader()) else null
+
+        private fun isTeletext(d: ByteArray): Boolean {
+            var p = 0
+            while (p + 2 <= d.size) {
+                val tag = d[p].toInt() and 0xFF
+                if (tag == 0x56 || tag == 0x46) return true
+                p += 2 + (d[p + 1].toInt() and 0xFF)
+            }
+            return false
+        }
+    }
+
+    /** Collects one PES packet of teletext and hands its payload on; it creates no track in the player. */
+    private inner class TtxReader : ElementaryStreamReader {
+        private var buf = ByteArray(2048)
+        private var size = 0
+        private var open = false
+        private var timeMs = sk.tvhclient.shared.teletext.TeletextSubtitles.NO_TIME
+
+        override fun seek() { size = 0; open = false }
+
+        override fun createTracks(extractorOutput: ExtractorOutput, idGenerator: TsPayloadReader.TrackIdGenerator) {}
+
+        override fun packetStarted(pesTimeUs: Long, flags: Int) {
+            size = 0
+            open = true
+            timeMs = if (pesTimeUs == C.TIME_UNSET) sk.tvhclient.shared.teletext.TeletextSubtitles.NO_TIME else pesTimeUs / 1000L
+        }
+
+        override fun consume(data: ParsableByteArray) {
+            if (!open) return
+            val n = data.bytesLeft()
+            if (n <= 0) return
+            if (size + n > MAX_TTX_PES) { open = false; size = 0; return }   // not a teletext packet
+            if (size + n > buf.size) buf = buf.copyOf(maxOf(buf.size * 2, size + n))
+            data.readBytes(buf, size, n)
+            size += n
+        }
+
+        override fun packetFinished(isEndOfInput: Boolean) {
+            if (!open) return
+            open = false
+            val cb = onTeletext
+            if (cb != null && fileMode && size > 0) runCatching { cb(buf, 0, size, timeMs) }
+            size = 0
+        }
+    }
 
     private fun start(source: androidx.media3.exoplayer.source.MediaSource, file: Boolean = false, startMs: Long = 0L) {
         val p = player ?: build().also { player = it }
@@ -626,6 +727,8 @@ internal class ExoEngine(private val ctx: Context, private val cb: Callbacks) {
         private const val NO_PICTURE_MS = 10_000L
         private const val NOT_READY_MS = 15_000L
         private const val FPS_SAMPLES = 150
+        /** M879: a teletext PES packet is a few kB at most. */
+        private const val MAX_TTX_PES = 256 * 1024
         private val USUAL_FPS = floatArrayOf(23.976f, 24f, 25f, 29.97f, 30f, 50f, 59.94f, 60f)
     }
 }
@@ -735,4 +838,29 @@ private class PipeDataSource(private val fd: java.io.FileDescriptor) : BaseDataS
 internal object ExoLive {
     @Volatile var engine: ExoEngine? = null
     val active: Boolean get() = engine?.active == true
+
+    // ---- M879: the subtitle menu while ExoPlayer plays — its own subtitle tracks, then the
+    // teletext subtitle pages of a recording (ids from TTX_SUB_ID_BASE, as in the HTSP menu) ----
+
+    /** The teletext subtitle pages on offer (the activity supplies them; none outside a recording). */
+    @Volatile var ttxItems: () -> List<TrackItem> = { emptyList() }
+    /** The menu id of the teletext page shown, -1 = none. */
+    @Volatile var ttxCurrent: () -> Int = { -1 }
+    /** A teletext page was chosen (its number), or -1 when anything else was. */
+    @Volatile var onPickTtx: (Int) -> Unit = {}
+
+    fun textMenuItems(): List<TrackItem> = (engine?.textItems() ?: emptyList()) + ttxItems()
+
+    fun textMenuCurrent(): Int = ttxCurrent().takeIf { it >= 0 } ?: (engine?.currentTextId() ?: -1)
+
+    fun pickText(id: Int) {
+        val page = ttxSubPageOf(id)
+        if (page >= 0) {
+            engine?.selectText(-1)
+            onPickTtx(page)
+        } else {
+            onPickTtx(-1)
+            engine?.selectText(id)
+        }
+    }
 }

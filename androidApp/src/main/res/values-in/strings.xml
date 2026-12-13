@@ -660,8 +660,8 @@
     <string name="player_engine_exo">ExoPlayer (eksperimental)</string>
     <string name="player_engine_note">ExoPlayer adalah pemutar bawaan Android: memakai dekoder perangkat dan sering lebih lancar serta cepat saat ganti saluran. Radio tetap diputar VLC.</string>
     <string name="player_engine_fallback_title">Beralih ke VLC saat terjadi galat</string>
-    <string name="player_engine_fallback_note">Jika ExoPlayer tidak dapat memutar saluran (dekoder tidak ada, gambar hitam), saluran dibuka di VLC.</string>
-    <string name="player_engine_fell_back">ExoPlayer tidak dapat memutar saluran ini, VLC yang memutar</string>
+    <string name="player_engine_fallback_note">Jika ExoPlayer tidak dapat memutar saluran atau rekaman (dekoder tidak ada, gambar hitam), pemutaran dibuka di VLC.</string>
+    <string name="player_engine_fell_back">ExoPlayer tidak dapat memutar ini, VLC yang memutar</string>
     <string name="si_player">Pemutar</string>
     <!-- M875: the clock in the corner of the player -->
     <string name="player_clock_title">Jam saat menonton</string>
