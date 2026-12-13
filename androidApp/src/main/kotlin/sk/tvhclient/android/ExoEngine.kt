@@ -258,7 +258,9 @@ internal class ExoEngine(private val ctx: Context, private val cb: Callbacks) {
 
         override fun createPayloadReader(streamType: Int, esInfo: TsPayloadReader.EsInfo): TsPayloadReader? {
             base.createPayloadReader(streamType, esInfo)?.let { return it }
-            if (!isTeletext(esInfo.descriptorBytes)) return null
+            // M883: only for a recording — a live channel's teletext comes from the feeder, and its
+            // stream is left exactly as Media3 reads it (no reader, no log entry at every channel switch)
+            if (!fileMode || !isTeletext(esInfo.descriptorBytes)) return null
             // M881: one entry per stream — on the box the subtitle pages of a recording never arrived and
             // nothing told whether the teletext stream was found at all
             CrashLogger.info(ctx, "Exo", "teletext stream in the programme table (stream type $streamType, recording=$fileMode)")
