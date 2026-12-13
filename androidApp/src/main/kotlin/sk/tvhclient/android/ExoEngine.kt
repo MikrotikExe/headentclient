@@ -291,7 +291,7 @@ internal class ExoEngine(private val ctx: Context, private val cb: Callbacks) {
         override fun packetStarted(pesTimeUs: Long, flags: Int) {
             size = 0
             open = true
-            timeMs = if (pesTimeUs == C.TIME_UNSET) sk.tvhclient.shared.teletext.TeletextSubtitles.NO_TIME else pesTimeUs / 1000L
+            timeMs = if (pesTimeUs == C.TIME_UNSET) loadedMs else pesTimeUs / 1000L   // M882
         }
 
         override fun consume(data: ParsableByteArray) {
@@ -330,11 +330,13 @@ internal class ExoEngine(private val ctx: Context, private val cb: Callbacks) {
         everReady = false
         audioPicked = false
         measuredFps = 0f
+        loadedMs = sk.tvhclient.shared.teletext.TeletextSubtitles.NO_TIME
         videoDecoder = null
         audioDecoder = null
         dropped = 0
         openedAt = SystemClock.elapsedRealtime()
         main.removeCallbacksAndMessages(null)
+        if (file) main.postDelayed(loadTick, 1000L)   // M882
         runCatching {
             // M872: the stream's own subtitles stay off until one is picked in the menu
             p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
@@ -367,7 +369,28 @@ internal class ExoEngine(private val ctx: Context, private val cb: Callbacks) {
         }
 
     /** M869: the playback position on the stream's own timeline (0 = its first packet), for the subtitle overlay. */
-    fun positionMs(): Long = player?.let { if (active) it.currentPosition else 0L } ?: 0L
+    fun positionMs(): Long = player?.let {
+        if (!active) return@let 0L
+        loadedMs = it.bufferedPosition   // M882: read here because the subtitle overlay asks on the main thread
+        it.currentPosition
+    } ?: 0L
+
+    /**
+     * M882: how far the loader has read (ms on the player's timeline), as last seen on the main
+     * thread. A teletext packet without its own time takes it — measured on the box (13 Dec 2026):
+     * a recording's teletext came with "time unknown", and a cue without a time is never shown.
+     */
+    @Volatile private var loadedMs = sk.tvhclient.shared.teletext.TeletextSubtitles.NO_TIME
+
+    /** M882: keeps [loadedMs] fresh once a second while a recording plays (the overlay asks only when it has cues). */
+    private val loadTick = object : Runnable {
+        override fun run() {
+            val p = player ?: return
+            if (!active || halted || !fileMode) return
+            loadedMs = p.bufferedPosition
+            main.postDelayed(this, 1000L)
+        }
+    }
 
     /** M869: the display aspect of the video (16:9 until it is known). */
     val aspect: Float get() = if (videoAspect > 0f) videoAspect else 16f / 9f
