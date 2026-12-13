@@ -256,9 +256,14 @@ internal class ExoEngine(private val ctx: Context, private val cb: Callbacks) {
     private inner class TtxPayloadFactory(private val base: TsPayloadReader.Factory) : TsPayloadReader.Factory {
         override fun createInitialPayloadReaders(): SparseArray<TsPayloadReader> = base.createInitialPayloadReaders()
 
-        override fun createPayloadReader(streamType: Int, esInfo: TsPayloadReader.EsInfo): TsPayloadReader? =
-            base.createPayloadReader(streamType, esInfo)
-                ?: if (isTeletext(esInfo.descriptorBytes)) PesReader(TtxReader()) else null
+        override fun createPayloadReader(streamType: Int, esInfo: TsPayloadReader.EsInfo): TsPayloadReader? {
+            base.createPayloadReader(streamType, esInfo)?.let { return it }
+            if (!isTeletext(esInfo.descriptorBytes)) return null
+            // M881: one entry per stream — on the box the subtitle pages of a recording never arrived and
+            // nothing told whether the teletext stream was found at all
+            CrashLogger.info(ctx, "Exo", "teletext stream in the programme table (stream type $streamType, recording=$fileMode)")
+            return PesReader(TtxReader())
+        }
 
         private fun isTeletext(d: ByteArray): Boolean {
             var p = 0
@@ -277,6 +282,7 @@ internal class ExoEngine(private val ctx: Context, private val cb: Callbacks) {
         private var size = 0
         private var open = false
         private var timeMs = sk.tvhclient.shared.teletext.TeletextSubtitles.NO_TIME
+        private var packets = 0
 
         override fun seek() { size = 0; open = false }
 
@@ -302,6 +308,11 @@ internal class ExoEngine(private val ctx: Context, private val cb: Callbacks) {
             if (!open) return
             open = false
             val cb = onTeletext
+            // M881: the first packet and every 2000th one are noted (is the stream read, with what time, is it handed on)
+            if (packets % 2000 == 0) CrashLogger.info(ctx, "Exo", "teletext packet #$packets: $size bytes, time " +
+                (if (timeMs == sk.tvhclient.shared.teletext.TeletextSubtitles.NO_TIME) "unknown" else "$timeMs ms") +
+                ", first byte 0x${if (size > 0) Integer.toHexString(buf[0].toInt() and 0xFF) else "-"}, handed on=${cb != null && fileMode}")
+            packets++
             if (cb != null && fileMode && size > 0) runCatching { cb(buf, 0, size, timeMs) }
             size = 0
         }
