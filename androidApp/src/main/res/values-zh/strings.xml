@@ -312,7 +312,7 @@
     <string name="reload_data_done">正在重新加载…</string>
     <string name="epg_recorded_badge">已录制</string>
     <string name="set_sub_general">语言、EPG、确认</string>
-    <string name="set_sub_playback">音频、字幕、MPEG-2 画质、帧率、行为</string>
+    <string name="set_sub_playback">播放器、音频、字幕、MPEG-2 画质、帧率、行为</string>
     <string name="set_sub_plock">PIN、锁定的频道和存档</string>
     <string name="set_sub_servers">Tvheadend 连接、当前服务器</string>
     <string name="set_sub_remote">用手机控制电视应用</string>

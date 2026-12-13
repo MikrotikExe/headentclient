@@ -335,7 +335,7 @@
     <string name="reload_data_done">Obnovujem…</string>
     <string name="epg_recorded_badge">Nahraté</string>
     <string name="set_sub_general">Jazyk, EPG, potvrdzovacie otázky</string>
-    <string name="set_sub_playback">Zvuk, titulky, kvalita MPEG-2, snímková frekvencia, správanie</string>
+    <string name="set_sub_playback">Prehrávač, zvuk, titulky, kvalita MPEG-2, snímková frekvencia, správanie</string>
     <string name="set_sub_plock">PIN, zamknuté kanály a archív</string>
     <string name="set_sub_servers">Pripojenia k Tvheadendu, aktívny server</string>
     <string name="set_sub_remote">Ovládanie TV aplikácie z telefónu</string>

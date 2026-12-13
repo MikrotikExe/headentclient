@@ -312,7 +312,7 @@
     <string name="reload_data_done">جارٍ إعادة التحميل…</string>
     <string name="epg_recorded_badge">مسجّل</string>
     <string name="set_sub_general">اللغة، EPG، التأكيدات</string>
-    <string name="set_sub_playback">الصوت، الترجمة، جودة MPEG-2، معدل الإطارات، السلوك</string>
+    <string name="set_sub_playback">المشغّل، الصوت، الترجمة، جودة MPEG-2، معدل الإطارات، السلوك</string>
     <string name="set_sub_plock">رمز PIN والقنوات المقفلة والأرشيف</string>
     <string name="set_sub_servers">اتصالات Tvheadend، الخادم النشط</string>
     <string name="set_sub_remote">التحكم في تطبيق التلفاز من الهاتف</string>

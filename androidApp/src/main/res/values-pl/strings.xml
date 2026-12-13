@@ -312,7 +312,7 @@
     <string name="reload_data_done">Przeładowywanie…</string>
     <string name="epg_recorded_badge">Nagrane</string>
     <string name="set_sub_general">Język, EPG, potwierdzenia</string>
-    <string name="set_sub_playback">Dźwięk, napisy, jakość MPEG-2, liczba klatek, zachowanie</string>
+    <string name="set_sub_playback">Odtwarzacz, dźwięk, napisy, jakość MPEG-2, liczba klatek, zachowanie</string>
     <string name="set_sub_plock">PIN, zablokowane kanały i archiwum</string>
     <string name="set_sub_servers">Połączenia Tvheadend, aktywny serwer</string>
     <string name="set_sub_remote">Sterowanie aplikacją TV z telefonu</string>

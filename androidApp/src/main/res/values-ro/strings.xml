@@ -312,7 +312,7 @@
     <string name="reload_data_done">Se reîncarcă…</string>
     <string name="epg_recorded_badge">Înregistrat</string>
     <string name="set_sub_general">Limbă, EPG, confirmări</string>
-    <string name="set_sub_playback">Audio, subtitrări, calitate MPEG-2, rată de cadre, comportament</string>
+    <string name="set_sub_playback">Player, audio, subtitrări, calitate MPEG-2, rată de cadre, comportament</string>
     <string name="set_sub_plock">PIN, canale blocate și arhivă</string>
     <string name="set_sub_servers">Conexiuni Tvheadend, server activ</string>
     <string name="set_sub_remote">Controlează aplicația TV de pe telefon</string>

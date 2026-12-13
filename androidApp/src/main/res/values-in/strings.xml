@@ -312,7 +312,7 @@
     <string name="reload_data_done">Memuat ulang…</string>
     <string name="epg_recorded_badge">Direkam</string>
     <string name="set_sub_general">Bahasa, EPG, konfirmasi</string>
-    <string name="set_sub_playback">Audio, subtitel, kualitas MPEG-2, laju bingkai, perilaku</string>
+    <string name="set_sub_playback">Pemutar, audio, subtitel, kualitas MPEG-2, laju bingkai, perilaku</string>
     <string name="set_sub_plock">PIN, saluran terkunci, dan arsip</string>
     <string name="set_sub_servers">Koneksi Tvheadend, server aktif</string>
     <string name="set_sub_remote">Kendalikan aplikasi TV dari ponsel</string>

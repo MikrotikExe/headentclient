@@ -312,7 +312,7 @@
     <string name="reload_data_done">Ponovno učitavanje…</string>
     <string name="epg_recorded_badge">Snimljeno</string>
     <string name="set_sub_general">Jezik, EPG, potvrde</string>
-    <string name="set_sub_playback">Zvuk, titlovi, kvaliteta MPEG-2, broj sličica, ponašanje</string>
+    <string name="set_sub_playback">Player, zvuk, titlovi, kvaliteta MPEG-2, broj sličica, ponašanje</string>
     <string name="set_sub_plock">PIN, zaključani kanali i arhiva</string>
     <string name="set_sub_servers">Tvheadend veze, aktivni poslužitelj</string>
     <string name="set_sub_remote">Upravljanje TV aplikacijom s telefona</string>

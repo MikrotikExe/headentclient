@@ -312,7 +312,7 @@
     <string name="reload_data_done">Επαναφόρτωση…</string>
     <string name="epg_recorded_badge">Εγγεγραμμένο</string>
     <string name="set_sub_general">Γλώσσα, EPG, επιβεβαιώσεις</string>
-    <string name="set_sub_playback">Ήχος, υπότιτλοι, ποιότητα MPEG-2, ρυθμός καρέ, συμπεριφορά</string>
+    <string name="set_sub_playback">Αναπαραγωγή, ήχος, υπότιτλοι, ποιότητα MPEG-2, ρυθμός καρέ, συμπεριφορά</string>
     <string name="set_sub_plock">PIN, κλειδωμένα κανάλια και αρχείο</string>
     <string name="set_sub_servers">Συνδέσεις Tvheadend, ενεργός διακομιστής</string>
     <string name="set_sub_remote">Έλεγχος της εφαρμογής TV από το τηλέφωνο</string>

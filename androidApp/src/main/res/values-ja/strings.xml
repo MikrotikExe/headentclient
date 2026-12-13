@@ -312,7 +312,7 @@
     <string name="reload_data_done">再読み込み中…</string>
     <string name="epg_recorded_badge">録画済み</string>
     <string name="set_sub_general">言語、EPG、確認</string>
-    <string name="set_sub_playback">音声、字幕、MPEG-2 画質、フレームレート、動作</string>
+    <string name="set_sub_playback">プレーヤー、音声、字幕、MPEG-2 画質、フレームレート、動作</string>
     <string name="set_sub_plock">PIN、ロックされたチャンネルとアーカイブ</string>
     <string name="set_sub_servers">Tvheadend接続、アクティブなサーバー</string>
     <string name="set_sub_remote">スマートフォンからTVアプリを操作</string>

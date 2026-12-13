@@ -312,7 +312,7 @@
     <string name="reload_data_done">Yeniden yükleniyor…</string>
     <string name="epg_recorded_badge">Kaydedildi</string>
     <string name="set_sub_general">Dil, EPG, onaylar</string>
-    <string name="set_sub_playback">Ses, altyazı, MPEG-2 kalitesi, kare hızı, davranış</string>
+    <string name="set_sub_playback">Oynatıcı, ses, altyazı, MPEG-2 kalitesi, kare hızı, davranış</string>
     <string name="set_sub_plock">PIN, kilitli kanallar ve arşiv</string>
     <string name="set_sub_servers">Tvheadend bağlantıları, etkin sunucu</string>
     <string name="set_sub_remote">TV uygulamasını telefondan kontrol edin</string>

@@ -312,7 +312,7 @@
     <string name="reload_data_done">फिर से लोड हो रहा है…</string>
     <string name="epg_recorded_badge">रिकॉर्ड किया गया</string>
     <string name="set_sub_general">भाषा, EPG, पुष्टिकरण</string>
-    <string name="set_sub_playback">ऑडियो, उपशीर्षक, MPEG-2 गुणवत्ता, फ़्रेम दर, व्यवहार</string>
+    <string name="set_sub_playback">प्लेयर, ऑडियो, उपशीर्षक, MPEG-2 गुणवत्ता, फ़्रेम दर, व्यवहार</string>
     <string name="set_sub_plock">PIN, लॉक किए गए चैनल और संग्रह</string>
     <string name="set_sub_servers">Tvheadend कनेक्शन, सक्रिय सर्वर</string>
     <string name="set_sub_remote">फ़ोन से TV ऐप नियंत्रित करें</string>

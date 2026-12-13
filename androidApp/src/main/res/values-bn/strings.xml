@@ -312,7 +312,7 @@
     <string name="reload_data_done">পুনরায় লোড হচ্ছে…</string>
     <string name="epg_recorded_badge">রেকর্ড করা</string>
     <string name="set_sub_general">ভাষা, EPG, নিশ্চিতকরণ</string>
-    <string name="set_sub_playback">অডিও, সাবটাইটেল, MPEG-2 মান, ফ্রেম রেট, আচরণ</string>
+    <string name="set_sub_playback">প্লেয়ার, অডিও, সাবটাইটেল, MPEG-2 মান, ফ্রেম রেট, আচরণ</string>
     <string name="set_sub_plock">PIN, লক করা চ্যানেল ও আর্কাইভ</string>
     <string name="set_sub_servers">Tvheadend সংযোগ, সক্রিয় সার্ভার</string>
     <string name="set_sub_remote">ফোন থেকে TV অ্যাপ নিয়ন্ত্রণ করুন</string>

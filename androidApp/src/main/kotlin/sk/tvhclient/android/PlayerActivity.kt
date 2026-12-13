@@ -111,7 +111,7 @@ class PlayerActivity : ComponentActivity() {
     /** M876: ExoPlayer could not play (or seek) this recording — libVLC has it until the player closes. */
     private var exoDvrRefused = false
 
-    /** M876: recordings and the archive in ExoPlayer (Settings → Advanced → Player), unless it was refused. */
+    /** M876: recordings and the archive in ExoPlayer (Settings → Playback → Player), unless it was refused. */
     private fun exoDvrWanted(): Boolean =
         seekablePlayback && !exoDvrRefused && !engine.tornDown &&
             PlayerEnginePref.dvr(this) == PlayerEnginePref.EXO

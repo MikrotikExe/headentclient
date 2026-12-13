@@ -312,7 +312,7 @@
     <string name="reload_data_done">กำลังโหลดใหม่…</string>
     <string name="epg_recorded_badge">บันทึกแล้ว</string>
     <string name="set_sub_general">ภาษา EPG การยืนยัน</string>
-    <string name="set_sub_playback">เสียง คำบรรยาย คุณภาพ MPEG-2 อัตราเฟรม พฤติกรรม</string>
+    <string name="set_sub_playback">เครื่องเล่น เสียง คำบรรยาย คุณภาพ MPEG-2 อัตราเฟรม พฤติกรรม</string>
     <string name="set_sub_plock">PIN ช่องที่ล็อกและคลังบันทึก</string>
     <string name="set_sub_servers">การเชื่อมต่อ Tvheadend เซิร์ฟเวอร์ที่ใช้งาน</string>
     <string name="set_sub_remote">ควบคุมแอปทีวีจากโทรศัพท์</string>

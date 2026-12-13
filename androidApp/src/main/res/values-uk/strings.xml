@@ -312,7 +312,7 @@
     <string name="reload_data_done">Перезавантаження…</string>
     <string name="epg_recorded_badge">Записано</string>
     <string name="set_sub_general">Мова, EPG, підтвердження</string>
-    <string name="set_sub_playback">Звук, субтитри, якість MPEG-2, частота кадрів, поведінка</string>
+    <string name="set_sub_playback">Плеєр, звук, субтитри, якість MPEG-2, частота кадрів, поведінка</string>
     <string name="set_sub_plock">PIN, заблоковані канали та архів</string>
     <string name="set_sub_servers">Підключення Tvheadend, активний сервер</string>
     <string name="set_sub_remote">Керування ТБ-додатком з телефона</string>

@@ -312,7 +312,7 @@
     <string name="reload_data_done">در حال بارگذاری مجدد…</string>
     <string name="epg_recorded_badge">ضبط‌شده</string>
     <string name="set_sub_general">زبان، EPG، تأییدها</string>
-    <string name="set_sub_playback">صدا، زیرنویس، کیفیت MPEG-2، نرخ فریم، رفتار</string>
+    <string name="set_sub_playback">پخش‌کننده، صدا، زیرنویس، کیفیت MPEG-2، نرخ فریم، رفتار</string>
     <string name="set_sub_plock">پین، کانال‌های قفل‌شده و آرشیو</string>
     <string name="set_sub_servers">اتصال‌های Tvheadend، سرور فعال</string>
     <string name="set_sub_remote">کنترل برنامه تلویزیون از گوشی</string>

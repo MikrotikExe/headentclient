@@ -312,7 +312,7 @@
     <string name="reload_data_done">Đang tải lại…</string>
     <string name="epg_recorded_badge">Đã ghi</string>
     <string name="set_sub_general">Ngôn ngữ, EPG, xác nhận</string>
-    <string name="set_sub_playback">Âm thanh, phụ đề, chất lượng MPEG-2, tốc độ khung hình, hành vi</string>
+    <string name="set_sub_playback">Trình phát, âm thanh, phụ đề, chất lượng MPEG-2, tốc độ khung hình, hành vi</string>
     <string name="set_sub_plock">Mã PIN, kênh bị khóa và kho lưu trữ</string>
     <string name="set_sub_servers">Kết nối Tvheadend, máy chủ đang hoạt động</string>
     <string name="set_sub_remote">Điều khiển ứng dụng TV từ điện thoại</string>

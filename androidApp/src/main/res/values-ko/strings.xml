@@ -312,7 +312,7 @@
     <string name="reload_data_done">다시 로드하는 중…</string>
     <string name="epg_recorded_badge">녹화됨</string>
     <string name="set_sub_general">언어, EPG, 확인</string>
-    <string name="set_sub_playback">오디오, 자막, MPEG-2 화질, 프레임 속도, 동작</string>
+    <string name="set_sub_playback">플레이어, 오디오, 자막, MPEG-2 화질, 프레임 속도, 동작</string>
     <string name="set_sub_plock">PIN, 잠긴 채널 및 보관함</string>
     <string name="set_sub_servers">Tvheadend 연결, 활성 서버</string>
     <string name="set_sub_remote">휴대폰으로 TV 앱 제어</string>

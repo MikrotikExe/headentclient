@@ -312,7 +312,7 @@
     <string name="reload_data_done">Újratöltés…</string>
     <string name="epg_recorded_badge">Felvéve</string>
     <string name="set_sub_general">Nyelv, EPG, megerősítések</string>
-    <string name="set_sub_playback">Hang, feliratok, MPEG-2 minőség, képkockasebesség, viselkedés</string>
+    <string name="set_sub_playback">Lejátszó, hang, feliratok, MPEG-2 minőség, képkockasebesség, viselkedés</string>
     <string name="set_sub_plock">PIN, zárolt csatornák és archívum</string>
     <string name="set_sub_servers">Tvheadend kapcsolatok, aktív szerver</string>
     <string name="set_sub_remote">A TV-alkalmazás vezérlése telefonról</string>

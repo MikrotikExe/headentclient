@@ -312,7 +312,7 @@
     <string name="reload_data_done">Opnieuw laden…</string>
     <string name="epg_recorded_badge">Opgenomen</string>
     <string name="set_sub_general">Taal, EPG, bevestigingen</string>
-    <string name="set_sub_playback">Audio, ondertiteling, MPEG-2-kwaliteit, beeldfrequentie, gedrag</string>
+    <string name="set_sub_playback">Speler, audio, ondertiteling, MPEG-2-kwaliteit, beeldfrequentie, gedrag</string>
     <string name="set_sub_plock">PIN, vergrendelde kanalen en archief</string>
     <string name="set_sub_servers">Tvheadend-verbindingen, actieve server</string>
     <string name="set_sub_remote">Bedien de tv-app vanaf je telefoon</string>

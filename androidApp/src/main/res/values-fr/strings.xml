@@ -312,7 +312,7 @@
     <string name="reload_data_done">Rechargement…</string>
     <string name="epg_recorded_badge">Enregistré</string>
     <string name="set_sub_general">Langue, EPG, confirmations</string>
-    <string name="set_sub_playback">Audio, sous-titres, qualité MPEG-2, fréquence d\'images, comportement</string>
+    <string name="set_sub_playback">Lecteur, audio, sous-titres, qualité MPEG-2, fréquence d\'images, comportement</string>
     <string name="set_sub_plock">PIN, chaînes verrouillées et archives</string>
     <string name="set_sub_servers">Connexions Tvheadend, serveur actif</string>
     <string name="set_sub_remote">Contrôler l\'app TV depuis le téléphone</string>
