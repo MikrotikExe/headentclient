@@ -45,6 +45,12 @@ class RadioPlayerService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var httpFeeder: HttpTsFeeder? = null
     private var curServer: TvhServer? = null
+    // M885 (issue #52): on a server set to HTSP the station plays over HTSP here too, as it does in
+    // the player — until now the background radio always asked for the HTTP stream, so a server
+    // reachable only on the HTSP port played in the player and went silent once it was left.
+    private var htspFeeder: HtspTsFeeder? = null
+    /** This start goes over HTTP: the HTSP attempt of the station failed before it played. */
+    private var forceHttp = false
     // M623: with the screen off (the "Radio plays in the background" option) neither the CPU nor
     // Wi-Fi may go to sleep — the same locks as the player holds (M452), only while playing.
     // M626: the shared StreamLocks class.
@@ -96,8 +102,9 @@ class RadioPlayerService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun startPlayback(url: String, name: String, uuid: String, refusalRetry: Boolean = false) {
+    private fun startPlayback(url: String, name: String, uuid: String, refusalRetry: Boolean = false, viaHttp: Boolean = false) {
         curName = name
+        forceHttp = viaHttp || (refusalRetry && forceHttp)   // M885: a retry of an HTTP start stays on HTTP
         startSentAt = 0L; gotPlaying = false; retryingFor = null   // MXC3
         if (!refusalRetry) refusalRetried = false
         curUrl = url; curUuid = uuid; streamDropped = false   // MXC4
@@ -147,10 +154,14 @@ class RadioPlayerService : Service() {
                         releaseLocks()   // M623: while paused the locks are not needed (battery)
                         updateNotification(playing = false)
                         dropHandler.removeCallbacks(pauseDrop)   // MXC4
-                        dropHandler.postDelayed(pauseDrop, PAUSE_DROP_MS)
+                        // M885: an HTSP subscription keeps sending while paused — it is let go at once
+                        dropHandler.postDelayed(pauseDrop, if (htspFeeder != null) 0L else PAUSE_DROP_MS)
                     }
                     MediaPlayer.Event.EncounteredError,
-                    MediaPlayer.Event.EndReached -> { if (!retryAfterRefusal(p)) stopEverything() }   // MXC3
+                    MediaPlayer.Event.EndReached -> {
+                        val took = if (htspFeeder != null) htspStartFailed(p) else retryAfterRefusal(p)   // M885 / MXC3
+                        if (!took) stopEverything()
+                    }
                 }
             }
             player = p
@@ -166,6 +177,36 @@ class RadioPlayerService : Service() {
     /** Decides the same way as the player: digest-only -> feeder (FD), otherwise a direct URL. */
     private fun attachMediaAndPlay(vlc: LibVLC, p: MediaPlayer, url: String) {
         val server = curServer
+        // M885 (issue #52): HTSP mode -> the station is an HTSP subscription fed to libVLC through a pipe
+        val cid = curUuid.toLongOrNull()
+        if (server != null && server.connectionMode == "htsp" && cid != null && !forceHttp) {
+            scope.launch {
+                if (closedTvForStart) kotlinx.coroutines.delay(400)  // M394-fix
+                awaitPreviousStop()   // M737
+                if (player !== p) return@launch
+                val started = runCatching {
+                    val f = HtspTsFeeder(server, 0)
+                    htspFeeder = f
+                    val fd = f.start(cid, scope, server.profile)
+                    val m = Media(vlc, fd)
+                    m.addOption(":no-video")
+                    m.addOption(":demux=ts")
+                    m.addOption(":file-caching=1500")
+                    p.media = m
+                    m.release()
+                    startSentAt = android.os.SystemClock.elapsedRealtime()
+                    p.play()
+                }
+                if (started.isFailure) {
+                    CrashLogger.report(this@RadioPlayerService, "RadioPlayerService.htsp", started.exceptionOrNull() ?: Exception("HTSP start failed"))
+                    runCatching { htspFeeder?.stop() }
+                    htspFeeder = null
+                    forceHttp = true
+                    if (player === p) attachMediaAndPlay(vlc, p, url)
+                }
+            }
+            return
+        }
         if (server == null || server.username.isEmpty()) {
             // no creds or an unknown server -> a direct URL
             scope.launch {
@@ -268,6 +309,23 @@ class RadioPlayerService : Service() {
         return true
     }
 
+    /**
+     * M885: the station's HTSP stream ended or failed. Before it ever played: a connection-limit
+     * refusal is shown as such; anything else starts the station once more over HTTP (what the
+     * service did until now). After it had played, the station stops as before. Returns true when
+     * it took over. Main thread.
+     */
+    private fun htspStartFailed(p: MediaPlayer): Boolean {
+        val f = htspFeeder ?: return false
+        if (player !== p || gotPlaying) return false
+        if (f.connLimited) { showConnLimit(); return false }
+        val url = curUrl ?: return false
+        ConnSlotGuard.log(this, "radio: the HTSP stream did not start${if (f.noTuner) " (no free tuner)" else ""} -> trying the HTTP stream once")
+        if (f.noTuner) return false
+        startPlayback(url, curName, curUuid, viaHttp = true)
+        return true
+    }
+
     /** MXC3: the same message as the player shows for a connection-limit refusal (M694). */
     private fun showConnLimit() {
         runCatching { android.widget.Toast.makeText(this, getString(R.string.err_conn_limit), android.widget.Toast.LENGTH_LONG).show() }
@@ -342,6 +400,8 @@ class RadioPlayerService : Service() {
     private fun releasePlayer() {
         runCatching { httpFeeder?.stop() }
         httpFeeder = null
+        runCatching { htspFeeder?.stop() }   // M885
+        htspFeeder = null
         val mp = player
         val lib = libVlc
         player = null
