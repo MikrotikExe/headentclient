@@ -128,6 +128,14 @@ class TvInputProbeService : TvInputService() {
             tuneJob = scope.launch {
                 val t = withContext(Dispatchers.IO) { runCatching { resolve(uri) }.getOrNull() }
                 if (t == null) { unavailable("channel not resolved"); return@launch }
+                // M884: the channel's programme guide for the TV app, once the stream has had time to start
+                scope.launch(Dispatchers.IO) {
+                    delay(4000)
+                    if (released || channelUri != uri) return@launch
+                    runCatching {
+                        TvInputProbe.refreshProgrammes(app, t.server, t.uuid, android.content.ContentUris.parseId(uri))
+                    }.onFailure { CrashLogger.report(app, "TvInputProbe", it) }
+                }
                 awaitPreviousStop()
                 // MXC6: the TV input plays over HTTP — our HTSP connection that has streamed would
                 // hold a limited account's slot
