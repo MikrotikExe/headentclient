@@ -1070,8 +1070,17 @@ fun EpgGridScreen(
         topBar = {
             TopAppBar(
                 windowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
-                // M889: one line — with the search icon added the title wrapped on a phone in portrait
-                title = { Text(stringResourceTvGuide(), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
+                // M889/M890: one line. With the search icon added the title wrapped on a phone in
+                // portrait; on a narrow screen it is also set smaller and the filter pill drops its
+                // "all channels" label (the funnel stays), so the whole title fits.
+                title = {
+                    Text(
+                        stringResourceTvGuide(), maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        style = if (configuration.screenWidthDp < 480) MaterialTheme.typography.titleMedium
+                                else MaterialTheme.typography.titleLarge
+                    )
+                },
                 navigationIcon = {
                     Text(
                         "  \u2190  ",
@@ -1129,14 +1138,17 @@ fun EpgGridScreen(
                                 contentDescription = stringResource(R.string.epg_filter),
                                 modifier = Modifier.size(20.dp)
                             )
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                filterLabel,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.widthIn(max = 150.dp),
-                                style = MaterialTheme.typography.bodyMedium
-                            )
+                            val plainFilter = selectedGroup == null && !radioOnly
+                            if (!(plainFilter && configuration.screenWidthDp < 480)) {
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    filterLabel,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.widthIn(max = if (configuration.screenWidthDp < 480) 90.dp else 150.dp),
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
                             androidx.compose.material3.Icon(
                                 Icons.Default.ArrowDropDown, contentDescription = null,
                                 modifier = Modifier.size(20.dp)

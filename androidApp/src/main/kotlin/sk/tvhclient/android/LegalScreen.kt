@@ -143,7 +143,9 @@ object LegalText {
                 "úložisku zariadenia a neodosielajú sa prevádzkovateľovi aplikácie ani žiadnej " +
                 "tretej strane. Prihlasovacie údaje sa posielajú výlučne na server, ktorý " +
                 "používateľ sám zadal, za účelom autentifikácie a získania živého vysielania, " +
-                "EPG a nahrávok (DVR).",
+                "EPG a nahrávok (DVR). Jediná výnimka je funkcia Poslať server do TV: keď ju " +
+                "používateľ sám spustí, záznam servera vrátane hesla sa pošle zašifrovaný priamo " +
+                "do jeho TV v lokálnej sieti, nikam inam.",
             "Čo aplikácia nerobí" to
                 "• Nezbiera analytiku ani telemetriu.\n• Neobsahuje reklamy.\n• Neobsahuje SDK " +
                 "tretích strán na sledovanie.\n• Neodosiela žiadne údaje vývojárovi ani tretím " +
@@ -181,7 +183,9 @@ object LegalText {
                 "optional parental PIN). This data is stored only in local storage and is never " +
                 "sent to the app's operator or any third party. Credentials are sent solely to " +
                 "the server the user configured, to authenticate and retrieve live streams, EPG " +
-                "and recordings (DVR).",
+                "and recordings (DVR). The only exception is Send server to TV: when the user " +
+                "starts it, the server entry including the password is sent encrypted directly " +
+                "to their TV on the local network, and nowhere else.",
             "What the app does not do" to
                 "• No analytics or telemetry.\n• No advertising.\n• No third-party tracking " +
                 "SDKs.\n• No data sent to the developer or third parties.\n• No access to " +
