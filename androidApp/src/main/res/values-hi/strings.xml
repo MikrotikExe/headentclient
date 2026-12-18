@@ -709,4 +709,7 @@
     <string name="pair_no_network_sub">टीवी को Wi‑Fi या केबल से जोड़ें और फिर कोशिश करें।</string>
     <string name="pair_expired_sub">सुरक्षा के लिए कोड केवल पाँच मिनट तक मान्य रहता है।</string>
     <string name="pair_received_sub">विवरण जाँचें और पुष्टि करें।</string>
+    <!-- M891: why a transfer failed -->
+    <string name="pair_fail_no_wifi">यह फ़ोन Wi‑Fi से जुड़ा नहीं है। इसे टीवी वाले नेटवर्क से जोड़ें और फिर कोशिश करें।</string>
+    <string name="pair_fail_rejected">टीवी ने यह कोड स्वीकार नहीं किया। टीवी पर नया कोड दिखाएँ और उसे फिर से स्कैन करें।</string>
 </resources>

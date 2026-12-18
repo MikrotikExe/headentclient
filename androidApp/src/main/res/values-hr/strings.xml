@@ -709,4 +709,7 @@
     <string name="pair_no_network_sub">Spoji TV na Wi‑Fi ili kabel i pokušaj ponovno.</string>
     <string name="pair_expired_sub">Radi sigurnosti kod vrijedi samo pet minuta.</string>
     <string name="pair_received_sub">Provjeri podatke i potvrdi.</string>
+    <!-- M891: why a transfer failed -->
+    <string name="pair_fail_no_wifi">Telefon nije spojen na Wi‑Fi. Spoji ga na istu mrežu kao TV i pokušaj ponovno.</string>
+    <string name="pair_fail_rejected">TV nije prihvatio ovaj kod. Prikaži novi kod na TV-u i skeniraj ga ponovno.</string>
 </resources>

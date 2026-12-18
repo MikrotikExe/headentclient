@@ -176,20 +176,55 @@ object ServerPairing {
         }
     }
 
-    /** The phone side (call off the main thread): true = the TV took the entry. */
-    fun send(offer: Offer, server: TvhServer): Boolean {
+    /** How a send ended; [detail] is a short technical line for the failure screen. */
+    class SendResult(val ok: Boolean, val rejected: Boolean, val noLocalNetwork: Boolean, val detail: String)
+
+    /**
+     * The phone side (call off the main thread).
+     *
+     * M891: the connection is opened on the phone's Wi-Fi (or Ethernet) network explicitly. A plain
+     * socket follows the system's default network, and a phone that has just come back from mobile
+     * data can keep the mobile network as its default for a while (or for good, when the system rates
+     * the Wi-Fi as worse) - the TV's local address is then unreachable although both devices are on
+     * the same Wi-Fi. The default route is still tried last, for networks we cannot tell apart.
+     */
+    fun send(ctx: android.content.Context, offer: Offer, server: TvhServer): SendResult {
         val msg = seal(offer.key, toJson(server).toByteArray(Charsets.UTF_8))
-        for (h in offer.hosts) {
-            val ok = runCatching {
-                Socket().use { s ->
-                    s.connect(InetSocketAddress(h, offer.port), 3000)
-                    s.soTimeout = 5000
-                    DataOutputStream(s.getOutputStream()).apply { writeInt(msg.size); write(msg); flush() }
-                    s.getInputStream().read() == 1
+        val cm = ctx.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
+        @Suppress("DEPRECATION")
+        val local = runCatching {
+            cm?.allNetworks.orEmpty().filter { n ->
+                val c = cm?.getNetworkCapabilities(n)
+                c != null && !c.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) &&
+                    (c.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) ||
+                        c.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET))
+            }
+        }.getOrDefault(emptyList())
+        // null = the default route
+        val routes: List<android.net.Network?> = local + listOf<android.net.Network?>(null)
+        var detail = ""
+        var rejected = false
+        for (net in routes) {
+            for (h in offer.hosts) {
+                try {
+                    val s = net?.socketFactory?.createSocket() ?: Socket()
+                    s.use {
+                        it.connect(InetSocketAddress(h, offer.port), 3000)
+                        it.soTimeout = 5000
+                        DataOutputStream(it.getOutputStream()).apply { writeInt(msg.size); write(msg); flush() }
+                        val r = it.getInputStream().read()
+                        if (r == 1) return SendResult(true, false, false, "")
+                        // the TV answered but did not take it: an old code, or its listener is closing
+                        rejected = true
+                        detail = "$h:${offer.port} - " + (if (r == 0) "rejected" else "closed")
+                    }
+                    if (rejected) return SendResult(false, true, false, detail)
+                } catch (e: Exception) {
+                    detail = "$h:${offer.port} - " + (e.message ?: e.javaClass.simpleName).take(80) +
+                        if (net == null) " (default)" else ""
                 }
-            }.getOrDefault(false)
-            if (ok) return true
+            }
         }
-        return false
+        return SendResult(false, false, local.isEmpty(), detail)
     }
 }

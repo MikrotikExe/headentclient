@@ -709,4 +709,7 @@
     <string name="pair_no_network_sub">ٹی وی کو Wi‑Fi یا کیبل سے جوڑیں اور دوبارہ کوشش کریں۔</string>
     <string name="pair_expired_sub">حفاظت کے لیے کوڈ صرف پانچ منٹ تک درست رہتا ہے۔</string>
     <string name="pair_received_sub">تفصیلات دیکھیں اور تصدیق کریں۔</string>
+    <!-- M891: why a transfer failed -->
+    <string name="pair_fail_no_wifi">یہ فون Wi‑Fi سے منسلک نہیں ہے۔ اسے اسی نیٹ ورک سے جوڑیں جس پر ٹی وی ہے اور دوبارہ کوشش کریں۔</string>
+    <string name="pair_fail_rejected">ٹی وی نے یہ کوڈ قبول نہیں کیا۔ ٹی وی پر نیا کوڈ دکھائیں اور دوبارہ اسکین کریں۔</string>
 </resources>

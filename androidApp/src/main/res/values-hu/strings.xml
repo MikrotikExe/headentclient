@@ -709,4 +709,7 @@
     <string name="pair_no_network_sub">Csatlakoztasd a TV-t Wi‑Fi-hez vagy kábelhez, majd próbáld újra.</string>
     <string name="pair_expired_sub">Biztonsági okokból a kód csak öt percig érvényes.</string>
     <string name="pair_received_sub">Ellenőrizd az adatokat, és erősítsd meg.</string>
+    <!-- M891: why a transfer failed -->
+    <string name="pair_fail_no_wifi">A telefon nem csatlakozik Wi‑Fi-hez. Csatlakoztasd ugyanahhoz a hálózathoz, mint a TV-t, és próbáld újra.</string>
+    <string name="pair_fail_rejected">A TV nem fogadta el ezt a kódot. Jeleníts meg új kódot a TV-n, és olvasd be újra.</string>
 </resources>

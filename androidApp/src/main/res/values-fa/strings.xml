@@ -709,4 +709,7 @@
     <string name="pair_no_network_sub">تلویزیون را به Wi‑Fi یا کابل وصل کنید و دوباره امتحان کنید.</string>
     <string name="pair_expired_sub">برای امنیت، کد فقط پنج دقیقه معتبر است.</string>
     <string name="pair_received_sub">اطلاعات را بررسی و تأیید کنید.</string>
+    <!-- M891: why a transfer failed -->
+    <string name="pair_fail_no_wifi">این تلفن به Wi‑Fi وصل نیست. آن را به همان شبکهٔ تلویزیون وصل کنید و دوباره امتحان کنید.</string>
+    <string name="pair_fail_rejected">تلویزیون این کد را نپذیرفت. کد جدیدی روی تلویزیون نمایش دهید و دوباره اسکن کنید.</string>
 </resources>

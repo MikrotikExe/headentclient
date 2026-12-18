@@ -709,4 +709,7 @@
     <string name="pair_no_network_sub">Připoj TV k Wi‑Fi nebo kabelu a zkus to znovu.</string>
     <string name="pair_expired_sub">Kvůli bezpečnosti platí kód jen pět minut.</string>
     <string name="pair_received_sub">Zkontroluj údaje a potvrď.</string>
+    <!-- M891: why a transfer failed -->
+    <string name="pair_fail_no_wifi">Telefon není připojen k Wi‑Fi. Připoj ho ke stejné síti jako TV a zkus to znovu.</string>
+    <string name="pair_fail_rejected">TV tento kód nepřijala. Zobraz na TV nový kód a naskenuj ho znovu.</string>
 </resources>

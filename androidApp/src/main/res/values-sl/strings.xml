@@ -709,4 +709,7 @@
     <string name="pair_no_network_sub">Poveži TV z Wi‑Fi ali kablom in poskusi znova.</string>
     <string name="pair_expired_sub">Zaradi varnosti koda velja le pet minut.</string>
     <string name="pair_received_sub">Preveri podatke in potrdi.</string>
+    <!-- M891: why a transfer failed -->
+    <string name="pair_fail_no_wifi">Telefon ni povezan z Wi‑Fi. Poveži ga z istim omrežjem kot TV in poskusi znova.</string>
+    <string name="pair_fail_rejected">TV te kode ni sprejel. Na TV prikaži novo kodo in jo znova skeniraj.</string>
 </resources>

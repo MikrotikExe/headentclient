@@ -709,4 +709,7 @@
     <string name="pair_no_network_sub">Kết nối TV với Wi‑Fi hoặc cáp rồi thử lại.</string>
     <string name="pair_expired_sub">Vì lý do an toàn, mã chỉ có hiệu lực trong năm phút.</string>
     <string name="pair_received_sub">Kiểm tra thông tin và xác nhận.</string>
+    <!-- M891: why a transfer failed -->
+    <string name="pair_fail_no_wifi">Điện thoại này chưa kết nối Wi‑Fi. Hãy kết nối cùng mạng với TV rồi thử lại.</string>
+    <string name="pair_fail_rejected">TV không chấp nhận mã này. Hãy hiển thị mã mới trên TV và quét lại.</string>
 </resources>

@@ -709,4 +709,7 @@
     <string name="pair_no_network_sub">TV를 Wi‑Fi 또는 케이블에 연결한 후 다시 시도하세요.</string>
     <string name="pair_expired_sub">보안을 위해 코드는 5분 동안만 유효합니다.</string>
     <string name="pair_received_sub">정보를 확인하고 승인하세요.</string>
+    <!-- M891: why a transfer failed -->
+    <string name="pair_fail_no_wifi">이 휴대폰이 Wi‑Fi에 연결되어 있지 않습니다. TV와 같은 네트워크에 연결한 후 다시 시도하세요.</string>
+    <string name="pair_fail_rejected">TV가 이 코드를 받아들이지 않았습니다. TV에 새 코드를 표시하고 다시 스캔하세요.</string>
 </resources>

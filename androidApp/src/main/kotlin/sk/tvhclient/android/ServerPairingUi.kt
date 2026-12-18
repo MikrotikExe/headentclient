@@ -474,6 +474,7 @@ internal fun PairSendScreen(servers: List<TvhServer>, activeId: String?, onClose
     val ctx = LocalContext.current
     val cs = MaterialTheme.colorScheme
     var stage by remember { mutableStateOf(SendStage.SCAN) }
+    var failure by remember { mutableStateOf<ServerPairing.SendResult?>(null) }
     var offer by remember { mutableStateOf<ServerPairing.Offer?>(null) }
     var badCode by remember { mutableStateOf(false) }
     var pickedId by remember { mutableStateOf(activeId ?: servers.firstOrNull()?.id) }
@@ -552,9 +553,10 @@ internal fun PairSendScreen(servers: List<TvhServer>, activeId: String?, onClose
                 LaunchedEffect(Unit) {
                     val o = offer
                     val s = servers.firstOrNull { it.id == pickedId }
-                    val ok = if (o == null || s == null) false
-                    else withContext(Dispatchers.IO) { runCatching { ServerPairing.send(o, s) }.getOrDefault(false) }
-                    stage = if (ok) SendStage.DONE else SendStage.FAILED
+                    val res = if (o == null || s == null) null
+                    else withContext(Dispatchers.IO) { runCatching { ServerPairing.send(ctx.applicationContext, o, s) }.getOrNull() }
+                    failure = res
+                    stage = if (res?.ok == true) SendStage.DONE else SendStage.FAILED
                 }
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             }
@@ -570,7 +572,26 @@ internal fun PairSendScreen(servers: List<TvhServer>, activeId: String?, onClose
             SendStage.FAILED -> Column(
                 Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(stringResource(R.string.pair_send_failed), textAlign = TextAlign.Center)
+                // M891: say which of the three it was, and show the address tried - "same network"
+                // alone did not help when the phone was on that network and still could not connect
+                val f = failure
+                Text(
+                    stringResource(
+                        when {
+                            f?.noLocalNetwork == true -> R.string.pair_fail_no_wifi
+                            f?.rejected == true -> R.string.pair_fail_rejected
+                            else -> R.string.pair_send_failed
+                        }
+                    ),
+                    textAlign = TextAlign.Center
+                )
+                if (!f?.detail.isNullOrBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        f?.detail.orEmpty(), textAlign = TextAlign.Center,
+                        color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodySmall
+                    )
+                }
                 Spacer(Modifier.height(18.dp))
                 Button(onClick = { offer = null; badCode = false; stage = SendStage.SCAN }) { Text(stringResource(R.string.retry)) }
                 Spacer(Modifier.height(6.dp))

@@ -709,4 +709,7 @@
     <string name="pair_no_network_sub">Hubungkan TV ke Wi‑Fi atau kabel, lalu coba lagi.</string>
     <string name="pair_expired_sub">Demi keamanan, kode hanya berlaku lima menit.</string>
     <string name="pair_received_sub">Periksa datanya lalu konfirmasi.</string>
+    <!-- M891: why a transfer failed -->
+    <string name="pair_fail_no_wifi">Ponsel ini tidak terhubung ke Wi‑Fi. Hubungkan ke jaringan yang sama dengan TV lalu coba lagi.</string>
+    <string name="pair_fail_rejected">TV tidak menerima kode ini. Tampilkan kode baru di TV dan pindai lagi.</string>
 </resources>

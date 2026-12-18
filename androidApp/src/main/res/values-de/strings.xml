@@ -709,4 +709,7 @@
     <string name="pair_no_network_sub">Verbinde den TV mit WLAN oder Kabel und versuche es erneut.</string>
     <string name="pair_expired_sub">Aus Sicherheitsgründen gilt ein Code nur fünf Minuten.</string>
     <string name="pair_received_sub">Prüfe die Angaben und bestätige.</string>
+    <!-- M891: why a transfer failed -->
+    <string name="pair_fail_no_wifi">Das Telefon ist nicht mit dem WLAN verbunden. Verbinde es mit demselben Netzwerk wie den TV und versuche es erneut.</string>
+    <string name="pair_fail_rejected">Der TV hat diesen Code nicht angenommen. Zeige auf dem TV einen neuen Code an und scanne ihn erneut.</string>
 </resources>

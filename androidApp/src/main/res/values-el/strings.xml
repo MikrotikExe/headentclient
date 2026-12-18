@@ -709,4 +709,7 @@
     <string name="pair_no_network_sub">Συνδέστε την τηλεόραση σε Wi‑Fi ή καλώδιο και δοκιμάστε ξανά.</string>
     <string name="pair_expired_sub">Για λόγους ασφαλείας ο κωδικός ισχύει μόνο πέντε λεπτά.</string>
     <string name="pair_received_sub">Ελέγξτε τα στοιχεία και επιβεβαιώστε.</string>
+    <!-- M891: why a transfer failed -->
+    <string name="pair_fail_no_wifi">Το τηλέφωνο δεν είναι συνδεδεμένο σε Wi‑Fi. Συνδέστε το στο ίδιο δίκτυο με την τηλεόραση και δοκιμάστε ξανά.</string>
+    <string name="pair_fail_rejected">Η τηλεόραση δεν δέχτηκε αυτόν τον κωδικό. Εμφανίστε νέο κωδικό στην τηλεόραση και σαρώστε τον ξανά.</string>
 </resources>

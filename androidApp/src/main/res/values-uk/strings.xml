@@ -709,4 +709,7 @@
     <string name="pair_no_network_sub">Підключіть ТВ до Wi‑Fi або кабелю та спробуйте ще раз.</string>
     <string name="pair_expired_sub">З міркувань безпеки код дійсний лише п’ять хвилин.</string>
     <string name="pair_received_sub">Перевірте дані та підтвердьте.</string>
+    <!-- M891: why a transfer failed -->
+    <string name="pair_fail_no_wifi">Телефон не підключено до Wi‑Fi. Підключіть його до тієї самої мережі, що й ТВ, і спробуйте ще раз.</string>
+    <string name="pair_fail_rejected">ТВ не прийняв цей код. Покажіть на ТВ новий код і відскануйте його знову.</string>
 </resources>

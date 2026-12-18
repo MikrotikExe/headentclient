@@ -709,4 +709,7 @@
     <string name="pair_no_network_sub">TV’yi Wi‑Fi veya kabloya bağla ve tekrar dene.</string>
     <string name="pair_expired_sub">Güvenlik nedeniyle kod yalnızca beş dakika geçerlidir.</string>
     <string name="pair_received_sub">Bilgileri kontrol et ve onayla.</string>
+    <!-- M891: why a transfer failed -->
+    <string name="pair_fail_no_wifi">Bu telefon Wi‑Fi’a bağlı değil. TV ile aynı ağa bağla ve tekrar dene.</string>
+    <string name="pair_fail_rejected">TV bu kodu kabul etmedi. TV’de yeni bir kod göster ve yeniden tara.</string>
 </resources>

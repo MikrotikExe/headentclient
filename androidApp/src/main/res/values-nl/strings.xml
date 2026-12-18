@@ -709,4 +709,7 @@
     <string name="pair_no_network_sub">Verbind de tv met wifi of een kabel en probeer het opnieuw.</string>
     <string name="pair_expired_sub">Voor de veiligheid is een code maar vijf minuten geldig.</string>
     <string name="pair_received_sub">Controleer de gegevens en bevestig.</string>
+    <!-- M891: why a transfer failed -->
+    <string name="pair_fail_no_wifi">Deze telefoon is niet met wifi verbonden. Verbind hem met hetzelfde netwerk als de tv en probeer het opnieuw.</string>
+    <string name="pair_fail_rejected">De tv heeft deze code niet geaccepteerd. Toon een nieuwe code op de tv en scan die opnieuw.</string>
 </resources>
