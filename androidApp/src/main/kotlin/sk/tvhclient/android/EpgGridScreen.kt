@@ -1058,7 +1058,11 @@ fun EpgGridScreen(
     }
 
     Box(Modifier.fillMaxSize()) {
-    Scaffold(
+    // M887-fix: while the search is open the grid is not composed at all. Kept underneath, its
+    // focusable surface took the D-pad as soon as the focus left the search field: DOWN moved the
+    // grid's cursor and OK opened the detail of a programme the user could not see. The grid's
+    // position (day, scroll, selected cell) is state of this screen, so it comes back as it was.
+    if (!searchOpen) Scaffold(
         // M386: the outer Scaffold (MainActivity) already insets the content by the system bars;
         // the inner Scaffold + TopAppBar must not add their own insets, otherwise the EPG is
         // shifted lower than the other tabs (both in portrait and landscape).

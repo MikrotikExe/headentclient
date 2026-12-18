@@ -48,9 +48,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -74,6 +76,19 @@ import kotlinx.coroutines.withContext
 import sk.tvhclient.shared.model.TvhServer
 
 // M888 (issue #53): the screens of the server transfer from a phone to a TV (see ServerPairing).
+
+// M888-fix: a Material button shows the D-pad focus only as a faint tint — on a TV it was hard to tell
+// whether "Save and connect" or "Discard" was selected. The app's own focus frame goes around them.
+// The frame is in the text colour, not the accent: around a filled (accent) button an accent frame
+// would not show.
+private fun Modifier.focusRing(): Modifier = composed {
+    var focused by remember { mutableStateOf(false) }
+    val ring = MaterialTheme.colorScheme.onSurface
+    this
+        .onFocusChanged { focused = it.isFocused }
+        .border(2.dp, if (focused) ring else Color.Transparent, RoundedCornerShape(999.dp))
+        .padding(3.dp)
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -219,7 +234,7 @@ internal fun PairReceiveScreen(vm: ServersViewModel, servers: List<TvhServer>, o
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.weight(1f)
                         )
-                        OutlinedButton(onClick = onClose, modifier = Modifier.focusRequester(cancel)) {
+                        OutlinedButton(onClick = onClose, modifier = Modifier.focusRequester(cancel).focusRing()) {
                             Text(stringResource(R.string.cancel))
                         }
                     }
@@ -237,8 +252,8 @@ private fun EndState(text: String, action: String, onAction: () -> Unit, onClose
         Text(text, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
         Spacer(Modifier.height(16.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(onClick = onAction, modifier = Modifier.focusRequester(fr)) { Text(action) }
-            OutlinedButton(onClick = onClose) { Text(stringResource(R.string.close)) }
+            Button(onClick = onAction, modifier = Modifier.focusRequester(fr).focusRing()) { Text(action) }
+            OutlinedButton(onClick = onClose, modifier = Modifier.focusRing()) { Text(stringResource(R.string.close)) }
         }
     }
 }
@@ -271,8 +286,8 @@ private fun ReceivedCard(server: TvhServer, onSave: () -> Unit, onDiscard: () ->
             if (server.password.isNotEmpty()) InfoLine(stringResource(R.string.field_password), "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022")
             Spacer(Modifier.height(18.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(onClick = onSave, modifier = Modifier.focusRequester(save)) { Text(stringResource(R.string.pair_save)) }
-                OutlinedButton(onClick = onDiscard) { Text(stringResource(R.string.pair_discard)) }
+                Button(onClick = onSave, modifier = Modifier.focusRequester(save).focusRing()) { Text(stringResource(R.string.pair_save)) }
+                OutlinedButton(onClick = onDiscard, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pair_discard)) }
             }
         }
     }
