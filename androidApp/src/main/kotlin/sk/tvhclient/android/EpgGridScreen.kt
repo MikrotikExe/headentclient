@@ -1070,7 +1070,8 @@ fun EpgGridScreen(
         topBar = {
             TopAppBar(
                 windowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
-                title = { Text(stringResourceTvGuide()) },
+                // M889: one line — with the search icon added the title wrapped on a phone in portrait
+                title = { Text(stringResourceTvGuide(), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
                 navigationIcon = {
                     Text(
                         "  \u2190  ",

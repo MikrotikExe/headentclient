@@ -699,4 +699,14 @@
     <string name="pair_send">Отправить на ТВ</string>
     <string name="pair_sent">Сервер на ТВ. Подтвердите его там.</string>
     <string name="pair_send_failed">Не удалось связаться с ТВ. Оба устройства должны быть в одной сети, а код должен оставаться на экране.</string>
+    <!-- M889: the TV screens of the transfer, redesigned -->
+    <string name="pair_choice_sub">Выберите способ настройки подключения</string>
+    <string name="pair_fastest">Быстрее всего</string>
+    <string name="pair_keys_hint">◀ ▶ выбор · OK подтвердить · BACK назад</string>
+    <string name="pair_tv_sub">Без ввода с пульта — всё отправит телефон</string>
+    <string name="pair_valid_short">Код действует ещё %1$s</string>
+    <string name="pair_same_net">Телефон и ТВ должны быть в одной сети.</string>
+    <string name="pair_no_network_sub">Подключите ТВ к Wi‑Fi или кабелю и повторите попытку.</string>
+    <string name="pair_expired_sub">В целях безопасности код действует только пять минут.</string>
+    <string name="pair_received_sub">Проверьте данные и подтвердите.</string>
 </resources>

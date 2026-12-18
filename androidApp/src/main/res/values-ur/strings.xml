@@ -699,4 +699,14 @@
     <string name="pair_send">ٹی وی کو بھیجیں</string>
     <string name="pair_sent">سرور ٹی وی میں ہے۔ وہاں اس کی تصدیق کریں۔</string>
     <string name="pair_send_failed">ٹی وی تک رسائی نہیں ہو سکی۔ دونوں آلات ایک ہی نیٹ ورک پر ہوں اور کوڈ ابھی اسکرین پر موجود ہو۔</string>
+    <!-- M889: the TV screens of the transfer, redesigned -->
+    <string name="pair_choice_sub">کنکشن ترتیب دینے کا طریقہ منتخب کریں</string>
+    <string name="pair_fastest">سب سے تیز</string>
+    <string name="pair_keys_hint">◀ ▶ انتخاب · OK تصدیق · BACK واپس</string>
+    <string name="pair_tv_sub">ریموٹ سے لکھنے کی ضرورت نہیں — فون سب کچھ بھیجتا ہے</string>
+    <string name="pair_valid_short">کوڈ مزید %1$s تک درست ہے</string>
+    <string name="pair_same_net">فون اور ٹی وی ایک ہی نیٹ ورک پر ہونے چاہئیں۔</string>
+    <string name="pair_no_network_sub">ٹی وی کو Wi‑Fi یا کیبل سے جوڑیں اور دوبارہ کوشش کریں۔</string>
+    <string name="pair_expired_sub">حفاظت کے لیے کوڈ صرف پانچ منٹ تک درست رہتا ہے۔</string>
+    <string name="pair_received_sub">تفصیلات دیکھیں اور تصدیق کریں۔</string>
 </resources>

@@ -699,4 +699,14 @@
     <string name="pair_send">发送到电视</string>
     <string name="pair_sent">服务器已到达电视，请在电视上确认。</string>
     <string name="pair_send_failed">无法连接到电视。两台设备必须在同一网络中，并且二维码仍显示在屏幕上。</string>
+    <!-- M889: the TV screens of the transfer, redesigned -->
+    <string name="pair_choice_sub">选择设置连接的方式</string>
+    <string name="pair_fastest">最快</string>
+    <string name="pair_keys_hint">◀ ▶ 选择 · OK 确认 · BACK 返回</string>
+    <string name="pair_tv_sub">无需用遥控器输入 — 手机会发送全部信息</string>
+    <string name="pair_valid_short">代码有效期还剩 %1$s</string>
+    <string name="pair_same_net">手机和电视必须在同一网络中。</string>
+    <string name="pair_no_network_sub">请将电视连接到 Wi‑Fi 或网线后重试。</string>
+    <string name="pair_expired_sub">为安全起见，代码仅在五分钟内有效。</string>
+    <string name="pair_received_sub">请检查信息并确认。</string>
 </resources>

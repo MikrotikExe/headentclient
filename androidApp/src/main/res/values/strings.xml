@@ -699,4 +699,14 @@
     <string name="pair_send">Send to TV</string>
     <string name="pair_sent">The server is in the TV. Confirm it there.</string>
     <string name="pair_send_failed">The TV could not be reached. Both devices must be on the same network and the code must still be on the screen.</string>
+    <!-- M889: the TV screens of the transfer, redesigned -->
+    <string name="pair_choice_sub">Choose how to set up the connection</string>
+    <string name="pair_fastest">Fastest</string>
+    <string name="pair_keys_hint">◀ ▶ choose · OK confirm · BACK return</string>
+    <string name="pair_tv_sub">No typing with the remote — the phone sends everything</string>
+    <string name="pair_valid_short">Code valid for %1$s</string>
+    <string name="pair_same_net">The phone and the TV must be on the same network.</string>
+    <string name="pair_no_network_sub">Connect the TV to Wi‑Fi or a cable and try again.</string>
+    <string name="pair_expired_sub">For safety, a code is valid for five minutes only.</string>
+    <string name="pair_received_sub">Check the details and confirm.</string>
 </resources>

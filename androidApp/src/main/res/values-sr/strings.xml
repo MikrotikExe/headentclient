@@ -699,4 +699,14 @@
     <string name="pair_send">Пошаљи на ТВ</string>
     <string name="pair_sent">Сервер је на ТВ-у. Потврди га тамо.</string>
     <string name="pair_send_failed">ТВ није било могуће досегнути. Оба уређаја морају бити на истој мрежи, а код још мора бити на екрану.</string>
+    <!-- M889: the TV screens of the transfer, redesigned -->
+    <string name="pair_choice_sub">Изабери како желиш да подесиш везу</string>
+    <string name="pair_fastest">Најбрже</string>
+    <string name="pair_keys_hint">◀ ▶ избор · OK потврди · BACK назад</string>
+    <string name="pair_tv_sub">Без куцања даљинским — све шаље телефон</string>
+    <string name="pair_valid_short">Кôд важи још %1$s</string>
+    <string name="pair_same_net">Телефон и ТВ морају бити у истој мрежи.</string>
+    <string name="pair_no_network_sub">Повежи ТВ на Wi‑Fi или кабл и покушај поново.</string>
+    <string name="pair_expired_sub">Ради безбедности кôд важи само пет минута.</string>
+    <string name="pair_received_sub">Провери податке и потврди.</string>
 </resources>

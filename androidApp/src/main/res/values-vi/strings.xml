@@ -699,4 +699,14 @@
     <string name="pair_send">Gửi đến TV</string>
     <string name="pair_sent">Máy chủ đã ở trong TV. Hãy xác nhận tại đó.</string>
     <string name="pair_send_failed">Không liên lạc được với TV. Cả hai thiết bị phải ở cùng một mạng và mã vẫn phải hiển thị trên màn hình.</string>
+    <!-- M889: the TV screens of the transfer, redesigned -->
+    <string name="pair_choice_sub">Chọn cách thiết lập kết nối</string>
+    <string name="pair_fastest">Nhanh nhất</string>
+    <string name="pair_keys_hint">◀ ▶ chọn · OK xác nhận · BACK quay lại</string>
+    <string name="pair_tv_sub">Không cần gõ bằng điều khiển — điện thoại gửi tất cả</string>
+    <string name="pair_valid_short">Mã còn hiệu lực %1$s</string>
+    <string name="pair_same_net">Điện thoại và TV phải ở cùng một mạng.</string>
+    <string name="pair_no_network_sub">Kết nối TV với Wi‑Fi hoặc cáp rồi thử lại.</string>
+    <string name="pair_expired_sub">Vì lý do an toàn, mã chỉ có hiệu lực trong năm phút.</string>
+    <string name="pair_received_sub">Kiểm tra thông tin và xác nhận.</string>
 </resources>

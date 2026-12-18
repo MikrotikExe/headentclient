@@ -699,4 +699,14 @@
     <string name="pair_send">Αποστολή στην τηλεόραση</string>
     <string name="pair_sent">Ο διακομιστής είναι στην τηλεόραση. Επιβεβαίωσέ τον εκεί.</string>
     <string name="pair_send_failed">Η τηλεόραση δεν ήταν προσβάσιμη. Και οι δύο συσκευές πρέπει να είναι στο ίδιο δίκτυο και ο κωδικός να είναι ακόμη στην οθόνη.</string>
+    <!-- M889: the TV screens of the transfer, redesigned -->
+    <string name="pair_choice_sub">Επιλέξτε πώς θα ρυθμίσετε τη σύνδεση</string>
+    <string name="pair_fastest">Ταχύτερο</string>
+    <string name="pair_keys_hint">◀ ▶ επιλογή · OK επιβεβαίωση · BACK πίσω</string>
+    <string name="pair_tv_sub">Χωρίς πληκτρολόγηση με το τηλεχειριστήριο — το τηλέφωνο στέλνει τα πάντα</string>
+    <string name="pair_valid_short">Ο κωδικός ισχύει για ακόμη %1$s</string>
+    <string name="pair_same_net">Το τηλέφωνο και η τηλεόραση πρέπει να είναι στο ίδιο δίκτυο.</string>
+    <string name="pair_no_network_sub">Συνδέστε την τηλεόραση σε Wi‑Fi ή καλώδιο και δοκιμάστε ξανά.</string>
+    <string name="pair_expired_sub">Για λόγους ασφαλείας ο κωδικός ισχύει μόνο πέντε λεπτά.</string>
+    <string name="pair_received_sub">Ελέγξτε τα στοιχεία και επιβεβαιώστε.</string>
 </resources>

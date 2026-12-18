@@ -699,4 +699,14 @@
     <string name="pair_send">Poslat do TV</string>
     <string name="pair_sent">Server je v TV. Potvrď ho tam.</string>
     <string name="pair_send_failed">TV se nepodařilo zastihnout. Obě zařízení musí být ve stejné síti a kód musí být stále na obrazovce.</string>
+    <!-- M889: the TV screens of the transfer, redesigned -->
+    <string name="pair_choice_sub">Vyber, jak chceš nastavit připojení</string>
+    <string name="pair_fastest">Nejrychlejší</string>
+    <string name="pair_keys_hint">◀ ▶ výběr · OK potvrdit · BACK zpět</string>
+    <string name="pair_tv_sub">Bez psaní ovladačem — vše pošle telefon</string>
+    <string name="pair_valid_short">Kód platí ještě %1$s</string>
+    <string name="pair_same_net">Telefon a TV musí být ve stejné síti.</string>
+    <string name="pair_no_network_sub">Připoj TV k Wi‑Fi nebo kabelu a zkus to znovu.</string>
+    <string name="pair_expired_sub">Kvůli bezpečnosti platí kód jen pět minut.</string>
+    <string name="pair_received_sub">Zkontroluj údaje a potvrď.</string>
 </resources>

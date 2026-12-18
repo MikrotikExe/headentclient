@@ -699,4 +699,14 @@
     <string name="pair_send">Envoyer à la TV</string>
     <string name="pair_sent">Le serveur est dans la TV. Confirmez-le là-bas.</string>
     <string name="pair_send_failed">Impossible de joindre la TV. Les deux appareils doivent être sur le même réseau et le code doit encore être à l\'écran.</string>
+    <!-- M889: the TV screens of the transfer, redesigned -->
+    <string name="pair_choice_sub">Choisissez comment configurer la connexion</string>
+    <string name="pair_fastest">Le plus rapide</string>
+    <string name="pair_keys_hint">◀ ▶ choisir · OK valider · BACK retour</string>
+    <string name="pair_tv_sub">Rien à saisir avec la télécommande — le téléphone envoie tout</string>
+    <string name="pair_valid_short">Code valable encore %1$s</string>
+    <string name="pair_same_net">Le téléphone et la TV doivent être sur le même réseau.</string>
+    <string name="pair_no_network_sub">Connectez la TV au Wi‑Fi ou par câble, puis réessayez.</string>
+    <string name="pair_expired_sub">Par sécurité, un code est valable cinq minutes seulement.</string>
+    <string name="pair_received_sub">Vérifiez les informations et confirmez.</string>
 </resources>

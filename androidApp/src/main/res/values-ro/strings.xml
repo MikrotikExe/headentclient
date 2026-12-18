@@ -699,4 +699,14 @@
     <string name="pair_send">Trimite la TV</string>
     <string name="pair_sent">Serverul este în TV. Confirmă-l acolo.</string>
     <string name="pair_send_failed">Televizorul nu a putut fi contactat. Ambele dispozitive trebuie să fie în aceeași rețea, iar codul trebuie să fie încă pe ecran.</string>
+    <!-- M889: the TV screens of the transfer, redesigned -->
+    <string name="pair_choice_sub">Alege cum configurezi conexiunea</string>
+    <string name="pair_fastest">Cel mai rapid</string>
+    <string name="pair_keys_hint">◀ ▶ alege · OK confirmă · BACK înapoi</string>
+    <string name="pair_tv_sub">Fără tastare cu telecomanda — telefonul trimite totul</string>
+    <string name="pair_valid_short">Cod valabil încă %1$s</string>
+    <string name="pair_same_net">Telefonul și televizorul trebuie să fie în aceeași rețea.</string>
+    <string name="pair_no_network_sub">Conectează televizorul la Wi‑Fi sau prin cablu și încearcă din nou.</string>
+    <string name="pair_expired_sub">Din motive de siguranță, codul este valabil doar cinci minute.</string>
+    <string name="pair_received_sub">Verifică datele și confirmă.</string>
 </resources>

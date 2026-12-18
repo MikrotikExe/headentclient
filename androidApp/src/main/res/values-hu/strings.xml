@@ -699,4 +699,14 @@
     <string name="pair_send">Küldés a tévére</string>
     <string name="pair_sent">A szerver a tévén van. Ott erősítsd meg.</string>
     <string name="pair_send_failed">A tévét nem sikerült elérni. Mindkét eszköznek ugyanazon a hálózaton kell lennie, és a kódnak még a képernyőn kell lennie.</string>
+    <!-- M889: the TV screens of the transfer, redesigned -->
+    <string name="pair_choice_sub">Válaszd ki, hogyan állítod be a kapcsolatot</string>
+    <string name="pair_fastest">Leggyorsabb</string>
+    <string name="pair_keys_hint">◀ ▶ választás · OK megerősítés · BACK vissza</string>
+    <string name="pair_tv_sub">Nem kell a távirányítóval gépelni — mindent a telefon küld</string>
+    <string name="pair_valid_short">A kód még %1$s érvényes</string>
+    <string name="pair_same_net">A telefonnak és a TV-nek ugyanazon a hálózaton kell lennie.</string>
+    <string name="pair_no_network_sub">Csatlakoztasd a TV-t Wi‑Fi-hez vagy kábelhez, majd próbáld újra.</string>
+    <string name="pair_expired_sub">Biztonsági okokból a kód csak öt percig érvényes.</string>
+    <string name="pair_received_sub">Ellenőrizd az adatokat, és erősítsd meg.</string>
 </resources>

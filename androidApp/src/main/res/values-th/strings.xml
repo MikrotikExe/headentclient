@@ -699,4 +699,14 @@
     <string name="pair_send">ส่งไปยังทีวี</string>
     <string name="pair_sent">เซิร์ฟเวอร์อยู่ในทีวีแล้ว โปรดยืนยันที่นั่น</string>
     <string name="pair_send_failed">ติดต่อทีวีไม่ได้ อุปกรณ์ทั้งสองต้องอยู่ในเครือข่ายเดียวกัน และโค้ดต้องยังแสดงอยู่บนหน้าจอ</string>
+    <!-- M889: the TV screens of the transfer, redesigned -->
+    <string name="pair_choice_sub">เลือกวิธีตั้งค่าการเชื่อมต่อ</string>
+    <string name="pair_fastest">เร็วที่สุด</string>
+    <string name="pair_keys_hint">◀ ▶ เลือก · OK ยืนยัน · BACK ย้อนกลับ</string>
+    <string name="pair_tv_sub">ไม่ต้องพิมพ์ด้วยรีโมต — โทรศัพท์ส่งให้ทั้งหมด</string>
+    <string name="pair_valid_short">รหัสใช้ได้อีก %1$s</string>
+    <string name="pair_same_net">โทรศัพท์และทีวีต้องอยู่ในเครือข่ายเดียวกัน</string>
+    <string name="pair_no_network_sub">เชื่อมต่อทีวีกับ Wi‑Fi หรือสายแลนแล้วลองอีกครั้ง</string>
+    <string name="pair_expired_sub">เพื่อความปลอดภัย รหัสใช้ได้เพียงห้านาที</string>
+    <string name="pair_received_sub">ตรวจสอบข้อมูลแล้วยืนยัน</string>
 </resources>

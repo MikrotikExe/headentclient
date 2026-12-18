@@ -699,4 +699,14 @@
     <string name="pair_send">Изпрати към телевизора</string>
     <string name="pair_sent">Сървърът е в телевизора. Потвърди го там.</string>
     <string name="pair_send_failed">Телевизорът не беше достигнат. Двете устройства трябва да са в една и съща мрежа, а кодът още да е на екрана.</string>
+    <!-- M889: the TV screens of the transfer, redesigned -->
+    <string name="pair_choice_sub">Избери как да настроиш връзката</string>
+    <string name="pair_fastest">Най-бързо</string>
+    <string name="pair_keys_hint">◀ ▶ избор · OK потвърди · BACK назад</string>
+    <string name="pair_tv_sub">Без писане с дистанционното — телефонът изпраща всичко</string>
+    <string name="pair_valid_short">Кодът важи още %1$s</string>
+    <string name="pair_same_net">Телефонът и телевизорът трябва да са в една и съща мрежа.</string>
+    <string name="pair_no_network_sub">Свържи телевизора с Wi‑Fi или кабел и опитай отново.</string>
+    <string name="pair_expired_sub">От съображения за сигурност кодът важи само пет минути.</string>
+    <string name="pair_received_sub">Провери данните и потвърди.</string>
 </resources>

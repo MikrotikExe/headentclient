@@ -699,4 +699,14 @@
     <string name="pair_send">Naar tv sturen</string>
     <string name="pair_sent">De server staat in de tv. Bevestig hem daar.</string>
     <string name="pair_send_failed">De tv was niet bereikbaar. Beide apparaten moeten op hetzelfde netwerk zitten en de code moet nog op het scherm staan.</string>
+    <!-- M889: the TV screens of the transfer, redesigned -->
+    <string name="pair_choice_sub">Kies hoe je de verbinding instelt</string>
+    <string name="pair_fastest">Snelst</string>
+    <string name="pair_keys_hint">◀ ▶ kiezen · OK bevestigen · BACK terug</string>
+    <string name="pair_tv_sub">Niet typen met de afstandsbediening — de telefoon stuurt alles</string>
+    <string name="pair_valid_short">Code nog %1$s geldig</string>
+    <string name="pair_same_net">De telefoon en de tv moeten op hetzelfde netwerk zitten.</string>
+    <string name="pair_no_network_sub">Verbind de tv met wifi of een kabel en probeer het opnieuw.</string>
+    <string name="pair_expired_sub">Voor de veiligheid is een code maar vijf minuten geldig.</string>
+    <string name="pair_received_sub">Controleer de gegevens en bevestig.</string>
 </resources>

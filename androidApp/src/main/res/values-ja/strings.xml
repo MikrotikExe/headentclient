@@ -699,4 +699,14 @@
     <string name="pair_send">テレビに送信</string>
     <string name="pair_sent">サーバーはテレビに届きました。テレビ側で確認してください。</string>
     <string name="pair_send_failed">テレビに接続できませんでした。両方の端末が同じネットワークにあり、コードが画面に表示されたままである必要があります。</string>
+    <!-- M889: the TV screens of the transfer, redesigned -->
+    <string name="pair_choice_sub">接続の設定方法を選んでください</string>
+    <string name="pair_fastest">最速</string>
+    <string name="pair_keys_hint">◀ ▶ 選択 · OK 決定 · BACK 戻る</string>
+    <string name="pair_tv_sub">リモコンでの入力は不要 — スマートフォンがすべて送信します</string>
+    <string name="pair_valid_short">コードの有効期限：あと %1$s</string>
+    <string name="pair_same_net">スマートフォンとテレビは同じネットワークに接続してください。</string>
+    <string name="pair_no_network_sub">テレビを Wi‑Fi またはケーブルに接続して、もう一度お試しください。</string>
+    <string name="pair_expired_sub">安全のため、コードの有効期間は5分間です。</string>
+    <string name="pair_received_sub">内容を確認して確定してください。</string>
 </resources>

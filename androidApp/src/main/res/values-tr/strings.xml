@@ -699,4 +699,14 @@
     <string name="pair_send">TV\'ye gönder</string>
     <string name="pair_sent">Sunucu TV\'de. Orada onayla.</string>
     <string name="pair_send_failed">TV\'ye ulaşılamadı. İki cihaz da aynı ağda olmalı ve kod hâlâ ekranda olmalı.</string>
+    <!-- M889: the TV screens of the transfer, redesigned -->
+    <string name="pair_choice_sub">Bağlantıyı nasıl kuracağını seç</string>
+    <string name="pair_fastest">En hızlısı</string>
+    <string name="pair_keys_hint">◀ ▶ seç · OK onayla · BACK geri</string>
+    <string name="pair_tv_sub">Kumandayla yazmak yok — her şeyi telefon gönderir</string>
+    <string name="pair_valid_short">Kod %1$s daha geçerli</string>
+    <string name="pair_same_net">Telefon ve TV aynı ağda olmalıdır.</string>
+    <string name="pair_no_network_sub">TV’yi Wi‑Fi veya kabloya bağla ve tekrar dene.</string>
+    <string name="pair_expired_sub">Güvenlik nedeniyle kod yalnızca beş dakika geçerlidir.</string>
+    <string name="pair_received_sub">Bilgileri kontrol et ve onayla.</string>
 </resources>

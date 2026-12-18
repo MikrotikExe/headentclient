@@ -699,4 +699,14 @@
     <string name="pair_send">إرسال إلى التلفاز</string>
     <string name="pair_sent">الخادم أصبح في التلفاز. أكّده هناك.</string>
     <string name="pair_send_failed">تعذّر الوصول إلى التلفاز. يجب أن يكون الجهازان على الشبكة نفسها وأن يبقى الرمز على الشاشة.</string>
+    <!-- M889: the TV screens of the transfer, redesigned -->
+    <string name="pair_choice_sub">اختر طريقة إعداد الاتصال</string>
+    <string name="pair_fastest">الأسرع</string>
+    <string name="pair_keys_hint">◀ ▶ اختيار · OK تأكيد · BACK رجوع</string>
+    <string name="pair_tv_sub">بدون كتابة بجهاز التحكم — الهاتف يرسل كل شيء</string>
+    <string name="pair_valid_short">الرمز صالح لمدة %1$s</string>
+    <string name="pair_same_net">يجب أن يكون الهاتف والتلفزيون على الشبكة نفسها.</string>
+    <string name="pair_no_network_sub">صِل التلفزيون بشبكة Wi‑Fi أو بكابل ثم حاول مجددًا.</string>
+    <string name="pair_expired_sub">لأسباب أمنية يكون الرمز صالحًا لخمس دقائق فقط.</string>
+    <string name="pair_received_sub">تحقق من البيانات ثم أكّد.</string>
 </resources>

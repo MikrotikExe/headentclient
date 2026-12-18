@@ -699,4 +699,14 @@
     <string name="pair_send">Pošlji na TV</string>
     <string name="pair_sent">Strežnik je na TV-ju. Potrdi ga tam.</string>
     <string name="pair_send_failed">TV-ja ni bilo mogoče doseči. Obe napravi morata biti v istem omrežju in koda mora biti še na zaslonu.</string>
+    <!-- M889: the TV screens of the transfer, redesigned -->
+    <string name="pair_choice_sub">Izberi, kako želiš nastaviti povezavo</string>
+    <string name="pair_fastest">Najhitreje</string>
+    <string name="pair_keys_hint">◀ ▶ izbira · OK potrdi · BACK nazaj</string>
+    <string name="pair_tv_sub">Brez tipkanja z daljincem — vse pošlje telefon</string>
+    <string name="pair_valid_short">Koda velja še %1$s</string>
+    <string name="pair_same_net">Telefon in TV morata biti v istem omrežju.</string>
+    <string name="pair_no_network_sub">Poveži TV z Wi‑Fi ali kablom in poskusi znova.</string>
+    <string name="pair_expired_sub">Zaradi varnosti koda velja le pet minut.</string>
+    <string name="pair_received_sub">Preveri podatke in potrdi.</string>
 </resources>

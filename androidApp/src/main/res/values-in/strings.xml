@@ -699,4 +699,14 @@
     <string name="pair_send">Kirim ke TV</string>
     <string name="pair_sent">Server sudah ada di TV. Konfirmasi di sana.</string>
     <string name="pair_send_failed">TV tidak dapat dijangkau. Kedua perangkat harus berada di jaringan yang sama dan kode harus masih tampil di layar.</string>
+    <!-- M889: the TV screens of the transfer, redesigned -->
+    <string name="pair_choice_sub">Pilih cara menyiapkan koneksi</string>
+    <string name="pair_fastest">Tercepat</string>
+    <string name="pair_keys_hint">◀ ▶ pilih · OK konfirmasi · BACK kembali</string>
+    <string name="pair_tv_sub">Tanpa mengetik dengan remote — ponsel mengirim semuanya</string>
+    <string name="pair_valid_short">Kode berlaku %1$s lagi</string>
+    <string name="pair_same_net">Ponsel dan TV harus berada di jaringan yang sama.</string>
+    <string name="pair_no_network_sub">Hubungkan TV ke Wi‑Fi atau kabel, lalu coba lagi.</string>
+    <string name="pair_expired_sub">Demi keamanan, kode hanya berlaku lima menit.</string>
+    <string name="pair_received_sub">Periksa datanya lalu konfirmasi.</string>
 </resources>

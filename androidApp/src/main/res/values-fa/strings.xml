@@ -699,4 +699,14 @@
     <string name="pair_send">فرستادن به تلویزیون</string>
     <string name="pair_sent">سرور در تلویزیون است. همان‌جا تأییدش کنید.</string>
     <string name="pair_send_failed">دسترسی به تلویزیون ممکن نشد. هر دو دستگاه باید در یک شبکه باشند و کد هنوز روی صفحه باشد.</string>
+    <!-- M889: the TV screens of the transfer, redesigned -->
+    <string name="pair_choice_sub">روش تنظیم اتصال را انتخاب کنید</string>
+    <string name="pair_fastest">سریع‌ترین</string>
+    <string name="pair_keys_hint">◀ ▶ انتخاب · OK تأیید · BACK بازگشت</string>
+    <string name="pair_tv_sub">بدون تایپ با کنترل — تلفن همه چیز را می‌فرستد</string>
+    <string name="pair_valid_short">کد تا %1$s دیگر معتبر است</string>
+    <string name="pair_same_net">تلفن و تلویزیون باید در یک شبکه باشند.</string>
+    <string name="pair_no_network_sub">تلویزیون را به Wi‑Fi یا کابل وصل کنید و دوباره امتحان کنید.</string>
+    <string name="pair_expired_sub">برای امنیت، کد فقط پنج دقیقه معتبر است.</string>
+    <string name="pair_received_sub">اطلاعات را بررسی و تأیید کنید.</string>
 </resources>

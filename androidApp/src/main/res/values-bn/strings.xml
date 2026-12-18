@@ -699,4 +699,14 @@
     <string name="pair_send">টিভিতে পাঠান</string>
     <string name="pair_sent">সার্ভার টিভিতে আছে। সেখানে নিশ্চিত করুন।</string>
     <string name="pair_send_failed">টিভিতে পৌঁছানো যায়নি। দুটি ডিভাইসই একই নেটওয়ার্কে থাকতে হবে এবং কোডটি এখনও স্ক্রিনে থাকতে হবে।</string>
+    <!-- M889: the TV screens of the transfer, redesigned -->
+    <string name="pair_choice_sub">সংযোগ কীভাবে সেট করবেন তা বেছে নিন</string>
+    <string name="pair_fastest">সবচেয়ে দ্রুত</string>
+    <string name="pair_keys_hint">◀ ▶ বাছাই · OK নিশ্চিত · BACK ফিরে যান</string>
+    <string name="pair_tv_sub">রিমোট দিয়ে টাইপ করতে হবে না — ফোন সবকিছু পাঠায়</string>
+    <string name="pair_valid_short">কোড আরও %1$s বৈধ</string>
+    <string name="pair_same_net">ফোন ও টিভি একই নেটওয়ার্কে থাকতে হবে।</string>
+    <string name="pair_no_network_sub">টিভিকে Wi‑Fi বা কেবলে যুক্ত করে আবার চেষ্টা করুন।</string>
+    <string name="pair_expired_sub">নিরাপত্তার জন্য কোড মাত্র পাঁচ মিনিট বৈধ থাকে।</string>
+    <string name="pair_received_sub">তথ্য দেখে নিশ্চিত করুন।</string>
 </resources>
