@@ -61,7 +61,12 @@ class RadioPlayerService : Service() {
     private var artwork: android.graphics.Bitmap? = null
     private var artworkFor: String? = null          // the uuid of the station the artwork is for
     private val epgHandler = android.os.Handler(android.os.Looper.getMainLooper())
-    private val epgExpired = Runnable { updateNotification(player?.isPlaying == true) }
+    private val epgExpired = Runnable { updateNotification(player?.isPlaying == true); refreshEpg() }
+    // M886: the programme in the bar and in the notification is the snapshot taken when the station
+    // was started — once it ended the line stayed empty until the station was started again.
+    private var epgJob: kotlinx.coroutines.Job? = null
+    private var epgAskedAt = 0L
+    private var epgRetries = 0
     // MXC4: a paused station lets go of its stream after PAUSE_DROP_MS — libVLC keeps the HTTP socket
     // of a paused stream open and Tvheadend counts it against the account's connection limit (the
     // box in standby held the only slot). Play starts the station afresh at live.
@@ -107,6 +112,7 @@ class RadioPlayerService : Service() {
         forceHttp = viaHttp || (refusalRetry && forceHttp)   // M885: a retry of an HTTP start stays on HTTP
         startSentAt = 0L; gotPlaying = false; retryingFor = null   // MXC3
         if (!refusalRetry) refusalRetried = false
+        if (curUuid != uuid) { epgAskedAt = 0L; epgRetries = 0; epgJob?.cancel() }   // M886
         curUrl = url; curUuid = uuid; streamDropped = false   // MXC4
         dropHandler.removeCallbacks(pauseDrop)
         createChannel()
@@ -148,6 +154,7 @@ class RadioPlayerService : Service() {
                         RadioCenter.playing.value = true
                         acquireLocks()   // M623
                         updateNotification(playing = true)
+                        if (currentEpgLine().isBlank()) refreshEpg()   // M886
                     }
                     MediaPlayer.Event.Paused -> {
                         RadioCenter.playing.value = false
@@ -547,6 +554,52 @@ class RadioPlayerService : Service() {
         if (title.isBlank()) return ""
         if (stop > 0 && System.currentTimeMillis() / 1000 >= stop) return ""
         return title
+    }
+
+    /**
+     * M886: asks the server what runs on the station now and puts it into the bar, the notification
+     * and the station list of the bar. Called when the shown programme has ended or the station was
+     * started without one; at most once a minute. On an account with a connection limit in HTSP mode
+     * it asks only when the station itself plays over HTSP (the question then shares that connection).
+     */
+    private fun refreshEpg() {
+        val server = curServer ?: return
+        val uuid = curUuid
+        if (uuid.isBlank() || player == null) return
+        val t = android.os.SystemClock.elapsedRealtime()
+        if (epgAskedAt != 0L && t - epgAskedAt < 60_000L) return
+        epgAskedAt = t
+        if (server.connectionMode == "htsp" && htspFeeder == null &&
+            sk.tvhclient.shared.htsp.HtspSessions.knownLimited(server.id)) return
+        epgJob?.cancel()
+        epgJob = scope.launch {
+            val events = withContext(Dispatchers.IO) {
+                runCatching {
+                    kotlinx.coroutines.withTimeoutOrNull(15_000L) {
+                        val api = Tvh.apiFor(server)
+                        try { Tvh.fetchEpgForChannel(server, api, uuid) } finally { api.close() }
+                    }
+                }.getOrNull()
+            }
+            if (curUuid != uuid || player == null) return@launch
+            val nowSec = System.currentTimeMillis() / 1000L
+            val ev = events?.firstOrNull { it.title.isNotBlank() && it.start <= nowSec && it.stop > nowSec }
+            if (ev == null) {
+                // nothing runs right now (a gap in the guide, the server did not answer): a few more tries
+                if (epgRetries++ < 3) epgHandler.postDelayed(epgExpired, 90_000L)
+                return@launch
+            }
+            epgRetries = 0
+            curEpg = ev.title
+            RadioCenter.nowTitle.value = ev.title
+            RadioCenter.nowStart.value = ev.start
+            RadioCenter.nowStop.value = ev.stop
+            RadioCenter.stations = RadioCenter.stations.map {
+                if (it.uuid == uuid) it.copy(nowTitle = ev.title, nowStart = ev.start, nowStop = ev.stop) else it
+            }
+            updateSessionMetadata()
+            updateNotification(player?.isPlaying == true)
+        }
     }
 
     // ---- M625: MediaSession ----

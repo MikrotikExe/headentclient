@@ -63,7 +63,7 @@ android {
         if (universalRequested && !buildingBundle) {
             ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
         }
-        versionCode = 62
+        versionCode = 63
         versionName = "1.0.9"
         buildConfigField(
             "String",

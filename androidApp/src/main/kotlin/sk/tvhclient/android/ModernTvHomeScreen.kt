@@ -311,7 +311,15 @@ fun ModernTvHomeScreen(
                     // still loading / no server: logo + name, the navigation below works
                     Text("Headent Client", color = fg, fontSize = 30.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(6.dp))
-                    Text(dateStr, color = fgDim, fontSize = 15.sp)
+                    // M886: a failed load (a refused sign-in, the server down) left the home screen
+                    // empty with no word about it
+                    val loadErr = (chState as? ChannelsState.Error)?.message
+                    if (loadErr != null) {
+                        Text(stringResource(R.string.error_connection_title), color = cs.error, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                        if (loadErr.isNotBlank()) Text(loadErr, color = fgDim, fontSize = 14.sp, maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    } else {
+                        Text(dateStr, color = fgDim, fontSize = 15.sp)
+                    }
                 }
             }
         }

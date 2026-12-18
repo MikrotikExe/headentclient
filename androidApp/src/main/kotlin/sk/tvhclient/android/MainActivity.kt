@@ -559,6 +559,11 @@ private fun TvHomeHost() {
                     playUuid(target, LivePlaylist.channels.firstOrNull { it.uuid == target }?.name ?: "", listFirst = listFirst)
                 }
             } else if (st is ChannelsState.Error || st is ChannelsState.NoServer) {
+                // M886: the tile did nothing at all when the channels could not be loaded (a refused
+                // sign-in, the server down) — say why
+                if (st is ChannelsState.Error) Toast.makeText(
+                    ctx, ctx.getString(R.string.error_connection_title) + ": " + st.message, Toast.LENGTH_LONG
+                ).show()
                 resetPlay()   // M814
             }
         }
@@ -631,6 +636,10 @@ private fun TvHomeHost() {
                     playUuid(target, LivePlaylist.channels.firstOrNull { it.uuid == target }?.name ?: "", "radio", listFirst = listFirstR)
                 }
             } else if (st is RadioState.Error || st is RadioState.NoServer) {
+                if (st is RadioState.Error) Toast.makeText(   // M886
+                    ctx, ctx.getString(R.string.error_connection_title) +
+                        (if (st.message.isNotBlank()) ": " + st.message else ""), Toast.LENGTH_LONG
+                ).show()
                 resetPlay()   // M814
             }
         }
@@ -1483,6 +1492,9 @@ fun ServerList(vm: ServersViewModel, resetSignal: Int = 0) {
                         // M393: a TV-only category is left out on a phone
                         if (!cat.tvOnly || isTvSettings) androidx.compose.runtime.key(cat.key) {
                             SettingsNavItem(cat.icon, stringResource(cat.titleRes), effective == cat.key, catFocus[cat.key],
+                                // M886: RIGHT landed on the nearest control of the content — in Servers
+                                // that was "Delete" of the active server
+                                rightTo = sectionFocus,
                                 subtitle = stringResource(cat.subtitleRes),
                                 badge = catBadge(cat.key),
                                 chipBgL = cat.chipBgL, chipFgL = cat.chipFgL, chipBgD = cat.chipBgD, chipFgD = cat.chipFgD
@@ -1585,6 +1597,8 @@ private fun SettingsNavItem(
     label: String,
     selected: Boolean,
     focusRequester: androidx.compose.ui.focus.FocusRequester?,
+    /** M886: where RIGHT (towards the content) goes — its first control, not whatever lies nearest. */
+    rightTo: androidx.compose.ui.focus.FocusRequester? = null,
     subtitle: String? = null,
     badge: String? = null,
     chipBgL: Long = 0xFFE0F2EF, chipFgL: Long = 0xFF0F8A63,
@@ -1611,6 +1625,7 @@ private fun SettingsNavItem(
                 )
                 .dpadFocusable(RoundedCornerShape(14.dp))
                 .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
+                .then(if (rightTo != null) Modifier.focusProperties { end = rightTo } else Modifier)
                 .clickable { onClick() }
                 .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -1673,6 +1688,7 @@ private fun SettingsNavItem(
             )
             .dpadFocusable()
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
+                .then(if (rightTo != null) Modifier.focusProperties { end = rightTo } else Modifier)
             .clickable { onClick() }
             .padding(horizontal = 14.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically
