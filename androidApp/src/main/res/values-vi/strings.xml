@@ -667,4 +667,11 @@
     <string name="player_clock_title">Đồng hồ khi đang xem</string>
     <string name="player_clock_note">Hiển thị giờ hiện tại ở góc trên bên phải của hình. Ẩn đi khi danh sách kênh hoặc bảng điều khiển đang mở.</string>
     <string name="player_clock_short">Đồng hồ</string>
+    <!-- M887: search of the programme guide -->
+    <string name="epg_search">Tìm trong lịch phát sóng</string>
+    <string name="epg_search_hint">Tên chương trình</string>
+    <string name="epg_search_title_only">Tên</string>
+    <string name="epg_search_fulltext">Cả trong mô tả</string>
+    <string name="epg_search_min">Nhập ít nhất 3 ký tự</string>
+    <string name="epg_search_empty_note">Tìm trong lịch phát sóng từ bây giờ trở đi, xa đến mức máy chủ có.</string>
 </resources>

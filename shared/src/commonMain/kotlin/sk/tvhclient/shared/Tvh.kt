@@ -221,6 +221,19 @@ object Tvh {
     private val bgScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
     @kotlin.concurrent.Volatile private var htspWake = 0L
 
+    /**
+     * M887: search the programme guide on the server — the title, with [fulltext] the description
+     * as well. Empty when the text is too short (EpgSearch.MIN_CHARS).
+     */
+    suspend fun searchEpg(server: TvhServer, api: TvhApi, query: String, fulltext: Boolean): List<sk.tvhclient.shared.model.EpgEvent> {
+        if (!sk.tvhclient.shared.epg.EpgSearch.usable(query)) return emptyList()
+        val pattern = sk.tvhclient.shared.epg.EpgSearch.pattern(query)
+        val limit = sk.tvhclient.shared.epg.EpgSearch.MAX_RESULTS
+        return if (server.connectionMode == "htsp") {
+            sk.tvhclient.shared.htsp.HtspData.epgSearch(server, pattern, fulltext, currentTimeSeconds(), limit)
+        } else api.epgSearch(pattern, fulltext, limit)
+    }
+
     /** EPG for a channel (daily guide): HTSP getEvents (fast) or HTTP. */
     suspend fun fetchEpgForChannel(server: TvhServer, api: TvhApi, channelUuid: String): List<sk.tvhclient.shared.model.EpgEvent> {
         val now = currentTimeSeconds()

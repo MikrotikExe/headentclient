@@ -422,6 +422,21 @@ class TvhApi(
         return out
     }
 
+    /**
+     * M887: programmes whose title matches [pattern] (a regular expression, see EpgSearch) — with
+     * [fulltext] also the subtitle, the summary and the description. The grid holds what runs now
+     * and what is ahead; sorted by start, at most [limit].
+     */
+    suspend fun epgSearch(pattern: String, fulltext: Boolean, limit: Int): List<EpgEvent> =
+        gridPage(EpgEvent.serializer(), "api/epg/events/grid", epgArgs(
+            "title" to pattern,
+            "fulltext" to (if (fulltext) "1" else "0"),
+            "start" to "0",
+            "limit" to limit.toString(),
+            "sort" to "start",
+            "dir" to "ASC"
+        )).items
+
     /** M720: the given events by id (api/epg/events/load) — the comet feed loads what changed. */
     suspend fun epgLoad(ids: Collection<Long>): List<EpgEvent> {
         if (ids.isEmpty()) return emptyList()

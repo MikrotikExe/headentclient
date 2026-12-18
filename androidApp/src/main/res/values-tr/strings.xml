@@ -667,4 +667,11 @@
     <string name="player_clock_title">İzlerken saat</string>
     <string name="player_clock_note">Görüntünün sağ üst köşesinde geçerli saati gösterir. Kanal listesi veya kontroller açıkken gizlenir.</string>
     <string name="player_clock_short">Saat</string>
+    <!-- M887: search of the programme guide -->
+    <string name="epg_search">Yayın akışında ara</string>
+    <string name="epg_search_hint">Program adı</string>
+    <string name="epg_search_title_only">Ad</string>
+    <string name="epg_search_fulltext">Açıklamada da</string>
+    <string name="epg_search_min">En az 3 karakter yaz</string>
+    <string name="epg_search_empty_note">Arama, yayın akışında şu andan itibaren, sunucuda bulunduğu kadar ileriye doğru yapılır.</string>
 </resources>

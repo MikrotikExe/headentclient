@@ -667,4 +667,11 @@
     <string name="player_clock_title">นาฬิการะหว่างรับชม</string>
     <string name="player_clock_note">แสดงเวลาปัจจุบันที่มุมขวาบนของภาพ และจะซ่อนเมื่อเปิดรายการช่องหรือแผงควบคุม</string>
     <string name="player_clock_short">นาฬิกา</string>
+    <!-- M887: search of the programme guide -->
+    <string name="epg_search">ค้นหาในผังรายการ</string>
+    <string name="epg_search_hint">ชื่อรายการ</string>
+    <string name="epg_search_title_only">ชื่อ</string>
+    <string name="epg_search_fulltext">ในคำอธิบายด้วย</string>
+    <string name="epg_search_min">พิมพ์อย่างน้อย 3 ตัวอักษร</string>
+    <string name="epg_search_empty_note">ค้นหาในผังรายการตั้งแต่ตอนนี้เป็นต้นไป เท่าที่เซิร์ฟเวอร์มีข้อมูล</string>
 </resources>

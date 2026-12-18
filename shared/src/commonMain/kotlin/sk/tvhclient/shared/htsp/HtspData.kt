@@ -143,6 +143,25 @@ object HtspData {
         return listOfMaps(s.request("epgQuery", args)["events"])
     }
 
+    /**
+     * M887: the guide search over HTSP (`epgQuery` with the text as a regular expression, see
+     * EpgSearch). The server returns every match at once, so the list is cut here: what has not
+     * ended yet, by start, at most [limit].
+     */
+    suspend fun epgSearch(server: TvhServer, pattern: String, fulltext: Boolean, nowSec: Long, limit: Int): List<EpgEvent> {
+        val s = HtspSessions.get(server)
+        val args = HashMap<String, Any?>()
+        args["query"] = pattern
+        if (fulltext) args["fulltext"] = 1L
+        args["full"] = 1L
+        s.epgLanguage.takeIf { it.isNotBlank() }?.let { args["language"] = it }
+        return listOfMaps(s.request("epgQuery", args)["events"])
+            .mapNotNull { mapEvent(it) }
+            .filter { it.stop > nowSec && it.title.isNotBlank() }
+            .sortedBy { it.start }
+            .take(limit)
+    }
+
     /** M471: rights from the last HTSP connection (accessUpdate), translated into
      *  the common shape for the UI. */
 

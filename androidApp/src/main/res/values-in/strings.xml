@@ -667,4 +667,11 @@
     <string name="player_clock_title">Jam saat menonton</string>
     <string name="player_clock_note">Menampilkan waktu saat ini di sudut kanan atas gambar. Jam disembunyikan selama daftar saluran atau kontrol terbuka.</string>
     <string name="player_clock_short">Jam</string>
+    <!-- M887: search of the programme guide -->
+    <string name="epg_search">Cari di panduan acara</string>
+    <string name="epg_search_hint">Judul acara</string>
+    <string name="epg_search_title_only">Judul</string>
+    <string name="epg_search_fulltext">Juga di deskripsi</string>
+    <string name="epg_search_min">Ketik minimal 3 karakter</string>
+    <string name="epg_search_empty_note">Pencarian dilakukan di panduan mulai sekarang ke depan, sejauh yang dimiliki server.</string>
 </resources>

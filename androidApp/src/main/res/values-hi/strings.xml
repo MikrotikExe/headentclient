@@ -667,4 +667,11 @@
     <string name="player_clock_title">देखते समय घड़ी</string>
     <string name="player_clock_note">तस्वीर के ऊपरी दाएँ कोने में वर्तमान समय दिखाती है। चैनल सूची या कंट्रोल खुले होने पर छिप जाती है।</string>
     <string name="player_clock_short">घड़ी</string>
+    <!-- M887: search of the programme guide -->
+    <string name="epg_search">प्रोग्राम गाइड में खोजें</string>
+    <string name="epg_search_hint">कार्यक्रम का शीर्षक</string>
+    <string name="epg_search_title_only">शीर्षक</string>
+    <string name="epg_search_fulltext">विवरण में भी</string>
+    <string name="epg_search_min">कम से कम 3 अक्षर लिखें</string>
+    <string name="epg_search_empty_note">खोज गाइड में अभी से आगे की जाती है, जहाँ तक सर्वर के पास वह उपलब्ध है।</string>
 </resources>

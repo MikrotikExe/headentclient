@@ -667,4 +667,11 @@
     <string name="player_clock_title">Klok tijdens het kijken</string>
     <string name="player_clock_note">Toont de huidige tijd rechtsboven in het beeld. De klok verdwijnt zolang de zenderlijst of de bediening open is.</string>
     <string name="player_clock_short">Klok</string>
+    <!-- M887: search of the programme guide -->
+    <string name="epg_search">Zoeken in de gids</string>
+    <string name="epg_search_hint">Programmatitel</string>
+    <string name="epg_search_title_only">Titel</string>
+    <string name="epg_search_fulltext">Ook in de beschrijving</string>
+    <string name="epg_search_min">Typ minstens 3 tekens</string>
+    <string name="epg_search_empty_note">Er wordt in de gids gezocht vanaf nu, zo ver als de server die heeft.</string>
 </resources>

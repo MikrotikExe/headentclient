@@ -667,4 +667,11 @@
     <string name="player_clock_title">시청 중 시계</string>
     <string name="player_clock_note">화면 오른쪽 위에 현재 시각을 표시합니다. 채널 목록이나 컨트롤이 열려 있는 동안에는 숨겨집니다.</string>
     <string name="player_clock_short">시계</string>
+    <!-- M887: search of the programme guide -->
+    <string name="epg_search">편성표 검색</string>
+    <string name="epg_search_hint">프로그램 제목</string>
+    <string name="epg_search_title_only">제목</string>
+    <string name="epg_search_fulltext">설명도 검색</string>
+    <string name="epg_search_min">3자 이상 입력하세요</string>
+    <string name="epg_search_empty_note">지금부터 서버에 있는 범위까지 편성표를 검색합니다.</string>
 </resources>

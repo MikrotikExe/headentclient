@@ -667,4 +667,11 @@
     <string name="player_clock_title">Сат током гледања</string>
     <string name="player_clock_note">Приказује тренутно време у горњем десном углу слике. Сакрива се док су отворени листа канала или контроле.</string>
     <string name="player_clock_short">Сат</string>
+    <!-- M887: search of the programme guide -->
+    <string name="epg_search">Претражи програм</string>
+    <string name="epg_search_hint">Назив емисије</string>
+    <string name="epg_search_title_only">Назив</string>
+    <string name="epg_search_fulltext">И у опису</string>
+    <string name="epg_search_min">Унеси најмање 3 знака</string>
+    <string name="epg_search_empty_note">Претражује се програм од сада па надаље, онолико колико га сервер има.</string>
 </resources>

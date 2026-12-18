@@ -667,4 +667,11 @@
     <string name="player_clock_title">Часы во время просмотра</string>
     <string name="player_clock_note">Показывает текущее время в правом верхнем углу изображения. Скрываются, пока открыты список каналов или элементы управления.</string>
     <string name="player_clock_short">Часы</string>
+    <!-- M887: search of the programme guide -->
+    <string name="epg_search">Поиск в программе</string>
+    <string name="epg_search_hint">Название передачи</string>
+    <string name="epg_search_title_only">Название</string>
+    <string name="epg_search_fulltext">Также в описании</string>
+    <string name="epg_search_min">Введите не менее 3 символов</string>
+    <string name="epg_search_empty_note">Поиск идёт по программе от текущего момента и далее, насколько она есть на сервере.</string>
 </resources>

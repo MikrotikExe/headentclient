@@ -667,4 +667,11 @@
     <string name="player_clock_title">Horloge pendant le visionnage</string>
     <string name="player_clock_note">Affiche l\'heure en haut à droite de l\'image. Elle se masque quand la liste des chaînes ou les commandes sont ouvertes.</string>
     <string name="player_clock_short">Horloge</string>
+    <!-- M887: search of the programme guide -->
+    <string name="epg_search">Rechercher dans le guide</string>
+    <string name="epg_search_hint">Titre de l\'émission</string>
+    <string name="epg_search_title_only">Titre</string>
+    <string name="epg_search_fulltext">Aussi dans la description</string>
+    <string name="epg_search_min">Saisissez au moins 3 caractères</string>
+    <string name="epg_search_empty_note">La recherche porte sur le guide à partir de maintenant, aussi loin que le serveur le possède.</string>
 </resources>

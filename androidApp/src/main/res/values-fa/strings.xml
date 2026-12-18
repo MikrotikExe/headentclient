@@ -667,4 +667,11 @@
     <string name="player_clock_title">ساعت هنگام تماشا</string>
     <string name="player_clock_note">زمان فعلی را در گوشه بالا سمت راست تصویر نشان می‌دهد. هنگام باز بودن فهرست کانال‌ها یا کنترل‌ها پنهان می‌شود.</string>
     <string name="player_clock_short">ساعت</string>
+    <!-- M887: search of the programme guide -->
+    <string name="epg_search">جستجو در راهنمای برنامه‌ها</string>
+    <string name="epg_search_hint">عنوان برنامه</string>
+    <string name="epg_search_title_only">عنوان</string>
+    <string name="epg_search_fulltext">در توضیحات هم</string>
+    <string name="epg_search_min">دست‌کم ۳ نویسه بنویسید</string>
+    <string name="epg_search_empty_note">جستجو در راهنما از همین حالا به بعد انجام می‌شود، تا جایی که سرور آن را دارد.</string>
 </resources>

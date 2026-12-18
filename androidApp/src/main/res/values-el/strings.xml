@@ -667,4 +667,11 @@
     <string name="player_clock_title">Ρολόι κατά την προβολή</string>
     <string name="player_clock_note">Εμφανίζει την τρέχουσα ώρα στην πάνω δεξιά γωνία της εικόνας. Κρύβεται όσο είναι ανοιχτή η λίστα καναλιών ή τα χειριστήρια.</string>
     <string name="player_clock_short">Ρολόι</string>
+    <!-- M887: search of the programme guide -->
+    <string name="epg_search">Αναζήτηση στο πρόγραμμα</string>
+    <string name="epg_search_hint">Τίτλος εκπομπής</string>
+    <string name="epg_search_title_only">Τίτλος</string>
+    <string name="epg_search_fulltext">Και στην περιγραφή</string>
+    <string name="epg_search_min">Γράψε τουλάχιστον 3 χαρακτήρες</string>
+    <string name="epg_search_empty_note">Η αναζήτηση γίνεται στο πρόγραμμα από τώρα και μετά, όσο το έχει ο διακομιστής.</string>
 </resources>

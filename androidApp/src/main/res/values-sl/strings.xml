@@ -667,4 +667,11 @@
     <string name="player_clock_title">Ura med gledanjem</string>
     <string name="player_clock_note">V zgornjem desnem kotu slike prikaže trenutni čas. Skrije se, ko je odprt seznam kanalov ali upravljanje.</string>
     <string name="player_clock_short">Ura</string>
+    <!-- M887: search of the programme guide -->
+    <string name="epg_search">Išči po sporedu</string>
+    <string name="epg_search_hint">Naslov oddaje</string>
+    <string name="epg_search_title_only">Naslov</string>
+    <string name="epg_search_fulltext">Tudi v opisu</string>
+    <string name="epg_search_min">Vpiši vsaj 3 znake</string>
+    <string name="epg_search_empty_note">Išče se po sporedu od zdaj naprej, tako daleč, kot ga ima strežnik.</string>
 </resources>

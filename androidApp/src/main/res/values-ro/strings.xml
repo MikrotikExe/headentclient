@@ -667,4 +667,11 @@
     <string name="player_clock_title">Ceas în timpul vizionării</string>
     <string name="player_clock_note">Arată ora curentă în colțul din dreapta sus al imaginii. Se ascunde cât timp lista de canale sau comenzile sunt deschise.</string>
     <string name="player_clock_short">Ceas</string>
+    <!-- M887: search of the programme guide -->
+    <string name="epg_search">Caută în ghid</string>
+    <string name="epg_search_hint">Titlul emisiunii</string>
+    <string name="epg_search_title_only">Titlu</string>
+    <string name="epg_search_fulltext">Și în descriere</string>
+    <string name="epg_search_min">Scrie cel puțin 3 caractere</string>
+    <string name="epg_search_empty_note">Se caută în ghid de acum înainte, atât cât îl are serverul.</string>
 </resources>

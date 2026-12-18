@@ -667,4 +667,11 @@
     <string name="player_clock_title">視聴中の時計</string>
     <string name="player_clock_note">映像の右上に現在時刻を表示します。チャンネルリストや操作パネルを開いている間は非表示になります。</string>
     <string name="player_clock_short">時計</string>
+    <!-- M887: search of the programme guide -->
+    <string name="epg_search">番組表を検索</string>
+    <string name="epg_search_hint">番組名</string>
+    <string name="epg_search_title_only">番組名</string>
+    <string name="epg_search_fulltext">説明も検索</string>
+    <string name="epg_search_min">3文字以上入力してください</string>
+    <string name="epg_search_empty_note">現在以降の番組表を、サーバーにある範囲で検索します。</string>
 </resources>

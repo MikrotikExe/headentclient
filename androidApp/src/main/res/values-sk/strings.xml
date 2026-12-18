@@ -667,4 +667,11 @@
     <string name="player_clock_title">Hodiny počas sledovania</string>
     <string name="player_clock_note">V pravom hornom rohu obrazu ukáže aktuálny čas. Skryjú sa, keď je otvorený zoznam kanálov alebo ovládanie.</string>
     <string name="player_clock_short">Hodiny</string>
+    <!-- M887: search of the programme guide -->
+    <string name="epg_search">Hľadať v programe</string>
+    <string name="epg_search_hint">Názov relácie</string>
+    <string name="epg_search_title_only">Názov</string>
+    <string name="epg_search_fulltext">Aj v popise</string>
+    <string name="epg_search_min">Napíš aspoň 3 znaky</string>
+    <string name="epg_search_empty_note">Hľadá sa v programe od teraz dopredu, tak ďaleko, ako ho server má.</string>
 </resources>

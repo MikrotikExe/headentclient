@@ -667,4 +667,11 @@
     <string name="player_clock_title">Годинник під час перегляду</string>
     <string name="player_clock_note">Показує поточний час у правому верхньому куті зображення. Ховається, поки відкрито список каналів або елементи керування.</string>
     <string name="player_clock_short">Годинник</string>
+    <!-- M887: search of the programme guide -->
+    <string name="epg_search">Пошук у програмі</string>
+    <string name="epg_search_hint">Назва передачі</string>
+    <string name="epg_search_title_only">Назва</string>
+    <string name="epg_search_fulltext">Також в описі</string>
+    <string name="epg_search_min">Введіть щонайменше 3 символи</string>
+    <string name="epg_search_empty_note">Пошук ведеться у програмі від цього моменту й далі, наскільки вона є на сервері.</string>
 </resources>

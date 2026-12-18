@@ -667,4 +667,11 @@
     <string name="player_clock_title">Clock while watching</string>
     <string name="player_clock_note">Shows the current time in the top right corner of the picture. It hides while the channel list or the controls are open.</string>
     <string name="player_clock_short">Clock</string>
+    <!-- M887: search of the programme guide -->
+    <string name="epg_search">Search the guide</string>
+    <string name="epg_search_hint">Programme title</string>
+    <string name="epg_search_title_only">Title</string>
+    <string name="epg_search_fulltext">Also in the description</string>
+    <string name="epg_search_min">Type at least 3 characters</string>
+    <string name="epg_search_empty_note">The guide is searched from now on, as far ahead as the server has it.</string>
 </resources>

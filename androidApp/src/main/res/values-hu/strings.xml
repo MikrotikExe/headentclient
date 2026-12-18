@@ -667,4 +667,11 @@
     <string name="player_clock_title">Óra nézés közben</string>
     <string name="player_clock_note">A kép jobb felső sarkában mutatja a pontos időt. Elrejtőzik, amíg a csatornalista vagy a vezérlők nyitva vannak.</string>
     <string name="player_clock_short">Óra</string>
+    <!-- M887: search of the programme guide -->
+    <string name="epg_search">Keresés a műsorújságban</string>
+    <string name="epg_search_hint">Műsor címe</string>
+    <string name="epg_search_title_only">Cím</string>
+    <string name="epg_search_fulltext">A leírásban is</string>
+    <string name="epg_search_min">Írj be legalább 3 karaktert</string>
+    <string name="epg_search_empty_note">A keresés a műsorújságban mostantól előre történik, ameddig a szerveren megvan.</string>
 </resources>

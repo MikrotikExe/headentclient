@@ -48,6 +48,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FiberManualRecord
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
@@ -563,13 +564,17 @@ fun EpgGridScreen(
 
     // The programme/recording detail (overlays the grid); a click on a block opens it
     var detail by remember { mutableStateOf<GridDetail?>(null) }
+    // M887: the guide search (the magnifier in the top bar) — an overlay like the detail; its text
+    // and results are kept here, so they survive a visit to the detail of a found programme
+    var searchOpen by remember { mutableStateOf(false) }
+    val searchState = remember { EpgSearchState() }
     // M704 (JiRo): the RECORD key on the remote opened the detail and pressed Record in it
     var recordOnOpen by remember { mutableStateOf(false) }
     // The last focused block (D-pad) -> the INFO key shows its detail
     var lastFocused by remember { mutableStateOf<GridDetail?>(null) }
     val infoSig by TabController.infoKey
     LaunchedEffect(infoSig) {
-        if (infoSig > 0) detail = if (detail == null) lastFocused else null
+        if (infoSig > 0 && (!searchOpen || detail != null)) detail = if (detail == null) lastFocused else null   // M887: not over the search
     }
     // M733 (issue #39): the GUIDE key / the TV guide button in the player asks for the GRID — the
     // grid stays composed under the player (so the list does not flash on return), and when the
@@ -1008,6 +1013,16 @@ fun EpgGridScreen(
     LaunchedEffect(detailOpen) {
         if (detailOpen) { hadDetail[0] = true; return@LaunchedEffect }
         if (!isTv || !hadDetail[0]) return@LaunchedEffect   // touch: no forced focus
+        if (searchOpen) return@LaunchedEffect   // M887: the detail was opened from the search, which takes the focus back itself
+        runCatching { gridFocus.requestFocus() }
+        androidx.compose.runtime.withFrameNanos { }
+        runCatching { gridFocus.requestFocus() }
+    }
+    // M887: and when the search closes (TV) — its focused row leaves with it
+    val hadSearch = remember { booleanArrayOf(false) }
+    LaunchedEffect(searchOpen) {
+        if (searchOpen) { hadSearch[0] = true; return@LaunchedEffect }
+        if (!isTv || !hadSearch[0]) return@LaunchedEffect
         runCatching { gridFocus.requestFocus() }
         androidx.compose.runtime.withFrameNanos { }
         runCatching { gridFocus.requestFocus() }
@@ -1060,6 +1075,13 @@ fun EpgGridScreen(
                     )
                 },
                 actions = {
+                    // M887: search the whole guide on the server
+                    androidx.compose.material3.IconButton(onClick = { searchOpen = true }) {
+                        androidx.compose.material3.Icon(
+                            Icons.Default.Search,
+                            contentDescription = stringResource(R.string.epg_search)
+                        )
+                    }
                     // M388: the density toggle (compact/comfortable) — phone <600dp only
                     if (configuration.smallestScreenWidthDp < 600) {
                         androidx.compose.material3.IconButton(onClick = {
@@ -1415,6 +1437,22 @@ fun EpgGridScreen(
             }
         }
     }
+
+        // M887: the search overlay. While the detail of a found programme is open it leaves the
+        // composition (the D-pad must not reach its rows under the detail); its state stays.
+        if (searchOpen && detail == null) {
+            androidx.compose.material3.Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = MaterialTheme.colorScheme.background
+            ) {
+                EpgSearchScreen(
+                    state = searchState,
+                    rows = baseRows,
+                    onBack = { searchOpen = false },
+                    onOpen = { row, ev -> detail = GridDetail.Epg(row, ev) }
+                )
+            }
+        }
 
         // The detail overlay (overlays the grid, keeps its position)
         detail?.let { d ->

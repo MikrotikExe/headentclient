@@ -667,4 +667,11 @@
     <string name="player_clock_title">Zegar podczas oglądania</string>
     <string name="player_clock_note">Pokazuje aktualną godzinę w prawym górnym rogu obrazu. Znika, gdy otwarta jest lista kanałów lub sterowanie.</string>
     <string name="player_clock_short">Zegar</string>
+    <!-- M887: search of the programme guide -->
+    <string name="epg_search">Szukaj w programie</string>
+    <string name="epg_search_hint">Tytuł audycji</string>
+    <string name="epg_search_title_only">Tytuł</string>
+    <string name="epg_search_fulltext">Także w opisie</string>
+    <string name="epg_search_min">Wpisz co najmniej 3 znaki</string>
+    <string name="epg_search_empty_note">Wyszukiwanie obejmuje program od teraz, tak daleko, jak ma go serwer.</string>
 </resources>

@@ -667,4 +667,11 @@
     <string name="player_clock_title">الساعة أثناء المشاهدة</string>
     <string name="player_clock_note">تعرض الوقت الحالي في الزاوية العلوية اليمنى من الصورة. تختفي عند فتح قائمة القنوات أو عناصر التحكم.</string>
     <string name="player_clock_short">الساعة</string>
+    <!-- M887: search of the programme guide -->
+    <string name="epg_search">البحث في دليل البرامج</string>
+    <string name="epg_search_hint">عنوان البرنامج</string>
+    <string name="epg_search_title_only">العنوان</string>
+    <string name="epg_search_fulltext">في الوصف أيضًا</string>
+    <string name="epg_search_min">اكتب 3 أحرف على الأقل</string>
+    <string name="epg_search_empty_note">يجري البحث في الدليل من الآن فصاعدًا، بقدر ما يتوفر لدى الخادم.</string>
 </resources>

@@ -667,4 +667,11 @@
     <string name="player_clock_title">Relógio durante a reprodução</string>
     <string name="player_clock_note">Mostra a hora atual no canto superior direito da imagem. Fica oculto enquanto a lista de canais ou os controles estão abertos.</string>
     <string name="player_clock_short">Relógio</string>
+    <!-- M887: search of the programme guide -->
+    <string name="epg_search">Pesquisar no guia</string>
+    <string name="epg_search_hint">Título do programa</string>
+    <string name="epg_search_title_only">Título</string>
+    <string name="epg_search_fulltext">Também na descrição</string>
+    <string name="epg_search_min">Escreva pelo menos 3 caracteres</string>
+    <string name="epg_search_empty_note">A pesquisa abrange o guia a partir de agora, até onde o servidor o tiver.</string>
 </resources>

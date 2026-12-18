@@ -667,4 +667,11 @@
     <string name="player_clock_title">Часовник по време на гледане</string>
     <string name="player_clock_note">Показва текущия час в горния десен ъгъл на картината. Скрива се, докато са отворени списъкът с канали или контролите.</string>
     <string name="player_clock_short">Часовник</string>
+    <!-- M887: search of the programme guide -->
+    <string name="epg_search">Търсене в програмата</string>
+    <string name="epg_search_hint">Заглавие на предаването</string>
+    <string name="epg_search_title_only">Заглавие</string>
+    <string name="epg_search_fulltext">И в описанието</string>
+    <string name="epg_search_min">Въведи поне 3 знака</string>
+    <string name="epg_search_empty_note">Търси се в програмата от сега нататък, докъдето сървърът я има.</string>
 </resources>

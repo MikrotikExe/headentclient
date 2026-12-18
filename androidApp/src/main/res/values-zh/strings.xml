@@ -667,4 +667,11 @@
     <string name="player_clock_title">观看时显示时钟</string>
     <string name="player_clock_note">在画面右上角显示当前时间。打开频道列表或控制栏时隐藏。</string>
     <string name="player_clock_short">时钟</string>
+    <!-- M887: search of the programme guide -->
+    <string name="epg_search">搜索节目指南</string>
+    <string name="epg_search_hint">节目名称</string>
+    <string name="epg_search_title_only">名称</string>
+    <string name="epg_search_fulltext">同时搜索简介</string>
+    <string name="epg_search_min">请至少输入 3 个字符</string>
+    <string name="epg_search_empty_note">从现在起向后搜索节目指南，范围以服务器已有的数据为准。</string>
 </resources>

@@ -667,4 +667,11 @@
     <string name="player_clock_title">Uhr beim Fernsehen</string>
     <string name="player_clock_note">Zeigt die aktuelle Uhrzeit oben rechts im Bild. Sie wird ausgeblendet, solange die Senderliste oder die Bedienelemente geöffnet sind.</string>
     <string name="player_clock_short">Uhr</string>
+    <!-- M887: search of the programme guide -->
+    <string name="epg_search">Im Programm suchen</string>
+    <string name="epg_search_hint">Sendungstitel</string>
+    <string name="epg_search_title_only">Titel</string>
+    <string name="epg_search_fulltext">Auch in der Beschreibung</string>
+    <string name="epg_search_min">Mindestens 3 Zeichen eingeben</string>
+    <string name="epg_search_empty_note">Gesucht wird im Programm ab jetzt, so weit der Server es vorliegen hat.</string>
 </resources>

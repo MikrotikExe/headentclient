@@ -667,4 +667,11 @@
     <string name="player_clock_title">Sat tijekom gledanja</string>
     <string name="player_clock_note">Prikazuje trenutačno vrijeme u gornjem desnom kutu slike. Skriva se dok su otvoreni popis kanala ili kontrole.</string>
     <string name="player_clock_short">Sat</string>
+    <!-- M887: search of the programme guide -->
+    <string name="epg_search">Pretraži raspored</string>
+    <string name="epg_search_hint">Naziv emisije</string>
+    <string name="epg_search_title_only">Naziv</string>
+    <string name="epg_search_fulltext">I u opisu</string>
+    <string name="epg_search_min">Upiši najmanje 3 znaka</string>
+    <string name="epg_search_empty_note">Pretražuje se raspored od sada nadalje, onoliko koliko ga poslužitelj ima.</string>
 </resources>

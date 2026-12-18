@@ -667,4 +667,11 @@
     <string name="player_clock_title">Orologio durante la visione</string>
     <string name="player_clock_note">Mostra l\'ora attuale nell\'angolo in alto a destra dell\'immagine. Si nasconde quando sono aperti l\'elenco canali o i controlli.</string>
     <string name="player_clock_short">Orologio</string>
+    <!-- M887: search of the programme guide -->
+    <string name="epg_search">Cerca nella guida</string>
+    <string name="epg_search_hint">Titolo del programma</string>
+    <string name="epg_search_title_only">Titolo</string>
+    <string name="epg_search_fulltext">Anche nella descrizione</string>
+    <string name="epg_search_min">Scrivi almeno 3 caratteri</string>
+    <string name="epg_search_empty_note">La ricerca riguarda la guida da adesso in avanti, fin dove il server la possiede.</string>
 </resources>
