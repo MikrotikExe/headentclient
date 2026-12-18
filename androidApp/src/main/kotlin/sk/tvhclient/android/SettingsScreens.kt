@@ -1351,6 +1351,8 @@ internal fun ServersSettings(
     activeId: String?,
     onAdd: () -> Unit,
     onEdit: (TvhServer) -> Unit,
+    /** M888: a phone with a server and a camera can send a server to a TV; null = no such button. */
+    onSendToTv: (() -> Unit)? = null,
     restoreEditId: String? = null,
     restoreEditFocus: androidx.compose.ui.focus.FocusRequester? = null,
     addFocus: androidx.compose.ui.focus.FocusRequester? = null
@@ -1378,6 +1380,12 @@ internal fun ServersSettings(
             .fillMaxWidth()
     ) {
         Text(stringResource(R.string.add_server))
+    }
+    if (onSendToTv != null) {   // M888
+        Spacer(Modifier.height(8.dp))
+        androidx.compose.material3.OutlinedButton(onClick = onSendToTv, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.pair_send_btn))
+        }
     }
     Spacer(Modifier.height(24.dp))
     SettingsGroup(stringResource(R.string.backup_section), classicTitle = true) {

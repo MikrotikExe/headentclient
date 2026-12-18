@@ -674,4 +674,29 @@
     <string name="epg_search_fulltext">A leírásban is</string>
     <string name="epg_search_min">Írj be legalább 3 karaktert</string>
     <string name="epg_search_empty_note">A keresés a műsorújságban mostantól előre történik, ameddig a szerveren megvan.</string>
+    <!-- M888 (issue #53): a server sent from a phone to a TV (QR code) -->
+    <string name="pair_from_phone">Telefonról</string>
+    <string name="pair_from_phone_note">Olvass be egy kódot olyan telefonnal, amelyen a szerver már megvan</string>
+    <string name="pair_manual">Kézi megadás</string>
+    <string name="pair_manual_note">Cím, port, felhasználónév és jelszó a távirányítóval</string>
+    <string name="pair_tv_title">Szerver hozzáadása telefonról</string>
+    <string name="pair_step1">A telefonon nyisd meg a Headent Clientet, amelyben a szerver már be van állítva.</string>
+    <string name="pair_step2">Lépj ide: Beállítások → Kiszolgálók → Szerver küldése a tévére.</string>
+    <string name="pair_step3">Olvasd be ezt a kódot, és erősítsd meg.</string>
+    <string name="pair_valid">A telefonnak és a tévének ugyanazon a hálózaton kell lennie · a kód még %1$s ideig érvényes</string>
+    <string name="pair_expired">A kód lejárt.</string>
+    <string name="pair_new_code">Új kód</string>
+    <string name="pair_no_network">Ez az eszköz nem csatlakozik helyi hálózathoz.</string>
+    <string name="pair_received_title">Szerver érkezett a telefonról</string>
+    <string name="pair_save">Mentés és csatlakozás</string>
+    <string name="pair_discard">Elvetés</string>
+    <string name="pair_send_btn">Szerver küldése a tévére</string>
+    <string name="pair_scan_title">Olvasd be a tévén látható kódot</string>
+    <string name="pair_cam_needed">A kód beolvasásához kamera kell. Engedélyezd, és próbáld újra.</string>
+    <string name="pair_bad_code">Ez nem Headent Client kód.</string>
+    <string name="pair_pick_title">Melyik szervert küldjük?</string>
+    <string name="pair_pick_note">A tévére a cím, a portok, a felhasználónév, a jelszó, a kapcsolódási mód és a profilok kerülnek, közvetlenül a helyi hálózaton és titkosítva.</string>
+    <string name="pair_send">Küldés a tévére</string>
+    <string name="pair_sent">A szerver a tévén van. Ott erősítsd meg.</string>
+    <string name="pair_send_failed">A tévét nem sikerült elérni. Mindkét eszköznek ugyanazon a hálózaton kell lennie, és a kódnak még a képernyőn kell lennie.</string>
 </resources>

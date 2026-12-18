@@ -674,4 +674,29 @@
     <string name="epg_search_fulltext">Juga di deskripsi</string>
     <string name="epg_search_min">Ketik minimal 3 karakter</string>
     <string name="epg_search_empty_note">Pencarian dilakukan di panduan mulai sekarang ke depan, sejauh yang dimiliki server.</string>
+    <!-- M888 (issue #53): a server sent from a phone to a TV (QR code) -->
+    <string name="pair_from_phone">Dari ponsel</string>
+    <string name="pair_from_phone_note">Pindai kode dengan ponsel yang sudah memiliki server</string>
+    <string name="pair_manual">Masukkan manual</string>
+    <string name="pair_manual_note">Alamat, port, nama pengguna, dan kata sandi dengan remote</string>
+    <string name="pair_tv_title">Tambah server dari ponsel</string>
+    <string name="pair_step1">Di ponsel, buka Headent Client yang servernya sudah diatur.</string>
+    <string name="pair_step2">Buka Pengaturan → Server → Kirim server ke TV.</string>
+    <string name="pair_step3">Pindai kode ini lalu konfirmasi.</string>
+    <string name="pair_valid">Ponsel dan TV harus berada di jaringan yang sama · kode berlaku %1$s lagi</string>
+    <string name="pair_expired">Kode sudah kedaluwarsa.</string>
+    <string name="pair_new_code">Kode baru</string>
+    <string name="pair_no_network">Perangkat ini tidak terhubung ke jaringan lokal.</string>
+    <string name="pair_received_title">Sebuah server datang dari ponsel</string>
+    <string name="pair_save">Simpan dan hubungkan</string>
+    <string name="pair_discard">Buang</string>
+    <string name="pair_send_btn">Kirim server ke TV</string>
+    <string name="pair_scan_title">Pindai kode di TV</string>
+    <string name="pair_cam_needed">Kamera diperlukan untuk memindai kode. Izinkan lalu coba lagi.</string>
+    <string name="pair_bad_code">Ini bukan kode Headent Client.</string>
+    <string name="pair_pick_title">Server mana yang dikirim?</string>
+    <string name="pair_pick_note">Alamat, port, nama pengguna, kata sandi, mode koneksi, dan profil dikirim ke TV langsung melalui jaringan lokal dan terenkripsi.</string>
+    <string name="pair_send">Kirim ke TV</string>
+    <string name="pair_sent">Server sudah ada di TV. Konfirmasi di sana.</string>
+    <string name="pair_send_failed">TV tidak dapat dijangkau. Kedua perangkat harus berada di jaringan yang sama dan kode harus masih tampil di layar.</string>
 </resources>

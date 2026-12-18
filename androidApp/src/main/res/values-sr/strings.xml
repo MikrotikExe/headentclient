@@ -674,4 +674,29 @@
     <string name="epg_search_fulltext">И у опису</string>
     <string name="epg_search_min">Унеси најмање 3 знака</string>
     <string name="epg_search_empty_note">Претражује се програм од сада па надаље, онолико колико га сервер има.</string>
+    <!-- M888 (issue #53): a server sent from a phone to a TV (QR code) -->
+    <string name="pair_from_phone">Са телефона</string>
+    <string name="pair_from_phone_note">Скенирај код телефоном који већ има сервер</string>
+    <string name="pair_manual">Унеси ручно</string>
+    <string name="pair_manual_note">Адреса, порт, корисничко име и лозинка даљинским</string>
+    <string name="pair_tv_title">Додај сервер са телефона</string>
+    <string name="pair_step1">На телефону отвори Headent Client у којем је сервер већ подешен.</string>
+    <string name="pair_step2">Иди на Подешавања → Сервери → Пошаљи сервер на ТВ.</string>
+    <string name="pair_step3">Скенирај овај код и потврди.</string>
+    <string name="pair_valid">Телефон и ТВ морају бити на истој мрежи · код важи још %1$s</string>
+    <string name="pair_expired">Код је истекао.</string>
+    <string name="pair_new_code">Нови код</string>
+    <string name="pair_no_network">Овај уређај није повезан на локалну мрежу.</string>
+    <string name="pair_received_title">Са телефона је стигао сервер</string>
+    <string name="pair_save">Сачувај и повежи</string>
+    <string name="pair_discard">Одбаци</string>
+    <string name="pair_send_btn">Пошаљи сервер на ТВ</string>
+    <string name="pair_scan_title">Скенирај код на ТВ-у</string>
+    <string name="pair_cam_needed">За скенирање кода потребна је камера. Дозволи је и покушај поново.</string>
+    <string name="pair_bad_code">Ово није Headent Client код.</string>
+    <string name="pair_pick_title">Који сервер послати?</string>
+    <string name="pair_pick_note">На ТВ се шаљу адреса, портови, корисничко име, лозинка, начин повезивања и профили, директно преко локалне мреже и шифровано.</string>
+    <string name="pair_send">Пошаљи на ТВ</string>
+    <string name="pair_sent">Сервер је на ТВ-у. Потврди га тамо.</string>
+    <string name="pair_send_failed">ТВ није било могуће досегнути. Оба уређаја морају бити на истој мрежи, а код још мора бити на екрану.</string>
 </resources>

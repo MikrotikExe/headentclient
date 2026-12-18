@@ -674,4 +674,29 @@
     <string name="epg_search_fulltext">同时搜索简介</string>
     <string name="epg_search_min">请至少输入 3 个字符</string>
     <string name="epg_search_empty_note">从现在起向后搜索节目指南，范围以服务器已有的数据为准。</string>
+    <!-- M888 (issue #53): a server sent from a phone to a TV (QR code) -->
+    <string name="pair_from_phone">从手机添加</string>
+    <string name="pair_from_phone_note">用已配置好服务器的手机扫描二维码</string>
+    <string name="pair_manual">手动输入</string>
+    <string name="pair_manual_note">用遥控器输入地址、端口、用户名和密码</string>
+    <string name="pair_tv_title">从手机添加服务器</string>
+    <string name="pair_step1">在手机上打开已配置好服务器的 Headent Client。</string>
+    <string name="pair_step2">进入 设置 → 服务器 → 将服务器发送到电视。</string>
+    <string name="pair_step3">扫描此二维码并确认。</string>
+    <string name="pair_valid">手机和电视必须在同一网络中 · 二维码还有 %1$s 有效</string>
+    <string name="pair_expired">二维码已过期。</string>
+    <string name="pair_new_code">新的二维码</string>
+    <string name="pair_no_network">此设备未连接到本地网络。</string>
+    <string name="pair_received_title">收到来自手机的服务器</string>
+    <string name="pair_save">保存并连接</string>
+    <string name="pair_discard">放弃</string>
+    <string name="pair_send_btn">将服务器发送到电视</string>
+    <string name="pair_scan_title">扫描电视上的二维码</string>
+    <string name="pair_cam_needed">扫描二维码需要使用相机。请允许后重试。</string>
+    <string name="pair_bad_code">这不是 Headent Client 的二维码。</string>
+    <string name="pair_pick_title">要发送哪个服务器？</string>
+    <string name="pair_pick_note">地址、端口、用户名、密码、连接方式和配置文件将通过本地网络直接加密发送到电视。</string>
+    <string name="pair_send">发送到电视</string>
+    <string name="pair_sent">服务器已到达电视，请在电视上确认。</string>
+    <string name="pair_send_failed">无法连接到电视。两台设备必须在同一网络中，并且二维码仍显示在屏幕上。</string>
 </resources>

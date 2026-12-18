@@ -674,4 +674,29 @@
     <string name="epg_search_fulltext">في الوصف أيضًا</string>
     <string name="epg_search_min">اكتب 3 أحرف على الأقل</string>
     <string name="epg_search_empty_note">يجري البحث في الدليل من الآن فصاعدًا، بقدر ما يتوفر لدى الخادم.</string>
+    <!-- M888 (issue #53): a server sent from a phone to a TV (QR code) -->
+    <string name="pair_from_phone">من هاتف</string>
+    <string name="pair_from_phone_note">امسح رمزًا بهاتف يحتوي على الخادم بالفعل</string>
+    <string name="pair_manual">إدخال يدوي</string>
+    <string name="pair_manual_note">العنوان والمنفذ واسم المستخدم وكلمة المرور باستخدام جهاز التحكم</string>
+    <string name="pair_tv_title">إضافة خادم من هاتف</string>
+    <string name="pair_step1">على الهاتف، افتح Headent Client الذي أُعدّ فيه الخادم بالفعل.</string>
+    <string name="pair_step2">انتقل إلى الإعدادات ← الخوادم ← إرسال الخادم إلى التلفاز.</string>
+    <string name="pair_step3">امسح هذا الرمز ثم أكّد.</string>
+    <string name="pair_valid">يجب أن يكون الهاتف والتلفاز على الشبكة نفسها · الرمز صالح لمدة %1$s أخرى</string>
+    <string name="pair_expired">انتهت صلاحية الرمز.</string>
+    <string name="pair_new_code">رمز جديد</string>
+    <string name="pair_no_network">هذا الجهاز غير متصل بشبكة محلية.</string>
+    <string name="pair_received_title">وصل خادم من الهاتف</string>
+    <string name="pair_save">حفظ واتصال</string>
+    <string name="pair_discard">تجاهل</string>
+    <string name="pair_send_btn">إرسال الخادم إلى التلفاز</string>
+    <string name="pair_scan_title">امسح الرمز الظاهر على التلفاز</string>
+    <string name="pair_cam_needed">الكاميرا مطلوبة لمسح الرمز. اسمح بها ثم حاول مجددًا.</string>
+    <string name="pair_bad_code">هذا ليس رمز Headent Client.</string>
+    <string name="pair_pick_title">أي خادم تريد إرساله؟</string>
+    <string name="pair_pick_note">يُرسَل إلى التلفاز العنوان والمنافذ واسم المستخدم وكلمة المرور ووضع الاتصال والملفات التعريفية، مباشرة عبر الشبكة المحلية وبشكل مشفّر.</string>
+    <string name="pair_send">إرسال إلى التلفاز</string>
+    <string name="pair_sent">الخادم أصبح في التلفاز. أكّده هناك.</string>
+    <string name="pair_send_failed">تعذّر الوصول إلى التلفاز. يجب أن يكون الجهازان على الشبكة نفسها وأن يبقى الرمز على الشاشة.</string>
 </resources>

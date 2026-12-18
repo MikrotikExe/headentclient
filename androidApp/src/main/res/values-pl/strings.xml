@@ -674,4 +674,29 @@
     <string name="epg_search_fulltext">Także w opisie</string>
     <string name="epg_search_min">Wpisz co najmniej 3 znaki</string>
     <string name="epg_search_empty_note">Wyszukiwanie obejmuje program od teraz, tak daleko, jak ma go serwer.</string>
+    <!-- M888 (issue #53): a server sent from a phone to a TV (QR code) -->
+    <string name="pair_from_phone">Z telefonu</string>
+    <string name="pair_from_phone_note">Zeskanuj kod telefonem, w którym serwer już jest</string>
+    <string name="pair_manual">Wpisz ręcznie</string>
+    <string name="pair_manual_note">Adres, port, nazwa użytkownika i hasło pilotem</string>
+    <string name="pair_tv_title">Dodaj serwer z telefonu</string>
+    <string name="pair_step1">W telefonie otwórz Headent Client, w którym serwer jest już skonfigurowany.</string>
+    <string name="pair_step2">Przejdź do Ustawienia → Serwery → Wyślij serwer do TV.</string>
+    <string name="pair_step3">Zeskanuj ten kod i potwierdź.</string>
+    <string name="pair_valid">Telefon i TV muszą być w tej samej sieci · kod jest ważny jeszcze %1$s</string>
+    <string name="pair_expired">Kod wygasł.</string>
+    <string name="pair_new_code">Nowy kod</string>
+    <string name="pair_no_network">To urządzenie nie jest połączone z siecią lokalną.</string>
+    <string name="pair_received_title">Z telefonu przyszedł serwer</string>
+    <string name="pair_save">Zapisz i połącz</string>
+    <string name="pair_discard">Odrzuć</string>
+    <string name="pair_send_btn">Wyślij serwer do TV</string>
+    <string name="pair_scan_title">Zeskanuj kod na TV</string>
+    <string name="pair_cam_needed">Do zeskanowania kodu potrzebny jest aparat. Zezwól na niego i spróbuj ponownie.</string>
+    <string name="pair_bad_code">To nie jest kod Headent Client.</string>
+    <string name="pair_pick_title">Który serwer wysłać?</string>
+    <string name="pair_pick_note">Do TV trafiają adres, porty, nazwa użytkownika, hasło, tryb połączenia i profile, bezpośrednio przez sieć lokalną i w postaci zaszyfrowanej.</string>
+    <string name="pair_send">Wyślij do TV</string>
+    <string name="pair_sent">Serwer jest w TV. Potwierdź go tam.</string>
+    <string name="pair_send_failed">Nie udało się połączyć z TV. Oba urządzenia muszą być w tej samej sieci, a kod musi nadal być na ekranie.</string>
 </resources>

@@ -674,4 +674,29 @@
     <string name="epg_search_fulltext">Aj v popise</string>
     <string name="epg_search_min">Napíš aspoň 3 znaky</string>
     <string name="epg_search_empty_note">Hľadá sa v programe od teraz dopredu, tak ďaleko, ako ho server má.</string>
+    <!-- M888 (issue #53): a server sent from a phone to a TV (QR code) -->
+    <string name="pair_from_phone">Z telefónu</string>
+    <string name="pair_from_phone_note">Naskenuj kód telefónom, v ktorom už server máš</string>
+    <string name="pair_manual">Zadať ručne</string>
+    <string name="pair_manual_note">Adresa, port, meno a heslo ovládačom</string>
+    <string name="pair_tv_title">Pridať server z telefónu</string>
+    <string name="pair_step1">V telefóne otvor Headent Client, v ktorom už server máš.</string>
+    <string name="pair_step2">Choď do Nastavenie → Servery → Poslať server do TV.</string>
+    <string name="pair_step3">Naskenuj tento kód a potvrď.</string>
+    <string name="pair_valid">Telefón a TV musia byť na tej istej sieti · kód platí ešte %1$s</string>
+    <string name="pair_expired">Platnosť kódu vypršala.</string>
+    <string name="pair_new_code">Nový kód</string>
+    <string name="pair_no_network">Toto zariadenie nie je pripojené k lokálnej sieti.</string>
+    <string name="pair_received_title">Prišiel server z telefónu</string>
+    <string name="pair_save">Uložiť a pripojiť</string>
+    <string name="pair_discard">Zahodiť</string>
+    <string name="pair_send_btn">Poslať server do TV</string>
+    <string name="pair_scan_title">Naskenuj kód na TV</string>
+    <string name="pair_cam_needed">Na naskenovanie kódu treba kameru. Povoľ ju a skús znova.</string>
+    <string name="pair_bad_code">Toto nie je kód Headent Client.</string>
+    <string name="pair_pick_title">Ktorý server poslať?</string>
+    <string name="pair_pick_note">Do TV sa pošle adresa, porty, meno, heslo, spôsob pripojenia a profily, priamo po lokálnej sieti a šifrovane.</string>
+    <string name="pair_send">Poslať do TV</string>
+    <string name="pair_sent">Server je v TV. Potvrď ho tam.</string>
+    <string name="pair_send_failed">TV sa nepodarilo zastihnúť. Obe zariadenia musia byť na tej istej sieti a kód musí byť stále na obrazovke.</string>
 </resources>

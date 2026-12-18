@@ -674,4 +674,29 @@
     <string name="epg_search_fulltext">Açıklamada da</string>
     <string name="epg_search_min">En az 3 karakter yaz</string>
     <string name="epg_search_empty_note">Arama, yayın akışında şu andan itibaren, sunucuda bulunduğu kadar ileriye doğru yapılır.</string>
+    <!-- M888 (issue #53): a server sent from a phone to a TV (QR code) -->
+    <string name="pair_from_phone">Telefondan</string>
+    <string name="pair_from_phone_note">Sunucunun zaten kurulu olduğu bir telefonla kodu tara</string>
+    <string name="pair_manual">Elle gir</string>
+    <string name="pair_manual_note">Adres, port, kullanıcı adı ve parola kumandayla</string>
+    <string name="pair_tv_title">Telefondan sunucu ekle</string>
+    <string name="pair_step1">Telefonda, sunucunun zaten kurulu olduğu Headent Client uygulamasını aç.</string>
+    <string name="pair_step2">Ayarlar → Sunucular → Sunucuyu TV\'ye gönder yolunu izle.</string>
+    <string name="pair_step3">Bu kodu tara ve onayla.</string>
+    <string name="pair_valid">Telefon ve TV aynı ağda olmalı · kod %1$s daha geçerli</string>
+    <string name="pair_expired">Kodun süresi doldu.</string>
+    <string name="pair_new_code">Yeni kod</string>
+    <string name="pair_no_network">Bu cihaz yerel bir ağa bağlı değil.</string>
+    <string name="pair_received_title">Telefondan bir sunucu geldi</string>
+    <string name="pair_save">Kaydet ve bağlan</string>
+    <string name="pair_discard">Yok say</string>
+    <string name="pair_send_btn">Sunucuyu TV\'ye gönder</string>
+    <string name="pair_scan_title">TV\'deki kodu tara</string>
+    <string name="pair_cam_needed">Kodu taramak için kamera gerekir. İzin ver ve yeniden dene.</string>
+    <string name="pair_bad_code">Bu bir Headent Client kodu değil.</string>
+    <string name="pair_pick_title">Hangi sunucu gönderilsin?</string>
+    <string name="pair_pick_note">TV\'ye adres, portlar, kullanıcı adı, parola, bağlantı modu ve profiller doğrudan yerel ağ üzerinden ve şifreli olarak gönderilir.</string>
+    <string name="pair_send">TV\'ye gönder</string>
+    <string name="pair_sent">Sunucu TV\'de. Orada onayla.</string>
+    <string name="pair_send_failed">TV\'ye ulaşılamadı. İki cihaz da aynı ağda olmalı ve kod hâlâ ekranda olmalı.</string>
 </resources>

@@ -674,4 +674,29 @@
     <string name="epg_search_fulltext">Ook in de beschrijving</string>
     <string name="epg_search_min">Typ minstens 3 tekens</string>
     <string name="epg_search_empty_note">Er wordt in de gids gezocht vanaf nu, zo ver als de server die heeft.</string>
+    <!-- M888 (issue #53): a server sent from a phone to a TV (QR code) -->
+    <string name="pair_from_phone">Vanaf een telefoon</string>
+    <string name="pair_from_phone_note">Scan een code met een telefoon die de server al heeft</string>
+    <string name="pair_manual">Handmatig invoeren</string>
+    <string name="pair_manual_note">Adres, poort, gebruikersnaam en wachtwoord met de afstandsbediening</string>
+    <string name="pair_tv_title">Server toevoegen vanaf een telefoon</string>
+    <string name="pair_step1">Open op de telefoon Headent Client waarin de server al is ingesteld.</string>
+    <string name="pair_step2">Ga naar Instellingen → Servers → Server naar tv sturen.</string>
+    <string name="pair_step3">Scan deze code en bevestig.</string>
+    <string name="pair_valid">Telefoon en tv moeten op hetzelfde netwerk zitten · de code is nog %1$s geldig</string>
+    <string name="pair_expired">De code is verlopen.</string>
+    <string name="pair_new_code">Nieuwe code</string>
+    <string name="pair_no_network">Dit apparaat is niet verbonden met een lokaal netwerk.</string>
+    <string name="pair_received_title">Er is een server van de telefoon aangekomen</string>
+    <string name="pair_save">Opslaan en verbinden</string>
+    <string name="pair_discard">Negeren</string>
+    <string name="pair_send_btn">Server naar tv sturen</string>
+    <string name="pair_scan_title">Scan de code op de tv</string>
+    <string name="pair_cam_needed">De camera is nodig om de code te scannen. Sta die toe en probeer opnieuw.</string>
+    <string name="pair_bad_code">Dit is geen Headent Client-code.</string>
+    <string name="pair_pick_title">Welke server sturen?</string>
+    <string name="pair_pick_note">Naar de tv gaan het adres, de poorten, de gebruikersnaam, het wachtwoord, de verbindingsmodus en de profielen, rechtstreeks over het lokale netwerk en versleuteld.</string>
+    <string name="pair_send">Naar tv sturen</string>
+    <string name="pair_sent">De server staat in de tv. Bevestig hem daar.</string>
+    <string name="pair_send_failed">De tv was niet bereikbaar. Beide apparaten moeten op hetzelfde netwerk zitten en de code moet nog op het scherm staan.</string>
 </resources>

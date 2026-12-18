@@ -674,4 +674,29 @@
     <string name="epg_search_fulltext">説明も検索</string>
     <string name="epg_search_min">3文字以上入力してください</string>
     <string name="epg_search_empty_note">現在以降の番組表を、サーバーにある範囲で検索します。</string>
+    <!-- M888 (issue #53): a server sent from a phone to a TV (QR code) -->
+    <string name="pair_from_phone">スマートフォンから</string>
+    <string name="pair_from_phone_note">サーバーを設定済みのスマートフォンでコードを読み取ります</string>
+    <string name="pair_manual">手動で入力</string>
+    <string name="pair_manual_note">アドレス、ポート、ユーザー名、パスワードをリモコンで入力</string>
+    <string name="pair_tv_title">スマートフォンからサーバーを追加</string>
+    <string name="pair_step1">スマートフォンで、サーバーを設定済みの Headent Client を開きます。</string>
+    <string name="pair_step2">設定 → サーバー → サーバーをテレビに送信 に進みます。</string>
+    <string name="pair_step3">このコードを読み取って確認します。</string>
+    <string name="pair_valid">スマートフォンとテレビは同じネットワークにある必要があります · コードの有効時間は残り %1$s</string>
+    <string name="pair_expired">コードの有効期限が切れました。</string>
+    <string name="pair_new_code">新しいコード</string>
+    <string name="pair_no_network">この端末はローカルネットワークに接続されていません。</string>
+    <string name="pair_received_title">スマートフォンからサーバーが届きました</string>
+    <string name="pair_save">保存して接続</string>
+    <string name="pair_discard">破棄</string>
+    <string name="pair_send_btn">サーバーをテレビに送信</string>
+    <string name="pair_scan_title">テレビのコードを読み取る</string>
+    <string name="pair_cam_needed">コードの読み取りにはカメラが必要です。許可してもう一度お試しください。</string>
+    <string name="pair_bad_code">これは Headent Client のコードではありません。</string>
+    <string name="pair_pick_title">どのサーバーを送信しますか？</string>
+    <string name="pair_pick_note">アドレス、ポート、ユーザー名、パスワード、接続モード、プロファイルが、ローカルネットワーク経由で直接、暗号化してテレビに送信されます。</string>
+    <string name="pair_send">テレビに送信</string>
+    <string name="pair_sent">サーバーはテレビに届きました。テレビ側で確認してください。</string>
+    <string name="pair_send_failed">テレビに接続できませんでした。両方の端末が同じネットワークにあり、コードが画面に表示されたままである必要があります。</string>
 </resources>

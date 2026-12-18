@@ -674,4 +674,29 @@
     <string name="epg_search_fulltext">Și în descriere</string>
     <string name="epg_search_min">Scrie cel puțin 3 caractere</string>
     <string name="epg_search_empty_note">Se caută în ghid de acum înainte, atât cât îl are serverul.</string>
+    <!-- M888 (issue #53): a server sent from a phone to a TV (QR code) -->
+    <string name="pair_from_phone">De pe un telefon</string>
+    <string name="pair_from_phone_note">Scanează un cod cu un telefon care are deja serverul</string>
+    <string name="pair_manual">Introdu manual</string>
+    <string name="pair_manual_note">Adresă, port, utilizator și parolă cu telecomanda</string>
+    <string name="pair_tv_title">Adaugă un server de pe un telefon</string>
+    <string name="pair_step1">Pe telefon, deschide Headent Client în care serverul este deja configurat.</string>
+    <string name="pair_step2">Mergi la Setări → Servere → Trimite serverul la TV.</string>
+    <string name="pair_step3">Scanează acest cod și confirmă.</string>
+    <string name="pair_valid">Telefonul și televizorul trebuie să fie în aceeași rețea · codul mai este valabil %1$s</string>
+    <string name="pair_expired">Codul a expirat.</string>
+    <string name="pair_new_code">Cod nou</string>
+    <string name="pair_no_network">Acest dispozitiv nu este conectat la o rețea locală.</string>
+    <string name="pair_received_title">A sosit un server de pe telefon</string>
+    <string name="pair_save">Salvează și conectează</string>
+    <string name="pair_discard">Renunță</string>
+    <string name="pair_send_btn">Trimite serverul la TV</string>
+    <string name="pair_scan_title">Scanează codul de pe TV</string>
+    <string name="pair_cam_needed">Pentru scanarea codului este nevoie de cameră. Permite-o și încearcă din nou.</string>
+    <string name="pair_bad_code">Acesta nu este un cod Headent Client.</string>
+    <string name="pair_pick_title">Ce server trimiți?</string>
+    <string name="pair_pick_note">La TV se trimit adresa, porturile, utilizatorul, parola, modul de conectare și profilurile, direct prin rețeaua locală și criptat.</string>
+    <string name="pair_send">Trimite la TV</string>
+    <string name="pair_sent">Serverul este în TV. Confirmă-l acolo.</string>
+    <string name="pair_send_failed">Televizorul nu a putut fi contactat. Ambele dispozitive trebuie să fie în aceeași rețea, iar codul trebuie să fie încă pe ecran.</string>
 </resources>

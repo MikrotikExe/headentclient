@@ -674,4 +674,29 @@
     <string name="epg_search_fulltext">در توضیحات هم</string>
     <string name="epg_search_min">دست‌کم ۳ نویسه بنویسید</string>
     <string name="epg_search_empty_note">جستجو در راهنما از همین حالا به بعد انجام می‌شود، تا جایی که سرور آن را دارد.</string>
+    <!-- M888 (issue #53): a server sent from a phone to a TV (QR code) -->
+    <string name="pair_from_phone">از تلفن</string>
+    <string name="pair_from_phone_note">کدی را با تلفنی که سرور را دارد اسکن کنید</string>
+    <string name="pair_manual">ورود دستی</string>
+    <string name="pair_manual_note">نشانی، درگاه، نام کاربری و گذرواژه با کنترل</string>
+    <string name="pair_tv_title">افزودن سرور از تلفن</string>
+    <string name="pair_step1">در تلفن، Headent Client را که سرور در آن تنظیم شده باز کنید.</string>
+    <string name="pair_step2">به تنظیمات ← سرورها ← فرستادن سرور به تلویزیون بروید.</string>
+    <string name="pair_step3">این کد را اسکن و تأیید کنید.</string>
+    <string name="pair_valid">تلفن و تلویزیون باید در یک شبکه باشند · کد تا %1$s دیگر معتبر است</string>
+    <string name="pair_expired">کد منقضی شده است.</string>
+    <string name="pair_new_code">کد جدید</string>
+    <string name="pair_no_network">این دستگاه به شبکهٔ محلی وصل نیست.</string>
+    <string name="pair_received_title">سروری از تلفن رسید</string>
+    <string name="pair_save">ذخیره و اتصال</string>
+    <string name="pair_discard">نادیده گرفتن</string>
+    <string name="pair_send_btn">فرستادن سرور به تلویزیون</string>
+    <string name="pair_scan_title">کد روی تلویزیون را اسکن کنید</string>
+    <string name="pair_cam_needed">برای اسکن کد به دوربین نیاز است. اجازه بدهید و دوباره امتحان کنید.</string>
+    <string name="pair_bad_code">این کدِ Headent Client نیست.</string>
+    <string name="pair_pick_title">کدام سرور فرستاده شود؟</string>
+    <string name="pair_pick_note">نشانی، درگاه‌ها، نام کاربری، گذرواژه، حالت اتصال و نمایه‌ها مستقیم از راه شبکهٔ محلی و به‌صورت رمزگذاری‌شده به تلویزیون فرستاده می‌شود.</string>
+    <string name="pair_send">فرستادن به تلویزیون</string>
+    <string name="pair_sent">سرور در تلویزیون است. همان‌جا تأییدش کنید.</string>
+    <string name="pair_send_failed">دسترسی به تلویزیون ممکن نشد. هر دو دستگاه باید در یک شبکه باشند و کد هنوز روی صفحه باشد.</string>
 </resources>

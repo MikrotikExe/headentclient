@@ -674,4 +674,29 @@
     <string name="epg_search_fulltext">Και στην περιγραφή</string>
     <string name="epg_search_min">Γράψε τουλάχιστον 3 χαρακτήρες</string>
     <string name="epg_search_empty_note">Η αναζήτηση γίνεται στο πρόγραμμα από τώρα και μετά, όσο το έχει ο διακομιστής.</string>
+    <!-- M888 (issue #53): a server sent from a phone to a TV (QR code) -->
+    <string name="pair_from_phone">Από τηλέφωνο</string>
+    <string name="pair_from_phone_note">Σάρωσε έναν κωδικό με τηλέφωνο που έχει ήδη τον διακομιστή</string>
+    <string name="pair_manual">Χειροκίνητη εισαγωγή</string>
+    <string name="pair_manual_note">Διεύθυνση, θύρα, όνομα χρήστη και κωδικός με το τηλεχειριστήριο</string>
+    <string name="pair_tv_title">Προσθήκη διακομιστή από τηλέφωνο</string>
+    <string name="pair_step1">Στο τηλέφωνο άνοιξε το Headent Client όπου ο διακομιστής είναι ήδη ρυθμισμένος.</string>
+    <string name="pair_step2">Πήγαινε στο Ρυθμίσεις → Διακομιστές → Αποστολή διακομιστή στην τηλεόραση.</string>
+    <string name="pair_step3">Σάρωσε αυτόν τον κωδικό και επιβεβαίωσε.</string>
+    <string name="pair_valid">Το τηλέφωνο και η τηλεόραση πρέπει να είναι στο ίδιο δίκτυο · ο κωδικός ισχύει ακόμη %1$s</string>
+    <string name="pair_expired">Ο κωδικός έληξε.</string>
+    <string name="pair_new_code">Νέος κωδικός</string>
+    <string name="pair_no_network">Αυτή η συσκευή δεν είναι συνδεδεμένη σε τοπικό δίκτυο.</string>
+    <string name="pair_received_title">Ήρθε ένας διακομιστής από το τηλέφωνο</string>
+    <string name="pair_save">Αποθήκευση και σύνδεση</string>
+    <string name="pair_discard">Απόρριψη</string>
+    <string name="pair_send_btn">Αποστολή διακομιστή στην τηλεόραση</string>
+    <string name="pair_scan_title">Σάρωσε τον κωδικό στην τηλεόραση</string>
+    <string name="pair_cam_needed">Για τη σάρωση του κωδικού χρειάζεται η κάμερα. Επίτρεψέ την και δοκίμασε ξανά.</string>
+    <string name="pair_bad_code">Αυτός δεν είναι κωδικός του Headent Client.</string>
+    <string name="pair_pick_title">Ποιος διακομιστής να σταλεί;</string>
+    <string name="pair_pick_note">Στην τηλεόραση στέλνονται η διεύθυνση, οι θύρες, το όνομα χρήστη, ο κωδικός, ο τρόπος σύνδεσης και τα προφίλ, απευθείας μέσω του τοπικού δικτύου και κρυπτογραφημένα.</string>
+    <string name="pair_send">Αποστολή στην τηλεόραση</string>
+    <string name="pair_sent">Ο διακομιστής είναι στην τηλεόραση. Επιβεβαίωσέ τον εκεί.</string>
+    <string name="pair_send_failed">Η τηλεόραση δεν ήταν προσβάσιμη. Και οι δύο συσκευές πρέπει να είναι στο ίδιο δίκτυο και ο κωδικός να είναι ακόμη στην οθόνη.</string>
 </resources>

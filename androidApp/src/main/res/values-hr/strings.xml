@@ -674,4 +674,29 @@
     <string name="epg_search_fulltext">I u opisu</string>
     <string name="epg_search_min">Upiši najmanje 3 znaka</string>
     <string name="epg_search_empty_note">Pretražuje se raspored od sada nadalje, onoliko koliko ga poslužitelj ima.</string>
+    <!-- M888 (issue #53): a server sent from a phone to a TV (QR code) -->
+    <string name="pair_from_phone">S telefona</string>
+    <string name="pair_from_phone_note">Skeniraj kod telefonom koji već ima poslužitelj</string>
+    <string name="pair_manual">Unesi ručno</string>
+    <string name="pair_manual_note">Adresa, port, korisničko ime i lozinka daljinskim</string>
+    <string name="pair_tv_title">Dodaj poslužitelj s telefona</string>
+    <string name="pair_step1">Na telefonu otvori Headent Client u kojem je poslužitelj već postavljen.</string>
+    <string name="pair_step2">Idi na Postavke → Poslužitelji → Pošalji poslužitelj na TV.</string>
+    <string name="pair_step3">Skeniraj ovaj kod i potvrdi.</string>
+    <string name="pair_valid">Telefon i TV moraju biti na istoj mreži · kod vrijedi još %1$s</string>
+    <string name="pair_expired">Kod je istekao.</string>
+    <string name="pair_new_code">Novi kod</string>
+    <string name="pair_no_network">Ovaj uređaj nije spojen na lokalnu mrežu.</string>
+    <string name="pair_received_title">S telefona je stigao poslužitelj</string>
+    <string name="pair_save">Spremi i poveži</string>
+    <string name="pair_discard">Odbaci</string>
+    <string name="pair_send_btn">Pošalji poslužitelj na TV</string>
+    <string name="pair_scan_title">Skeniraj kod na TV-u</string>
+    <string name="pair_cam_needed">Za skeniranje koda potrebna je kamera. Dopusti je i pokušaj ponovno.</string>
+    <string name="pair_bad_code">Ovo nije kod Headent Clienta.</string>
+    <string name="pair_pick_title">Koji poslužitelj poslati?</string>
+    <string name="pair_pick_note">Na TV se šalju adresa, portovi, korisničko ime, lozinka, način povezivanja i profili, izravno lokalnom mrežom i šifrirano.</string>
+    <string name="pair_send">Pošalji na TV</string>
+    <string name="pair_sent">Poslužitelj je na TV-u. Potvrdi ga ondje.</string>
+    <string name="pair_send_failed">TV nije bilo moguće dohvatiti. Oba uređaja moraju biti na istoj mreži, a kod još mora biti na zaslonu.</string>
 </resources>

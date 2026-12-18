@@ -15,6 +15,13 @@
          Wi-Fi is implied as required by ACCESS_WIFI_STATE, which would keep the app off cars. -->
     <uses-feature android:name="android.hardware.type.automotive" android:required="false" />
     <uses-feature android:name="android.hardware.wifi" android:required="false" />
+    <!-- M888: the camera reads the QR code a TV shows when a server is sent to it from this phone.
+         Asked for only when that screen is opened. Not required: TVs and boxes have no camera and
+         must stay eligible for the app. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
 
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />

@@ -674,4 +674,29 @@
     <string name="epg_search_fulltext">Também na descrição</string>
     <string name="epg_search_min">Escreva pelo menos 3 caracteres</string>
     <string name="epg_search_empty_note">A pesquisa abrange o guia a partir de agora, até onde o servidor o tiver.</string>
+    <!-- M888 (issue #53): a server sent from a phone to a TV (QR code) -->
+    <string name="pair_from_phone">A partir de um telemóvel</string>
+    <string name="pair_from_phone_note">Leia um código com um telemóvel que já tem o servidor</string>
+    <string name="pair_manual">Introduzir manualmente</string>
+    <string name="pair_manual_note">Endereço, porta, utilizador e palavra-passe com o comando</string>
+    <string name="pair_tv_title">Adicionar um servidor a partir de um telemóvel</string>
+    <string name="pair_step1">No telemóvel, abra o Headent Client onde o servidor já está configurado.</string>
+    <string name="pair_step2">Vá a Definições → Servidores → Enviar servidor para a TV.</string>
+    <string name="pair_step3">Leia este código e confirme.</string>
+    <string name="pair_valid">O telemóvel e a TV têm de estar na mesma rede · o código é válido por mais %1$s</string>
+    <string name="pair_expired">O código expirou.</string>
+    <string name="pair_new_code">Novo código</string>
+    <string name="pair_no_network">Este dispositivo não está ligado a uma rede local.</string>
+    <string name="pair_received_title">Chegou um servidor do telemóvel</string>
+    <string name="pair_save">Guardar e ligar</string>
+    <string name="pair_discard">Rejeitar</string>
+    <string name="pair_send_btn">Enviar servidor para a TV</string>
+    <string name="pair_scan_title">Leia o código na TV</string>
+    <string name="pair_cam_needed">A câmara é necessária para ler o código. Permita-a e tente de novo.</string>
+    <string name="pair_bad_code">Este não é um código do Headent Client.</string>
+    <string name="pair_pick_title">Que servidor enviar?</string>
+    <string name="pair_pick_note">São enviados para a TV o endereço, as portas, o utilizador, a palavra-passe, o modo de ligação e os perfis, diretamente pela rede local e cifrados.</string>
+    <string name="pair_send">Enviar para a TV</string>
+    <string name="pair_sent">O servidor está na TV. Confirme-o lá.</string>
+    <string name="pair_send_failed">Não foi possível contactar a TV. Os dois dispositivos têm de estar na mesma rede e o código tem de continuar no ecrã.</string>
 </resources>

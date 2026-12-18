@@ -1340,6 +1340,13 @@ fun ServerList(vm: ServersViewModel, resetSignal: Int = 0) {
     var editing by remember { mutableStateOf<TvhServer?>(null) }
     var showForm by remember { mutableStateOf(false) }
     var lastEditedId by remember { mutableStateOf<String?>(null) }
+    // M888 (issue #53): the server transfer from a phone to a TV — "choice" / "receive" (TV), "send" (phone)
+    var pair by remember { mutableStateOf<String?>(null) }
+    val pairTv = remember { isTvUiMode(ctx) }
+    val pairCanSend = remember {
+        !pairTv && !isAutomotive(ctx) &&
+            ctx.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY)
+    }
     var restoreFocusSignal by remember { mutableStateOf(0) }
     val editRestoreFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     val addRestoreFocus = remember { androidx.compose.ui.focus.FocusRequester() }
@@ -1355,7 +1362,7 @@ fun ServerList(vm: ServersViewModel, resetSignal: Int = 0) {
     var contentFocused by remember { mutableStateOf(false) }
 
     LaunchedEffect(resetSignal) {
-        if (resetSignal > 0) { legalDoc = null; section = null; lastSection = null; showForm = false; editing = null; contentFocused = false; TabController.settingsDirty.value = false }
+        if (resetSignal > 0) { legalDoc = null; section = null; lastSection = null; showForm = false; pair = null; editing = null; contentFocused = false; TabController.settingsDirty.value = false }
     }
     // on every section change start "clean" (changes are marked only by a user action)
     LaunchedEffect(section) { TabController.settingsDirty.value = false }
@@ -1392,6 +1399,25 @@ fun ServerList(vm: ServersViewModel, resetSignal: Int = 0) {
         }
     }
 
+    when (pair) {   // M888
+        "choice" -> {
+            PairChoiceScreen(
+                onPhone = { pair = "receive" },
+                onManual = { pair = null; editing = null; lastEditedId = null; showForm = true },
+                onBack = { pair = null; restoreFocusSignal++ }
+            )
+            return
+        }
+        "receive" -> {
+            PairReceiveScreen(vm, servers, onClose = { pair = null; lastEditedId = null; restoreFocusSignal++ })
+            return
+        }
+        "send" -> {
+            PairSendScreen(servers, activeId, onClose = { pair = null })
+            return
+        }
+    }
+
     if (showForm) {
         ServerForm(
             vm = vm,
@@ -1420,7 +1446,9 @@ fun ServerList(vm: ServersViewModel, resetSignal: Int = 0) {
             "archive" -> ArchiveSettings(ctx)   // M802
             "plock" -> ParentalSettings(ctx)
             "servers" -> ServersSettings(vm, servers, activeId,
-                onAdd = { editing = null; lastEditedId = null; showForm = true },
+                // M888: on TV "Add server" first offers the transfer from a phone
+                onAdd = { editing = null; lastEditedId = null; if (pairTv) pair = "choice" else showForm = true },
+                onSendToTv = if (pairCanSend && servers.isNotEmpty()) ({ pair = "send" }) else null,
                 onEdit = { editing = it; lastEditedId = it.id; showForm = true },
                 restoreEditId = lastEditedId,
                 restoreEditFocus = editRestoreFocus,

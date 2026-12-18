@@ -674,4 +674,29 @@
     <string name="epg_search_fulltext">Также в описании</string>
     <string name="epg_search_min">Введите не менее 3 символов</string>
     <string name="epg_search_empty_note">Поиск идёт по программе от текущего момента и далее, насколько она есть на сервере.</string>
+    <!-- M888 (issue #53): a server sent from a phone to a TV (QR code) -->
+    <string name="pair_from_phone">С телефона</string>
+    <string name="pair_from_phone_note">Отсканируйте код телефоном, в котором сервер уже настроен</string>
+    <string name="pair_manual">Ввести вручную</string>
+    <string name="pair_manual_note">Адрес, порт, имя пользователя и пароль с пульта</string>
+    <string name="pair_tv_title">Добавить сервер с телефона</string>
+    <string name="pair_step1">На телефоне откройте Headent Client, в котором сервер уже настроен.</string>
+    <string name="pair_step2">Перейдите в Настройки → Серверы → Отправить сервер на ТВ.</string>
+    <string name="pair_step3">Отсканируйте этот код и подтвердите.</string>
+    <string name="pair_valid">Телефон и ТВ должны быть в одной сети · код действует ещё %1$s</string>
+    <string name="pair_expired">Срок действия кода истёк.</string>
+    <string name="pair_new_code">Новый код</string>
+    <string name="pair_no_network">Это устройство не подключено к локальной сети.</string>
+    <string name="pair_received_title">С телефона пришёл сервер</string>
+    <string name="pair_save">Сохранить и подключить</string>
+    <string name="pair_discard">Отклонить</string>
+    <string name="pair_send_btn">Отправить сервер на ТВ</string>
+    <string name="pair_scan_title">Отсканируйте код на ТВ</string>
+    <string name="pair_cam_needed">Для сканирования кода нужна камера. Разрешите её и повторите попытку.</string>
+    <string name="pair_bad_code">Это не код Headent Client.</string>
+    <string name="pair_pick_title">Какой сервер отправить?</string>
+    <string name="pair_pick_note">На ТВ отправляются адрес, порты, имя пользователя, пароль, режим подключения и профили — напрямую по локальной сети и в зашифрованном виде.</string>
+    <string name="pair_send">Отправить на ТВ</string>
+    <string name="pair_sent">Сервер на ТВ. Подтвердите его там.</string>
+    <string name="pair_send_failed">Не удалось связаться с ТВ. Оба устройства должны быть в одной сети, а код должен оставаться на экране.</string>
 </resources>

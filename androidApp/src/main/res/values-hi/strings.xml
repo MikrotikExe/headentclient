@@ -674,4 +674,29 @@
     <string name="epg_search_fulltext">विवरण में भी</string>
     <string name="epg_search_min">कम से कम 3 अक्षर लिखें</string>
     <string name="epg_search_empty_note">खोज गाइड में अभी से आगे की जाती है, जहाँ तक सर्वर के पास वह उपलब्ध है।</string>
+    <!-- M888 (issue #53): a server sent from a phone to a TV (QR code) -->
+    <string name="pair_from_phone">फ़ोन से</string>
+    <string name="pair_from_phone_note">ऐसे फ़ोन से कोड स्कैन करें जिसमें सर्वर पहले से है</string>
+    <string name="pair_manual">हाथ से दर्ज करें</string>
+    <string name="pair_manual_note">पता, पोर्ट, उपयोगकर्ता नाम और पासवर्ड रिमोट से</string>
+    <string name="pair_tv_title">फ़ोन से सर्वर जोड़ें</string>
+    <string name="pair_step1">फ़ोन पर वह Headent Client खोलें जिसमें सर्वर पहले से सेट है।</string>
+    <string name="pair_step2">सेटिंग्स → सर्वर → सर्वर टीवी को भेजें पर जाएँ।</string>
+    <string name="pair_step3">यह कोड स्कैन करें और पुष्टि करें।</string>
+    <string name="pair_valid">फ़ोन और टीवी एक ही नेटवर्क पर होने चाहिए · कोड अभी %1$s और मान्य है</string>
+    <string name="pair_expired">कोड की अवधि समाप्त हो गई।</string>
+    <string name="pair_new_code">नया कोड</string>
+    <string name="pair_no_network">यह डिवाइस किसी लोकल नेटवर्क से जुड़ा नहीं है।</string>
+    <string name="pair_received_title">फ़ोन से एक सर्वर आया है</string>
+    <string name="pair_save">सहेजें और कनेक्ट करें</string>
+    <string name="pair_discard">हटाएँ</string>
+    <string name="pair_send_btn">सर्वर टीवी को भेजें</string>
+    <string name="pair_scan_title">टीवी पर दिख रहा कोड स्कैन करें</string>
+    <string name="pair_cam_needed">कोड स्कैन करने के लिए कैमरा चाहिए। अनुमति दें और फिर कोशिश करें।</string>
+    <string name="pair_bad_code">यह Headent Client का कोड नहीं है।</string>
+    <string name="pair_pick_title">कौन सा सर्वर भेजना है?</string>
+    <string name="pair_pick_note">टीवी को पता, पोर्ट, उपयोगकर्ता नाम, पासवर्ड, कनेक्शन मोड और प्रोफ़ाइल सीधे लोकल नेटवर्क पर एन्क्रिप्ट करके भेजे जाते हैं।</string>
+    <string name="pair_send">टीवी को भेजें</string>
+    <string name="pair_sent">सर्वर टीवी में है। वहाँ उसकी पुष्टि करें।</string>
+    <string name="pair_send_failed">टीवी तक नहीं पहुँचा जा सका। दोनों डिवाइस एक ही नेटवर्क पर हों और कोड अभी स्क्रीन पर हो।</string>
 </resources>

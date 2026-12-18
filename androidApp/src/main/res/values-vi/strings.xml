@@ -674,4 +674,29 @@
     <string name="epg_search_fulltext">Cả trong mô tả</string>
     <string name="epg_search_min">Nhập ít nhất 3 ký tự</string>
     <string name="epg_search_empty_note">Tìm trong lịch phát sóng từ bây giờ trở đi, xa đến mức máy chủ có.</string>
+    <!-- M888 (issue #53): a server sent from a phone to a TV (QR code) -->
+    <string name="pair_from_phone">Từ điện thoại</string>
+    <string name="pair_from_phone_note">Quét mã bằng điện thoại đã có máy chủ</string>
+    <string name="pair_manual">Nhập thủ công</string>
+    <string name="pair_manual_note">Địa chỉ, cổng, tên người dùng và mật khẩu bằng điều khiển</string>
+    <string name="pair_tv_title">Thêm máy chủ từ điện thoại</string>
+    <string name="pair_step1">Trên điện thoại, mở Headent Client đã thiết lập máy chủ.</string>
+    <string name="pair_step2">Vào Cài đặt → Máy chủ → Gửi máy chủ đến TV.</string>
+    <string name="pair_step3">Quét mã này rồi xác nhận.</string>
+    <string name="pair_valid">Điện thoại và TV phải ở cùng một mạng · mã còn hiệu lực %1$s</string>
+    <string name="pair_expired">Mã đã hết hạn.</string>
+    <string name="pair_new_code">Mã mới</string>
+    <string name="pair_no_network">Thiết bị này chưa kết nối với mạng cục bộ.</string>
+    <string name="pair_received_title">Có một máy chủ gửi đến từ điện thoại</string>
+    <string name="pair_save">Lưu và kết nối</string>
+    <string name="pair_discard">Bỏ qua</string>
+    <string name="pair_send_btn">Gửi máy chủ đến TV</string>
+    <string name="pair_scan_title">Quét mã trên TV</string>
+    <string name="pair_cam_needed">Cần máy ảnh để quét mã. Hãy cho phép rồi thử lại.</string>
+    <string name="pair_bad_code">Đây không phải mã của Headent Client.</string>
+    <string name="pair_pick_title">Gửi máy chủ nào?</string>
+    <string name="pair_pick_note">Địa chỉ, các cổng, tên người dùng, mật khẩu, chế độ kết nối và hồ sơ được gửi đến TV trực tiếp qua mạng cục bộ và được mã hóa.</string>
+    <string name="pair_send">Gửi đến TV</string>
+    <string name="pair_sent">Máy chủ đã ở trong TV. Hãy xác nhận tại đó.</string>
+    <string name="pair_send_failed">Không liên lạc được với TV. Cả hai thiết bị phải ở cùng một mạng và mã vẫn phải hiển thị trên màn hình.</string>
 </resources>

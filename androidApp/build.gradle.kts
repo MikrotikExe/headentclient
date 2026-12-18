@@ -161,4 +161,10 @@ dependencies {
     implementation(libs.libvlc.all)
     // M867: the second playback engine (Media3 ExoPlayer, Apache 2.0) — live TV over HTSP, selectable in the settings
     implementation(libs.androidx.media3.exoplayer)
+    // M888 (issue #53): a server entry sent from a phone to a TV — the TV draws a QR code (ZXing core,
+    // Apache 2.0), the phone reads it with its camera (CameraX, Apache 2.0; ZXing decodes the picture)
+    implementation(libs.zxing.core)
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
 }

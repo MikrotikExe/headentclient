@@ -155,7 +155,10 @@ object LegalText {
             "Povolenia" to
                 "INTERNET — pripojenie k serveru. RECEIVE_BOOT_COMPLETED, SYSTEM_ALERT_WINDOW a " +
                 "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS sú voliteľné a použijú sa len ak si " +
-                "používateľ sám zapne automatické spustenie po štarte (typické pre TV boxy).",
+                "používateľ sám zapne automatické spustenie po štarte (typické pre TV boxy). " +
+                "CAMERA — len na telefóne, na prečítanie QR kódu z TV pri posielaní servera do TV; " +
+                "aplikácia si povolenie vypýta až na tej obrazovke, obraz z kamery neukladá a nikam " +
+                "neposiela.",
             "Uchovávanie a vymazanie údajov" to
                 "Všetky údaje sú uložené len lokálne. Odinštalovaním aplikácie sa všetky uložené " +
                 "údaje (vrátane prihlasovacích údajov a PIN-u) odstránia.",
@@ -190,7 +193,9 @@ object LegalText {
             "Permissions" to
                 "INTERNET — connect to the server. RECEIVE_BOOT_COMPLETED, SYSTEM_ALERT_WINDOW " +
                 "and REQUEST_IGNORE_BATTERY_OPTIMIZATIONS are optional and used only if the user " +
-                "enables auto-start on boot (common on TV boxes).",
+                "enables auto-start on boot (common on TV boxes). CAMERA — on a phone only, to " +
+                "read the QR code a TV shows when a server is sent to it; the app asks for it on " +
+                "that screen only, and the camera picture is neither stored nor sent anywhere.",
             "Data retention and deletion" to
                 "All data is stored locally only. Uninstalling the app removes all stored data " +
                 "(including credentials and PIN).",

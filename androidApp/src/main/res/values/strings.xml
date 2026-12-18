@@ -674,4 +674,29 @@
     <string name="epg_search_fulltext">Also in the description</string>
     <string name="epg_search_min">Type at least 3 characters</string>
     <string name="epg_search_empty_note">The guide is searched from now on, as far ahead as the server has it.</string>
+    <!-- M888 (issue #53): a server sent from a phone to a TV (QR code) -->
+    <string name="pair_from_phone">From a phone</string>
+    <string name="pair_from_phone_note">Scan a code with a phone that already has the server</string>
+    <string name="pair_manual">Enter manually</string>
+    <string name="pair_manual_note">Address, port, user name and password with the remote</string>
+    <string name="pair_tv_title">Add a server from a phone</string>
+    <string name="pair_step1">On the phone, open Headent Client that already has the server.</string>
+    <string name="pair_step2">Go to Settings → Servers → Send server to TV.</string>
+    <string name="pair_step3">Scan this code and confirm.</string>
+    <string name="pair_valid">The phone and the TV must be on the same network · the code is valid for %1$s</string>
+    <string name="pair_expired">The code has expired.</string>
+    <string name="pair_new_code">New code</string>
+    <string name="pair_no_network">This device is not connected to a local network.</string>
+    <string name="pair_received_title">A server arrived from the phone</string>
+    <string name="pair_save">Save and connect</string>
+    <string name="pair_discard">Discard</string>
+    <string name="pair_send_btn">Send server to TV</string>
+    <string name="pair_scan_title">Scan the code on the TV</string>
+    <string name="pair_cam_needed">The camera is needed to scan the code. Allow it and try again.</string>
+    <string name="pair_bad_code">This is not a Headent Client code.</string>
+    <string name="pair_pick_title">Which server to send?</string>
+    <string name="pair_pick_note">The address, ports, user name, password, connection mode and profiles are sent to the TV, directly over the local network and encrypted.</string>
+    <string name="pair_send">Send to TV</string>
+    <string name="pair_sent">The server is in the TV. Confirm it there.</string>
+    <string name="pair_send_failed">The TV could not be reached. Both devices must be on the same network and the code must still be on the screen.</string>
 </resources>

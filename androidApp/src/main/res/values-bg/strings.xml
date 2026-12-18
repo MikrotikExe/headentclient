@@ -674,4 +674,29 @@
     <string name="epg_search_fulltext">И в описанието</string>
     <string name="epg_search_min">Въведи поне 3 знака</string>
     <string name="epg_search_empty_note">Търси се в програмата от сега нататък, докъдето сървърът я има.</string>
+    <!-- M888 (issue #53): a server sent from a phone to a TV (QR code) -->
+    <string name="pair_from_phone">От телефон</string>
+    <string name="pair_from_phone_note">Сканирай код с телефон, в който сървърът вече е настроен</string>
+    <string name="pair_manual">Въведи ръчно</string>
+    <string name="pair_manual_note">Адрес, порт, потребителско име и парола с дистанционното</string>
+    <string name="pair_tv_title">Добавяне на сървър от телефон</string>
+    <string name="pair_step1">На телефона отвори Headent Client, в който сървърът вече е настроен.</string>
+    <string name="pair_step2">Отиди в Настройки → Сървъри → Изпрати сървър към телевизора.</string>
+    <string name="pair_step3">Сканирай този код и потвърди.</string>
+    <string name="pair_valid">Телефонът и телевизорът трябва да са в една и съща мрежа · кодът е валиден още %1$s</string>
+    <string name="pair_expired">Кодът е изтекъл.</string>
+    <string name="pair_new_code">Нов код</string>
+    <string name="pair_no_network">Това устройство не е свързано с локална мрежа.</string>
+    <string name="pair_received_title">От телефона пристигна сървър</string>
+    <string name="pair_save">Запази и свържи</string>
+    <string name="pair_discard">Отхвърли</string>
+    <string name="pair_send_btn">Изпрати сървър към телевизора</string>
+    <string name="pair_scan_title">Сканирай кода на телевизора</string>
+    <string name="pair_cam_needed">За сканиране на кода е нужна камерата. Разреши я и опитай отново.</string>
+    <string name="pair_bad_code">Това не е код на Headent Client.</string>
+    <string name="pair_pick_title">Кой сървър да се изпрати?</string>
+    <string name="pair_pick_note">Към телевизора се изпращат адресът, портовете, потребителското име, паролата, режимът на връзка и профилите, директно по локалната мрежа и шифровано.</string>
+    <string name="pair_send">Изпрати към телевизора</string>
+    <string name="pair_sent">Сървърът е в телевизора. Потвърди го там.</string>
+    <string name="pair_send_failed">Телевизорът не беше достигнат. Двете устройства трябва да са в една и съща мрежа, а кодът още да е на екрана.</string>
 </resources>

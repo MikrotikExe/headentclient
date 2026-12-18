@@ -674,4 +674,29 @@
     <string name="epg_search_fulltext">ในคำอธิบายด้วย</string>
     <string name="epg_search_min">พิมพ์อย่างน้อย 3 ตัวอักษร</string>
     <string name="epg_search_empty_note">ค้นหาในผังรายการตั้งแต่ตอนนี้เป็นต้นไป เท่าที่เซิร์ฟเวอร์มีข้อมูล</string>
+    <!-- M888 (issue #53): a server sent from a phone to a TV (QR code) -->
+    <string name="pair_from_phone">จากโทรศัพท์</string>
+    <string name="pair_from_phone_note">สแกนโค้ดด้วยโทรศัพท์ที่มีเซิร์ฟเวอร์อยู่แล้ว</string>
+    <string name="pair_manual">ป้อนด้วยตนเอง</string>
+    <string name="pair_manual_note">ที่อยู่ พอร์ต ชื่อผู้ใช้ และรหัสผ่านด้วยรีโมต</string>
+    <string name="pair_tv_title">เพิ่มเซิร์ฟเวอร์จากโทรศัพท์</string>
+    <string name="pair_step1">บนโทรศัพท์ ให้เปิด Headent Client ที่ตั้งค่าเซิร์ฟเวอร์ไว้แล้ว</string>
+    <string name="pair_step2">ไปที่ การตั้งค่า → เซิร์ฟเวอร์ → ส่งเซิร์ฟเวอร์ไปยังทีวี</string>
+    <string name="pair_step3">สแกนโค้ดนี้แล้วยืนยัน</string>
+    <string name="pair_valid">โทรศัพท์และทีวีต้องอยู่ในเครือข่ายเดียวกัน · โค้ดยังใช้ได้อีก %1$s</string>
+    <string name="pair_expired">โค้ดหมดอายุแล้ว</string>
+    <string name="pair_new_code">โค้ดใหม่</string>
+    <string name="pair_no_network">อุปกรณ์นี้ไม่ได้เชื่อมต่อกับเครือข่ายภายใน</string>
+    <string name="pair_received_title">มีเซิร์ฟเวอร์ส่งมาจากโทรศัพท์</string>
+    <string name="pair_save">บันทึกและเชื่อมต่อ</string>
+    <string name="pair_discard">ทิ้ง</string>
+    <string name="pair_send_btn">ส่งเซิร์ฟเวอร์ไปยังทีวี</string>
+    <string name="pair_scan_title">สแกนโค้ดบนทีวี</string>
+    <string name="pair_cam_needed">ต้องใช้กล้องเพื่อสแกนโค้ด โปรดอนุญาตแล้วลองอีกครั้ง</string>
+    <string name="pair_bad_code">นี่ไม่ใช่โค้ดของ Headent Client</string>
+    <string name="pair_pick_title">จะส่งเซิร์ฟเวอร์ใด</string>
+    <string name="pair_pick_note">ที่อยู่ พอร์ต ชื่อผู้ใช้ รหัสผ่าน โหมดการเชื่อมต่อ และโปรไฟล์จะถูกส่งไปยังทีวีโดยตรงผ่านเครือข่ายภายในและเข้ารหัสไว้</string>
+    <string name="pair_send">ส่งไปยังทีวี</string>
+    <string name="pair_sent">เซิร์ฟเวอร์อยู่ในทีวีแล้ว โปรดยืนยันที่นั่น</string>
+    <string name="pair_send_failed">ติดต่อทีวีไม่ได้ อุปกรณ์ทั้งสองต้องอยู่ในเครือข่ายเดียวกัน และโค้ดต้องยังแสดงอยู่บนหน้าจอ</string>
 </resources>
