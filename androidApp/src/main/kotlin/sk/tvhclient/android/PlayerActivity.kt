@@ -1757,7 +1757,9 @@ class PlayerActivity : ComponentActivity() {
     /** M675: orientation, keep-screen-on, the stream locks and immersive fullscreen (extracted from onCreate). */
     private fun setupWindow() {
         // default screen rotation per the setting (auto = fullUser as in the manifest)
-        runCatching {
+        // M894: not in a car - its screen has one fixed orientation, and asking for the other one
+        // (a setting restored from a phone backup) would letterbox the player
+        if (!isAutomotive(this)) runCatching {
             requestedOrientation = when (OrientationPref.get(this)) {
                 OrientationPref.PORTRAIT -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
                 OrientationPref.LANDSCAPE -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE

@@ -40,6 +40,9 @@ internal fun Modifier.playerGestures(
     val act = ctx as? Activity
     val maxVol = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
     val slop = viewConfiguration.touchSlop
+    // M894: in a car the volume and the screen brightness belong to the car (its own controls, day and
+    // night mode) - the two vertical swipes are left out there; seeking and the channel list stay
+    val car = isAutomotive(ctx)
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
         var mode = 0          // 0=undecided, 1=seek(H), 2=volume(V right), 3=brightness(V left), 4=open list (V from the top)
@@ -67,6 +70,8 @@ internal fun Modifier.playerGestures(
                     0                                            // no gestures on TV
                 } else if (inGuardZone) {
                     0                                            // top/bottom edge -> no vertical gesture
+                } else if (car && (down.position.x < size.width * 0.25f || down.position.x >= size.width * 0.75f)) {
+                    0                                            // car: no brightness / volume swipe
                 } else if (down.position.x < size.width * 0.25f) {
                     val cur = act?.window?.attributes?.screenBrightness ?: -1f
                     startBright = if (cur in 0f..1f) cur else 0.5f; 3                              // left 25% = brightness

@@ -1039,7 +1039,7 @@ internal fun PlaybackSettings(ctx: android.content.Context) {
             )
         }
     }
-    if (!isTvDev) {
+    if (!isTvDev && !isAutomotive(ctx)) {   // M894: a car screen has one fixed orientation
         SettingsGroupDivider()   // M788: between the two rows only — it used to close the group with a line
         var orient by remember { mutableStateOf(OrientationPref.get(ctx)) }
         val orientLabel: @Composable (String) -> String = { v ->
