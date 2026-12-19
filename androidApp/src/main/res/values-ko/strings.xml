@@ -712,4 +712,5 @@
     <!-- M891: why a transfer failed -->
     <string name="pair_fail_no_wifi">이 휴대폰이 Wi‑Fi에 연결되어 있지 않습니다. TV와 같은 네트워크에 연결한 후 다시 시도하세요.</string>
     <string name="pair_fail_rejected">TV가 이 코드를 받아들이지 않았습니다. TV에 새 코드를 표시하고 다시 스캔하세요.</string>
+    <string name="pair_fail_isolated">이미 같은 Wi‑Fi에 연결되어 있나요? 일부 공유기는 무선 기기끼리 분리합니다(클라이언트 격리, 게스트 네트워크). 이 경우 휴대폰이 TV에 연결할 수 없습니다.</string>
 </resources>

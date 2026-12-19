@@ -712,4 +712,5 @@
     <!-- M891: why a transfer failed -->
     <string name="pair_fail_no_wifi">このスマートフォンは Wi‑Fi に接続されていません。テレビと同じネットワークに接続して、もう一度お試しください。</string>
     <string name="pair_fail_rejected">テレビがこのコードを受け付けませんでした。テレビに新しいコードを表示して、もう一度スキャンしてください。</string>
+    <string name="pair_fail_isolated">すでに同じ Wi‑Fi に接続していますか？ルーターによっては無線機器同士を分離します（クライアント分離、ゲストネットワーク）。その場合、スマートフォンからテレビに接続できません。</string>
 </resources>

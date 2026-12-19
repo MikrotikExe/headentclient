@@ -712,4 +712,5 @@
     <!-- M891: why a transfer failed -->
     <string name="pair_fail_no_wifi">यह फ़ोन Wi‑Fi से जुड़ा नहीं है। इसे टीवी वाले नेटवर्क से जोड़ें और फिर कोशिश करें।</string>
     <string name="pair_fail_rejected">टीवी ने यह कोड स्वीकार नहीं किया। टीवी पर नया कोड दिखाएँ और उसे फिर से स्कैन करें।</string>
+    <string name="pair_fail_isolated">पहले से उसी Wi‑Fi पर हैं? कुछ राउटर वायरलेस डिवाइसों को अलग रखते हैं (क्लाइंट आइसोलेशन, गेस्ट नेटवर्क) — तब फ़ोन टीवी तक नहीं पहुँच पाता।</string>
 </resources>

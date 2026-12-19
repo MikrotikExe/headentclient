@@ -712,4 +712,5 @@
     <!-- M891: why a transfer failed -->
     <string name="pair_fail_no_wifi">Telefon nie jest połączony z Wi‑Fi. Połącz go z tą samą siecią co TV i spróbuj ponownie.</string>
     <string name="pair_fail_rejected">TV nie przyjął tego kodu. Wyświetl na TV nowy kod i zeskanuj go ponownie.</string>
+    <string name="pair_fail_isolated">Jesteś już w tej samej sieci Wi‑Fi? Niektóre routery oddzielają urządzenia bezprzewodowe (izolacja klientów, sieć dla gości) — wtedy telefon nie połączy się z TV.</string>
 </resources>

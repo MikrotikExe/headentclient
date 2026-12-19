@@ -712,4 +712,5 @@
     <!-- M891: why a transfer failed -->
     <string name="pair_fail_no_wifi">Ponsel ini tidak terhubung ke Wi‑Fi. Hubungkan ke jaringan yang sama dengan TV lalu coba lagi.</string>
     <string name="pair_fail_rejected">TV tidak menerima kode ini. Tampilkan kode baru di TV dan pindai lagi.</string>
+    <string name="pair_fail_isolated">Sudah di Wi‑Fi yang sama? Beberapa router memisahkan perangkat nirkabel (isolasi klien, jaringan tamu) — ponsel jadi tidak bisa menjangkau TV.</string>
 </resources>

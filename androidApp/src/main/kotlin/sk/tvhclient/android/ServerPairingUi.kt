@@ -585,6 +585,15 @@ internal fun PairSendScreen(servers: List<TvhServer>, activeId: String?, onClose
                     ),
                     textAlign = TextAlign.Center
                 )
+                // M892: the phone is on Wi-Fi and the TV still did not answer - on a router that keeps
+                // wireless clients apart "same network" is true and the transfer cannot work
+                if (f != null && !f.noLocalNetwork && !f.rejected) {
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        stringResource(R.string.pair_fail_isolated), textAlign = TextAlign.Center,
+                        color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium
+                    )
+                }
                 if (!f?.detail.isNullOrBlank()) {
                     Spacer(Modifier.height(8.dp))
                     Text(

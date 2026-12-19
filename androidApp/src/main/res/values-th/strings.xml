@@ -712,4 +712,5 @@
     <!-- M891: why a transfer failed -->
     <string name="pair_fail_no_wifi">โทรศัพท์เครื่องนี้ไม่ได้เชื่อมต่อ Wi‑Fi เชื่อมต่อกับเครือข่ายเดียวกับทีวีแล้วลองอีกครั้ง</string>
     <string name="pair_fail_rejected">ทีวีไม่รับรหัสนี้ แสดงรหัสใหม่บนทีวีแล้วสแกนอีกครั้ง</string>
+    <string name="pair_fail_isolated">อยู่บน Wi‑Fi เดียวกันแล้วใช่ไหม เราเตอร์บางรุ่นแยกอุปกรณ์ไร้สายออกจากกัน (client isolation, เครือข่ายสำหรับแขก) ทำให้โทรศัพท์เข้าถึงทีวีไม่ได้</string>
 </resources>

@@ -712,4 +712,5 @@
     <!-- M891: why a transfer failed -->
     <string name="pair_fail_no_wifi">Telefón nie je pripojený k Wi‑Fi. Pripoj ho k rovnakej sieti ako TV a skús to znova.</string>
     <string name="pair_fail_rejected">TV tento kód neprijala. Zobraz na TV nový kód a naskenuj ho znova.</string>
+    <string name="pair_fail_isolated">Si už na tej istej Wi‑Fi? Niektoré routery oddeľujú bezdrôtové zariadenia (izolácia klientov, sieť pre hostí) — telefón sa potom k TV nedostane.</string>
 </resources>

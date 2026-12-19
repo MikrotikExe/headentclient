@@ -712,4 +712,5 @@
     <!-- M891: why a transfer failed -->
     <string name="pair_fail_no_wifi">Điện thoại này chưa kết nối Wi‑Fi. Hãy kết nối cùng mạng với TV rồi thử lại.</string>
     <string name="pair_fail_rejected">TV không chấp nhận mã này. Hãy hiển thị mã mới trên TV và quét lại.</string>
+    <string name="pair_fail_isolated">Đã ở cùng Wi‑Fi rồi? Một số bộ định tuyến tách riêng các thiết bị không dây (cách ly máy khách, mạng khách) — khi đó điện thoại không kết nối được tới TV.</string>
 </resources>

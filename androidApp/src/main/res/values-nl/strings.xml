@@ -712,4 +712,5 @@
     <!-- M891: why a transfer failed -->
     <string name="pair_fail_no_wifi">Deze telefoon is niet met wifi verbonden. Verbind hem met hetzelfde netwerk als de tv en probeer het opnieuw.</string>
     <string name="pair_fail_rejected">De tv heeft deze code niet geaccepteerd. Toon een nieuwe code op de tv en scan die opnieuw.</string>
+    <string name="pair_fail_isolated">Al op hetzelfde wifi-netwerk? Sommige routers houden draadloze apparaten gescheiden (clientisolatie, gastnetwerk) — dan kan de telefoon de tv niet bereiken.</string>
 </resources>

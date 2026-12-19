@@ -712,4 +712,5 @@
     <!-- M891: why a transfer failed -->
     <string name="pair_fail_no_wifi">Telefon nije spojen na Wi‑Fi. Spoji ga na istu mrežu kao TV i pokušaj ponovno.</string>
     <string name="pair_fail_rejected">TV nije prihvatio ovaj kod. Prikaži novi kod na TV-u i skeniraj ga ponovno.</string>
+    <string name="pair_fail_isolated">Već si na istoj Wi‑Fi mreži? Neki usmjerivači odvajaju bežične uređaje (izolacija klijenata, mreža za goste) — tada telefon ne može do TV-a.</string>
 </resources>

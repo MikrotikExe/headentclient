@@ -712,4 +712,5 @@
     <!-- M891: why a transfer failed -->
     <string name="pair_fail_no_wifi">Das Telefon ist nicht mit dem WLAN verbunden. Verbinde es mit demselben Netzwerk wie den TV und versuche es erneut.</string>
     <string name="pair_fail_rejected">Der TV hat diesen Code nicht angenommen. Zeige auf dem TV einen neuen Code an und scanne ihn erneut.</string>
+    <string name="pair_fail_isolated">Schon im selben WLAN? Manche Router trennen WLAN-Geräte voneinander (Client-Isolation, Gastnetz) – dann erreicht das Telefon den TV nicht.</string>
 </resources>

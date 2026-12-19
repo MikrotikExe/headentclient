@@ -712,4 +712,5 @@
     <!-- M891: why a transfer failed -->
     <string name="pair_fail_no_wifi">Telefonul nu este conectat la Wi‑Fi. Conectează-l la aceeași rețea ca televizorul și încearcă din nou.</string>
     <string name="pair_fail_rejected">Televizorul nu a acceptat acest cod. Afișează un cod nou pe televizor și scanează-l din nou.</string>
+    <string name="pair_fail_isolated">Ești deja pe același Wi‑Fi? Unele routere separă dispozitivele wireless (izolarea clienților, rețea pentru oaspeți) — atunci telefonul nu poate ajunge la televizor.</string>
 </resources>

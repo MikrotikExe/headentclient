@@ -712,4 +712,5 @@
     <!-- M891: why a transfer failed -->
     <string name="pair_fail_no_wifi">یہ فون Wi‑Fi سے منسلک نہیں ہے۔ اسے اسی نیٹ ورک سے جوڑیں جس پر ٹی وی ہے اور دوبارہ کوشش کریں۔</string>
     <string name="pair_fail_rejected">ٹی وی نے یہ کوڈ قبول نہیں کیا۔ ٹی وی پر نیا کوڈ دکھائیں اور دوبارہ اسکین کریں۔</string>
+    <string name="pair_fail_isolated">پہلے ہی اسی Wi‑Fi پر ہیں؟ کچھ راؤٹر وائرلیس آلات کو الگ رکھتے ہیں (کلائنٹ آئسولیشن، مہمان نیٹ ورک) — پھر فون ٹی وی تک نہیں پہنچ سکتا۔</string>
 </resources>

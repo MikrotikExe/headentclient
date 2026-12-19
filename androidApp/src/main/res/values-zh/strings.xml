@@ -712,4 +712,5 @@
     <!-- M891: why a transfer failed -->
     <string name="pair_fail_no_wifi">此手机未连接 Wi‑Fi。请连接到与电视相同的网络后重试。</string>
     <string name="pair_fail_rejected">电视未接受此代码。请在电视上显示新代码并重新扫描。</string>
+    <string name="pair_fail_isolated">已经在同一 Wi‑Fi 上了吗？有些路由器会隔离无线设备（客户端隔离、访客网络），这时手机无法连接电视。</string>
 </resources>
