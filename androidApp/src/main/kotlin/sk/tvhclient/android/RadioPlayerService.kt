@@ -62,6 +62,15 @@ class RadioPlayerService : Service() {
     private var artworkFor: String? = null          // the uuid of the station the artwork is for
     private val epgHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val epgExpired = Runnable { updateNotification(player?.isPlaying == true); refreshEpg() }
+    // M895 (issue #54): some servers push the guide of a station as it happens - one event per song,
+    // replaced before its announced end. The shown programme is therefore asked again every 30 s
+    // while the station plays, not only when it runs out.
+    private val epgPoll = object : Runnable {
+        override fun run() {
+            if (player?.isPlaying == true) refreshEpg()
+            epgHandler.postDelayed(this, 30_000L)
+        }
+    }
     // M886: the programme in the bar and in the notification is the snapshot taken when the station
     // was started — once it ended the line stayed empty until the station was started again.
     private var epgJob: kotlinx.coroutines.Job? = null
@@ -155,6 +164,8 @@ class RadioPlayerService : Service() {
                         acquireLocks()   // M623
                         updateNotification(playing = true)
                         if (currentEpgLine().isBlank()) refreshEpg()   // M886
+                        epgHandler.removeCallbacks(epgPoll)            // M895
+                        epgHandler.postDelayed(epgPoll, 30_000L)
                     }
                     MediaPlayer.Event.Paused -> {
                         RadioCenter.playing.value = false
@@ -559,7 +570,7 @@ class RadioPlayerService : Service() {
     /**
      * M886: asks the server what runs on the station now and puts it into the bar, the notification
      * and the station list of the bar. Called when the shown programme has ended or the station was
-     * started without one; at most once a minute. On an account with a connection limit in HTSP mode
+     * started without one, and every 30 s while it plays (M895). On an account with a connection limit in HTSP mode
      * it asks only when the station itself plays over HTSP (the question then shares that connection).
      */
     private fun refreshEpg() {
@@ -567,7 +578,7 @@ class RadioPlayerService : Service() {
         val uuid = curUuid
         if (uuid.isBlank() || player == null) return
         val t = android.os.SystemClock.elapsedRealtime()
-        if (epgAskedAt != 0L && t - epgAskedAt < 60_000L) return
+        if (epgAskedAt != 0L && t - epgAskedAt < 25_000L) return   // M895: was a minute
         epgAskedAt = t
         if (server.connectionMode == "htsp" && htspFeeder == null &&
             sk.tvhclient.shared.htsp.HtspSessions.knownLimited(server.id)) return
@@ -583,13 +594,19 @@ class RadioPlayerService : Service() {
             }
             if (curUuid != uuid || player == null) return@launch
             val nowSec = System.currentTimeMillis() / 1000L
-            val ev = events?.firstOrNull { it.title.isNotBlank() && it.start <= nowSec && it.stop > nowSec }
+            // M895: when two events cover this moment (a song pushed before the previous one's announced
+            // end), the one that started last is what plays
+            val ev = events?.filter { it.title.isNotBlank() && it.start <= nowSec && it.stop > nowSec }
+                ?.maxByOrNull { it.start }
             if (ev == null) {
                 // nothing runs right now (a gap in the guide, the server did not answer): a few more tries
                 if (epgRetries++ < 3) epgHandler.postDelayed(epgExpired, 90_000L)
                 return@launch
             }
             epgRetries = 0
+            // M895: the regular question mostly finds the same programme - nothing to redraw then
+            if (ev.title == RadioCenter.nowTitle.value && ev.start == RadioCenter.nowStart.value &&
+                ev.stop == RadioCenter.nowStop.value) return@launch
             curEpg = ev.title
             RadioCenter.nowTitle.value = ev.title
             RadioCenter.nowStart.value = ev.start
@@ -625,6 +642,7 @@ class RadioPlayerService : Service() {
 
     private fun releaseSession() {
         epgHandler.removeCallbacks(epgExpired)
+        epgHandler.removeCallbacks(epgPoll)
         runCatching { session?.isActive = false; session?.release() }
         session = null
         artwork = null
