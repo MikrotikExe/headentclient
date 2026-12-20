@@ -70,6 +70,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -638,11 +639,22 @@ fun EpgGridScreen(
     }
     LaunchedEffect(Unit) { dvrVm.loadIfNeeded() }
     // A periodic (every 2.5 min) silent DVR refresh — new/finished recordings
-    // appear in the grid soon (without waiting ~15 min for expiry)
-    LaunchedEffect(Unit) {
-        while (true) {
-            kotlinx.coroutines.delay(DVR_REFRESH_MS)
-            dvrVm.refresh()
+    // appear in the grid soon (without waiting ~15 min for expiry).
+    // Only while the guide can be seen: it stays composed under the player and in the background,
+    // where each refresh still cleared the HTSP cache and fetched the whole archive again (44 000
+    // recordings on a large server) — during playback too. A refresh that came due meanwhile runs
+    // as soon as the guide is shown again. Not while a stream runs (the player in PiP over the guide,
+    // M595: no supplementary queries next to a stream).
+    val dvrLifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    val dvrRefreshedAt = remember { longArrayOf(android.os.SystemClock.elapsedRealtime()) }
+    LaunchedEffect(dvrLifecycle) {
+        dvrLifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            while (true) {
+                val due = dvrRefreshedAt[0] + DVR_REFRESH_MS - android.os.SystemClock.elapsedRealtime()
+                if (due > 0) kotlinx.coroutines.delay(due)
+                if (!sk.tvhclient.shared.htsp.HtspData.streaming) dvrVm.refresh()
+                dvrRefreshedAt[0] = android.os.SystemClock.elapsedRealtime()
+            }
         }
     }
     // In the grid we want one block per programme. The same programme may be
