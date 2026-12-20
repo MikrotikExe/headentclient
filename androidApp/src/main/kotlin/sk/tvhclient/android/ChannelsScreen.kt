@@ -72,6 +72,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import sk.tvhclient.shared.Tvh
+import sk.tvhclient.shared.api.ChannelLists
 import sk.tvhclient.shared.api.ChannelRow
 
 @Composable
@@ -405,10 +406,7 @@ fun ChannelsScreen(vm: ChannelsViewModel = viewModel(), resetSignal: Int = 0, on
                 if (query.isNotBlank()) {
                     // Search: a flat filtered list
                     // Remembered: the screen recomposes on every guide update and clock tick
-                    val results = remember(s, query) {
-                        val q = query.trim().lowercase()
-                        s.allRows.filter { it.channel.name.lowercase().contains(q) }
-                    }
+                    val results = remember(s, query) { ChannelLists.search(s.allRows, query) }
                     ChannelView(viewMode, results, listStateSearch, nowTick, epgMap, recordingFor, onRecordingTap = { r, rec -> recChoice = r to rec }, onTopUp = { runCatching { searchFocus.requestFocus() } }, onShowEpg = { contextRow = it }, lockTick = lockTick, hiddenTick = hiddenTick)
                 } else {
                     // Filters by tags
@@ -454,27 +452,10 @@ fun ChannelsScreen(vm: ChannelsViewModel = viewModel(), resetSignal: Int = 0, on
                     // Remembered: the screen recomposes on every guide update and clock tick. Rebuilt
                     // each time, the list was sorted again and (favourites) every row was copied, so
                     // no row of the list could skip its recomposition.
-                    val rows = remember(s, favOnly, favs, selectedTag) { when {
-                        // M541: in the order of favourites and numbered 1..n
-                        favOnly -> {
-                            val byUuid = s.allRows.associateBy { it.channel.uuid }
-                            favs.mapNotNull { u -> byUuid[u] }
-                                .mapIndexed { i, r -> r.copy(channel = r.channel.copy(number = i + 1, numberMinor = 0)) }
-                        }
-                        // M533: "All" must be sorted by channel NUMBER.
-                        // Until now the categories were merely concatenated, so the order
-                        // was determined by the order of the tags — a channel with a different tag ended up out of
-                        // its place (e.g. 155 and 156 only after 167).
-                        selectedTag == null ->
-                            s.categories.flatMap { it.rows }
-                                .distinctBy { it.channel.uuid }
-                                // M786 (issue #42): the same order as everywhere else — major number,
-                                // subchannel, name. The subchannel was left out here, so 2.1, 2.2, 2.3
-                                // came in the order of their names.
-                                .sortedWith(compareBy(sk.tvhclient.shared.model.Channel.byNumber) { it.channel })
-                        else ->
-                            s.categories.firstOrNull { it.tag?.uuid == selectedTag }?.rows ?: emptyList()
-                    } }
+                    val rows = remember(s, favOnly, favs, selectedTag) {
+                        // M541 favourites numbered 1..n, M533 / M786 "All" by channel number: see ChannelLists
+                        ChannelLists.rows(s.categories, s.allRows, favOnly, favs, selectedTag)
+                    }
                     // M571: jumping to the last watched channel is a remote-control matter —
                     // on TV it must have the focus. On a touch device the user sees it
                     // as "the list opens somewhere in the middle / at the end", so there it starts at the top.
