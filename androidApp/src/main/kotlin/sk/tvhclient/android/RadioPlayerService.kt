@@ -67,7 +67,8 @@ class RadioPlayerService : Service() {
     // while the station plays, not only when it runs out.
     private val epgPoll = object : Runnable {
         override fun run() {
-            if (player?.isPlaying == true) refreshEpg()
+            // only what runs now, not the whole guide: this runs ~2,900 times a day while a station plays
+            if (player?.isPlaying == true) refreshEpg(nowOnly = true)
             epgHandler.postDelayed(this, 30_000L)
         }
     }
@@ -172,6 +173,7 @@ class RadioPlayerService : Service() {
                         releaseLocks()   // M623: while paused the locks are not needed (battery)
                         updateNotification(playing = false)
                         dropHandler.removeCallbacks(pauseDrop)   // MXC4
+                        epgHandler.removeCallbacks(epgPoll)      // nothing to ask while paused; Playing starts it again
                         // M885: an HTSP subscription keeps sending while paused — it is let go at once
                         dropHandler.postDelayed(pauseDrop, if (htspFeeder != null) 0L else PAUSE_DROP_MS)
                     }
@@ -572,8 +574,12 @@ class RadioPlayerService : Service() {
      * and the station list of the bar. Called when the shown programme has ended or the station was
      * started without one, and every 30 s while it plays (M895). On an account with a connection limit in HTSP mode
      * it asks only when the station itself plays over HTSP (the question then shares that connection).
+     *
+     * [nowOnly] (the 30 s question): asks only what runs now (Tvh.fetchEpgNowForChannel) instead of the
+     * station's whole guide. When that finds nothing, a programme still shown stays until it ends
+     * ([epgExpired] then asks the full guide); with nothing shown, the full guide is retried as before.
      */
-    private fun refreshEpg() {
+    private fun refreshEpg(nowOnly: Boolean = false) {
         val server = curServer ?: return
         val uuid = curUuid
         if (uuid.isBlank() || player == null) return
@@ -587,20 +593,28 @@ class RadioPlayerService : Service() {
             val events = withContext(Dispatchers.IO) {
                 runCatching {
                     kotlinx.coroutines.withTimeoutOrNull(15_000L) {
-                        val api = Tvh.apiFor(server)
-                        try { Tvh.fetchEpgForChannel(server, api, uuid) } finally { api.close() }
+                        if (nowOnly) Tvh.fetchEpgNowForChannel(server, uuid)
+                        else {
+                            val api = Tvh.apiFor(server)
+                            try { Tvh.fetchEpgForChannel(server, api, uuid) } finally { api.close() }
+                        }
                     }
                 }.getOrNull()
             }
             if (curUuid != uuid || player == null) return@launch
-            val nowSec = System.currentTimeMillis() / 1000L
             // M895: when two events cover this moment (a song pushed before the previous one's announced
             // end), the one that started last is what plays
-            val ev = events?.filter { it.title.isNotBlank() && it.start <= nowSec && it.stop > nowSec }
-                ?.maxByOrNull { it.start }
+            val ev = sk.tvhclient.shared.epg.NowPlaying.pick(events, System.currentTimeMillis() / 1000L)
             if (ev == null) {
-                // nothing runs right now (a gap in the guide, the server did not answer): a few more tries
-                if (epgRetries++ < 3) epgHandler.postDelayed(epgExpired, 90_000L)
+                // the 30 s question found nothing: a programme still shown stays until it ends ([epgExpired]
+                // then asks the full guide); with nothing shown, the full guide is asked as below
+                if (nowOnly && currentEpgLine().isNotBlank()) return@launch
+                // nothing runs right now (a gap in the guide, the server did not answer): a few more tries,
+                // one pending at a time
+                if (epgRetries++ < 3) {
+                    epgHandler.removeCallbacks(epgExpired)
+                    epgHandler.postDelayed(epgExpired, 90_000L)
+                }
                 return@launch
             }
             epgRetries = 0
