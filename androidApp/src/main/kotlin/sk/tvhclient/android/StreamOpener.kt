@@ -127,7 +127,7 @@ internal class StreamOpener(
 
     /** M722: what the current live channel's video looked like last time (ChannelCodecMemo), null = unknown. */
     private fun liveCodec(): ChannelCodecMemo.Memo? =
-        ChannelCodecMemo.get(ctx, live.server?.id, live.uuids.getOrNull(live.index))
+        ChannelCodecMemo.get(ctx, live.server?.id, live.currentUuid())
 
     /** M255 — live over HTTP on a digest-only server: download via the feeder (same
      *  as DVR), because libVLC cannot handle digest via the URL. No seek is needed for live. */
@@ -199,6 +199,7 @@ internal class StreamOpener(
                 LivePlaylist.channels = LivePlaylist.channels.map { if (it.uuid == pathId) it.copy(uuid = fixed) else it }
                 LivePlaylist.allChannels = LivePlaylist.allChannels.map { if (it.uuid == pathId) it.copy(uuid = fixed) else it }
                 live.uuids = live.uuids.map { if (it == pathId) fixed else it }
+                if (live.playingUuid == pathId) live.playingUuid = fixed   // M903
                 // M832: the player's own rows too — the next EPG refresh enriches THEM by uuid (M818) and
                 // writes them back into LivePlaylist.channels, which undid the heal there and left the
                 // rows out of step with live.uuids (M826: rows and uuids describe the same list)
@@ -444,7 +445,7 @@ internal class StreamOpener(
     fun reconnectAttempt(attempt: Int, seekable: Boolean) {
         if (hooks.tornDown()) return   // M737: closing — no stream on a torn-down player
         val srv = live.server
-        val cid = live.uuids.getOrNull(live.index)?.toLongOrNull()
+        val cid = live.currentUuid()?.toLongOrNull()
         val url = stream.currentStreamUrl
         if (stream.htspStream && srv != null && cid != null) {
             // HTSP channel -> hook it up via HTSP again (keeps HTSP/timeshift)
@@ -477,7 +478,7 @@ internal class StreamOpener(
     fun replayCurrentLive() {
         if (hooks.tornDown()) return   // M737: closing — no stream on a torn-down player
         val srv = live.server
-        val cid = live.uuids.getOrNull(live.index)?.toLongOrNull()
+        val cid = live.currentUuid()?.toLongOrNull()
         val url = stream.currentStreamUrl
         runCatching {
             if (stream.htspStream && srv != null && cid != null) {

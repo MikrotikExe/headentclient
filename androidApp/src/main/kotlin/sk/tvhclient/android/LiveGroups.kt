@@ -81,7 +81,7 @@ internal class LiveGroups(
         )
         LivePlaylist.channels = filtered
         live.setList(filtered)   // M826: rows + uuids + names together
-        val ni = live.uuids.indexOf(live.uuidState.value)
+        val ni = live.uuids.indexOf(live.playingUuid ?: live.uuidState.value)   // M903: the channel that plays, not a zap preview
         live.index = if (ni >= 0) ni else 0     // if the current channel is not in the group, CH+/- starts from 0
         live.indexState.value = live.index
         navIndex.value = live.index

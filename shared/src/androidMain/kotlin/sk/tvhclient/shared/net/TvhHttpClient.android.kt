@@ -34,7 +34,7 @@ actual fun tvhHttpClient(server: TvhServer, json: Json): HttpClient {
                     val r = chain.request()
                     // M901 (issue #59): the login goes to the Tvheadend server only. Ktor drops the header
                     // when a request is redirected to another host, and this interceptor put it back.
-                    val own = ownUrl == null || (r.url.host.equals(ownUrl.host, ignoreCase = true) && r.url.port == ownUrl.port)
+                    val own = isOwnServer(ownUrl, r.url)   // M903 (issue #71)
                     val req = if (own && r.header("Authorization") == null && AuthSchemeMemo.basicAllowed(server.authMode, r.url))   // M715
                         r.newBuilder().header("Authorization", preemptiveBasic).build()
                     else r
@@ -43,7 +43,7 @@ actual fun tvhHttpClient(server: TvhServer, json: Json): HttpClient {
             }
             if (hasCreds && server.authMode != "none") {
                 config {
-                    authenticator(DigestAuthenticator(server.username, server.password, onlyHost = ownUrl?.host, onlyPort = ownUrl?.port ?: -1))   // M901
+                    authenticator(DigestAuthenticator(server.username, server.password, onlyHost = ownUrl?.host, onlyPort = ownUrl?.port ?: -1, httpsUpgradeOk = ownUrl?.isHttps == false))   // M901, M903
                 }
             }
         }

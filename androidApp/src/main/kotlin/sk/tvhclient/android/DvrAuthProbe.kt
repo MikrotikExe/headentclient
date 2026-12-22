@@ -33,6 +33,12 @@ object DvrAuthProbe {
      *  playback right after the probe — so radio did not start up at all. */
     fun needsFeederOrNull(server: TvhServer, bareUrl: String): Boolean? {
         if (server.username.isEmpty()) return false
+        // M903 (issue #72): "Digest" is the user's choice, not something to find out. The check used
+        // to decide alone - any answer but 401 (a proxy error, anonymous access, a server offering
+        // both) sent playback down the direct path, with the login in the URL as Basic.
+        if (server.authMode == "digest") return true
+        // M903 (issue #74): "None" = no login at all, so nothing to feed
+        if (server.authMode == "none") return false
         cache[server.id]?.let { return it }
         val probeUrl = server.baseUrl.trimEnd('/') + "/api/serverinfo"
         return try {

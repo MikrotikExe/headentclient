@@ -104,7 +104,7 @@ class PlayerActivity : ComponentActivity() {
     private fun exoWanted(): Boolean {
         if (PlayerEnginePref.live(this) != PlayerEnginePref.EXO) return false
         if (seekablePlayback || live.playKind == "radio" || engine.tornDown) return false
-        val uuid = live.uuids.getOrNull(live.index) ?: return false
+        val uuid = live.currentUuid() ?: return false
         return uuid !in exoRefused
     }
 
@@ -217,7 +217,7 @@ class PlayerActivity : ComponentActivity() {
             seekDvrTo(pos, pos, dvr.durationMs)
             return
         }
-        val uuid = live.uuids.getOrNull(live.index)
+        val uuid = live.currentUuid()
         CrashLogger.report(this, "PlayerActivity.exo", "cannot play ${uuid ?: "?"}: $what" +
             if (PlayerEnginePref.fallback(this)) " -> libVLC" else "")
         if (!PlayerEnginePref.fallback(this)) {
@@ -264,7 +264,7 @@ class PlayerActivity : ComponentActivity() {
         override fun onCannotPlay(what: String) { exoCannotPlay(what) }
         override fun pickAudio(items: List<TrackItem>): Int? {
             val sid = live.server?.id ?: sk.tvhclient.shared.Tvh.store.active()?.id
-            val uuid = live.uuids.getOrNull(live.index)
+            val uuid = live.currentUuid()
             val remembered = if (sid != null && uuid != null) ChannelPrefs.getLastAudio(this@PlayerActivity, sid, uuid) else ""
             if (remembered.isNotBlank()) {
                 (items.firstOrNull { it.name == remembered } ?: items.firstOrNull { it.name.contains(remembered) })?.let { return it.id }
@@ -287,7 +287,7 @@ class PlayerActivity : ComponentActivity() {
             // M771 (issue #41): the live channel actually playing (not the fast-zap preview), none for a recording
             liveKey = {
                 if (seekablePlayback) null
-                else live.server?.id?.let { sid -> live.uuids.getOrNull(live.index)?.let { sid to it } }
+                else live.server?.id?.let { sid -> live.currentUuid()?.let { sid to it } }
             },
             programmeTitle = { subtitleProgrammeTitle() },
             teletextSubPages = { teletext.subPagesState.value })   // M808
@@ -440,7 +440,7 @@ class PlayerActivity : ComponentActivity() {
     private fun exoApplyAfr(fps: Float) {
         val e = exoEngine ?: return
         if (!exoActive || fps < 10f) return
-        val uuid = live.uuids.getOrNull(live.index) ?: stream.currentStreamUrl ?: return   // M876: a recording has no channel
+        val uuid = live.currentUuid() ?: stream.currentStreamUrl ?: return   // M876: a recording has no channel
         val key = "$uuid@${fps.toInt()}"
         if (exoAfrFor == key) return
         exoAfrFor = key
@@ -748,7 +748,7 @@ class PlayerActivity : ComponentActivity() {
      */
     private fun onVideoCodec(codec: String, height: Int, fps: Int = 0) {
         if (seekablePlayback) return   // recordings keep the global mode
-        val uuid = live.uuids.getOrNull(live.index) ?: return
+        val uuid = live.currentUuid() ?: return
         val memo = ChannelCodecMemo.set(this, live.server?.id, uuid, codec, height, fps)
         if (exoActive) {   // M867: the decoder choice below is libVLC's
             if (fps in 10..120) exoApplyAfr(fps.toFloat())   // M869
@@ -784,7 +784,7 @@ class PlayerActivity : ComponentActivity() {
      */
     private fun onNoPictureFromHardware() {
         if (seekablePlayback || mediaFactory.lastSoftware) return
-        val uuid = live.uuids.getOrNull(live.index) ?: return
+        val uuid = live.currentUuid() ?: return
         if (swFallbackFor == uuid) return
         swFallbackFor = uuid
         ChannelCodecMemo.forceSoftware(this, live.server?.id, uuid, true)
@@ -823,7 +823,7 @@ class PlayerActivity : ComponentActivity() {
             // M591: from the radio player the STATIONS guide should open, not the TV channels one
             if (live.playKind == "radio") putExtra("epg_radio", true)
             // remember the current live channel so BACK from the EPG returns to the player on it
-            if (!seekablePlayback) live.uuids.getOrNull(live.index)?.let { putExtra("epg_return_uuid", it) }
+            if (!seekablePlayback) live.currentUuid()?.let { putExtra("epg_return_uuid", it) }
         }
         runCatching { startActivity(i) }
     }
@@ -1364,6 +1364,20 @@ class PlayerActivity : ComponentActivity() {
         return (LivePlaylist.allChannels + LivePlaylist.hiddenChannels + LivePlaylist.channels).firstOrNull { it.name == name }?.uuid
     }
 
+    /**
+     * M903 (issue #73): a recording whose channel cannot be told - it carries only the channel's name
+     * (a download made before M903, an older server) and no channel list is loaded to look the name
+     * up in, e.g. the app was started with the server out of reach. With locked channels on that
+     * server the PIN is asked for; it used to play with no question.
+     */
+    private fun dvrLockUnknown(serverId: String?): Boolean {
+        if (intent.getStringExtra(EXTRA_DVR_UUID) == null) return false
+        if (!intent.getStringExtra(EXTRA_DVR_CHANNEL_UUID).isNullOrBlank()) return false
+        if (intent.getStringExtra(EXTRA_DVR_CHANNEL_NAME).isNullOrBlank()) return false
+        if (LivePlaylist.allChannels.isNotEmpty() || LivePlaylist.hiddenChannels.isNotEmpty() || LivePlaylist.channels.isNotEmpty()) return false
+        return ParentalLock.anyLockedProtected(this, serverId)
+    }
+
     private fun requestPin(onOk: () -> Unit, onCancel: () -> Unit, markUnlock: Boolean = true, channelIndex: Int? = null) {
         pin.request(onOk, onCancel, markUnlock, channelIndex)
     }
@@ -1839,7 +1853,7 @@ class PlayerActivity : ComponentActivity() {
      */
     private fun subtitleProgrammeTitle(): String? {
         if (seekablePlayback) return live.progTitleState.value.ifBlank { null }
-        val playing = live.uuids.getOrNull(live.index) ?: return null
+        val playing = live.currentUuid() ?: return null
         if (live.uuidState.value == playing) return live.progTitleState.value.ifBlank { null }
         // M824: the playing channel by its index in the player's own list
         return live.channelsState.value.getOrNull(live.index)?.nowTitle?.ifBlank { null }
@@ -2092,7 +2106,9 @@ class PlayerActivity : ComponentActivity() {
                         // M737 (audit K1): a recording, the archive, "from the start" and continue-watching
                         // carry no live channel uuid — the lock of the recording's channel applies to them
                         // as well (until now every recording of a locked channel played without the PIN)
-                        if (ParentalLock.channelLockedProtected(this, server.id, channelUuid ?: dvrLockUuid())) {
+                        if (ParentalLock.channelLockedProtected(this, server.id, channelUuid ?: dvrLockUuid()) ||
+                            (channelUuid == null && dvrLockUnknown(server.id))   // M903 (issue #73)
+                        ) {
                             // M263: cancel the old grace window so that in this session a locked channel
                             // really does require the PIN (even if the user switched away through the prompt and came back).
                             ParentalLock.clearGrace(this)
@@ -2832,7 +2848,7 @@ class PlayerActivity : ComponentActivity() {
         // back from a drive to a locked live channel = PIN again, as BackgroundResume.onStart does when
         // returning from the background on a phone (M263); the car pause left wasPlaying false there, so it
         // is handled here. Not tied to onStop: the driving block may only pause the player.
-        val curUuid = live.uuids.getOrNull(live.index)
+        val curUuid = live.currentUuid()
         if (!seekablePlayback && ParentalLock.channelLockedProtected(
                 this, live.server?.id ?: sk.tvhclient.shared.Tvh.store.active()?.id, curUuid)
         ) {

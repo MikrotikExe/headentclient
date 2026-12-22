@@ -102,7 +102,7 @@ internal class ChannelListKeys(
                     // it switches only on RELEASE and with a delay after the list closes
                     val idx = navIndex.value
                     actions.closeList()
-                    if (idx != live.index) actions.switchDelayed(idx)
+                    if (!live.isPlayingIndex(idx)) actions.switchDelayed(idx)   // M903
                     return true
                 }
                 // releasing OK (a short click) = selecting/switching the channel

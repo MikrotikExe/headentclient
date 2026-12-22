@@ -114,6 +114,7 @@ internal class ChannelSwitcher(
      * a DVR recording with a login -> auto-detection of the auth (feeder / direct path).
      */
     fun playInitial(server: sk.tvhclient.shared.model.TvhServer, channelUuid: String?, directUrl: String?, streamUrl: String) {
+        if (directUrl == null && channelUuid != null) live.playingUuid = channelUuid   // M903 (issue #69)
         val cid = channelUuid?.toLongOrNull()
         val htspMode = server.connectionMode == "htsp"
         if (cid != null && directUrl == null && htspMode) {
@@ -218,7 +219,7 @@ internal class ChannelSwitcher(
             actions.setArchiveChoiceSel(0)
             actions.setArchiveChoiceIdx(idx)
             actions.closeChannelList()
-        } else if (idx != live.index) switchToIndex(idx, poke) else actions.pokeControls()
+        } else if (!live.isPlayingIndex(idx)) switchToIndex(idx, poke) else actions.pokeControls()
     }
 
     /** Resolves the choice for an archived channel: live (switches) or from start (starts the recording). */
@@ -230,12 +231,12 @@ internal class ChannelSwitcher(
         // belong to another screen
         val ch = live.channelsState.value.getOrNull(idx) ?: return
         if (!fromStart) {
-            if (idx != live.index) switchToIndex(idx) else actions.pokeControls()
+            if (!live.isPlayingIndex(idx)) switchToIndex(idx) else actions.pokeControls()
             return
         }
         val rec = actions.recInProgressByChan().let { it[ch.uuid] ?: it[ch.name] }
         if (rec == null) {
-            if (idx != live.index) switchToIndex(idx)
+            if (!live.isPlayingIndex(idx)) switchToIndex(idx)
             return
         }
         playRecordingFromStart(rec, ch.nowStart, ch.nowStop)
@@ -250,7 +251,7 @@ internal class ChannelSwitcher(
         if (!actions.isTvDevice()) return
         if (actions.dvrUuid() != null) return              // M497: the archive is not restored
         val srvId = (live.server ?: Tvh.store.active())?.id ?: return
-        val uuid = live.uuids.getOrNull(live.index) ?: actions.intentUuid()
+        val uuid = live.currentUuid() ?: actions.intentUuid()
         LastPlayback.setLive(ctx, srvId, uuid, live.playKind)
     }
 
@@ -273,7 +274,7 @@ internal class ChannelSwitcher(
             putExtra(PlayerActivity.EXTRA_DVR_PROG_STOP_SEC, pStop)
             putExtra(PlayerActivity.EXTRA_DVR_REAL_START_SEC, rec.realStartSec)
             // where we came from (the live channel) -> back here after Back
-            live.uuids.getOrNull(live.index)?.let { putExtra(PlayerActivity.EXTRA_RETURN_UUID, it) }
+            live.currentUuid()?.let { putExtra(PlayerActivity.EXTRA_RETURN_UUID, it) }
             putExtra(PlayerActivity.EXTRA_RETURN_TITLE, live.names.getOrElse(live.index) { "" })
         }
         runCatching { actions.startActivity(i) }
@@ -301,7 +302,10 @@ internal class ChannelSwitcher(
      */
     fun switchToIndex(i: Int, poke: Boolean = true, restart: Boolean = false) {
         if (i < 0 || i >= live.uuids.size) return
-        if (i == live.index && !restart) { if (poke) actions.pokeControls(); return }  // the same channel -> do not load it again
+        // the same channel -> do not load it again. M903 (issue #69): only when it really plays - after a
+        // group change the index can sit on a channel that was never opened, and a first channel whose
+        // PIN was cancelled is not playing either (picking it showed a black screen)
+        if (live.isPlayingIndex(i) && !restart) { if (poke) actions.pokeControls(); return }
         val srv = live.server ?: return
         val uuid = live.uuids[i]
         // parental lock: a locked channel outside the 5-min window -> ask for the PIN
@@ -316,7 +320,7 @@ internal class ChannelSwitcher(
         // the channel actually PLAYING — fast zapping (ZapDebounce.preview) already sets uuidState to
         // the target, so the choice of the previous channel used to carry over.
         // M771 (issue #41): the stream opening then loads the new channel's remembered choice
-        if (restart.not() && uuid != live.uuids.getOrNull(live.index)) {
+        if (restart.not() && uuid != live.currentUuid()) {
             tracks.resetSubSession()   // M772
         }
         live.index = i
@@ -329,6 +333,7 @@ internal class ChannelSwitcher(
         val name = live.names.getOrElse(i) { "" }
         live.titleState.value = name
         live.uuidState.value = uuid
+        live.playingUuid = uuid   // M903 (issue #69)
         saveLastLive(srv.id, uuid)
         // M494: restore after an app restart. M811: only here, once the index points to the NEW
         // channel — the call at the start of switchToIndex still read the old index, so after a

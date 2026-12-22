@@ -111,7 +111,7 @@ internal class ChannelContextMenu(
             "fromstart" -> {
                 val rec = recInProgress().let { it[ch.uuid] ?: it[ch.name] }
                 if (rec != null) actions.playFromStart(rec, ch.nowStart, ch.nowStop)
-                else if (idx != live.index) actions.switchTo(idx)   // if the channel is not playing yet and is not archive -> at least switch to live
+                else if (!live.isPlayingIndex(idx)) actions.switchTo(idx)   // if the channel is not playing yet and is not archive -> at least switch to live
             }
             "lock" -> actions.toggleLock(idx)                     // already handles the PIN + grace window
             "fav" -> toggleFavoriteAt(idx, announce = false)

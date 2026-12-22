@@ -30,6 +30,11 @@ class DownloadService : Service() {
     companion object {
         private const val CHANNEL = "downloads"
         private const val NOTIF_ID = 4102
+        /** M903 (issue #70): the service is up (between its start and its end). */
+        @Volatile var running = false
+            private set
+        /** M903: the last worker of any instance - a new one waits for it, two must never write one file. */
+        @Volatile private var lastWorker: Thread? = null
 
         fun start(c: Context) {
             runCatching {
@@ -66,22 +71,31 @@ class DownloadService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         startForegroundCompat(notification(getString(R.string.dl_state_running), 0, true))
         timedOut = false   // M901: a new start after the limit
+        running = true     // M903
         if (worker?.isAlive != true) {
+            val prev = lastWorker
             worker = Thread({
+                // M903 (issue #70): a service ended at the time limit may still have its worker in a
+                // wait; it ends by itself (its transfer stops once the item is back to waiting)
+                if (prev != null && prev !== Thread.currentThread()) runCatching { prev.join(30_000) }
                 // once more when something was queued while the loop was ending
                 do { runCatching { loop() } } while (!timedOut && DownloadStore.items.value.any { it.state == DownloadStore.QUEUED })
-                finish()
-            }, "HeadentClient:download").apply { isDaemon = true; start() }
+                if (!timedOut) finish()   // M903: after the limit onTimeout has ended the service already
+            }, "HeadentClient:download").apply { isDaemon = true }
+            lastWorker = worker
+            worker?.start()
         }
         return START_STICKY
     }
 
     override fun onDestroy() {
+        running = false   // M903
         runCatching { wake?.takeIf { it.isHeld }?.release() }
         super.onDestroy()
     }
 
     private fun finish() {
+        running = false   // M903
         runCatching { wake?.takeIf { it.isHeld }?.release() }
         runCatching { if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE) else @Suppress("DEPRECATION") stopForeground(true) }
         stopSelf()

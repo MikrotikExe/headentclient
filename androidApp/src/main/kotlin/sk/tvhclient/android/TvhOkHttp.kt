@@ -25,7 +25,8 @@ internal object TvhOkHttp {
      */
     fun authBuilder(server: TvhServer, extraHeaders: List<Pair<String, String>> = emptyList()): OkHttpClient.Builder {
         val hasCreds = server.username.isNotEmpty()
-        val preemptiveBasic: String? = if (hasCreds && server.authMode != "digest") {
+        // M903 (issue #74): "none" sends no login here either (the API client already left it out)
+        val preemptiveBasic: String? = if (hasCreds && server.authMode != "digest" && server.authMode != "none") {
             "Basic " + Base64.encodeToString(
                 sk.tvhclient.shared.net.TvhCredEscape.basicPair(server.username, server.password)   /* M712 */.toByteArray(Charsets.UTF_8),
                 Base64.NO_WRAP
@@ -39,14 +40,14 @@ internal object TvhOkHttp {
                     for ((k, v) in extraHeaders) header(k, v)
                     // M901 (issue #59): the login only to the server's own host and port (a redirect elsewhere gets none)
                     val u = chain.request().url
-                    val own = ownUrl == null || (u.host.equals(ownUrl.host, ignoreCase = true) && u.port == ownUrl.port)
+                    val own = sk.tvhclient.shared.net.isOwnServer(ownUrl, u)   // M903 (issue #71)
                     if (preemptiveBasic != null && own && sk.tvhclient.shared.net.AuthSchemeMemo.basicAllowed(server.authMode, u))   // M715
                         header("Authorization", preemptiveBasic)
                 }.build()
                 chain.proceed(r)
             }
         if (hasCreds && server.authMode != "none") {
-            builder.authenticator(DigestAuthenticator(server.username, server.password, onlyHost = ownUrl?.host, onlyPort = ownUrl?.port ?: -1))   // M901
+            builder.authenticator(DigestAuthenticator(server.username, server.password, onlyHost = ownUrl?.host, onlyPort = ownUrl?.port ?: -1, httpsUpgradeOk = ownUrl?.isHttps == false))   // M901, M903
         }
         return builder
     }

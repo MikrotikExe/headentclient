@@ -135,6 +135,7 @@ class TvhApplication : Application() {
             override fun onActivityResumed(a: android.app.Activity) {
                 resumedActivities++
                 WakeKeeperService.ensure(a)
+                runCatching { DownloadStore.kick(a) }   // M903 (issue #70)
             }
             override fun onActivityPaused(a: android.app.Activity) { if (resumedActivities > 0) resumedActivities-- }
             // MXC3: a deep link / shortcut creates its activity — its loaders (started in onCreate) may connect

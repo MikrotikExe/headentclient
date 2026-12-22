@@ -47,6 +47,9 @@ object StreamUrlBuilder {
 
     private fun withCreds(server: TvhServer, fullUrl: String): String {
         if (server.username.isEmpty()) return fullUrl
+        // M903 (issues #72, #74): the login in a URL is sent as Basic. "Digest" never allows that
+        // (playback goes through the feeder / proxy, which signs in by Digest) and "None" sends no login.
+        if (server.authMode == "digest" || server.authMode == "none") return fullUrl
         val scheme = if (server.useHttps) "https://" else "http://"
         if (!fullUrl.startsWith(scheme)) return fullUrl
         val rest = fullUrl.substring(scheme.length)

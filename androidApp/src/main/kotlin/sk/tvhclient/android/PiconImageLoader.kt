@@ -73,7 +73,7 @@ object PiconImageLoader {
         val hasCreds = server != null && server.username.isNotEmpty()
         // We send Basic pre-emptively only when digest is not forced (saves a roundtrip
         // on basic/auto servers); for digest-only the Authenticator below sorts it out.
-        val preemptiveBasic: String? = if (hasCreds && server!!.authMode != "digest") {
+        val preemptiveBasic: String? = if (hasCreds && server!!.authMode != "digest" && server.authMode != "none") {   // M903 (issue #74)
             val raw = sk.tvhclient.shared.net.TvhCredEscape.basicPair(server.username, server.password)   /* M712 */
             "Basic " + Base64.encodeToString(raw.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
         } else null
@@ -86,7 +86,7 @@ object PiconImageLoader {
                 // M712: credentials only to the Tvheadend server itself — a picon may be an
                 // external logo URL (icon_public_url when the server's image cache is off)
                 val u = chain.request().url
-                val own = ownUrl == null || (u.host.equals(ownUrl.host, ignoreCase = true) && u.port == ownUrl.port)
+                val own = sk.tvhclient.shared.net.isOwnServer(ownUrl, u)   // M903 (issue #71)
                 val req = chain.request().newBuilder().apply {
                     if (preemptiveBasic != null && own && sk.tvhclient.shared.net.AuthSchemeMemo.basicAllowed(server!!.authMode, u))   // M715
                         header("Authorization", preemptiveBasic)
@@ -97,7 +97,7 @@ object PiconImageLoader {
         // Digest (and the Basic fallback) via the 401 challenge — so picons come through from
         // a digest-only server too, not only when Basic is forced.
         if (hasCreds && server!!.authMode != "none") {
-            builder.authenticator(DigestAuthenticator(server.username, server.password, onlyHost = ownUrl?.host, onlyPort = ownUrl?.port ?: -1))   // M712
+            builder.authenticator(DigestAuthenticator(server.username, server.password, onlyHost = ownUrl?.host, onlyPort = ownUrl?.port ?: -1, httpsUpgradeOk = ownUrl?.isHttps == false))   // M712, M903
         }
 
         val ok = builder.build()

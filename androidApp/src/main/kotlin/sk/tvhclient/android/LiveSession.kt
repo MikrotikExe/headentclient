@@ -16,6 +16,18 @@ internal class LiveSession {
     var uuids: List<String> = emptyList()
     var names: List<String> = emptyList()
     var index: Int = -1
+    /**
+     * M903 (issue #69): the uuid of the live channel that is really open. [index] is a place in the
+     * shown list: switching the group moves it (to 0 when the channel is not in the group) and
+     * zapping previews move [uuidState] before anything is opened. A reconnect, a replay and the
+     * lock check must go by this one. null = no live channel opened yet (the first one may still
+     * wait for its PIN), or a recording.
+     */
+    @Volatile var playingUuid: String? = null
+    /** The live channel that plays; before the first one is opened, the one [index] points at. */
+    fun currentUuid(): String? = playingUuid ?: uuids.getOrNull(index)
+    /** [i] is the channel that already plays (picking it again must not reload it). */
+    fun isPlayingIndex(i: Int): Boolean = i == index && playingUuid != null && uuids.getOrNull(i) == playingUuid
     var playKind: String = "tv"
     var server: TvhServer? = null
 

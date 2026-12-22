@@ -86,7 +86,9 @@ data class DlItem(
     val state: String,
     val path: String,
     /** Why it failed ("space" = not enough room), "" otherwise. */
-    val reason: String = ""
+    val reason: String = "",
+    /** M903 (issue #73): the recording's channel, for the parental lock ("" = a download made before M903). */
+    val channelUuid: String = ""
 ) {
     val key: String get() = "$serverId:$uuid"
     val fraction: Float get() = if (totalBytes > 0) (doneBytes.toFloat() / totalBytes).coerceIn(0f, 1f) else 0f
@@ -98,7 +100,8 @@ data class DlItem(
         channelName = channel, start = start, stop = stop, startReal = startReal, stopReal = stopReal,
         startExtra = startExtra, stopExtra = stopExtra,
         duration = if (stop > start) stop - start else 0, fileSize = totalBytes,
-        status = "completed", dvrId = if (commandId != uuid) commandId else ""
+        status = "completed", dvrId = if (commandId != uuid) commandId else "",
+        channelUuid = channelUuid   // M903 (issue #73)
     )
 }
 
@@ -138,13 +141,24 @@ object DownloadStore {
                         o.optString("subtitle"), o.optString("description"), o.optString("channel"),
                         o.optLong("start"), o.optLong("stop"), o.optLong("startReal"), o.optLong("stopReal"),
                         o.optLong("startExtra"), o.optLong("stopExtra"), o.optLong("totalBytes"),
-                        if (st == DONE) o.optLong("doneBytes") else onDisk, st, path, o.optString("reason")
+                        if (st == DONE) o.optLong("doneBytes") else onDisk, st, path, o.optString("reason"),
+                        o.optString("channelUuid")
                     ))
                 }
             }
             items.value = list
         }
         DvrProxy.localFileFor = { serverId, id -> localFile(serverId, id) }
+        if (items.value.any { it.pending }) DownloadService.start(c)
+    }
+
+    /**
+     * M903 (issue #70): the app is back in front. A download that still waits while the service is
+     * gone (Android 15+ ended it at its time limit) is started again - [init] does that only once
+     * per process, and nothing else did.
+     */
+    fun kick(c: Context) {
+        if (!loaded || DownloadService.running) return
         if (items.value.any { it.pending }) DownloadService.start(c)
     }
 
@@ -156,6 +170,7 @@ object DownloadStore {
             put("start", it.start); put("stop", it.stop); put("startReal", it.startReal); put("stopReal", it.stopReal)
             put("startExtra", it.startExtra); put("stopExtra", it.stopExtra); put("totalBytes", it.totalBytes)
             put("doneBytes", it.doneBytes); put("state", it.state); put("path", it.path); put("reason", it.reason)
+            put("channelUuid", it.channelUuid)
         })
         c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, arr.toString()).apply()
     }
@@ -187,7 +202,7 @@ object DownloadStore {
         if (e.uuid.isBlank() || get(server.id, e.uuid) != null) return
         val file = File(DownloadPref.dir(c), e.uuid.filter { it.isLetterOrDigit() || it == '-' } + ".ts")
         val item = DlItem(server.id, e.uuid, e.commandId, e.title, e.dispSubtitle, e.dispDescription, e.channelName,
-            e.start, e.stop, e.startReal, e.stopReal, e.startExtra, e.stopExtra, e.fileSize, 0L, QUEUED, file.absolutePath)
+            e.start, e.stop, e.startReal, e.stopReal, e.startExtra, e.stopExtra, e.fileSize, 0L, QUEUED, file.absolutePath, channelUuid = e.channelUuid)
         synchronized(lock) { items.value = items.value + item; save(c) }
         DownloadService.start(c)
     }

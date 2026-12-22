@@ -99,6 +99,10 @@ object ParentalLock {
     fun channelLockedProtected(c: Context, serverId: String?, uuid: String?): Boolean =
         isEnabled(c) && hasPin(c) && protectChannels(c) && isChannelLocked(c, serverId, uuid)
 
+    /** M903 (issue #73): the lock is on and at least one channel of the server is locked. */
+    fun anyLockedProtected(c: Context, serverId: String?): Boolean =
+        isEnabled(c) && hasPin(c) && protectChannels(c) && lockedSet(c, serverId).isNotEmpty()
+
     /** Is a PIN needed to enter settings? */
     fun settingsNeedsPin(c: Context): Boolean = needsPin(c) && protectSettings(c)
 }

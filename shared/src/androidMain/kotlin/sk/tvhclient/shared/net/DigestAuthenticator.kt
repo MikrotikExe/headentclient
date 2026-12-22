@@ -26,6 +26,8 @@ class DigestAuthenticator(
      */
     private val onlyHost: String? = null,
     private val onlyPort: Int = -1,
+    /** M903 (issue #71): the server is saved as http - the same host over https is still the server (a proxy redirecting to https). */
+    private val httpsUpgradeOk: Boolean = false,
 ) : Authenticator {
 
     override fun authenticate(route: Route?, response: Response): Request? {
@@ -39,7 +41,8 @@ class DigestAuthenticator(
 
     private fun buildAuth(response: Response): Request? {
         val u = response.request.url
-        if (onlyHost != null && (!u.host.equals(onlyHost, ignoreCase = true) || (onlyPort > 0 && u.port != onlyPort))) return null   // M712
+        if (onlyHost != null && (!u.host.equals(onlyHost, ignoreCase = true) ||
+                (onlyPort > 0 && u.port != onlyPort && !(httpsUpgradeOk && u.isHttps)))) return null   // M712, M903
         if (response.request.header("Authorization")?.startsWith("Digest") == true) return null
         if (priorResponseCount(response) >= 3) return null
 

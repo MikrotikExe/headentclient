@@ -152,7 +152,7 @@ internal class DvrRecordController(
             // M816: the result belongs to [forUuid] — it is dropped once that channel is neither shown
             // nor playing any more (during a fast-zap preview the shown channel runs ahead of the
             // playing one and may still fall back to it). The rights below are per server.
-            if (forUuid == currentChannel()?.uuid || forUuid == live.uuids.getOrNull(live.index)) {
+            if (forUuid == currentChannel()?.uuid || forUuid == live.currentUuid()) {
                 eventIdState.value = eid
                 existingState.value = rec
             }

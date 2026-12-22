@@ -150,7 +150,7 @@ internal class BackgroundResume(
         val seekable = hooks.seekable()
         // M901 (issue #62): the channel that really plays. A channel opened from outside the selected
         // group has no place in the list (index -1), and the lock was then looked up for nothing.
-        val curUuid = live.uuidState.value ?: live.uuids.getOrNull(live.index)
+        val curUuid = live.currentUuid()
         // M901 (issue #63): the lock does not depend on whether it was playing. A locked channel that
         // was paused before leaving came back with no question and Play started it.
         val resumeAfter = wasPlaying
