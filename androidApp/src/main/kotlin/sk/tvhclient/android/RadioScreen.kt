@@ -72,6 +72,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import sk.tvhclient.shared.Tvh
+import sk.tvhclient.shared.api.ChannelLists
 import sk.tvhclient.shared.api.ChannelRow
 
 @Composable
@@ -174,13 +175,20 @@ fun RadioScreen(vm: RadioViewModel = viewModel(), resetSignal: Int = 0, onGoToNa
     val stGrid = state
     if (showGrid) {
         if (stGrid is RadioState.Loaded) {
+            // M602 numbering, remembered like the list below: copied on every recomposition, the guide got
+            // new lists of stations each time
+            val gridNumberFromOne = RadioNumberingPref.get(context)
+            val gridRows = remember(stGrid, gridNumberFromOne) { RadioNumberingPref.apply(context, stGrid.rows) }
+            val gridCategories = remember(stGrid, gridNumberFromOne) {
+                stGrid.categories.map { c -> c.copy(rows = RadioNumberingPref.apply(context, c.rows)) }
+            }
             EpgGridScreen(
                 allRows = emptyList(),
                 categories = emptyList(),
                 seed = radioEpg,
                 onBack = { showGrid = false },
-                radioRows = RadioNumberingPref.apply(context, stGrid.rows),   // M602
-                radioCategories = stGrid.categories.map { c -> c.copy(rows = RadioNumberingPref.apply(context, c.rows)) },
+                radioRows = gridRows,   // M602
+                radioCategories = gridCategories,
                 radioOnly = true,
                 onPlayRadio = { row, ev ->
                     playRadio(
@@ -307,19 +315,15 @@ fun RadioScreen(vm: RadioViewModel = viewModel(), resetSignal: Int = 0, onGoToNa
                     }
                     // Favourites with no radios (all removed) -> back to All
                     if (favOnly && radioFavs.isEmpty() && q.isBlank()) { favOnly = false }
-                    val base = when {
-                        q.isNotBlank() -> s.rows
-                        favOnly -> radioFavs.mapNotNull { u -> s.rows.firstOrNull { it.channel.uuid == u } }
-                            .mapIndexed { i, r -> r.copy(channel = r.channel.copy(number = i + 1, numberMinor = 0)) }
-                        selectedTag == null -> s.rows
-                        else -> s.categories.firstOrNull { it.tag?.uuid == selectedTag }?.rows
-                            ?: emptyList()
-                    }
                     val favMarks = if (favOnly) emptySet() else favUuids
-                    // M602: numbering 1…n by the order in the selected group (Favourites already have it)
-                    val numbered = if (favOnly) base else RadioNumberingPref.apply(context, base)
-                    val rows = if (q.isBlank()) numbered
-                               else numbered.filter { it.channel.name.lowercase().contains(q) }
+                    // M582 favourites in order, M602 numbering 1…n by the order in the selected group: see
+                    // ChannelLists.radioRows. Remembered: the screen recomposes on every now/next update and
+                    // clock tick; rebuilt each time, every row was copied and none could skip its recomposition.
+                    // The setting is read here as before, so a change still renumbers the list.
+                    val numberFromOne = RadioNumberingPref.get(context)
+                    val rows = remember(s, favOnly, radioFavs, selectedTag, q, numberFromOne) {
+                        ChannelLists.radioRows(s.categories, s.rows, favOnly, radioFavs, selectedTag, q, numberFromOne)
+                    }
                     if (rows.isEmpty()) {
                         EmptyStatus(stringResource(R.string.radio_empty))
                     } else {
