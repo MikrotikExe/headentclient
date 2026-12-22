@@ -56,6 +56,7 @@ internal fun LiveProgrammeEffects(
             var overrun = false   // M715: the current programme runs past its end (server: running)
             var lastFetch = 0L
             val live = sk.tvhclient.shared.epg.LiveEpg.store(server.id)
+            var lastNetFetch = 0L   // M901
             while (true) {
                 val now = System.currentTimeMillis() / 1000
                 // M715: while it overruns, its end is unknown -> ask again every 30 s, not every 5 s
@@ -72,6 +73,14 @@ internal fun LiveProgrammeEffects(
                         kotlinx.coroutines.delay(5000)
                         continue
                     }
+                    // M901 (issue #68): a channel with a gap in its guide, or with no guide at all, has no
+                    // current programme for a long time - the whole guide was then fetched on every 5 s
+                    // pass. After the first answer the server is asked at most every 30 s.
+                    if (firstDone && now - lastNetFetch < 30) {
+                        kotlinx.coroutines.delay(5000)
+                        continue
+                    }
+                    lastNetFetch = now
                     val list = try {
                         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                             val api = Tvh.apiFor(server)

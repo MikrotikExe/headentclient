@@ -4,6 +4,7 @@ import android.util.Base64
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import kotlinx.serialization.json.Json
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
 import sk.tvhclient.shared.model.TvhServer
 
@@ -21,6 +22,8 @@ actual fun tvhHttpClient(server: TvhServer, json: Json): HttpClient {
         )
     } else null
 
+    // M901 (issue #59): the server's own host and port as OkHttp sees them (null = cannot tell -> no restriction)
+    val ownUrl = runCatching { server.baseUrl.toHttpUrlOrNull() }.getOrNull()
     return HttpClient(OkHttp) {
         tvhCommonConfig(json)
         engine {
@@ -29,7 +32,10 @@ actual fun tvhHttpClient(server: TvhServer, json: Json): HttpClient {
             if (preemptiveBasic != null) {
                 addInterceptor(Interceptor { chain ->
                     val r = chain.request()
-                    val req = if (r.header("Authorization") == null && AuthSchemeMemo.basicAllowed(server.authMode, r.url))   // M715
+                    // M901 (issue #59): the login goes to the Tvheadend server only. Ktor drops the header
+                    // when a request is redirected to another host, and this interceptor put it back.
+                    val own = ownUrl == null || (r.url.host.equals(ownUrl.host, ignoreCase = true) && r.url.port == ownUrl.port)
+                    val req = if (own && r.header("Authorization") == null && AuthSchemeMemo.basicAllowed(server.authMode, r.url))   // M715
                         r.newBuilder().header("Authorization", preemptiveBasic).build()
                     else r
                     chain.proceed(req)
@@ -37,7 +43,7 @@ actual fun tvhHttpClient(server: TvhServer, json: Json): HttpClient {
             }
             if (hasCreds && server.authMode != "none") {
                 config {
-                    authenticator(DigestAuthenticator(server.username, server.password))
+                    authenticator(DigestAuthenticator(server.username, server.password, onlyHost = ownUrl?.host, onlyPort = ownUrl?.port ?: -1))   // M901
                 }
             }
         }

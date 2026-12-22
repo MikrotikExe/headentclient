@@ -41,15 +41,35 @@ class DownloadService : Service() {
 
     private var worker: Thread? = null
     private var wake: PowerManager.WakeLock? = null
+    /** M901 (issue #60): the system's time limit for this kind of service ran out - the loop must end. */
+    @Volatile private var timedOut = false
+
+    /**
+     * M901 (issue #60): Android 15+ gives a dataSync foreground service about 6 hours in the
+     * background (a download waiting for Wi-Fi counts too). Without an answer here the system ends
+     * the whole app with ForegroundServiceDidNotStopInTimeException - the background radio with it.
+     * The transfer in progress goes back to waiting (the partial file stays) and the service ends;
+     * the download goes on the next time the service is started.
+     */
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        timedOut = true
+        runCatching {
+            DownloadStore.items.value.filter { it.state == DownloadStore.RUNNING }.forEach { item ->
+                DownloadStore.update(this, item.key) { it.copy(state = DownloadStore.WAITING) }
+            }
+        }
+        finish()
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         startForegroundCompat(notification(getString(R.string.dl_state_running), 0, true))
+        timedOut = false   // M901: a new start after the limit
         if (worker?.isAlive != true) {
             worker = Thread({
                 // once more when something was queued while the loop was ending
-                do { runCatching { loop() } } while (DownloadStore.items.value.any { it.state == DownloadStore.QUEUED })
+                do { runCatching { loop() } } while (!timedOut && DownloadStore.items.value.any { it.state == DownloadStore.QUEUED })
                 finish()
             }, "HeadentClient:download").apply { isDaemon = true; start() }
         }
@@ -110,6 +130,7 @@ class DownloadService : Service() {
         wake = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "HeadentClient:download").apply { setReferenceCounted(false) }
         var idleRounds = 0
         while (true) {
+            if (timedOut) return   // M901
             val next = DownloadStore.items.value.firstOrNull { it.state == DownloadStore.QUEUED || it.state == DownloadStore.WAITING }
                 ?: return   // nothing left to do
             if (!networkOk()) {

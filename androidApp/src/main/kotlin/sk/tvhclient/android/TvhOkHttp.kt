@@ -1,6 +1,7 @@
 package sk.tvhclient.android
 
 import android.util.Base64
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import sk.tvhclient.shared.model.TvhServer
 import sk.tvhclient.shared.net.DigestAuthenticator
@@ -30,18 +31,22 @@ internal object TvhOkHttp {
                 Base64.NO_WRAP
             )
         } else null
+        val ownUrl = runCatching { server.baseUrl.toHttpUrlOrNull() }.getOrNull()   // M901
         val builder = base.newBuilder()
             .addInterceptor { chain ->
                 val r = chain.request().newBuilder().apply {
                     header("User-Agent", sk.tvhclient.shared.ClientIdent.userAgent)
                     for ((k, v) in extraHeaders) header(k, v)
-                    if (preemptiveBasic != null && sk.tvhclient.shared.net.AuthSchemeMemo.basicAllowed(server.authMode, chain.request().url))   // M715
+                    // M901 (issue #59): the login only to the server's own host and port (a redirect elsewhere gets none)
+                    val u = chain.request().url
+                    val own = ownUrl == null || (u.host.equals(ownUrl.host, ignoreCase = true) && u.port == ownUrl.port)
+                    if (preemptiveBasic != null && own && sk.tvhclient.shared.net.AuthSchemeMemo.basicAllowed(server.authMode, u))   // M715
                         header("Authorization", preemptiveBasic)
                 }.build()
                 chain.proceed(r)
             }
         if (hasCreds && server.authMode != "none") {
-            builder.authenticator(DigestAuthenticator(server.username, server.password))
+            builder.authenticator(DigestAuthenticator(server.username, server.password, onlyHost = ownUrl?.host, onlyPort = ownUrl?.port ?: -1))   // M901
         }
         return builder
     }

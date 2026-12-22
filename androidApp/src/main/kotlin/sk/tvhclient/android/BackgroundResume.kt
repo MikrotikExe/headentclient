@@ -135,8 +135,13 @@ internal class BackgroundResume(
         if (!engine.ready) return
         val mp = engine.player
         val seekable = hooks.seekable()
-        val curUuid = live.uuids.getOrNull(live.index)
-        val locked = wasPlaying && !seekable && !hooks.pinPromptShown() &&
+        // M901 (issue #62): the channel that really plays. A channel opened from outside the selected
+        // group has no place in the list (index -1), and the lock was then looked up for nothing.
+        val curUuid = live.uuidState.value ?: live.uuids.getOrNull(live.index)
+        // M901 (issue #63): the lock does not depend on whether it was playing. A locked channel that
+        // was paused before leaving came back with no question and Play started it.
+        val resumeAfter = wasPlaying
+        val locked = !seekable && !hooks.pinPromptShown() &&
             ParentalLock.channelLockedProtected(activity, live.server?.id ?: Tvh.store.active()?.id, curUuid)
         // M540: return after standby (the screen went off while we were stopped) — on
         // Amlogic the old AudioTrack is dead after wake-up (M539). Instead of 5 s
@@ -166,7 +171,7 @@ internal class BackgroundResume(
             runCatching { if (hooks.playing()) hooks.pauseEngine() }
             ParentalLock.clearGrace(activity)   // M263: same as at start
             hooks.requestPin(
-                onOk = { hooks.resumeFromBackground() },
+                onOk = { if (resumeAfter) hooks.resumeFromBackground() },   // M901: paused before -> stays paused
                 onCancel = { activity.finish() },
                 channelIndex = live.index
             )

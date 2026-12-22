@@ -178,6 +178,16 @@ object LivePlaylist {
 
     fun setIndexForUuid(uuid: String?) {
         // M823: the index is computed against the list it is stored with
-        update { s -> s.copy(index = if (uuid == null) -1 else s.channels.indexOfFirst { it.uuid == uuid }) }
+        update { s ->
+            if (uuid == null) return@update s.copy(index = -1)
+            val i = s.channels.indexOfFirst { it.uuid == uuid }
+            if (i >= 0) return@update s.copy(index = i)
+            // M901 (issue #62): a channel opened from search while another group is selected is not in
+            // the shown list - next / previous then did nothing. The list goes back to All, as the
+            // deep link on TV already does (M573).
+            val j = s.allChannels.indexOfFirst { it.uuid == uuid }
+            if (j >= 0) s.copy(channels = s.allChannels, activeGroupKey = GROUP_ALL, index = j)
+            else s.copy(index = -1)
+        }
     }
 }

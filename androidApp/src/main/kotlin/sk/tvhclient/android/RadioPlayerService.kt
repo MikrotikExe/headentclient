@@ -745,13 +745,30 @@ class RadioPlayerService : Service() {
     private fun acquireLocks() = locks.acquire()
     private fun releaseLocks() = locks.release()
 
+    // M901 (issue #64): headphones unplugged or Bluetooth gone - Android moves the sound to the
+    // loudspeaker and expects the app to pause. Nothing did, so the radio went on out loud.
+    private val noisyReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(c: Context?, i: Intent?) {
+            if (i?.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY && player?.isPlaying == true) {
+                runCatching { player?.pause() }
+            }
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         instance = this   // MXC3
+        runCatching {
+            androidx.core.content.ContextCompat.registerReceiver(
+                this, noisyReceiver, android.content.IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
+                androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+        }
     }
 
     override fun onDestroy() {
         if (instance === this) instance = null   // MXC3
+        runCatching { unregisterReceiver(noisyReceiver) }   // M901
         dropHandler.removeCallbacks(pauseDrop)   // MXC4
         releasePlayer()
         releaseLocks()   // M623
