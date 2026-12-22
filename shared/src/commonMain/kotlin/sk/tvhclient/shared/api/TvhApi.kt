@@ -503,6 +503,30 @@ class TvhApi(
     }
 
     /**
+     * What runs on a channel at [nowSec]: the query of [epgForChannel] with a server-side filter on
+     * the start time (as in [epgWindow]), so only the programmes that have started and not ended
+     * come back — usually one, a few when they overlap — instead of the channel's whole guide.
+     * One page; for the background radio's regular question (M895).
+     */
+    suspend fun epgNowForChannel(channelUuid: String, nowSec: Long, limit: Int = 20): List<EpgEvent> {
+        val filter = "[{\"field\":\"start\",\"type\":\"numeric\",\"value\":${nowSec + 1},\"comparison\":\"lt\"}]"
+        val p = runCatching {
+            gridPage(EpgEvent.serializer(), "api/epg/events/grid", epgArgs(
+                "channel" to channelUuid,
+                "filter" to filter,
+                "limit" to limit.toString(),
+                // newest first: the running programme is at the top even on a server whose grid
+                // also lists ended programmes
+                "sort" to "start",
+                "dir" to "DESC"
+            ))
+        }.onFailure { rethrowIfCancelled(it) }.getOrNull() ?: return emptyList()
+        // M398-fix: as in epgForChannel, a server that ignores the channel parameter
+        return p.items.filter { it.channelUuid.isNullOrBlank() || it.channelUuid == channelUuid }
+            .sortedBy { it.start }
+    }
+
+    /**
      * Finished DVR recordings (grid_finished).
      * M710: plus the failed ones that still have a file (grid_failed, filesize > 0) — e.g. a
      * recording interrupted by a signal loss. HTSP has always listed them (state "completed"

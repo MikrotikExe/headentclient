@@ -240,8 +240,36 @@ object Tvh {
         val list = if (server.connectionMode == "htsp") {
             sk.tvhclient.shared.htsp.HtspData.epgForChannel(server, channelUuid, now)
         } else api.epgForChannel(channelUuid)
-        // M720: the next hours come from the live window the server keeps current (titles, times,
-        // the running pointer); the rest of the day stays as fetched
+        return withLiveWindow(server, channelUuid, list, now)
+    }
+
+    /**
+     * What runs on a channel now — for the background radio's regular question (M895), which only
+     * needs the running programme: HTSP getEvents an hour ahead or one HTTP grid page of the
+     * programmes that have started, instead of the whole guide of [fetchEpgForChannel]. The HTTP
+     * client is made (and closed) only in HTTP mode.
+     */
+    suspend fun fetchEpgNowForChannel(server: TvhServer, channelUuid: String): List<sk.tvhclient.shared.model.EpgEvent> {
+        val now = currentTimeSeconds()
+        val list = if (server.connectionMode == "htsp") {
+            sk.tvhclient.shared.htsp.HtspData.epgNowForChannel(server, channelUuid, now)
+        } else {
+            val api = apiFor(server)
+            try { api.epgNowForChannel(channelUuid, now) } finally { api.close() }
+        }
+        return withLiveWindow(server, channelUuid, list, now)
+    }
+
+    /**
+     * M720: the next hours come from the live window the server keeps current (titles, times,
+     * the running pointer); the rest of the day stays as fetched.
+     */
+    private fun withLiveWindow(
+        server: TvhServer,
+        channelUuid: String,
+        list: List<sk.tvhclient.shared.model.EpgEvent>,
+        now: Long
+    ): List<sk.tvhclient.shared.model.EpgEvent> {
         val live = sk.tvhclient.shared.epg.LiveEpg.store(server.id)
         if (!live.isFresh(now)) return list
         val window = live.snapshot[channelUuid] ?: return list

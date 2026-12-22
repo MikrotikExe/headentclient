@@ -795,6 +795,17 @@ object HtspData {
     }
 
     /**
+     * M398: some Tvheadend builds (e.g. 4.3~dev, HTSP v44) return the events of ALL channels at
+     * once for getEvents — the grid then had an identical merged list with overlapping blocks in
+     * every row. We therefore always filter the response by the requested channel and deduplicate it.
+     */
+    private fun cleanChannelEvents(raw: List<Map<String, Any?>>, cid: Long): List<EpgEvent> = raw
+        .mapNotNull { mapEvent(it) }
+        .filter { it.channelUuid == cid.toString() }
+        .distinctBy { it.eventId ?: "${it.start}-${it.title}" }
+        .sortedBy { it.start }
+
+    /**
      * M690: the programme of one channel for the next 3 days — getEvents, and if that returns
      * nothing, the whole schedule via epgQuery ([epgQueryChannel]: getEvents starts at the
      * channel's now/next pointer, which Tvheadend temporarily clears when EIT and XMLTV events
@@ -804,16 +815,7 @@ object HtspData {
     private suspend fun channelEvents(session: HtspSession, cid: Long, nowSec: Long): List<EpgEvent> {
         // M697: the whole range the user chose (Settings), like Kodi — not 3 days / 80 events
         val maxTime = nowSec + epgDaysForward.coerceIn(1, 14).toLong() * 86400
-        fun clean(raw: List<Map<String, Any?>>): List<EpgEvent> = raw
-            .mapNotNull { mapEvent(it) }
-            // M398: some Tvheadend builds (e.g. 4.3~dev, HTSP v44)
-            // return the events of ALL channels at once for getEvents —
-            // the grid then had an identical merged list with overlapping
-            // blocks in every row. We therefore always
-            // filter the response by the requested channel and deduplicate it.
-            .filter { it.channelUuid == cid.toString() }
-            .distinctBy { it.eventId ?: "${it.start}-${it.title}" }
-            .sortedBy { it.start }
+        fun clean(raw: List<Map<String, Any?>>): List<EpgEvent> = cleanChannelEvents(raw, cid)
         val direct = clean(getEvents(session, cid, numFollowing = 0, maxTime = maxTime))
         if (direct.isNotEmpty()) return direct
         val all = try {
@@ -825,6 +827,20 @@ object HtspData {
         }
         // the same window as getEvents: from the running programme up to maxTime
         return clean(all).filter { it.stop > nowSec && it.start <= maxTime }
+    }
+
+    /**
+     * What runs on a channel now: the getEvents of [channelEvents] with an hour ahead instead of
+     * the whole guide range, so the background radio's regular question (M895) gets a handful of
+     * events instead of up to 14 days. No epgQuery fallback (M690): when the channel's now/next
+     * pointer is cleared the answer is empty, and the radio keeps what it shows until the
+     * programme ends and the full [epgForChannel] asks again.
+     */
+    suspend fun epgNowForChannel(server: TvhServer, channelId: String, nowSec: Long): List<EpgEvent> {
+        val cid = channelId.toLongOrNull() ?: return emptyList()
+        val session = HtspSessions.get(server)   // M693: the shared connection
+        val evs = cleanChannelEvents(getEvents(session, cid, numFollowing = 0, maxTime = nowSec + 3600), cid)
+        return markOverrun(evs, session.channelNowEventId(cid), nowSec)   // M715, as in epgForChannel
     }
 
     /** Programme for a channel via HTSP getEvents (fast, per-channel). */
