@@ -1027,6 +1027,14 @@ class PlayerActivity : ComponentActivity() {
     private fun releaseHiddenStream(delayMs: Long, why: String) {
         if (!engine.ready || engine.tornDown) return
         if (!seekablePlayback) {
+            // M902 (issue #61): a reconnect in progress does not go on behind a hidden player - its next
+            // attempt opened the channel again in the background, with sound and a tuner in use. It is cut
+            // off here and the channel is started again when the player is back in front.
+            if (reconnect.reconnecting.value) {
+                reconnect.cancel()
+                reconnect.clearPending()
+                reconnectCutByHide = true
+            }
             if (httpInputDropped) return
             if (stream.htspFeeder == null && stream.currentStreamUrl == null) return   // nothing opened (the list-first start)
             if (isPlayingState.value) togglePlayPause()
@@ -2659,10 +2667,13 @@ class PlayerActivity : ComponentActivity() {
         }, 12_000L)
     }
     private var connLimitShownFor: Any? = null
+    /** M902 (issue #61): a reconnect was cut off because the player was hidden (see releaseHiddenStream). */
+    @Volatile private var reconnectCutByHide = false
 
     /** Schedules a reconnect of the live stream after a dropout (increasing delay — ReconnectController). */
     private fun scheduleReconnect() {
         if (pausedForCar) return   // Android Automotive OS: covered while driving, Play continues after parking
+        if (reconnectCutByHide) return   // M902 (issue #61): hidden; the channel starts again on return
         if (httpInputDropped) return   // issue #32: the paused HTTP input was dropped on purpose, Play starts afresh
         if (seekablePlayback) return  // a DVR recording is not reconnected (in-progress is handled by reopenDvrLive)
         if (stopOnConnLimit()) return   // M694
@@ -2724,6 +2735,13 @@ class PlayerActivity : ComponentActivity() {
             override fun pausedForCar(): Boolean = this@PlayerActivity.pausedForCar
             override fun playing(): Boolean = corePlaying()   // M867
             override fun pauseEngine() { corePause() }
+            override fun releaseLocks() { streamLocks.release() }   // M902 (issue #67)
+            override fun acquireLocks() { streamLocks.acquire() }
+            override fun takeReconnectCut(): Boolean {              // M902 (issue #61)
+                val v = reconnectCutByHide
+                reconnectCutByHide = false
+                return v
+            }
             override fun pauseForBackground() {   // M739
                 afr.cancelPendingResume()
                 if (isPlayingState.value) togglePlayPause()

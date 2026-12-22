@@ -46,6 +46,14 @@ internal class BackgroundResume(
         fun playing(): Boolean
         /** M867: pause the engine that has the stream, nothing else. */
         fun pauseEngine()
+        /** M902 (issue #67): the wake / Wi-Fi locks of the player, let go and taken without touching playback. */
+        fun releaseLocks()
+        fun acquireLocks()
+        /**
+         * M902 (issue #61): a reconnect was running when the player was hidden and it was cut off there
+         * (true once, then cleared). The channel is started again on return, after the PIN where one applies.
+         */
+        fun takeReconnectCut(): Boolean
     }
 
     private var wasPlaying = false
@@ -124,6 +132,9 @@ internal class BackgroundResume(
         }
         if (hooks.playing() || wasPlaying) {
             hooks.pauseForBackground()   // M739: was a bare mp.pause()
+        } else {
+            // M902 (issue #67): paused before leaving - nothing to pause, but the locks stayed held
+            hooks.releaseLocks()
         }
         // release the surface so it can be attached again after returning (otherwise a black screen)
         runCatching { mp.detachViews() }
@@ -134,6 +145,8 @@ internal class BackgroundResume(
         // return from the background: attach the video to the surface again and resume playback
         if (!engine.ready) return
         val mp = engine.player
+        hooks.acquireLocks()   // M902 (issue #67): back in front; a later Play must not run without them
+        val replay = hooks.takeReconnectCut()   // M902 (issue #61)
         val seekable = hooks.seekable()
         // M901 (issue #62): the channel that really plays. A channel opened from outside the selected
         // group has no place in the list (index -1), and the lock was then looked up for nothing.
@@ -171,10 +184,13 @@ internal class BackgroundResume(
             runCatching { if (hooks.playing()) hooks.pauseEngine() }
             ParentalLock.clearGrace(activity)   // M263: same as at start
             hooks.requestPin(
-                onOk = { if (resumeAfter) hooks.resumeFromBackground() },   // M901: paused before -> stays paused
+                // M901: paused before -> stays paused; M902: a reconnect cut off by hiding -> the channel again
+                onOk = { if (replay) hooks.replayCurrentLive() else if (resumeAfter) hooks.resumeFromBackground() },
                 onCancel = { activity.finish() },
                 channelIndex = live.index
             )
+        } else if (replay && !seekable) {
+            hooks.replayCurrentLive()   // M902 (issue #61)
         } else if (wasPlaying) {
             hooks.resumeFromBackground()   // M739
         }

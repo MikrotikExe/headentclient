@@ -61,6 +61,8 @@ class RadioPlayerService : Service() {
     private var artwork: android.graphics.Bitmap? = null
     private var artworkFor: String? = null          // the uuid of the station the artwork is for
     private val epgHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    /** M902 (issue #66): the HTSP feeder reported that a recording took the station's tuner. */
+    @Volatile private var tunerWaited = false
     private val epgExpired = Runnable { updateNotification(player?.isPlaying == true); refreshEpg() }
     // M895 (issue #54): some servers push the guide of a station as it happens - one event per song,
     // replaced before its announced end. The shown programme is therefore asked again every 30 s
@@ -180,7 +182,13 @@ class RadioPlayerService : Service() {
                     MediaPlayer.Event.EncounteredError,
                     MediaPlayer.Event.EndReached -> {
                         val took = if (htspFeeder != null) htspStartFailed(p) else retryAfterRefusal(p)   // M885 / MXC3
-                        if (!took) stopEverything()
+                        val again = curUrl
+                        if (!took && tunerWaited && again != null && player === p) {
+                            // M902 (issue #66): the stream ended because the tuner came back - once more
+                            tunerWaited = false
+                            ConnSlotGuard.log(this@RadioPlayerService, "radio: the tuner is back -> station started again")
+                            startPlayback(again, curName, curUuid)
+                        } else if (!took) stopEverything()
                     }
                 }
             }
@@ -207,6 +215,20 @@ class RadioPlayerService : Service() {
                 val started = runCatching {
                     val f = HtspTsFeeder(server, 0)
                     htspFeeder = f
+                    // M902 (issue #66): a recording took the tuner - say so, and remember it: when the
+                    // tuner comes back the server restarts the stream, the pipe ends, and that end is
+                    // then a reason to start the station again, not to stop the radio
+                    f.onWaitingForTuner = {
+                        android.os.Handler(android.os.Looper.getMainLooper()).post {
+                            if (htspFeeder === f) {
+                                tunerWaited = true
+                                runCatching {
+                                    android.widget.Toast.makeText(this@RadioPlayerService, getString(R.string.err_tuner_waiting), android.widget.Toast.LENGTH_LONG).show()
+                                }
+                                ConnSlotGuard.log(this@RadioPlayerService, "radio: a recording took the tuner, waiting for it")
+                            }
+                        }
+                    }
                     val fd = f.start(cid, scope, server.profile)
                     val m = Media(vlc, fd)
                     m.addOption(":no-video")

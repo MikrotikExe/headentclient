@@ -235,7 +235,17 @@ fun ServerForm(vm: ServersViewModel, existing: TvhServer?, onClose: () -> Unit) 
         // M476: profiles are loaded for HTSP too — the protocol has its own
         // getProfiles (v16+), so no HTTP port is needed
         kotlinx.coroutines.delay(800)
-        buildServer()?.let { vm.loadProfiles(it); vm.loadDvrConfigs(it) }
+        val built = buildServer() ?: return@LaunchedEffect
+        // M902 (issue #65): over HTSP the lookup goes through the server's shared connection, and
+        // asking with values that differ from the saved ones closes that connection - one letter
+        // typed into the password stopped the radio or the channel playing from this server.
+        // While something plays, an edited (not yet saved) HTSP target is not looked up.
+        val saved = existing
+        val targetChanged = saved != null && (saved.host != built.host || saved.htspPort != built.htspPort ||
+            saved.username != built.username || saved.password != built.password)
+        if (built.connectionMode == "htsp" && targetChanged &&
+            (sk.tvhclient.shared.htsp.HtspData.streaming || RadioCenter.active.value)) return@LaunchedEffect
+        vm.loadProfiles(built); vm.loadDvrConfigs(built)
     }
 
     Scaffold(
