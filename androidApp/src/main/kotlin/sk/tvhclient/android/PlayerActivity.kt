@@ -1741,6 +1741,41 @@ class PlayerActivity : ComponentActivity() {
         }
     }
 
+    /**
+     * When the system destroys the video surface, libVLC detaches itself from it (AWindow.onSurfaceDestroyed
+     * calls detachViews) and does not come back when the surface is created again: black picture, the
+     * sound goes on. After a return from the background [BackgroundResume.onStart] attaches again, but in
+     * picture-in-picture there is no such return and the picture stayed black in full screen too.
+     */
+    private fun reattachOnNewSurface(layout: VLCVideoLayout) {
+        fun firstSurface(v: android.view.View): android.view.SurfaceView? = when (v) {
+            is android.view.SurfaceView -> v
+            is ViewGroup -> (0 until v.childCount).firstNotNullOfOrNull { firstSurface(v.getChildAt(it)) }
+            else -> null
+        }
+        val holder = firstSurface(layout)?.holder ?: return
+        holder.addCallback(object : android.view.SurfaceHolder.Callback {
+            private var lost = false
+            override fun surfaceDestroyed(holder: android.view.SurfaceHolder) { lost = true }
+            override fun surfaceChanged(holder: android.view.SurfaceHolder, format: Int, width: Int, height: Int) {}
+            override fun surfaceCreated(holder: android.view.SurfaceHolder) {
+                if (!lost) return
+                lost = false
+                layout.post {
+                    // a newer layout took over, or the player is stopping (detachViews could then block)
+                    if (videoLayout !== layout || isFinishing || engine.quiet) return@post
+                    if (engine.player.vlcVout.areViewsAttached()) return@post   // onStart has already done it
+                    runCatching {
+                        engine.player.detachViews()
+                        engine.player.attachViews(layout, null, true, false)
+                    }
+                    CrashLogger.report(this@PlayerActivity, "PlayerActivity.surface",
+                        "video surface recreated -> attached again (pip=${inPipState.value})")
+                }
+            }
+        })
+    }
+
     /** M658: attaching the video layout from PlayerUi (originally the onAttach lambda in setContent). */
     private fun attachVideo(layout: VLCVideoLayout) {
         videoLayout = layout
@@ -1752,6 +1787,7 @@ class PlayerActivity : ComponentActivity() {
         // measured over ADB on 11 Nov 2026). With the surface the decoder renders straight into the
         // SurfaceView, as in VLC for Android itself. Software decoding keeps using OpenGL ES.
         engine.player.attachViews(layout, null, true, false)
+        reattachOnNewSurface(layout)
         // M539-fix2: the new player was waiting for its own (new) surface — start it now
         if (engine.onSurfaceAttached()) {
             layout.post { runCatching { if (!engine.tornDown) engine.player.play() } }
