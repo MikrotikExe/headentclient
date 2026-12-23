@@ -135,7 +135,7 @@ class DvrViewModel : ViewModel(), MemStat.Holder {
         foldersJob?.cancel()
         foldersJob = viewModelScope.launch {
             val tree = withContext(Dispatchers.Default) { DvrFolders.build(st.entries) }
-            if (_state.value === st) _folders.value = tree
+            if ((_state.value as? DvrState.Loaded)?.entries === st.entries) _folders.value = tree   // M906: only [recording] may have been replaced
         }
     }
 
@@ -165,7 +165,7 @@ class DvrViewModel : ViewModel(), MemStat.Holder {
                 catMemo = memo
                 DvrCats(st.entries, st.partial, catOf, byCat)
             }
-            if (_state.value === st) _cats.value = res
+            if ((_state.value as? DvrState.Loaded)?.entries === st.entries) _cats.value = res   // M906
         }
     }
 
@@ -315,6 +315,7 @@ class DvrViewModel : ViewModel(), MemStat.Holder {
     private companion object {
         const val SEARCH_LIMIT = 200
         const val CHANNEL_LIMIT = 5000
+        const val FINISHED_MAX_AGE_MS = 10 * 60_000L   // M906
     }
 
     /** The archive screen was left: the next refresh loads only what the other screens need. */
@@ -355,6 +356,48 @@ class DvrViewModel : ViewModel(), MemStat.Holder {
         load(showLoading = false, refreshing = true)
         _page.value?.let { loadPage(it.index) }   // M792: the shown page as well
     }
+
+    // ---- M906 (issue #77): only the recordings in progress ----
+
+    private var recJob: kotlinx.coroutines.Job? = null
+    /** The finished recordings are known to be behind the server (or old) - see [refreshIfStale]. */
+    private var finishedStale = false
+    private var finishedAt = 0L
+
+    /**
+     * The channel list shows only what is being recorded now. Over HTTP a [refresh] downloaded the
+     * whole archive for that on every visit (44 000 recordings = 28 MB); here only the recordings in
+     * progress are asked for and the finished ones stay as they are. Over HTSP they come from memory.
+     */
+    fun refreshRecording() {
+        val server = Tvh.store.active() ?: return
+        if (server.connectionMode == "htsp" || _state.value !is DvrState.Loaded || loadedFor != server.id) { refresh(); return }
+        if (loadJob?.isActive == true) return   // the running load brings them as well
+        recJob?.cancel()
+        recJob = viewModelScope.launch {
+            try {
+                val rec = withContext(Dispatchers.IO) {
+                    val api = Tvh.apiFor(server)
+                    try { Tvh.fetchDvrInProgress(server, api) } finally { api.close() }
+                }
+                val cur = _state.value as? DvrState.Loaded ?: return@launch
+                if (Tvh.store.active()?.id != server.id || loadedFor != server.id || loadJob?.isActive == true) return@launch
+                // one that is no longer recorded has finished: the archive does not have it yet
+                val now = rec.mapTo(HashSet()) { it.uuid }
+                if (cur.recording.any { it.uuid !in now } ||
+                    android.os.SystemClock.elapsedRealtime() - finishedAt > FINISHED_MAX_AGE_MS
+                ) finishedStale = true
+                _state.value = cur.copy(recording = rec)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                runCatching { CrashLogger.report(appCtx, "DvrViewModel.refreshRecording", e) }   // the old marks stay
+            }
+        }
+    }
+
+    /** For the screens that show finished recordings: loads them again when [refreshRecording] found them behind. */
+    fun refreshIfStale() { if (finishedStale) refresh() }
 
     /** M831: what one load brings from the server (it was a List<Any> read back with unchecked casts). */
     private class Fetched(
@@ -453,6 +496,8 @@ class DvrViewModel : ViewModel(), MemStat.Holder {
                 if (hasPaths != null) ArchiveFolderPref.serverPaths.value = server.id to hasPaths
                 hasWindow = !light || window
                 loadedOnce = true
+                finishedStale = false   // M906
+                finishedAt = android.os.SystemClock.elapsedRealtime()
             } catch (e: kotlinx.coroutines.CancellationException) {
                 if (current()) _refreshing.value = false   // M589
                 throw e   // M588: leaving the screen / a new load is not an error

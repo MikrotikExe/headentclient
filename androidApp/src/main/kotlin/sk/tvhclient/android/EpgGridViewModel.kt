@@ -340,11 +340,30 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app), MemStat.Holder
     private fun schedulePersist(forServerId: String) {
         pendingPersist = forServerId
         persistJob?.cancel()
+        // M906 (issue #78): every save writes the whole guide, so while it is being scrolled it is
+        // saved at most once in [PERSIST_GAP_MS]; the rest is saved when the guide is left
+        val sinceLast = android.os.SystemClock.elapsedRealtime() - lastPersistMs
+        val wait = if (shown && lastPersistMs > 0L) (PERSIST_GAP_MS - sinceLast).coerceAtLeast(3_000L) else 3_000L
         persistJob = viewModelScope.launch {
-            kotlinx.coroutines.delay(3_000)
+            kotlinx.coroutines.delay(wait)
             pendingPersist = null
+            lastPersistMs = android.os.SystemClock.elapsedRealtime()
             persist(forServerId)
         }
+    }
+
+    private var shown = false
+    private var lastPersistMs = 0L
+
+    /** M906 (issue #78): the guide came on screen / was left or covered - then what waits is saved now. */
+    fun guideShown(on: Boolean) {
+        shown = on
+        if (on) return
+        val sid = pendingPersist ?: return
+        persistJob?.cancel()
+        pendingPersist = null
+        lastPersistMs = android.os.SystemClock.elapsedRealtime()
+        persist(sid)
     }
 
     override fun onCleared() {
@@ -459,6 +478,7 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app), MemStat.Holder
         const val HTTP_FRESH_MS = 10 * 60_000L     // M830
         const val IDLE_RELEASE_MS = 5 * 60_000L    // MXN2
         const val IDLE_CHECK_MS = 60_000L          // MXN2
+        const val PERSIST_GAP_MS = 3 * 60_000L     // M906
     }
 
     /** MXM1: the size of the guide held, for the memory measurement of the diagnostics. */

@@ -55,6 +55,44 @@ object EpgCache {
         if (!tmp.renameTo(f)) { f.delete(); if (!tmp.renameTo(f)) { tmp.copyTo(f, overwrite = true); tmp.delete() } }
     }
 
+    /** M906 (issue #79): what each file holds, as [fingerprint] (only files written by this process). */
+    private val written = HashMap<String, Long>()
+
+    /** M906: the player saved its live cache at this time; the home screens' reader then leaves it to the player. */
+    @Volatile var playerSavedMs = 0L
+
+    /**
+     * M906 (issue #79): the live cache was written again every minute with the same content. The same
+     * content is not written; only the time of the file moves on, because it says how fresh the cache is.
+     */
+    @Synchronized
+    private fun writeIfChanged(f: File, data: Map<String, List<EpgEvent>>) {
+        val fp = fingerprint(data)
+        if (written[f.name] == fp && f.exists() && f.setLastModified(System.currentTimeMillis())) return
+        written.remove(f.name)   // a failed write leaves nothing known
+        writeStreamed(f, data)
+        written[f.name] = fp
+    }
+
+    /** Of the stored fields only: running / runningAt are not written and change every minute. */
+    private fun fingerprint(data: Map<String, List<EpgEvent>>): Long {
+        var h = data.size.toLong()
+        fun add(v: Int) { h = (h xor v.toLong()) * 1099511628211L }
+        for ((uuid, evs) in data) {
+            add(uuid.hashCode()); add(evs.size)
+            for (e in evs) {
+                add(e.eventId.hashCode()); add(e.start.hashCode()); add(e.stop.hashCode())
+                add(e.title.hashCode()); add(e.subtitle.hashCode())
+                add(e.summary.hashCode()); add(e.description.hashCode())
+                add(e.genre.hashCode()); add(e.ageRating); add(e.episodeOnscreen.hashCode())
+                add(e.nextEventId.hashCode()); add(e.serieslinkUri.hashCode())
+                add(e.image.hashCode()); add(e.dvrUuid.hashCode())
+                add(e.channelUuid.hashCode()); add(e.channelName.hashCode())
+            }
+        }
+        return h
+    }
+
     /** Streaming read of the cache line by line — peak memory = one channel. */
     private fun readStreamed(f: File): Map<String, List<EpgEvent>> {
         val out = LinkedHashMap<String, List<EpgEvent>>()
@@ -85,7 +123,7 @@ object EpgCache {
     private fun saveKind(ctx: Context, serverId: String, kind: String, data: Map<String, List<EpgEvent>>, nowSec: Long, daysBack: Int) {
         try {
             val pruned = EpgCacheCodec.prune(data, nowSec, daysBack)
-            writeStreamed(file(ctx, serverId, kind), pruned)
+            writeIfChanged(file(ctx, serverId, kind), pruned)   // M906
         } catch (e: Throwable) {
             // the cache is only an optimisation — a write failure (including OOM) is ignored, it must not bring the app down
         }

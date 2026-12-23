@@ -637,7 +637,7 @@ fun EpgGridScreen(
         dvrVm.needGuideDays(true)
         onDispose { dvrVm.needGuideDays(false) }
     }
-    LaunchedEffect(Unit) { dvrVm.loadIfNeeded() }
+    LaunchedEffect(Unit) { if (!dvrVm.loadIfNeeded()) dvrVm.refreshIfStale() }   // M906 (issue #77)
     // A periodic (every 2.5 min) silent DVR refresh — new/finished recordings
     // appear in the grid soon (without waiting ~15 min for expiry).
     // Only while the guide can be seen: it stays composed under the player and in the background,
@@ -646,6 +646,15 @@ fun EpgGridScreen(
     // as soon as the guide is shown again. Not while a stream runs (the player in PiP over the guide,
     // M595: no supplementary queries next to a stream).
     val dvrLifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    // M906 (issue #78): the loaded guide is saved when the guide is left or covered, rarely while it is shown
+    androidx.compose.runtime.DisposableEffect(dvrLifecycle) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, ev ->
+            if (ev == androidx.lifecycle.Lifecycle.Event.ON_START) epgVm.guideShown(true)
+            else if (ev == androidx.lifecycle.Lifecycle.Event.ON_STOP) epgVm.guideShown(false)
+        }
+        dvrLifecycle.lifecycle.addObserver(obs)
+        onDispose { dvrLifecycle.lifecycle.removeObserver(obs); epgVm.guideShown(false) }
+    }
     val dvrRefreshedAt = remember { longArrayOf(android.os.SystemClock.elapsedRealtime()) }
     LaunchedEffect(dvrLifecycle) {
         dvrLifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {

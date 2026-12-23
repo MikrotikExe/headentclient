@@ -323,6 +323,7 @@ class PlayerEpgStore(
             val snapshot = epgPersistPending ?: return@launch
             epgPersistPending = null
             epgLastPersistMs = System.currentTimeMillis()
+            EpgCache.playerSavedMs = epgLastPersistMs   // M906 (issue #79)
             runCatching {
                 val nowSec = System.currentTimeMillis() / 1000
                 EpgCache.saveLive(activity, srv.id, snapshot, nowSec, EpgRangePref.daysBack(activity))

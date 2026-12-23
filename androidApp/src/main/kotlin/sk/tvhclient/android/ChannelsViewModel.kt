@@ -281,7 +281,8 @@ class ChannelsViewModel(app: Application) : AndroidViewModel(app), MemStat.Holde
                     }
                     val m = applied ?: _epgMap.updateAndGet { merged(it) }
                     val nowMs = System.currentTimeMillis()
-                    if (nowMs - liveSavedMs >= 60_000L) {
+                    // M906 (issue #79): not next to the player, which saves the same file
+                    if (nowMs - liveSavedMs >= 60_000L && nowMs - EpgCache.playerSavedMs >= 90_000L) {
                         liveSavedMs = nowMs
                         launch(Dispatchers.IO) {
                             runCatching { EpgCache.saveLive(appCtx, server.id, m, nowSec, EpgRangePref.daysBack(appCtx)) }   // M738

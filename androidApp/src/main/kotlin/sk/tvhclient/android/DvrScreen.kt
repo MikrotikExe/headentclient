@@ -224,7 +224,7 @@ fun DvrScreen(vm: DvrViewModel = viewModel(), resetSignal: Int = 0) {
         onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
     }
 
-    LaunchedEffect(Unit) { vm.loadIfNeeded() }
+    LaunchedEffect(Unit) { if (!vm.loadIfNeeded()) vm.refreshIfStale() }   // M906 (issue #77)
 
     // M792: the archive paged (ArchivePagePref) — see DvrViewModel.loadPage / ensureFull
     val server0 = remember { Tvh.store.active() }
