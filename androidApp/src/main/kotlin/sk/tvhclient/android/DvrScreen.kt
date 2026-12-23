@@ -204,6 +204,7 @@ fun DvrScreen(vm: DvrViewModel = viewModel(), resetSignal: Int = 0) {
         nav = DvrNav.Root
         search = ""
     }
+    val subsToken = remember { Any() }   // M907: results of an earlier opening are not taken for current
     // The corpus of titles for sub-genres (loaded once from an asset)
     var corpusReady by remember { mutableStateOf(DvrClassifier.hasCorpus()) }
     LaunchedEffect(Unit) {
@@ -462,7 +463,8 @@ fun DvrScreen(vm: DvrViewModel = viewModel(), resetSignal: Int = 0) {
                         // null = not ready yet (the previous ones are kept over a refresh)
                         val byCat = dvrCats?.takeIf { it.partial == s.partial }?.byCat
                         androidx.compose.runtime.key(corpusReady, imdbTick) {
-                            DvrContent(s.entries, s.channelOrder, s.channelPicons, nav, context, progressTick, viewMode = viewMode, onNav = { nav = it },
+                            // M907 (issue #80): the sub-genres depend on the title corpus and the IMDb data
+                            DvrContent(Triple(subsToken, corpusReady, imdbTick), s.entries, s.channelOrder, s.channelPicons, nav, context, progressTick, viewMode = viewMode, onNav = { nav = it },
                                 recording = s.recording,   // M728
                                 partial = s.partial && serverPaged, pager = pager, byCatOrNull = byCat,
                                 // MXD1: offered unless the loaded recordings prove the server sends no file paths
@@ -478,6 +480,7 @@ fun DvrScreen(vm: DvrViewModel = viewModel(), resetSignal: Int = 0) {
 
 @Composable
 private fun DvrContent(
+    subsKey: Any,   // M907
     entries: List<DvrEntry>,
     channelOrder: Map<String, Int>,
     channelPicons: Map<String, String?>,
@@ -852,12 +855,11 @@ private fun DvrContent(
             val inCat = byCatAll[nav.catKey].orEmpty()
             if (DvrClassifier.hasSubgenres(nav.catKey)) {
                 // Sub-genre folders that have entries (series consensus) - memoised
-                val bySub = remember(inCat, nav.catKey) {
-                    val consensus = DvrClassifier.consensusSubgenres(inCat, nav.catKey)
-                    inCat.groupBy { DvrClassifier.subgenreOf(it, nav.catKey, consensus) }
-                }
+                // M907 (issue #80): in the background; null = the first time, not ready yet
+                val bySub = rememberDvrSubs(inCat, nav.catKey, subsKey)?.bySub
                 val order = DvrClassifier.subOrderFor(nav.catKey)
-                if (viewMode == ChannelViewMode.LIST) {
+                if (bySub == null) DvrSubsLoading()
+                else if (viewMode == ChannelViewMode.LIST) {
                     LazyColumn(Modifier.fillMaxSize()) {
                         item("hdr") { Header(catLabel(nav.catKey)) }
                         items(order.filter { bySub.containsKey(it) }, key = { it }) { sub ->
@@ -882,16 +884,13 @@ private fun DvrContent(
 
         is DvrNav.Subgenre -> {
             val catEntries = byCatAll[nav.catKey].orEmpty()
-            val inSub = remember(catEntries, nav.catKey, nav.subKey) {
-                val consensus = DvrClassifier.consensusSubgenres(catEntries, nav.catKey)
-                catEntries.filter {
-                    DvrClassifier.subgenreOf(it, nav.catKey, consensus) == nav.subKey
-                }
-            }
-            if (DvrClassifier.isSeriesLike(nav.catKey)) {
+            val subs = rememberDvrSubs(catEntries, nav.catKey, subsKey)   // M907 (issue #80)
+            val inSub = subs?.bySub?.get(nav.subKey).orEmpty()
+            if (subs == null) DvrSubsLoading()
+            else if (DvrClassifier.isSeriesLike(nav.catKey)) {
                 // Group episodes under a series (canonical title). Always a folder,
                 // even if the series has only one episode (for consistency).
-                val bySeries = remember(inSub) { inSub.groupBy { DvrClassifier.seriesCanonicalTitle(it.title) } }
+                val bySeries = subs.seriesOf[nav.subKey].orEmpty()
                 val titles = remember(bySeries) { bySeries.keys.sortedBy { it.lowercase() } }
                 if (viewMode == ChannelViewMode.LIST) {
                     LazyColumn(Modifier.fillMaxSize()) {
@@ -920,18 +919,24 @@ private fun DvrContent(
 
         is DvrNav.Series -> {
             val catEntries = byCatAll[nav.catKey].orEmpty()
-            val eps = remember(catEntries, nav.catKey, nav.subKey, nav.seriesTitle) {
-                val consensus = DvrClassifier.consensusSubgenres(catEntries, nav.catKey)
-                catEntries.filter {
-                    DvrClassifier.subgenreOf(it, nav.catKey, consensus) == nav.subKey &&
-                    DvrClassifier.seriesCanonicalTitle(it.title) == nav.seriesTitle
-                }.sortedByDescending { it.start }
+            val subs = rememberDvrSubs(catEntries, nav.catKey, subsKey)   // M907 (issue #80)
+            val eps = remember(subs, nav.subKey, nav.seriesTitle) {
+                subs?.seriesOf?.get(nav.subKey)?.get(nav.seriesTitle).orEmpty().sortedByDescending { it.start }
             }
-            RecordingList(eps, context, progressTick, header = nav.seriesTitle, viewMode = viewMode, showDate = true)   // M836
+            if (subs == null) DvrSubsLoading()
+            else RecordingList(eps, context, progressTick, header = nav.seriesTitle, viewMode = viewMode, showDate = true)   // M836
         }
     }
     Unit
     }   // MXR1: CompositionLocalProvider
+}
+
+/** M907: the sub-genres of a genre are being worked out (the first opening of a large genre). */
+@Composable
+private fun DvrSubsLoading() {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        androidx.compose.material3.CircularProgressIndicator()
+    }
 }
 
 @Composable
@@ -1598,6 +1603,7 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
     // M721: one load per opening — `refresh` right after `loadIfNeeded` fetched everything twice
     // (and, before M721, closed the shared HTSP connection under the first load).
     LaunchedEffect(Unit) { if (!vm.loadIfNeeded()) vm.refresh() }
+    val subsToken = remember { Any() }   // M907
     // M831: the sub-genres are remembered below and depend on the title corpus -> its arrival is a state
     var corpusReady by remember { mutableStateOf(DvrClassifier.hasCorpus()) }
     LaunchedEffect(Unit) {
@@ -2041,30 +2047,31 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
                         val seriesLike = DvrClassifier.isSeriesLike(cat)
                         // M831: the folders and lists of a genre are remembered — they were rebuilt on every
                         // recomposition (the series consensus runs the sub-genre classifier over the genre)
-                        val consensus = remember(inCat, cat, corpusReady) {
-                            if (hasSub) DvrClassifier.consensusSubgenres(inCat, cat) else emptyMap()
-                        }
+                        // M907 (issue #80): and worked out in the background
+                        val subs = if (hasSub) rememberDvrSubs(inCat, cat, Pair(subsToken, corpusReady)) else null
                         when {
+                            hasSub && subs == null -> Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                                androidx.compose.material3.CircularProgressIndicator()
+                            }
                             hasSub && selSub == null -> {
-                                val bySub = remember(inCat, cat, consensus) { inCat.groupBy { DvrClassifier.subgenreOf(it, cat, consensus) } }
+                                val bySub = subs?.bySub.orEmpty()
                                 val order = remember(bySub, cat) { DvrClassifier.subOrderFor(cat).filter { bySub.containsKey(it) } }
                                 ArcFolderHeader(catLabel(cat))
                                 ArcFolderGrid(order.map { sb -> Triple(sb, subLabel(sb), bySub[sb]?.size ?: 0) }, iconKeyFor = { sb -> cat + "|" + sb }) { selSub = it }
                             }
                             else -> {
-                                val scope = remember(inCat, cat, consensus, selSub) {
-                                    if (hasSub) inCat.filter { DvrClassifier.subgenreOf(it, cat, consensus) == selSub } else inCat
-                                }
+                                val scope = if (hasSub) subs?.bySub?.get(selSub).orEmpty() else inCat
                                 if (seriesLike && selSeries == null) {
                                     val seriesFolders = remember(scope) {
-                                        val bySeries = scope.groupBy { DvrClassifier.seriesCanonicalTitle(it.title) }
+                                        val bySeries = subs?.seriesOf?.get(selSub) ?: scope.groupBy { DvrClassifier.seriesCanonicalTitle(it.title) }
                                         bySeries.keys.sortedBy { it.lowercase() }.map { t -> Triple(t, t, bySeries[t]?.size ?: 0) }
                                     }
                                     ArcFolderHeader(if (hasSub) subLabel(selSub ?: "") else catLabel(cat))
                                     ArcFolderGrid(seriesFolders, glyph = "\uD83D\uDCFA", iconKeyFor = { "series" }) { selSeries = it }
                                 } else if (seriesLike) {
                                     val eps = remember(scope, selSeries) {
-                                        scope.filter { DvrClassifier.seriesCanonicalTitle(it.title) == selSeries }
+                                        (subs?.seriesOf?.get(selSub)?.let { it[selSeries].orEmpty() }
+                                            ?: scope.filter { DvrClassifier.seriesCanonicalTitle(it.title) == selSeries })
                                             .sortedByDescending { it.start }
                                     }
                                     ArcRecGrid(eps, loaded, loader, context, progressTick)
