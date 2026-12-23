@@ -542,6 +542,7 @@
     <string name="arch_folders_nopaths">El servidor no ha proporcionado las rutas de los archivos para esta cuenta.</string>
     <!-- M712 -->
     <string name="test_auth_403_hint">Si la contraseña es correcta, a la cuenta le falta el permiso «Interfaz web» que necesita el modo HTTP. Cambia el servidor a HTSP o añade el permiso en Tvheadend.</string>
+    <string name="test_https_redirect_hint">El servidor redirige a HTTPS. Activa «%1$s» y configura su puerto HTTPS (normalmente 443); si no, las grabaciones y otras acciones pueden fallar.</string>
     <!-- M714 -->
     <string name="err_no_tuner">El servidor no tiene un sintonizador libre para este canal: lo está usando una grabación u otro cliente.</string>
     <string name="err_no_start">El servidor no pudo iniciar este canal: no hay sintonizador libre o la fuente no emite.</string>

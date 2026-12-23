@@ -106,7 +106,8 @@ internal class ChannelListKeys(
                     return true
                 }
                 // releasing OK (a short click) = selecting/switching the channel
-                if (navIndex.value == live.indexState.value) actions.reselectCurrent()
+                // M904: the row the index sits on is "current" only when it really plays (M903, issue #69)
+                if (navIndex.value == live.indexState.value && live.isPlayingIndex(navIndex.value)) actions.reselectCurrent()
                 else actions.selectOrArchive(navIndex.value)
             }
             return true

@@ -444,6 +444,7 @@ internal class StreamOpener(
     /** One attempt to reconnect the live stream (ReconnectController.scheduleReconnect). */
     fun reconnectAttempt(attempt: Int, seekable: Boolean) {
         if (hooks.tornDown()) return   // M737: closing — no stream on a torn-down player
+        if (!seekable && live.isPinOwed()) return   // M904 (issue #63)
         val srv = live.server
         val cid = live.currentUuid()?.toLongOrNull()
         val url = stream.currentStreamUrl
@@ -477,6 +478,7 @@ internal class StreamOpener(
     /** Restarts the current live channel by the same path (HTSP / feeder / HTTP) — after a player swap. */
     fun replayCurrentLive() {
         if (hooks.tornDown()) return   // M737: closing — no stream on a torn-down player
+        if (live.isPinOwed()) return   // M904 (issue #63)
         val srv = live.server
         val cid = live.currentUuid()?.toLongOrNull()
         val url = stream.currentStreamUrl

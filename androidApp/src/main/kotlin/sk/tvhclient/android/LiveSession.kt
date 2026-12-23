@@ -27,7 +27,16 @@ internal class LiveSession {
     /** The live channel that plays; before the first one is opened, the one [index] points at. */
     fun currentUuid(): String? = playingUuid ?: uuids.getOrNull(index)
     /** [i] is the channel that already plays (picking it again must not reload it). */
-    fun isPlayingIndex(i: Int): Boolean = i == index && playingUuid != null && uuids.getOrNull(i) == playingUuid
+    fun isPlayingIndex(i: Int): Boolean =
+        i == index && playingUuid != null && uuids.getOrNull(i) == playingUuid && pinOwed != playingUuid
+    /**
+     * M904 (issue #63): the locked channel whose PIN was asked for on a return to the player and has
+     * not been entered yet. The prompt can be left through the channel list; Play, a reconnect or
+     * picking the channel again must not start it without the PIN. null = nothing owed.
+     */
+    @Volatile var pinOwed: String? = null
+    /** The channel that is open waits for its PIN. */
+    fun isPinOwed(): Boolean = pinOwed != null && pinOwed == currentUuid()
     var playKind: String = "tv"
     var server: TvhServer? = null
 

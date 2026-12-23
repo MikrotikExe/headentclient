@@ -242,6 +242,7 @@ class PlayerActivity : ComponentActivity() {
         override fun onStreamActivity() { liveStartGen++ }
         override fun onStarted() {
             reconnect.cancel()
+            if (noisyMuted) restoreCarVolume()   // M904
             if (seekablePlayback) { dvrSeek.onPlaying(); reconnect.resetDvrReopen() }   // M876
             hideSeekSpinner()
         }
@@ -308,9 +309,13 @@ class PlayerActivity : ComponentActivity() {
         TimeshiftController(lifecycleScope,
             feeder = { stream.htspFeeder },
             onResumePlayback = {
-                stream.htspFeeder?.resume()
-                isPlayingState.value = true
-                if (engine.ready && !corePlaying()) corePlay()
+                if (live.isPinOwed()) {   // M904 (issue #63): a jump back must not start it without the PIN either
+                    if (!pin.promptState.value) requestReturnPin(onOk = { togglePlayPause() }, onCancel = { finish() })
+                } else {
+                    stream.htspFeeder?.resume()
+                    isPlayingState.value = true
+                    if (engine.ready && !corePlaying()) corePlay()
+                }
             },
             onSeekSpinner = { showSeekSpinner() },
             jump = { sec -> timeshiftJump(sec) })
@@ -884,7 +889,12 @@ class PlayerActivity : ComponentActivity() {
             corePause()
             if (!seekablePlayback) armHttpPauseDrop()   // issue #32: HTTP live; M790: HTSP without timeshift too
         } else {
-            if (onCar) restoreCarVolume()   // a car or audio focus pause muted libVLC (muteForCarPause)
+            // M904 (issue #63): the PIN prompt was left through the channel list
+            if (!seekablePlayback && live.isPinOwed()) {
+                if (!pin.promptState.value) requestReturnPin(onOk = { togglePlayPause() }, onCancel = { finish() })
+                return
+            }
+            restoreCarVolume()   // a car, audio focus or headphones (M904) pause muted libVLC (muteForCarPause)
             // M715 (R4): HTSP without timeshift dropped the stream while paused — back to live afresh
             if (stream.htspStream && !stream.htspLive && stream.htspFeeder?.discarding == true) {
                 isPlayingState.value = true
@@ -1380,6 +1390,15 @@ class PlayerActivity : ComponentActivity() {
 
     private fun requestPin(onOk: () -> Unit, onCancel: () -> Unit, markUnlock: Boolean = true, channelIndex: Int? = null) {
         pin.request(onOk, onCancel, markUnlock, channelIndex)
+    }
+    /**
+     * M904 (issue #63): the PIN for the locked live channel that is already open (a return to the
+     * player). Until it is entered the channel stays owed - leaving the prompt through the channel
+     * list does not make Play free.
+     */
+    private fun requestReturnPin(onOk: () -> Unit, onCancel: () -> Unit) {
+        live.pinOwed = live.currentUuid()
+        requestPin(onOk = { live.pinOwed = null; onOk() }, onCancel = onCancel, channelIndex = live.index)
     }
     // The "Resume playback" dialog — D-pad handling in dispatchKeyEvent (on a box it had no focus)
     private val resumePromptState = androidx.compose.runtime.mutableStateOf(false)
@@ -1897,6 +1916,7 @@ class PlayerActivity : ComponentActivity() {
         returnLiveUuid = args.returnLiveUuid
         returnLiveTitle = args.returnLiveTitle
         setupWindow()
+        registerNoisy()   // M904 (issue #64)
 
         val channelUuid = args.channelUuid
         val channelTitle = args.channelTitle
@@ -2746,7 +2766,7 @@ class PlayerActivity : ComponentActivity() {
             override fun recreatePlayer() { engine.recreate() }
             override fun replayCurrentLive() { opener.replayCurrentLive() }
             override fun requestPin(onOk: () -> Unit, onCancel: () -> Unit, channelIndex: Int) {
-                this@PlayerActivity.requestPin(onOk = onOk, onCancel = onCancel, channelIndex = channelIndex)
+                requestReturnPin(onOk, onCancel)   // M904 (issue #63)
             }
             override fun pausedForCar(): Boolean = this@PlayerActivity.pausedForCar
             override fun playing(): Boolean = corePlaying()   // M867
@@ -2814,7 +2834,43 @@ class PlayerActivity : ComponentActivity() {
         if (carMutedVolume < 0) runCatching { carMutedVolume = engine.player.volume; engine.player.setVolume(0) }
     }
 
+    /**
+     * M904 (issue #64): headphones unplugged or Bluetooth gone - Android moves the sound to the
+     * loudspeaker and expects a pause. Not on TV: there the same signal also comes when the HDMI
+     * output is set up again (a refresh rate change, the TV switched off), which must not pause.
+     */
+    private val noisyReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(c: android.content.Context?, i: android.content.Intent?) {
+            if (i?.action != android.media.AudioManager.ACTION_AUDIO_BECOMING_NOISY) return
+            if (!engine.ready || engine.tornDown || !isPlayingState.value) return
+            noisyMuted = true
+            muteForCarPause()   // libVLC plays out up to ~2 s after the pause - not through the loudspeaker
+            togglePlayPause()
+        }
+    }
+    private var noisyRegistered = false
+    /** Muted by [noisyReceiver]: the next start of playback (Play, another channel) gives the volume back. */
+    private var noisyMuted = false
+
+    private fun registerNoisy() {
+        if (isTvBox || noisyRegistered) return
+        noisyRegistered = runCatching {
+            androidx.core.content.ContextCompat.registerReceiver(
+                this, noisyReceiver,
+                android.content.IntentFilter(android.media.AudioManager.ACTION_AUDIO_BECOMING_NOISY),
+                androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+        }.isSuccess
+    }
+
+    private fun unregisterNoisy() {
+        if (!noisyRegistered) return
+        noisyRegistered = false
+        runCatching { unregisterReceiver(noisyReceiver) }
+    }
+
     private fun restoreCarVolume() {
+        noisyMuted = false
         if (carMutedVolume < 0) return
         exoEngine?.volume = 1f   // M867
         if (engine.ready && !engine.tornDown) runCatching { engine.player.setVolume(carMutedVolume) }
@@ -2853,7 +2909,7 @@ class PlayerActivity : ComponentActivity() {
                 this, live.server?.id ?: sk.tvhclient.shared.Tvh.store.active()?.id, curUuid)
         ) {
             ParentalLock.clearGrace(this)
-            requestPin(onOk = { togglePlayPause() }, onCancel = { finish() }, channelIndex = live.index)
+            requestReturnPin(onOk = { togglePlayPause() }, onCancel = { finish() })   // M904
         } else {
             pokeControls()
         }
@@ -2931,6 +2987,7 @@ class PlayerActivity : ComponentActivity() {
                 override fun recoverAfterSeek(): Boolean = dvrSeek.recoverAfterSeek()
                 override fun setPlaying(playing: Boolean) {
                     isPlayingState.value = playing
+                    if (playing && noisyMuted) restoreCarVolume()   // M904: another channel picked after the headphones were gone
                     if (onCar) { if (playing) audioFocus.onPlaying() else audioFocus.onPaused() }
                 }
                 override fun refreshPipIfActive() { pip.refreshIfActive() }
@@ -3087,6 +3144,7 @@ class PlayerActivity : ComponentActivity() {
         // MXC1: finished while already stopped (e.g. closed after its PiP window was dismissed) —
         // onStop did not run again; the feeders stop in teardownPlayerAsync below
         if (isFinishing) releaseSlotOnExit("player closed")
+        unregisterNoisy()   // M904
         CommBreaks.release(this)   // M798; M829: a newer player instance keeps its breaks
         liveStartHandler.removeCallbacksAndMessages(null)   // M829: the 12 s start watchdog must not hold the finished activity
         PlayerLogCapture.stop(this)   // M730 / M736: a newer player instance keeps its capture

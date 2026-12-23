@@ -334,6 +334,7 @@ internal class ChannelSwitcher(
         live.titleState.value = name
         live.uuidState.value = uuid
         live.playingUuid = uuid   // M903 (issue #69)
+        live.pinOwed = null       // M904 (issue #63): past the lock check above
         saveLastLive(srv.id, uuid)
         // M494: restore after an app restart. M811: only here, once the index points to the NEW
         // channel — the call at the start of switchToIndex still read the old index, so after a

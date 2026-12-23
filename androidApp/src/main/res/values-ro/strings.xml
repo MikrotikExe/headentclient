@@ -542,6 +542,7 @@
     <string name="arch_folders_nopaths">Serverul nu a furnizat căile fișierelor pentru acest cont.</string>
     <!-- M712 -->
     <string name="test_auth_403_hint">Dacă parola este corectă, contului îi lipsește dreptul „Interfață web” necesar modului HTTP. Comută serverul pe HTSP sau adaugă dreptul în Tvheadend.</string>
+    <string name="test_https_redirect_hint">Serverul redirecționează către HTTPS. Activează „%1$s” și setează portul HTTPS (de obicei 443), altfel înregistrarea și alte acțiuni pot eșua.</string>
     <!-- M714 -->
     <string name="err_no_tuner">Serverul nu are un tuner liber pentru acest canal — este folosit de o înregistrare sau de alt client.</string>
     <string name="err_no_start">Serverul nu a putut porni acest canal — nu există tuner liber sau sursa nu emite.</string>

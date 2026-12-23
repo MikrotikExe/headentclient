@@ -253,7 +253,11 @@ class TvhApi(
     suspend fun testConnection(): ConnectionResult = try {
         val resp = client.get(url("api/serverinfo"))
         when (resp.status.value) {
-            200 -> ConnectionResult.Success(json.decodeFromString(resp.body<String>()))
+            200 -> ConnectionResult.Success(
+                json.decodeFromString(resp.body<String>()),
+                // M904 (issue #71): lists work through the redirect, but actions (POST) are not redirected
+                httpsRedirect = !server.useHttps && resp.call.request.url.protocol.name == "https"
+            )
             401, 403 -> ConnectionResult.AuthFailed(resp.status.value)
             else -> ConnectionResult.HttpError(resp.status.value)
         }

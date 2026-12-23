@@ -542,6 +542,7 @@
     <string name="arch_folders_nopaths">Poslužitelj za ovaj račun nije dao putanje datoteka.</string>
     <!-- M712 -->
     <string name="test_auth_403_hint">Ako je lozinka ispravna, računu nedostaje pravo „Web sučelje” koje HTTP način treba. Prebaci poslužitelj na HTSP ili dodaj pravo u Tvheadendu.</string>
+    <string name="test_https_redirect_hint">Poslužitelj preusmjerava na HTTPS. Uključi „%1$s“ i postavi njegov HTTPS port (obično 443), inače snimanje i druge radnje možda neće raditi.</string>
     <!-- M714 -->
     <string name="err_no_tuner">Poslužitelj nema slobodan tuner za ovaj kanal — koristi ga snimanje ili drugi klijent.</string>
     <string name="err_no_start">Poslužitelj nije mogao pokrenuti ovaj kanal — nema slobodnog tunera ili izvor ne emitira.</string>

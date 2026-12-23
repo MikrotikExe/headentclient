@@ -542,6 +542,7 @@
     <string name="arch_folders_nopaths">Server tidak memberikan jalur file untuk akun ini.</string>
     <!-- M712 -->
     <string name="test_auth_403_hint">Jika kata sandi benar, akun tidak memiliki hak “Antarmuka web” yang dibutuhkan mode HTTP. Ubah server ke HTSP atau tambahkan hak itu di Tvheadend.</string>
+    <string name="test_https_redirect_hint">Server mengalihkan ke HTTPS. Aktifkan “%1$s” dan atur port HTTPS-nya (biasanya 443), jika tidak, perekaman dan tindakan lain bisa gagal.</string>
     <!-- M714 -->
     <string name="err_no_tuner">Server tidak memiliki tuner kosong untuk saluran ini — sedang dipakai rekaman atau klien lain.</string>
     <string name="err_no_start">Server tidak dapat memulai saluran ini — tidak ada tuner kosong atau sumber tidak menyiarkan.</string>

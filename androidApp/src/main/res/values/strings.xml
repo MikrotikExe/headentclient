@@ -542,6 +542,7 @@
     <string name="arch_folders_nopaths">The server did not provide file paths for this account.</string>
     <!-- M712 -->
     <string name="test_auth_403_hint">If the password is right, the account is missing the “Web interface” right, which HTTP mode needs. Switch the server to HTSP or add the right in Tvheadend.</string>
+    <string name="test_https_redirect_hint">The server redirects to HTTPS. Turn on “%1$s” and set its HTTPS port (usually 443), otherwise recording and other actions may fail.</string>
     <!-- M714 -->
     <string name="err_no_tuner">The server has no free tuner for this channel — it is being used by a recording or another client.</string>
     <string name="err_no_start">The server could not start this channel — no free tuner, or the source is not broadcasting.</string>

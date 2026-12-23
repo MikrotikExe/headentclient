@@ -542,6 +542,7 @@
     <string name="arch_folders_nopaths">O servidor não forneceu os caminhos dos ficheiros para esta conta.</string>
     <!-- M712 -->
     <string name="test_auth_403_hint">Se a palavra-passe estiver correta, falta à conta a permissão «Interface web» de que o modo HTTP precisa. Muda o servidor para HTSP ou adiciona a permissão no Tvheadend.</string>
+    <string name="test_https_redirect_hint">O servidor redireciona para HTTPS. Ative “%1$s” e defina a porta HTTPS (normalmente 443); caso contrário, a gravação e outras ações podem falhar.</string>
     <!-- M714 -->
     <string name="err_no_tuner">O servidor não tem um sintonizador livre para este canal — está a ser usado por uma gravação ou outro cliente.</string>
     <string name="err_no_start">O servidor não conseguiu iniciar este canal — não há sintonizador livre ou a fonte não está a emitir.</string>

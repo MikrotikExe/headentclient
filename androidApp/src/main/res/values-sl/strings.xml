@@ -542,6 +542,7 @@
     <string name="arch_folders_nopaths">Strežnik za ta račun ni posredoval poti do datotek.</string>
     <!-- M712 -->
     <string name="test_auth_403_hint">Če je geslo pravilno, računu manjka pravica »Spletni vmesnik«, ki jo potrebuje način HTTP. Preklopi strežnik na HTSP ali dodaj pravico v Tvheadendu.</string>
+    <string name="test_https_redirect_hint">Strežnik preusmerja na HTTPS. Vklopi »%1$s« in nastavi njegova vrata HTTPS (običajno 443), sicer snemanje in druga dejanja morda ne bodo delovala.</string>
     <!-- M714 -->
     <string name="err_no_tuner">Strežnik za ta kanal nima prostega sprejemnika — uporablja ga snemanje ali drug odjemalec.</string>
     <string name="err_no_start">Strežnik ni mogel zagnati tega kanala — ni prostega sprejemnika ali vir ne oddaja.</string>

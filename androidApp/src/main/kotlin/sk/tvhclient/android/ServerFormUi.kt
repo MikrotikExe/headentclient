@@ -462,14 +462,22 @@ fun TestResultView(state: TestState, httpMode: Boolean = false) {
             Text(stringResource(R.string.testing))
         }
         is TestState.Done -> when (val r = state.result) {
-            is ConnectionResult.Success -> Text(
-                stringResource(
-                    R.string.test_ok,
-                    r.info.swVersion ?: "?",
-                    r.info.apiVersion ?: 0
-                ),
-                color = MaterialTheme.colorScheme.primary
-            )
+            is ConnectionResult.Success -> Column {
+                Text(
+                    stringResource(
+                        R.string.test_ok,
+                        r.info.swVersion ?: "?",
+                        r.info.apiVersion ?: 0
+                    ),
+                    color = MaterialTheme.colorScheme.primary
+                )
+                // M904 (issue #71)
+                if (r.httpsRedirect) Text(
+                    stringResource(R.string.test_https_redirect_hint, stringResource(R.string.field_https)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             is ConnectionResult.AuthFailed -> Column {
                 Text(
                     stringResource(R.string.test_auth_failed),

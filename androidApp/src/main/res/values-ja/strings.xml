@@ -542,6 +542,7 @@
     <string name="arch_folders_nopaths">サーバーはこのアカウントにファイルのパスを提供しませんでした。</string>
     <!-- M712 -->
     <string name="test_auth_403_hint">パスワードが正しい場合、HTTP モードに必要な「Web インターフェース」権限がアカウントにありません。サーバーを HTSP に切り替えるか、Tvheadend で権限を追加してください。</string>
+    <string name="test_https_redirect_hint">サーバーは HTTPS にリダイレクトしています。「%1$s」をオンにして HTTPS ポート（通常は 443）を設定してください。設定しないと、録画などの操作が失敗することがあります。</string>
     <!-- M714 -->
     <string name="err_no_tuner">サーバーにこのチャンネル用の空きチューナーがありません。録画または別のクライアントが使用中です。</string>
     <string name="err_no_start">サーバーはこのチャンネルを開始できませんでした。空きチューナーがないか、ソースが放送していません。</string>

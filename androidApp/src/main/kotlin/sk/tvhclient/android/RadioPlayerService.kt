@@ -123,6 +123,7 @@ class RadioPlayerService : Service() {
         curName = name
         forceHttp = viaHttp || (refusalRetry && forceHttp)   // M885: a retry of an HTTP start stays on HTTP
         startSentAt = 0L; gotPlaying = false; retryingFor = null   // MXC3
+        tunerWaited = false   // M904: a new start waits for nothing yet
         if (!refusalRetry) refusalRetried = false
         if (curUuid != uuid) { epgAskedAt = 0L; epgRetries = 0; epgJob?.cancel() }   // M886
         curUrl = url; curUuid = uuid; streamDropped = false   // MXC4
@@ -222,6 +223,7 @@ class RadioPlayerService : Service() {
                         android.os.Handler(android.os.Looper.getMainLooper()).post {
                             if (htspFeeder === f) {
                                 tunerWaited = true
+                                updateNotification(player?.isPlaying == true)   // M904: says it is waiting
                                 runCatching {
                                     android.widget.Toast.makeText(this@RadioPlayerService, getString(R.string.err_tuner_waiting), android.widget.Toast.LENGTH_LONG).show()
                                 }
@@ -549,7 +551,8 @@ class RadioPlayerService : Service() {
         val epg = currentEpgLine()
         b.setSmallIcon(R.drawable.ic_stat_radio)
             .setContentTitle(curName)
-            .setContentText(epg.ifBlank { getString(R.string.tab_radio) })
+            // M904 (issue #66): silent because a recording has the tuner - not "playing"
+            .setContentText(if (tunerWaited) getString(R.string.err_tuner_waiting) else epg.ifBlank { getString(R.string.tab_radio) })
             .setSubText(if (epg.isBlank()) null else getString(R.string.tab_radio))
             .setContentIntent(openApp)
             .setOngoing(playing)
@@ -732,9 +735,10 @@ class RadioPlayerService : Service() {
         val st = android.media.session.PlaybackState.Builder()
             .setActions(actions)
             .setState(
-                if (playing) android.media.session.PlaybackState.STATE_PLAYING
+                if (playing && tunerWaited) android.media.session.PlaybackState.STATE_BUFFERING   // M904 (issue #66)
+                else if (playing) android.media.session.PlaybackState.STATE_PLAYING
                 else android.media.session.PlaybackState.STATE_PAUSED,
-                pos, if (playing) 1f else 0f
+                pos, if (playing && !tunerWaited) 1f else 0f
             )
             .build()
         runCatching { ms.setPlaybackState(st) }

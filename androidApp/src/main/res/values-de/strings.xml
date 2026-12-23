@@ -542,6 +542,7 @@
     <string name="arch_folders_nopaths">Der Server hat für dieses Konto keine Dateipfade geliefert.</string>
     <!-- M712 -->
     <string name="test_auth_403_hint">Wenn das Passwort stimmt, fehlt dem Konto das Recht „Web-Oberfläche“, das der HTTP-Modus braucht. Stelle den Server auf HTSP um oder ergänze das Recht in Tvheadend.</string>
+    <string name="test_https_redirect_hint">Der Server leitet auf HTTPS um. Schalte „%1$s“ ein und stelle den HTTPS-Port ein (meist 443), sonst können Aufnahmen und andere Aktionen fehlschlagen.</string>
     <!-- M714 -->
     <string name="err_no_tuner">Der Server hat für diesen Sender keinen freien Tuner — er wird von einer Aufnahme oder einem anderen Client belegt.</string>
     <string name="err_no_start">Der Server konnte diesen Sender nicht starten — kein freier Tuner oder die Quelle sendet nicht.</string>

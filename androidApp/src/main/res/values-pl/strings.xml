@@ -542,6 +542,7 @@
     <string name="arch_folders_nopaths">Serwer nie udostępnił ścieżek plików dla tego konta.</string>
     <!-- M712 -->
     <string name="test_auth_403_hint">Jeśli hasło jest poprawne, kontu brakuje uprawnienia „Interfejs WWW”, którego wymaga tryb HTTP. Przełącz serwer na HTSP albo dodaj uprawnienie w Tvheadend.</string>
+    <string name="test_https_redirect_hint">Serwer przekierowuje na HTTPS. Włącz „%1$s” i ustaw jego port HTTPS (zwykle 443), w przeciwnym razie nagrywanie i inne działania mogą nie działać.</string>
     <!-- M714 -->
     <string name="err_no_tuner">Serwer nie ma wolnego tunera dla tego kanału — używa go nagrywanie lub inny klient.</string>
     <string name="err_no_start">Serwer nie mógł uruchomić tego kanału — brak wolnego tunera albo źródło nie nadaje.</string>

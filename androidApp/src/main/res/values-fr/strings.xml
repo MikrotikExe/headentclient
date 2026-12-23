@@ -542,6 +542,7 @@
     <string name="arch_folders_nopaths">Le serveur n\'a pas fourni les chemins des fichiers pour ce compte.</string>
     <!-- M712 -->
     <string name="test_auth_403_hint">Si le mot de passe est correct, il manque au compte le droit « Interface web » nécessaire au mode HTTP. Passe le serveur en HTSP ou ajoute ce droit dans Tvheadend.</string>
+    <string name="test_https_redirect_hint">Le serveur redirige vers HTTPS. Active « %1$s » et règle son port HTTPS (en général 443), sinon les enregistrements et d’autres actions peuvent échouer.</string>
     <!-- M714 -->
     <string name="err_no_tuner">Le serveur n’a pas de tuner libre pour cette chaîne : il est utilisé par un enregistrement ou un autre client.</string>
     <string name="err_no_start">Le serveur n’a pas pu démarrer cette chaîne : aucun tuner libre ou la source n’émet pas.</string>
