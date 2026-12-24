@@ -2781,6 +2781,9 @@ class PlayerActivity : ComponentActivity() {
                 // app and Play start it again. MXC1: the user closed the window = left playback — the
                 // stream goes now and a limited account's connection right after its unsubscribe
                 releaseHiddenStream(0L, "PiP window closed")
+                // M908 (issue #67): the activity stays (stopped), and its wake / Wi-Fi locks stayed held
+                // with nothing playing; BackgroundResume.onStart takes them again on a return
+                streamLocks.release()
                 val sid = (live.server ?: sk.tvhclient.shared.Tvh.store.active())?.id
                 if (sid != null) sk.tvhclient.shared.htsp.HtspSessions.releaseAfterPlayer(sid, "PiP window closed")
             }
