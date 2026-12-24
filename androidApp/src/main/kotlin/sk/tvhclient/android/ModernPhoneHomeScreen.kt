@@ -229,7 +229,29 @@ fun ModernPhoneHomeScreen(
                     } else {
                         Text("Headent Client", color = fg, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(4.dp))
-                        Text(dateStr, color = fgDim, fontSize = 13.sp)
+                        // M909: as on the TV home (M886) - a failed load left the screen empty with no word about it
+                        val loadErr = (chState as? ChannelsState.Error)?.message
+                        if (loadErr != null) {
+                            Text(stringResource(R.string.error_connection_title), color = cs.error,
+                                fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            if (loadErr.isNotBlank()) {
+                                Spacer(Modifier.height(2.dp))
+                                Text(loadErr, color = fgDim, fontSize = 13.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                            }
+                            Spacer(Modifier.height(11.dp))
+                            Box(
+                                Modifier
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(accent)
+                                    .clickable { chVm.load(true) }
+                                    .padding(horizontal = 18.dp, vertical = 8.dp)
+                            ) {
+                                Text(stringResource(R.string.retry), color = cs.onPrimary,
+                                    fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        } else {
+                            Text(dateStr, color = fgDim, fontSize = 13.sp)
+                        }
                     }
                 }
             }
