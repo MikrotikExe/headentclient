@@ -26,7 +26,48 @@ private const val MASTER_KEY_ALIAS = MasterKey.DEFAULT_MASTER_KEY_ALIAS
 private const val INIT_GUARD = "tvh_secure_guard"
 private const val KEY_FAILS = "fails"
 
+/**
+ * Counts the app starts in a row at which the storage could not be opened (M737).
+ *
+ * Issue #83: one start opens the storage several times (the warm-up thread, MainActivity, the first
+ * screen) and each failure used to count, so a Keystore outage of a few seconds in ONE start was
+ * enough to wipe every server. An instance lives as long as the process and counts once.
+ */
+internal class OpenFailureGuard(private val load: () -> Int, private val save: (Int) -> Unit) {
+    private var counted = false
+
+    /** Records a failed open; true = it has failed at [MAX_STARTS] starts in a row, so give up. */
+    fun failed(): Boolean {
+        if (counted) return false
+        counted = true
+        val starts = load() + 1
+        save(starts)
+        return starts >= MAX_STARTS
+    }
+
+    fun clear() { if (load() != 0) save(0) }
+
+    companion object { const val MAX_STARTS = 3 }
+}
+
+private val openGuard by lazy {
+    val prefs = AppContextHolder.context.getSharedPreferences(INIT_GUARD, Context.MODE_PRIVATE)
+    OpenFailureGuard({ prefs.getInt(KEY_FAILS, 0) }, { prefs.edit().putInt(KEY_FAILS, it).commit() })
+}
+
+/**
+ * Issue #83: MasterKey.Builder makes a NEW key when containsAlias is false, and Android 12+ answers
+ * false for any Keystore error as well. The new key would replace the one the file was written with
+ * and the file really could not be decrypted any more. With a file in place the key is therefore
+ * loaded first: getKey reports such an error, and it is then handled as a transient failure.
+ */
+private fun checkKeyReadable(ctx: Context) {
+    if (!java.io.File(ctx.dataDir, "shared_prefs/$SECURE_PREFS.xml").exists()) return
+    java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.getKey(MASTER_KEY_ALIAS, null)
+}
+
 private fun buildEncrypted(ctx: Context): Settings {
+    checkKeyReadable(ctx)
     val masterKey = MasterKey.Builder(ctx)
         .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
         .build()
@@ -62,13 +103,10 @@ actual fun createSecureSettings(): Settings {
     // and since the file holds the whole server list, every server vanished silently and for good.
     // A transient failure is retried; if it persists, it is thrown (the next start works) instead
     // of destroying the data.
-    val guard = ctx.getSharedPreferences(INIT_GUARD, Context.MODE_PRIVATE)
     var last: Throwable? = null
     for (attempt in 0 until 3) {
         try {
-            return buildEncrypted(ctx).also {
-                if (guard.getInt(KEY_FAILS, 0) != 0) guard.edit().putInt(KEY_FAILS, 0).commit()
-            }
+            return buildEncrypted(ctx).also { openGuard.clear() }
         } catch (t: Throwable) {
             last = t
             if (isUndecryptable(t)) break
@@ -76,14 +114,10 @@ actual fun createSecureSettings(): Settings {
         }
     }
     val err = last ?: IllegalStateException("secure storage")
-    if (!isUndecryptable(err)) {
-        // an unknown failure at three app starts in a row is not transient: wipe as before (M512),
-        // so that the app does not stay unable to start
-        val fails = guard.getInt(KEY_FAILS, 0) + 1
-        guard.edit().putInt(KEY_FAILS, fails).commit()
-        if (fails < 3) throw err
-    }
-    guard.edit().putInt(KEY_FAILS, 0).commit()
+    // an unknown failure at three app starts in a row is not transient: wipe as before (M512),
+    // so that the app does not stay unable to start
+    if (!isUndecryptable(err) && !openGuard.failed()) throw err
+    openGuard.clear()
     runCatching {
         ctx.getSharedPreferences(SECURE_PREFS, Context.MODE_PRIVATE).edit().clear().commit()
     }
@@ -100,8 +134,13 @@ actual fun createSecureSettings(): Settings {
  * The stored file can no longer be decrypted with the key we have (reinstall, a file restored
  * from a backup, a corrupted keyset): wiping it is the only way forward. A Keystore that is merely
  * unavailable right now (KeyStoreException, ProviderException) is not such a case.
+ *
+ * Issue #83: neither are UnrecoverableKeyException and InvalidKeyException by themselves — Android
+ * uses both for general Keystore errors too ("Keystore operation failed", "Failed to obtain
+ * information about key"). They go through the retries and the count of failed starts; a key that
+ * is really gone for good says so with KeyPermanentlyInvalidatedException.
  */
-private fun isUndecryptable(t: Throwable): Boolean {
+internal fun isUndecryptable(t: Throwable): Boolean {
     var c: Throwable? = t
     var depth = 0
     while (c != null && depth < 8) {
@@ -109,8 +148,6 @@ private fun isUndecryptable(t: Throwable): Boolean {
         if (c is javax.crypto.AEADBadTagException ||
             c is javax.crypto.BadPaddingException ||
             c is android.security.keystore.KeyPermanentlyInvalidatedException ||
-            c is java.security.UnrecoverableKeyException ||
-            c is java.security.InvalidKeyException ||
             c.javaClass.name.endsWith("InvalidProtocolBufferException") ||
             ((c is SecurityException || c is java.security.GeneralSecurityException) && "decrypt" in msg)
         ) return true
