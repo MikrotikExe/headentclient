@@ -64,7 +64,9 @@ private val openGuard by lazy {
  * attempt ([acceptNoKey]).
  */
 private fun checkKeyReadable(ctx: Context, acceptNoKey: Boolean) {
-    if (!java.io.File(ctx.dataDir, "shared_prefs/$SECURE_PREFS.xml").exists()) return
+    // .bak = a write was interrupted; Android restores the file from it
+    val file = java.io.File(ctx.dataDir, "shared_prefs/$SECURE_PREFS.xml")
+    if (!file.exists() && !java.io.File(file.path + ".bak").exists()) return
     val key = java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.getKey(MASTER_KEY_ALIAS, null)
     if (key == null && !acceptNoKey) throw java.security.KeyStoreException("no master key for the existing storage")
 }
@@ -76,13 +78,18 @@ private fun checkKeyReadable(ctx: Context, acceptNoKey: Boolean) {
 private fun keystoreWorks(): Boolean = runCatching {
     val alias = "tvh_keystore_probe"
     val spec = android.security.keystore.KeyGenParameterSpec.Builder(
-        alias, android.security.keystore.KeyProperties.PURPOSE_ENCRYPT)
+        alias, android.security.keystore.KeyProperties.PURPOSE_ENCRYPT or android.security.keystore.KeyProperties.PURPOSE_DECRYPT)
         .setBlockModes(android.security.keystore.KeyProperties.BLOCK_MODE_GCM)
         .setEncryptionPaddings(android.security.keystore.KeyProperties.ENCRYPTION_PADDING_NONE)
         .build()
     val key = javax.crypto.KeyGenerator.getInstance("AES", "AndroidKeyStore").apply { init(spec) }.generateKey()
-    javax.crypto.Cipher.getInstance("AES/GCM/NoPadding").apply { init(javax.crypto.Cipher.ENCRYPT_MODE, key) }
-        .doFinal(ByteArray(16))
+    val plain = ByteArray(16) { it.toByte() }
+    val enc = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding").apply { init(javax.crypto.Cipher.ENCRYPT_MODE, key) }
+    val data = enc.doFinal(plain)
+    val dec = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding").apply {
+        init(javax.crypto.Cipher.DECRYPT_MODE, key, javax.crypto.spec.GCMParameterSpec(128, enc.iv))
+    }
+    check(dec.doFinal(data).contentEquals(plain))
     runCatching { java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(alias) }
 }.isSuccess
 
@@ -117,43 +124,69 @@ private fun buildEncrypted(ctx: Context, acceptNoKey: Boolean = true): Settings 
  */
 actual fun createSecureSettings(): Settings {
     val ctx = AppContextHolder.context
-    // M737 (audit K12): only a failure that really means "cannot be decrypted any more" wipes the
-    // storage. Until now ANY exception did — also a Keystore that is not ready yet right after boot
-    // (KeyStoreException / ProviderException / a binder timeout, seen on TV boxes with autostart),
-    // and since the file holds the whole server list, every server vanished silently and for good.
-    // A transient failure is retried; if it persists, it is thrown (the next start works) instead
-    // of destroying the data.
-    var last: Throwable? = null
+    return openOrReset(
+        guard = openGuard,
+        open = { acceptNoKey -> buildEncrypted(ctx, acceptNoKey) },
+        keystoreWorks = ::keystoreWorks,
+        wipe = {
+            runCatching {
+                ctx.getSharedPreferences(SECURE_PREFS, Context.MODE_PRIVATE).edit().clear().commit()
+            }
+            runCatching { ctx.deleteSharedPreferences(SECURE_PREFS) }
+            runCatching {
+                java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+                    .deleteEntry(MASTER_KEY_ALIAS)
+            }
+        },
+        pause = { ms -> runCatching { Thread.sleep(ms) } }
+    )
+}
+
+/**
+ * Opens the storage, or decides that it has to be thrown away ([wipe]) and started anew.
+ *
+ * M737 (audit K12): only a failure that really means "cannot be decrypted any more" wipes the
+ * storage. Until then ANY exception did — also a Keystore that is not ready yet right after boot
+ * (KeyStoreException / ProviderException / a binder timeout, seen on TV boxes with autostart),
+ * and since the file holds the whole server list, every server vanished silently and for good.
+ * A transient failure is retried; if it persists, it is thrown (the next start works) instead
+ * of destroying the data.
+ *
+ * Issue #83: nothing is wiped while [keystoreWorks] says no. The data may be fine then, and a new
+ * storage could not be created either.
+ */
+internal fun <T> openOrReset(
+    guard: OpenFailureGuard,
+    open: (acceptNoKey: Boolean) -> T,
+    keystoreWorks: () -> Boolean,
+    wipe: () -> Unit,
+    pause: (Long) -> Unit
+): T {
+    var err: Throwable? = null
     for (attempt in 0 until 3) {
+        if (attempt > 0) pause(400L * attempt)
         try {
-            return buildEncrypted(ctx, acceptNoKey = attempt == 2).also { openGuard.clear() }
+            return open(attempt == 2).also { guard.clear() }
         } catch (t: Throwable) {
-            last = t
-            if (isUndecryptable(t)) break
-            runCatching { Thread.sleep(400L * (attempt + 1)) }
+            // believed at the second time: Tink tests the Keystore at every open, and a test that
+            // fails looks the same as data that cannot be decrypted
+            val again = err?.let { isUndecryptable(it) } == true && isUndecryptable(t)
+            err = t
+            if (again) break
         }
     }
-    val err = last ?: IllegalStateException("secure storage")
+    val failure = err ?: IllegalStateException("secure storage")
+    val undecryptable = isUndecryptable(failure)
     // an unknown failure at three app starts in a row is not transient: wipe as before (M512),
     // so that the app does not stay unable to start
-    if (!isUndecryptable(err)) {
-        if (!openGuard.failed()) throw err
-        // issue #83: a Keystore that is still down keeps the data; one that has just come back gets
-        // one more try before anything is deleted
-        if (!keystoreWorks()) throw err
-        runCatching { buildEncrypted(ctx) }.onSuccess { openGuard.clear(); return it }
-    }
-    openGuard.clear()
-    runCatching {
-        ctx.getSharedPreferences(SECURE_PREFS, Context.MODE_PRIVATE).edit().clear().commit()
-    }
-    runCatching { ctx.deleteSharedPreferences(SECURE_PREFS) }
-    runCatching {
-        java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-            .deleteEntry(MASTER_KEY_ALIAS)
-    }
-    // the second attempt already with clean state; if even that fails, let it crash loudly
-    return buildEncrypted(ctx)
+    if (!undecryptable && !guard.failed()) throw failure
+    if (!keystoreWorks()) throw failure
+    // a Keystore that has just come back gets one more try before anything is deleted
+    if (!undecryptable) runCatching { open(true) }.onSuccess { guard.clear(); return it }
+    guard.clear()
+    wipe()
+    // now with a clean state; if even that fails, let it crash loudly
+    return open(true)
 }
 
 /**
@@ -174,7 +207,7 @@ internal fun isUndecryptable(t: Throwable): Boolean {
         if (c is javax.crypto.AEADBadTagException ||
             c is javax.crypto.BadPaddingException ||
             c is android.security.keystore.KeyPermanentlyInvalidatedException ||
-            c.javaClass.name.endsWith("InvalidProtocolBufferException")
+            c.javaClass.name.endsWith("InvalidProtocolBufferException")   // name kept in proguard-rules.pro
         ) return true
         c = c.cause; depth++
     }

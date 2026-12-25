@@ -68,6 +68,8 @@
 -keepclassmembers class * extends com.google.crypto.tink.shaded.protobuf.GeneratedMessageLite {
     <fields>;
 }
+# Issue #83: SecureSettings recognises a corrupt keyset by this name.
+-keepnames class com.google.crypto.tink.shaded.protobuf.InvalidProtocolBufferException
 -dontwarn com.google.crypto.tink.**
 
 # --- Kotlin metadata / reflection ------------------------------------------
