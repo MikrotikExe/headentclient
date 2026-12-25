@@ -34,8 +34,13 @@ data class DvrAutorec(
      * which is exactly what HTSP `approxTime` does on add ([autorecAround] / [autorecWindow]).
      */
     val startMin: Int = -1,
-    /** Tvheadend's "start before" time of day as read from the server; -1 = none. */
-    val startWindowMin: Int = -1,
+    /**
+     * Tvheadend's "start after" / "start before" exactly as read from the server; -1 = none,
+     * null = a new rule. An update writes them back unless [startMin] was changed
+     * ([autorecWindowToSave], issue #82).
+     */
+    val startAfterRead: Int? = null,
+    val startBeforeRead: Int? = null,
     /** Duplicate handling — Tvheadend `record` / HTSP `dupDetect`, see [DupDetect]. */
     val dupDetect: Int = DupDetect.ALL,
     /** DVR profile: the app stores the profile NAME (as with recordEvent); "" = server default. */
@@ -137,6 +142,19 @@ fun autorecWindow(around: Int): Pair<Int, Int> {
     if (around < 0) return -1 to -1
     val day = 24 * 60
     return ((around - 15 + day) % day) to ((around + 15) % day)
+}
+
+/**
+ * Issue #82: the window to write when an existing rule is saved. [autorecAround] shows only the
+ * midpoint, so ±15 min around it is right only for a time chosen in the app — a rule made elsewhere
+ * can have a window of hours (18:00-23:00). As long as the time shown is still the one worked out
+ * from the server's window, that window goes back unchanged.
+ */
+fun autorecWindowToSave(rule: DvrAutorec): Pair<Int, Int> {
+    val after = rule.startAfterRead
+    val before = rule.startBeforeRead
+    if (after != null && before != null && rule.startMin == autorecAround(after, before)) return after to before
+    return autorecWindow(rule.startMin)
 }
 
 /**

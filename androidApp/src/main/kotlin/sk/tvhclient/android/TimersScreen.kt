@@ -328,7 +328,7 @@ internal fun TimersSection(server: TvhServer, vm: TimersViewModel = viewModel(),
                         enabled = a.enabled, icon = Icons.Default.Repeat,
                         onClick = { editAutorec = a },
                         onToggle = { on -> scope.launch {
-                            val r = DvrController.saveAutorec(server, a.copy(enabled = on))
+                            val r = DvrController.setAutorecEnabled(server, a, on)
                             if (!r.success) toast(ctx, resultText(ctx, r, R.string.timers_saved))
                             DvrController.invalidateRules(server.id); vm.refresh(server)
                         } },
