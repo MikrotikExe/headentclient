@@ -225,10 +225,12 @@ class DownloadService : Service() {
                 ?: conn.getHeaderField("Content-Length")?.toLongOrNull()?.let { it + have }
                 ?: item.totalBytes
             if (total > 0 && total != item.totalBytes) DownloadStore.update(this, key, persist = false) { it.copy(totalBytes = total) }
+            // cancelled (and perhaps queued again) while the request was pending: the file is gone, and
+            // going on at the old position would leave a hole in a new one. Checked before opening,
+            // which would create an empty file
+            if (have > 0 && file.length() != onDisk) return false
             RandomAccessFile(file, "rw").use { raf ->
-                // cancelled and queued again while the request was pending: the file is gone, and going on
-                // at the old position would leave a hole in the new one
-                if (have > 0 && raf.length() != onDisk) return false
+                if (have > 0 && raf.length() != onDisk) return false   // deleted in between
                 if (have == 0L) raf.setLength(0L)   // otherwise nothing is cut off: the last byte is written over
                 raf.seek(have)
                 val buf = ByteArray(128 * 1024)
