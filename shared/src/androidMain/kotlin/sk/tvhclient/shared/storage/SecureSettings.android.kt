@@ -60,14 +60,34 @@ private val openGuard by lazy {
  * false for any Keystore error as well. The new key would replace the one the file was written with
  * and the file really could not be decrypted any more. With a file in place the key is therefore
  * loaded first: getKey reports such an error, and it is then handled as a transient failure.
+ * Up to Android 11 getKey returns null for an error too, so "no key" is believed only at the last
+ * attempt ([acceptNoKey]).
  */
-private fun checkKeyReadable(ctx: Context) {
+private fun checkKeyReadable(ctx: Context, acceptNoKey: Boolean) {
     if (!java.io.File(ctx.dataDir, "shared_prefs/$SECURE_PREFS.xml").exists()) return
-    java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.getKey(MASTER_KEY_ALIAS, null)
+    val key = java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.getKey(MASTER_KEY_ALIAS, null)
+    if (key == null && !acceptNoKey) throw java.security.KeyStoreException("no master key for the existing storage")
 }
 
-private fun buildEncrypted(ctx: Context): Settings {
-    checkKeyReadable(ctx)
+/**
+ * Issue #83: does the Keystore work at all right now? Tried with a key of its own. While it does not,
+ * wiping would cost the servers and the new storage could not be created either.
+ */
+private fun keystoreWorks(): Boolean = runCatching {
+    val alias = "tvh_keystore_probe"
+    val spec = android.security.keystore.KeyGenParameterSpec.Builder(
+        alias, android.security.keystore.KeyProperties.PURPOSE_ENCRYPT)
+        .setBlockModes(android.security.keystore.KeyProperties.BLOCK_MODE_GCM)
+        .setEncryptionPaddings(android.security.keystore.KeyProperties.ENCRYPTION_PADDING_NONE)
+        .build()
+    val key = javax.crypto.KeyGenerator.getInstance("AES", "AndroidKeyStore").apply { init(spec) }.generateKey()
+    javax.crypto.Cipher.getInstance("AES/GCM/NoPadding").apply { init(javax.crypto.Cipher.ENCRYPT_MODE, key) }
+        .doFinal(ByteArray(16))
+    runCatching { java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(alias) }
+}.isSuccess
+
+private fun buildEncrypted(ctx: Context, acceptNoKey: Boolean = true): Settings {
+    checkKeyReadable(ctx, acceptNoKey)
     val masterKey = MasterKey.Builder(ctx)
         .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
         .build()
@@ -106,7 +126,7 @@ actual fun createSecureSettings(): Settings {
     var last: Throwable? = null
     for (attempt in 0 until 3) {
         try {
-            return buildEncrypted(ctx).also { openGuard.clear() }
+            return buildEncrypted(ctx, acceptNoKey = attempt == 2).also { openGuard.clear() }
         } catch (t: Throwable) {
             last = t
             if (isUndecryptable(t)) break
@@ -116,7 +136,13 @@ actual fun createSecureSettings(): Settings {
     val err = last ?: IllegalStateException("secure storage")
     // an unknown failure at three app starts in a row is not transient: wipe as before (M512),
     // so that the app does not stay unable to start
-    if (!isUndecryptable(err) && !openGuard.failed()) throw err
+    if (!isUndecryptable(err)) {
+        if (!openGuard.failed()) throw err
+        // issue #83: a Keystore that is still down keeps the data; one that has just come back gets
+        // one more try before anything is deleted
+        if (!keystoreWorks()) throw err
+        runCatching { buildEncrypted(ctx) }.onSuccess { openGuard.clear(); return it }
+    }
     openGuard.clear()
     runCatching {
         ctx.getSharedPreferences(SECURE_PREFS, Context.MODE_PRIVATE).edit().clear().commit()
@@ -137,19 +163,18 @@ actual fun createSecureSettings(): Settings {
  *
  * Issue #83: neither are UnrecoverableKeyException and InvalidKeyException by themselves — Android
  * uses both for general Keystore errors too ("Keystore operation failed", "Failed to obtain
- * information about key"). They go through the retries and the count of failed starts; a key that
- * is really gone for good says so with KeyPermanentlyInvalidatedException.
+ * information about key"). They go through the retries and the count of failed starts. The text of
+ * a message decides nothing either: Tink's self-test of a misbehaving Keystore speaks of
+ * "encryption/decryption" too.
  */
 internal fun isUndecryptable(t: Throwable): Boolean {
     var c: Throwable? = t
     var depth = 0
     while (c != null && depth < 8) {
-        val msg = c.message.orEmpty().lowercase()
         if (c is javax.crypto.AEADBadTagException ||
             c is javax.crypto.BadPaddingException ||
             c is android.security.keystore.KeyPermanentlyInvalidatedException ||
-            c.javaClass.name.endsWith("InvalidProtocolBufferException") ||
-            ((c is SecurityException || c is java.security.GeneralSecurityException) && "decrypt" in msg)
+            c.javaClass.name.endsWith("InvalidProtocolBufferException")
         ) return true
         c = c.cause; depth++
     }

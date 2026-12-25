@@ -176,7 +176,9 @@ class DownloadService : Service() {
     /** One attempt on one item. True = finished or stopped by the user, false = a network error. */
     private fun transfer(key: String): Boolean {
         val item = DownloadStore.byKey(key) ?: return true
-        val server = Tvh.store.get(item.serverId)
+        // issue #83: the storage may not open right now (Keystore) — wait and try again like after a
+        // network error; thrown from here it would end the loop, which starts over at once
+        val server = try { Tvh.store.get(item.serverId) } catch (_: Throwable) { return false }
         if (server == null) { DownloadStore.update(this, key) { it.copy(state = DownloadStore.FAILED) }; return true }
         val file = File(item.path)
         runCatching { file.parentFile?.mkdirs() }

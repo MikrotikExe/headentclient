@@ -1,6 +1,5 @@
 package sk.tvhclient.shared.storage
 
-import java.security.GeneralSecurityException
 import java.security.InvalidKeyException
 import java.security.KeyStoreException
 import java.security.ProviderException
@@ -29,10 +28,16 @@ class SecureSettingsFailureTest {
     }
 
     @Test
+    fun tinksSelfTestOfTheKeystoreIsNotPermanent() {
+        // AndroidKeystoreKmsClient.validateAead, run at every open
+        assertFalse(isUndecryptable(KeyStoreException(
+            "cannot use Android Keystore: encryption/decryption of non-empty message and empty aad returns an incorrect result")))
+    }
+
+    @Test
     fun dataThatCannotBeDecryptedIsPermanent() {
         assertTrue(isUndecryptable(AEADBadTagException()))
         assertTrue(isUndecryptable(BadPaddingException()))
-        assertTrue(isUndecryptable(GeneralSecurityException("decryption failed")))
         assertTrue(isUndecryptable(RuntimeException(AEADBadTagException())))
     }
 
