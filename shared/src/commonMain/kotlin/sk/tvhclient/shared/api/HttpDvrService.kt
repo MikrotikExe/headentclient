@@ -10,7 +10,7 @@ import sk.tvhclient.shared.model.DvrAutorec
 import sk.tvhclient.shared.model.DvrTimerec
 import sk.tvhclient.shared.model.TvhServer
 import sk.tvhclient.shared.model.autorecAround
-import sk.tvhclient.shared.model.autorecWindowToSave
+import sk.tvhclient.shared.model.autorecWindowToSend
 import sk.tvhclient.shared.model.resetToDefaultProfile
 import sk.tvhclient.shared.model.formatHm
 import sk.tvhclient.shared.model.maskToWeekdays
@@ -183,10 +183,11 @@ class HttpDvrService(private val server: TvhServer) : DvrService {
         m["channel"] = JsonPrimitive(a.channelUuid)
         m["weekdays"] = weekdaysJson(a.daysOfWeek)
         // M700: "start after" / "start before" = ±15 min around the chosen time, "" = any
-        // (the setter treats a non-digit value as -1); an unchanged time keeps the server's window
-        val (after, before) = autorecWindowToSave(a)
-        m["start"] = JsonPrimitive(formatHm(after))
-        m["start_window"] = JsonPrimitive(formatHm(before))
+        // (the setter treats a non-digit value as -1); not sent when the time was not changed (issue #82)
+        autorecWindowToSend(a)?.let { (after, before) ->
+            m["start"] = JsonPrimitive(formatHm(after))
+            m["start_window"] = JsonPrimitive(formatHm(before))
+        }
         m["record"] = JsonPrimitive(a.dupDetect)
         m["comment"] = JsonPrimitive(a.comment)
         if (a.serieslink.isNotBlank()) m["serieslink"] = JsonPrimitive(a.serieslink)   // M704

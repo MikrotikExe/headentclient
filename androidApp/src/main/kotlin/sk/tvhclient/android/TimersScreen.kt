@@ -68,11 +68,14 @@ import kotlinx.coroutines.withContext
 import sk.tvhclient.shared.Tvh
 import sk.tvhclient.shared.formatDateFull
 import sk.tvhclient.shared.formatTimeHm
+import sk.tvhclient.shared.model.AUTOREC_AROUND_STEP
 import sk.tvhclient.shared.model.DupDetect
 import sk.tvhclient.shared.model.DvrAutorec
 import sk.tvhclient.shared.model.DvrEntry
 import sk.tvhclient.shared.model.DvrTimerec
 import sk.tvhclient.shared.model.TvhServer
+import sk.tvhclient.shared.model.autorecAroundPicked
+import sk.tvhclient.shared.model.autorecAroundShown
 import sk.tvhclient.shared.model.formatHm
 import sk.tvhclient.shared.model.weekdayBit
 
@@ -616,11 +619,11 @@ private fun AutorecEditDialog(
         DaysField(rule.daysOfWeek) { rule = rule.copy(daysOfWeek = it) }
         Spacer(Modifier.height(8.dp))
         // start around: "any" or a time (the window itself stays at the server default)
-        val startOpts = remember { listOf("-1") + (0 until 24 * 60 step 30).map { it.toString() } }
+        val startOpts = remember { listOf("-1") + (0 until 24 * 60 step AUTOREC_AROUND_STEP).map { it.toString() } }
         DropdownField(stringResource(R.string.timers_field_start_around),
-            (if (rule.startMin < 0) -1 else rule.startMin / 30 * 30).toString(), startOpts,
+            autorecAroundShown(rule.startMin).toString(), startOpts,
             optionLabel = { v -> val n = v.toInt(); if (n < 0) anyTime else formatHm(n) }) {
-            rule = rule.copy(startMin = it.toInt())
+            rule = rule.copy(startMin = autorecAroundPicked(it.toInt(), initial.startMin))   // issue #82
         }
         Spacer(Modifier.height(8.dp))
         val dupOpts = remember { listOf(DupDetect.UNIQUE, DupDetect.ALL, DupDetect.ONCE_PER_DAY, DupDetect.ONCE_PER_WEEK).map { it.toString() } }

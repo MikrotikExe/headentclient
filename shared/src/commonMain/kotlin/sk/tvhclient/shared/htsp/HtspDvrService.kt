@@ -9,7 +9,7 @@ import sk.tvhclient.shared.model.DvrAutorec
 import sk.tvhclient.shared.model.DvrTimerec
 import sk.tvhclient.shared.model.TvhServer
 import sk.tvhclient.shared.model.autorecAround
-import sk.tvhclient.shared.model.autorecWindowToSave
+import sk.tvhclient.shared.model.autorecWindowToSend
 import sk.tvhclient.shared.model.resetToDefaultProfile
 
 /**
@@ -165,11 +165,12 @@ class HtspDvrService(private val server: TvhServer) : DvrService {
         // "Start around" (minutes after midnight; -1 = any time). M700: on add the server builds
         // start/startWindow from approxTime itself, but updateAutorecEntry ignores approxTime and only
         // reads start/startWindow — so an edit of the time did nothing. Both are sent explicitly now.
-        // Issue #82: a time that was not changed keeps the server's window.
+        // Issue #82: not sent when the time was not changed, the server then keeps its window.
         if (update) {
-            val (after, before) = autorecWindowToSave(a)
-            args["start"] = after.toLong()
-            args["startWindow"] = before.toLong()
+            autorecWindowToSend(a)?.let { (after, before) ->
+                args["start"] = after.toLong()
+                args["startWindow"] = before.toLong()
+            }
         } else {
             args["approxTime"] = a.startMin.toLong()
         }
@@ -208,13 +209,11 @@ class HtspDvrService(private val server: TvhServer) : DvrService {
         reply(session().request("updateAutorecEntry", autorecArgs(rule, update = true)))
     } catch (e: Throwable) { rethrowIfCancelled(e); DvrResult.fail(e.message) }   // M832
 
-    // channelId has to be there: without it updateAutorecEntry turns the rule into "any channel"
-    // (htsp_serierec_convert); the other absent fields keep the server's values
     override suspend fun setAutorecEnabled(rule: DvrAutorec, enabled: Boolean): DvrResult = try {
-        reply(session().request("updateAutorecEntry", mapOf(
-            "id" to rule.id,
-            "enabled" to if (enabled) 1L else 0L,
-            "channelId" to (rule.channelUuid.toLongOrNull() ?: -1L))))
+        val s = session()
+        val args = autorecEnabledArgs(s.rules().autorecs, rule.id, enabled)
+        if (args == null) DvrResult.fail("Automatic schedule entry not found")
+        else reply(s.request("updateAutorecEntry", args))
     } catch (e: Throwable) { rethrowIfCancelled(e); DvrResult.fail(e.message) }   // M832
 
     override suspend fun deleteAutorec(id: String): DvrResult = try {
@@ -232,4 +231,19 @@ class HtspDvrService(private val server: TvhServer) : DvrService {
     override suspend fun deleteTimerec(id: String): DvrResult = try {
         reply(session().request("deleteTimerecEntry", mapOf("id" to id)))
     } catch (e: Throwable) { rethrowIfCancelled(e); DvrResult.fail(e.message) }   // M832
+}
+
+/**
+ * Issue #82: updateAutorecEntry that only switches a rule on or off. Absent fields keep the server's
+ * values, except the channel: without channelId the rule becomes "any channel"
+ * (htsp_serierec_convert). It is taken from [rules], which the server keeps current, not from the
+ * list on the screen. null = the rule is no longer on the server.
+ */
+internal fun autorecEnabledArgs(rules: List<Map<String, Any?>>, id: String, enabled: Boolean): Map<String, Any?>? {
+    val rule = rules.firstOrNull { it["id"] == id } ?: return null
+    return mapOf(
+        "id" to id,
+        "enabled" to if (enabled) 1L else 0L,
+        "channelId" to ((rule["channel"] as? Long) ?: -1L)
+    )
 }
