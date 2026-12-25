@@ -201,24 +201,34 @@ class DownloadService : Service() {
                 if (from > 0) setRequestProperty("Range", "bytes=$from-")
             }
             val code = conn.responseCode
-            if (code == 416 && have > 0) { markDone(key, have); return true }   // nothing after what we have
+            if (code == 416 && have > 0) {
+                // the last byte was asked for, so the file on the server is shorter than ours: complete
+                // only if the server says it is just as long
+                val size = conn.getHeaderField("Content-Range")?.substringAfter('/', "")?.toLongOrNull()
+                if (size == have) markDone(key, have) else DownloadStore.update(this, key) { it.copy(state = DownloadStore.FAILED) }
+                return true
+            }
             if (code != 200 && code != 206) {
                 // refused by the server (no right, deleted recording): not a matter of the network
                 if (code == 401 || code == 403 || code == 404) { DownloadStore.update(this, key) { it.copy(state = DownloadStore.FAILED) }; return true }
                 return false
             }
-            // issue #110: a 200 may only replace what we have when it is the whole recording
-            if (code == 200 && from > 0 && !DownloadResume.mayRestart(have, conn.contentType,
+            // issue #110: a 200 may only be taken when it is the whole recording
+            if (code == 200 && !DownloadResume.mayRestart(have, conn.contentType,
                     conn.getHeaderField("Content-Length")?.toLongOrNull())) {
                 DownloadStore.update(this, key) { it.copy(state = DownloadStore.FAILED) }
                 return true
             }
+            val onDisk = have
             have = if (code == 200) 0L else from   // 200 = the Range was ignored: from the start
             val total = conn.getHeaderField("Content-Range")?.substringAfter('/', "")?.toLongOrNull()
                 ?: conn.getHeaderField("Content-Length")?.toLongOrNull()?.let { it + have }
                 ?: item.totalBytes
             if (total > 0 && total != item.totalBytes) DownloadStore.update(this, key, persist = false) { it.copy(totalBytes = total) }
             RandomAccessFile(file, "rw").use { raf ->
+                // cancelled and queued again while the request was pending: the file is gone, and going on
+                // at the old position would leave a hole in the new one
+                if (have > 0 && raf.length() != onDisk) return false
                 if (have == 0L) raf.setLength(0L)   // otherwise nothing is cut off: the last byte is written over
                 raf.seek(have)
                 val buf = ByteArray(128 * 1024)

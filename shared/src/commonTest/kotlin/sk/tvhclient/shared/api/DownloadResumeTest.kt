@@ -27,6 +27,12 @@ class DownloadResumeTest {
     }
 
     @Test
+    fun aWebPageIsNotARecordingOnAFirstDownloadEither() {
+        assertFalse(DownloadResume.mayRestart(0L, "text/html", 137))
+        assertFalse(DownloadResume.mayRestart(0L, "Text/HTML; charset=UTF-8", null))
+    }
+
+    @Test
     fun aServerWithoutRangesMaySendTheWholeFileAgain() {
         assertTrue(DownloadResume.mayRestart(1_000L, "video/mp2t", 5_000L))
         assertTrue(DownloadResume.mayRestart(1_000L, "application/octet-stream", null))
