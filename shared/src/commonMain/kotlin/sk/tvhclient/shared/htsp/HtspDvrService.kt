@@ -159,7 +159,7 @@ class HtspDvrService(private val server: TvhServer) : DvrService {
         args["name"] = a.name
         args["enabled"] = if (a.enabled) 1L else 0L
         // -1 = any channel (on add the server also accepts a missing field; on update a missing
-        // field keeps the old channel, so -1 is sent explicitly)
+        // field turns the rule into "any channel" as well, so the channel always has to be sent)
         args["channelId"] = a.channelUuid.toLongOrNull() ?: -1L
         args["daysOfWeek"] = a.daysOfWeek.toLong()
         // "Start around" (minutes after midnight; -1 = any time). M700: on add the server builds
