@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import sk.tvhclient.shared.Tvh
+import sk.tvhclient.shared.api.DownloadResume
 import java.io.File
 import java.io.RandomAccessFile
 import java.net.HttpURLConnection
@@ -188,6 +189,7 @@ class DownloadService : Service() {
             return true
         }
         DownloadStore.update(this, key) { it.copy(state = DownloadStore.RUNNING, doneBytes = have, reason = "") }
+        val from = DownloadResume.offset(have)   // issue #110: the last byte again
         var conn: HttpURLConnection? = null
         try {
             val upstream = Tvh.dvrUrl(server, item.uuid)
@@ -196,7 +198,7 @@ class DownloadService : Service() {
             conn = (URL(url).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 15_000
                 readTimeout = 40_000
-                if (have > 0) setRequestProperty("Range", "bytes=$have-")
+                if (from > 0) setRequestProperty("Range", "bytes=$from-")
             }
             val code = conn.responseCode
             if (code == 416 && have > 0) { markDone(key, have); return true }   // nothing after what we have
@@ -205,13 +207,19 @@ class DownloadService : Service() {
                 if (code == 401 || code == 403 || code == 404) { DownloadStore.update(this, key) { it.copy(state = DownloadStore.FAILED) }; return true }
                 return false
             }
-            if (code == 200) have = 0L   // the Range was ignored: from the start
+            // issue #110: a 200 may only replace what we have when it is the whole recording
+            if (code == 200 && from > 0 && !DownloadResume.mayRestart(have, conn.contentType,
+                    conn.getHeaderField("Content-Length")?.toLongOrNull())) {
+                DownloadStore.update(this, key) { it.copy(state = DownloadStore.FAILED) }
+                return true
+            }
+            have = if (code == 200) 0L else from   // 200 = the Range was ignored: from the start
             val total = conn.getHeaderField("Content-Range")?.substringAfter('/', "")?.toLongOrNull()
                 ?: conn.getHeaderField("Content-Length")?.toLongOrNull()?.let { it + have }
                 ?: item.totalBytes
             if (total > 0 && total != item.totalBytes) DownloadStore.update(this, key, persist = false) { it.copy(totalBytes = total) }
             RandomAccessFile(file, "rw").use { raf ->
-                raf.setLength(have)
+                if (have == 0L) raf.setLength(0L)   // otherwise nothing is cut off: the last byte is written over
                 raf.seek(have)
                 val buf = ByteArray(128 * 1024)
                 var lastUi = 0L
