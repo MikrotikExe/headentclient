@@ -225,7 +225,7 @@ class MainActivity : ComponentActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         // M573: headentclient://channel/<uuid> — only on a cold start; on a recreation of
         // the activity (language change, density…) the player would otherwise open again
-        if (savedInstanceState == null) DeepLink.handle(intent)
+        if (savedInstanceState == null && !ServerPairing.handleLink(this, intent)) DeepLink.handle(intent)   // M910: a pairing link first
         // M812: likewise only on a cold start. setIntent (onNewIntent) keeps the extras, so every
         // recreation of the activity (uiMode, language, a paired keyboard, recreate()) opened the
         // guide again with the old return channel. A warm open goes through onNewIntent.
@@ -299,7 +299,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        DeepLink.handle(intent)   // M573
+        if (!ServerPairing.handleLink(this, intent)) DeepLink.handle(intent)   // M573; M910: a pairing link first
         if (intent.getBooleanExtra("open_epg", false)) {
             TabController.openEpgGrid(
                 fromPlayer = true, returnUuid = intent.getStringExtra("epg_return_uuid"),
@@ -341,10 +341,21 @@ fun App() {
     val serversVm: ServersViewModel = viewModel()
     val servers by serversVm.servers.collectAsState()
     // No server -> welcome screen
-    if (servers.isEmpty()) { WelcomeScreen(serversVm); return }
+    if (servers.isEmpty()) {
+        LaunchedEffect(Unit) { ServerPairing.pendingLink.value = null }   // M910: there is nothing to send
+        WelcomeScreen(serversVm); return
+    }
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val isTv = remember { isTvUiMode(ctx) }   // M679
-    if (isTv) TvHomeHost() else AppMain()
+    if (isTv) TvHomeHost() else {
+        AppMain()
+        // M910 (issue #53): over the app, so that what was open in it stays as it was
+        val link = ServerPairing.pendingLink.value
+        if (link != null) {
+            val activeId by serversVm.activeId.collectAsState()
+            PairLinkScreen(link, servers, activeId, onClose = { ServerPairing.pendingLink.value = null })
+        }
+    }
 }
 
 /** TV/box: intro launcher + separate sections (without the bottom bar). Back = launcher.

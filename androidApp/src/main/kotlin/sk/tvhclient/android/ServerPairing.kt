@@ -50,6 +50,42 @@ object ServerPairing {
         if (hosts.isEmpty() || port !in 1..65535 || key.size != 32) null else Offer(hosts, port, key)
     }.getOrNull()
 
+    /**
+     * M910 (issue #53): the offer in a link that was opened from outside the app (the phone's own camera
+     * reads the TV's code and opens it), null when it is not ours. Any web page can open such a link
+     * too, so only plain private IPv4 addresses are taken: the login must not be sent to the internet.
+     */
+    fun parseLink(text: String): Offer? {
+        val o = parse(text) ?: return null
+        val hosts = o.hosts.filter { isPrivateIpv4(it) }
+        return if (hosts.isEmpty()) null else Offer(hosts, o.port, o.key)
+    }
+
+    private fun isPrivateIpv4(h: String): Boolean {
+        val parts = h.split('.')
+        if (parts.size != 4 || parts.any { p -> p.isEmpty() || p.length > 3 || p.any { it !in '0'..'9' } }) return false
+        val n = parts.map { it.toInt() }
+        if (n.any { it > 255 }) return false
+        return n[0] == 10 || (n[0] == 172 && n[1] in 16..31) || (n[0] == 192 && n[1] == 168)
+    }
+
+    /** M910: the code that came as a link and waits for the server to be picked (phone only). */
+    val pendingLink = androidx.compose.runtime.mutableStateOf<Offer?>(null)
+
+    /** Takes over a headentpair:// link; false = the intent is something else. */
+    fun handleLink(ctx: android.content.Context, intent: android.content.Intent?): Boolean {
+        if (intent?.action != android.content.Intent.ACTION_VIEW) return false
+        val d = intent.data ?: return false
+        if (d.scheme != SCHEME) return false
+        // reopened from Recents: the code on the TV is long gone
+        if (intent.flags and android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return true
+        if (isTvUiMode(ctx) || isAutomotive(ctx)) return true   // only a phone or a tablet sends
+        val o = parseLink(d.toString())
+        pendingLink.value = o
+        if (o == null) android.widget.Toast.makeText(ctx, ctx.getString(R.string.pair_bad_code), android.widget.Toast.LENGTH_LONG).show()
+        return true
+    }
+
     /** The IPv4 addresses of this device on its local networks (Wi-Fi, Ethernet), not loopback. */
     fun localAddresses(): List<String> = runCatching {
         val out = ArrayList<String>()

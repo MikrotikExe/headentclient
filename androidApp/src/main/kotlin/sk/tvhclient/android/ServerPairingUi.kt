@@ -23,8 +23,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -231,6 +233,78 @@ private fun ChoiceCard(
                 modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(cs.primaryContainer).padding(horizontal = 12.dp, vertical = 3.dp)
             )
         }
+    }
+}
+
+/**
+ * M910 (issue #53): the way to the QR code on the welcome screen of a TV — on a new TV there is no
+ * server yet, so "Add server" in the settings could not be reached without typing one by hand.
+ */
+@Composable
+internal fun PairPhoneCard(modifier: Modifier, onClick: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    val shape = panelCorner()
+    var focused by remember { mutableStateOf(false) }
+    Row(
+        modifier
+            .fillMaxWidth()
+            .onFocusChanged { focused = it.isFocused }
+            // the focus frame is in the text colour: the card has an accent border of its own
+            .border(if (focused) 3.dp else 1.dp, if (focused) cs.onSurface else cs.primary, shape)
+            .padding(3.dp)
+            .clip(shape)
+            .background(cs.primary.copy(alpha = if (focused) 0.24f else 0.14f))
+            .clickable { onClick() }
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconChip(androidx.compose.material.icons.Icons.Filled.QrCodeScanner, 44, strong = true)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.pair_from_phone), color = cs.onSurface,
+                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                    maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    stringResource(R.string.pair_fastest), color = cs.onPrimaryContainer,
+                    style = MaterialTheme.typography.labelMedium, maxLines = 1,
+                    modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(cs.primaryContainer).padding(horizontal = 10.dp, vertical = 2.dp)
+                )
+            }
+            Text(
+                stringResource(R.string.pair_from_phone_note), color = cs.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall, maxLines = 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+/**
+ * M910 (issue #53): the phone's own camera read the TV's code and opened it in the app — straight to
+ * the choice of the server. Sending is a part of the settings, so their PIN applies here as well.
+ */
+@Composable
+internal fun PairLinkScreen(offer: ServerPairing.Offer, servers: List<TvhServer>, activeId: String?, onClose: () -> Unit) {
+    val ctx = LocalContext.current
+    var unlocked by remember { mutableStateOf(!ParentalLock.settingsNeedsPin(ctx)) }
+    androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        if (unlocked) {
+            Box(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+                // another code read meanwhile starts anew
+                androidx.compose.runtime.key(offer) { PairSendScreen(servers, activeId, onClose, initialOffer = offer) }
+            }
+        } else PinDialog(
+            title = stringResource(R.string.plock_unlock_settings),
+            onDismiss = onClose,
+            onComplete = { pin ->
+                if (ParentalLock.checkPin(ctx, pin)) { ParentalLock.markUnlocked(ctx); unlocked = true; true } else false
+            }
+        )
     }
 }
 
@@ -467,22 +541,27 @@ private fun InfoLine(label: String, value: String) {
 
 private enum class SendStage { SCAN, PICK, SENDING, DONE, FAILED }
 
-/** Phone: scan the code on the TV, pick the server, send it. */
+/** Phone: scan the code on the TV, pick the server, send it. [initialOffer] (M910) = already scanned. */
 @Composable
-internal fun PairSendScreen(servers: List<TvhServer>, activeId: String?, onClose: () -> Unit) {
+internal fun PairSendScreen(
+    servers: List<TvhServer>, activeId: String?, onClose: () -> Unit, initialOffer: ServerPairing.Offer? = null
+) {
     BackHandler { onClose() }
     val ctx = LocalContext.current
     val cs = MaterialTheme.colorScheme
-    var stage by remember { mutableStateOf(SendStage.SCAN) }
+    var stage by remember { mutableStateOf(if (initialOffer != null) SendStage.PICK else SendStage.SCAN) }
     var failure by remember { mutableStateOf<ServerPairing.SendResult?>(null) }
-    var offer by remember { mutableStateOf<ServerPairing.Offer?>(null) }
+    var offer by remember { mutableStateOf(initialOffer) }
     var badCode by remember { mutableStateOf(false) }
     var pickedId by remember { mutableStateOf(activeId ?: servers.firstOrNull()?.id) }
     var camGranted by remember {
         mutableStateOf(ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
     }
     val askCam = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { camGranted = it }
-    LaunchedEffect(Unit) { if (!camGranted) runCatching { askCam.launch(Manifest.permission.CAMERA) } }
+    // M910: only when the app's own scanner is shown
+    LaunchedEffect(stage == SendStage.SCAN) {
+        if (stage == SendStage.SCAN && !camGranted) runCatching { askCam.launch(Manifest.permission.CAMERA) }
+    }
 
     val title = when (stage) {
         SendStage.SCAN -> stringResource(R.string.pair_scan_title)

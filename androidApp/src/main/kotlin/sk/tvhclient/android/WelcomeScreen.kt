@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.MaterialTheme
@@ -72,10 +73,16 @@ fun WelcomeScreen(vm: ServersViewModel) {
     var profile by remember { mutableStateOf("pass") }
     var localError by remember { mutableStateOf(false) }
     val hostFocus = remember { androidx.compose.ui.focus.FocusRequester() }
-    // Initial D-pad focus (TV) on the first Host/IP field, so that it starts from the top
-    LaunchedEffect(Unit) {
+    // M910 (issue #53): on a TV the server can come from a phone right at the first start
+    val pairTv = remember { isTvUiMode(ctx) }
+    var pairing by remember { mutableStateOf(false) }
+    val pairFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+    // Initial D-pad focus (TV): the "From a phone" card (M910), otherwise the first Host/IP field, so
+    // that it starts from the top; also after the QR screen was left without a server
+    LaunchedEffect(pairing) {
+        if (pairing) return@LaunchedEffect
         kotlinx.coroutines.delay(200)
-        runCatching { hostFocus.requestFocus() }
+        runCatching { (if (pairTv) pairFocus else hostFocus).requestFocus() }
     }
 
     val testState by vm.testState.collectAsState()
@@ -88,6 +95,13 @@ fun WelcomeScreen(vm: ServersViewModel) {
             (vm.resolvedServer ?: pending)?.let { vm.save(it); vm.setActive(it.id); vm.resetTest() }
             pending = null
         }
+    }
+
+    if (pairing) {   // M910
+        androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            PairReceiveScreen(vm, emptyList(), onClose = { pairing = false })
+        }
+        return
     }
 
     // Both the background and the text follow the theme (light/dark). The theme switcher is at the top,
@@ -144,6 +158,17 @@ fun WelcomeScreen(vm: ServersViewModel) {
     // Form (fields + button + more options + advanced) - shared; the theme switcher is added separately
     val formFields: @Composable () -> Unit = {
         val chipLight = isLightTheme()
+        if (pairTv) {   // M910
+            PairPhoneCard(Modifier.focusRequester(pairFocus)) { vm.resetTest(); pairing = true }
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.HorizontalDivider(Modifier.weight(1f))
+                Text(
+                    stringResource(R.string.pair_manual), Modifier.padding(horizontal = 14.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge
+                )
+                androidx.compose.material3.HorizontalDivider(Modifier.weight(1f))
+            }
+        }
         TvTextField(
             label = stringResource(R.string.field_host),
             value = host,
