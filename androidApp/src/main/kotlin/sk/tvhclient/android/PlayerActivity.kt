@@ -1973,6 +1973,53 @@ class PlayerActivity : ComponentActivity() {
             androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
     }
 
+    /**
+     * M919 (issue #100): Android ended the app in the background and brought the player back by
+     * itself. The channel list lives only in memory, so the player came back with none: no
+     * switching and an empty list until it was closed and opened again. The list is loaded here
+     * the way the app's start does it (the remembered group, favourites, hidden channels); radio
+     * comes back without the tag groups, those are built by the Radio tab.
+     */
+    private fun reloadLostList(server: sk.tvhclient.shared.model.TvhServer) {
+        if (LivePlaylist.channels.isNotEmpty() || LivePlaylist.allChannels.isNotEmpty()) return
+        val radio = live.playKind == "radio"
+        lifecycleScope.launch {
+            val loaded = runCatching {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    val api = Tvh.apiFor(server)
+                    try {
+                        val repo = Tvh.channelRepository(server, api)
+                        val cats = repo.load(false)
+                        (if (radio) repo.radioRows(false) else repo.allRows(false)) to cats
+                    } finally {
+                        api.close()
+                    }
+                }
+            }.getOrNull() ?: return@launch
+            if (isFinishing || isDestroyed) return@launch
+            if (LivePlaylist.channels.isNotEmpty() || LivePlaylist.allChannels.isNotEmpty()) return@launch   // the app loaded it meanwhile
+            if (Tvh.store.active()?.id != server.id) return@launch
+            val hidden = HiddenChannels.all(this@PlayerActivity, server.id)
+            val pl = if (radio) buildLivePlaylist(loaded.first, emptyList(), hidden,
+                renumber = { RadioNumberingPref.apply(this@PlayerActivity, it) })
+            else buildLivePlaylist(loaded.first, loaded.second, hidden)
+            if (pl.full.isEmpty()) return@launch
+            val favs = Favorites.list(this@PlayerActivity, server.id)
+            LivePlaylist.setChannels(pl.full, pl.groups,
+                LastTag.toGroupKey(LastTag.get(this@PlayerActivity, server.id, radio)), favs = favs, hidden = pl.hidden)
+            // the channel that plays is not in the remembered group: all channels
+            val cur = live.currentUuid()
+            if (cur != null && LivePlaylist.channels.none { it.uuid == cur } && pl.full.any { it.uuid == cur })
+                LivePlaylist.setChannels(pl.full, pl.groups, null, favs = favs, hidden = pl.hidden)
+            live.server = server
+            groups.apply(LivePlaylist.activeGroupKey)   // the player's list, index and group label
+            if (live.uuids.isEmpty()) groups.apply(LivePlaylist.GROUP_ALL)
+            epg.hydrateEpgFromDisk(server)
+            epg.startLive(server)
+            epg.applyCachedEpgToChannels()
+        }
+    }
+
     /** M675: preparing the live-zapping state and the state holders before setContent (extracted from onCreate). */
     private fun setupLiveState(
         args: PlayerArgs,
@@ -2183,6 +2230,7 @@ class PlayerActivity : ComponentActivity() {
             }
         }
         setupLiveState(args, server, channelUuid, channelTitle, directUrl, streamUrl, progStart, progStop, progTitle)
+        if (savedInstanceState != null && directUrl == null && channelUuid != null) reloadLostList(server)   // M919 (issue #100)
         val canZap = directUrl == null && live.uuids.size > 1
         watchProgrammeForSubtitles()   // M772
 
