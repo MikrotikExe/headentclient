@@ -371,6 +371,10 @@ object DvrController {
         if (rule.id.isBlank()) serviceFor(server).addAutorec(rule) else serviceFor(server).updateAutorec(rule)
     }.also { if (it.success) invalidateScheduled(server.id) }
 
+    /** Issue #82: the switch in the list — only the enabled state is sent. */
+    suspend fun setAutorecEnabled(server: TvhServer, rule: DvrAutorec, enabled: Boolean): DvrResult =
+        ioResult { serviceFor(server).setAutorecEnabled(rule, enabled) }.also { if (it.success) invalidateScheduled(server.id) }
+
     suspend fun saveTimerec(server: TvhServer, rule: DvrTimerec): DvrResult = ioResult {
         if (rule.id.isBlank()) serviceFor(server).addTimerec(rule) else serviceFor(server).updateTimerec(rule)
     }.also { if (it.success) invalidateScheduled(server.id) }

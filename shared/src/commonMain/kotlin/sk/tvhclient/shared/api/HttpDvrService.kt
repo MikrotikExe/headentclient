@@ -10,7 +10,7 @@ import sk.tvhclient.shared.model.DvrAutorec
 import sk.tvhclient.shared.model.DvrTimerec
 import sk.tvhclient.shared.model.TvhServer
 import sk.tvhclient.shared.model.autorecAround
-import sk.tvhclient.shared.model.autorecWindow
+import sk.tvhclient.shared.model.autorecWindowToSend
 import sk.tvhclient.shared.model.resetToDefaultProfile
 import sk.tvhclient.shared.model.formatHm
 import sk.tvhclient.shared.model.maskToWeekdays
@@ -140,7 +140,8 @@ class HttpDvrService(private val server: TvhServer) : DvrService {
                 channelUuid = str(o, "channel"),
                 daysOfWeek = days(o),
                 startMin = autorecAround(parseHm(str(o, "start")), parseHm(str(o, "start_window"))),   // M700
-                startWindowMin = parseHm(str(o, "start_window")),
+                startAfterRead = parseHm(str(o, "start")),           // issue #82
+                startBeforeRead = parseHm(str(o, "start_window")),
                 dupDetect = int(o, "record", DupDetect.ALL),
                 configName = cfg.nameOf(str(o, "config_name")),
                 configNameRead = if (cfg.isEmpty()) null else cfg.nameOf(str(o, "config_name")),   // M710
@@ -182,10 +183,11 @@ class HttpDvrService(private val server: TvhServer) : DvrService {
         m["channel"] = JsonPrimitive(a.channelUuid)
         m["weekdays"] = weekdaysJson(a.daysOfWeek)
         // M700: "start after" / "start before" = ±15 min around the chosen time, "" = any
-        // (the setter treats a non-digit value as -1)
-        val (after, before) = autorecWindow(a.startMin)
-        m["start"] = JsonPrimitive(formatHm(after))
-        m["start_window"] = JsonPrimitive(formatHm(before))
+        // (the setter treats a non-digit value as -1); not sent when the time was not changed (issue #82)
+        autorecWindowToSend(a)?.let { (after, before) ->
+            m["start"] = JsonPrimitive(formatHm(after))
+            m["start_window"] = JsonPrimitive(formatHm(before))
+        }
         m["record"] = JsonPrimitive(a.dupDetect)
         m["comment"] = JsonPrimitive(a.comment)
         if (a.serieslink.isNotBlank()) m["serieslink"] = JsonPrimitive(a.serieslink)   // M704
@@ -226,6 +228,12 @@ class HttpDvrService(private val server: TvhServer) : DvrService {
 
     override suspend fun updateAutorec(rule: DvrAutorec) =
         run { api.apiPostJson("api/idnode/save", "node", autorecNode(rule, withUuid = true)) }
+
+    // idnode/save changes only the fields it is given (prop_write_values)
+    override suspend fun setAutorecEnabled(rule: DvrAutorec, enabled: Boolean) = run {
+        api.apiPostJson("api/idnode/save", "node", JsonObject(mapOf(
+            "uuid" to JsonPrimitive(rule.id), "enabled" to JsonPrimitive(enabled))))
+    }
 
     override suspend fun deleteAutorec(id: String) =
         run { api.apiPost("api/idnode/delete", mapOf("uuid" to id)) }

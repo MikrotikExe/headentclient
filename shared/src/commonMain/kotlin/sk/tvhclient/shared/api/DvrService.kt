@@ -87,6 +87,12 @@ interface DvrService {
     /** Updates an existing rule (all editable fields are sent; [DvrAutorec.id] picks the entry). */
     suspend fun updateAutorec(rule: sk.tvhclient.shared.model.DvrAutorec): DvrResult
 
+    /**
+     * Issue #82: switches a rule on or off and leaves the rest of it as it is on the server — the
+     * rule in the list may be older than an edit made in the web interface since.
+     */
+    suspend fun setAutorecEnabled(rule: sk.tvhclient.shared.model.DvrAutorec, enabled: Boolean): DvrResult
+
     suspend fun deleteAutorec(id: String): DvrResult
 
     suspend fun addTimerec(rule: sk.tvhclient.shared.model.DvrTimerec): DvrResult

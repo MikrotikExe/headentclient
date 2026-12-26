@@ -34,8 +34,13 @@ data class DvrAutorec(
      * which is exactly what HTSP `approxTime` does on add ([autorecAround] / [autorecWindow]).
      */
     val startMin: Int = -1,
-    /** Tvheadend's "start before" time of day as read from the server; -1 = none. */
-    val startWindowMin: Int = -1,
+    /**
+     * Tvheadend's "start after" / "start before" exactly as read from the server; -1 = none,
+     * null = a new rule. They tell whether [startMin] was changed: only then does an update send
+     * a window ([autorecWindowToSend], issue #82).
+     */
+    val startAfterRead: Int? = null,
+    val startBeforeRead: Int? = null,
     /** Duplicate handling — Tvheadend `record` / HTSP `dupDetect`, see [DupDetect]. */
     val dupDetect: Int = DupDetect.ALL,
     /** DVR profile: the app stores the profile NAME (as with recordEvent); "" = server default. */
@@ -138,6 +143,33 @@ fun autorecWindow(around: Int): Pair<Int, Int> {
     val day = 24 * 60
     return ((around - 15 + day) % day) to ((around + 15) % day)
 }
+
+/**
+ * Issue #82: the window to send when an existing rule is saved; null = the time was not changed, so
+ * nothing is sent and the server keeps its own. [autorecAround] shows only the midpoint, so ±15 min
+ * around it is right only for a time chosen in the app — a rule made elsewhere can have a window of
+ * hours (18:00-23:00).
+ */
+fun autorecWindowToSend(rule: DvrAutorec): Pair<Int, Int>? {
+    val after = rule.startAfterRead
+    val before = rule.startBeforeRead
+    if (after != null && before != null && rule.startMin == autorecAround(after, before)) return null
+    return autorecWindow(rule.startMin)
+}
+
+/** The step of the "start around" choices in the rule form. */
+const val AUTOREC_AROUND_STEP = 30
+
+/** The choice shown for [startMin]: rounded down to the step; -1 = any time. */
+fun autorecAroundShown(startMin: Int): Int =
+    if (startMin < 0) -1 else startMin / AUTOREC_AROUND_STEP * AUTOREC_AROUND_STEP
+
+/**
+ * Issue #82: the time after [picked] was chosen in the form. Confirming the choice shown for the
+ * rule's own time (20:45 is shown as 20:30) is not a change, so it gives [initial] back.
+ */
+fun autorecAroundPicked(picked: Int, initial: Int): Int =
+    if (picked == autorecAroundShown(initial)) initial else picked
 
 /**
  * M704: the series title of an episode — trailing episode markers removed, so that a title-based
