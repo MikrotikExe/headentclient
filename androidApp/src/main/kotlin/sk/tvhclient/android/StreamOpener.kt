@@ -523,6 +523,13 @@ internal class StreamOpener(
      * byte offset (a pipe cannot be seeked). [fileMs] = target time in the file, [offsetMs] = start of the
      * programme in the file, [fromMs] = where we are seeking from, [dur] = currently recorded duration of the programme.
      */
+    /**
+     * M921: told when a seek of a recording has really replaced the stream. The seek by the file's
+     * time index first looks the place up over the network, and until then the old stream goes on
+     * playing - the resume after opening a recording must not take its picture for the new one.
+     */
+    var onDvrSeekApplied: (() -> Unit)? = null
+
     fun seekDvrFile(url: String, fileMs: Long, offsetMs: Long, fromMs: Long, dur: Long) {
         if (hooks.tornDown()) return   // M737: closing — no stream on a torn-down player
         // M727 (issue #28): a finished TS recording — find the byte by the file's own clock
@@ -531,6 +538,7 @@ internal class StreamOpener(
         if (!stream.dvrViaFeeder && exoFile(url)) {   // M876: ExoPlayer seeks inside the open file, or opens it at the time
             tsSeekJob?.cancel(); tsSeekJob = null
             if (!hooks.exoSeekFile(url, fileMs)) { idleVlc(); hooks.exoOpenFile(url, fileMs) }
+            onDvrSeekApplied?.invoke()
             return
         }
         val idx = stream.tsIndex
@@ -539,6 +547,7 @@ internal class StreamOpener(
             tsSeekJob = scope.launch {
                 val loc = withContext(Dispatchers.IO) { idx.locate(fileMs) }
                 if (stream.currentStreamUrl != url || stream.tsIndex !== idx) return@launch
+                onDvrSeekApplied?.invoke()
                 val size = idx.sizeBytes
                 if (loc != null && size > 0) {
                     playUrlDirect(url, null, (loc.first.toDouble() / size).toFloat())
@@ -549,6 +558,7 @@ internal class StreamOpener(
             }
             return
         }
+        onDvrSeekApplied?.invoke()
         runCatching {
             if (stream.dvrViaFeeder) {
                 val srv = live.server ?: return

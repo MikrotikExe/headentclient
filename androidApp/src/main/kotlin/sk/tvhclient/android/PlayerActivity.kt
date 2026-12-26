@@ -520,7 +520,7 @@ class PlayerActivity : ComponentActivity() {
         coverVoutSeen = false
         videoCoverJob?.cancel()
         videoCoverJob = lifecycleScope.launch {
-            kotlinx.coroutines.delay(if (resumeSeekOwed) 13000 else 4000)   // safety: never longer than this (M918: the resume jump has its own limits)
+            kotlinx.coroutines.delay(if (resumeSeekOwed) 16000 else 4000)   // safety: never longer than this (M918: the resume jump has its own limits)
             videoCoverState.value = false
         }
     }
@@ -603,10 +603,21 @@ class PlayerActivity : ComponentActivity() {
         // of the recording) until the new position is ready - on the box that was several seconds.
         // The cover and the silence therefore stay until the first picture after the jump.
         resumeGuardJob?.cancel()
+        // M921: the picture that counts is the first one after the stream was really replaced (the
+        // seek by the time index looks the place up first, the old stream plays on meanwhile)
+        resumeAwaitFrame = false
+        opener.onDvrSeekApplied = {
+            opener.onDvrSeekApplied = null
+            resumeAwaitFrame = true
+            // ExoPlayer seeking inside the open file reports no new first picture
+            if (exoActive) lifecycleScope.launch {
+                kotlinx.coroutines.delay(1500)
+                resumeSeekEnd()
+            }
+        }
         dvrSeek.seekAbsolute(ms)
-        resumeAwaitFrame = true
         resumeGuardJob = lifecycleScope.launch {
-            kotlinx.coroutines.delay(6000)
+            kotlinx.coroutines.delay(10_000)
             resumeSeekEnd()
         }
     }
@@ -623,6 +634,7 @@ class PlayerActivity : ComponentActivity() {
         if (!resumeSeekOwed) return
         resumeSeekOwed = false
         resumeAwaitFrame = false
+        opener.onDvrSeekApplied = null
         resumeGuardJob?.cancel()
         resumeUnmute()
         if (videoCoverState.value) uncoverVideoSoon(300)
