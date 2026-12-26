@@ -595,6 +595,12 @@
     <string name="comm_auto">Автоматично прескачане</string>
     <string name="comm_skip">Прескочи рекламите</string>
     <string name="comm_skipped">Рекламите са прескочени</string>
+    <!-- M918 (issue #112): what opening a partly watched recording does -->
+    <string name="resume_mode_title">Продължаване на запис</string>
+    <string name="resume_mode_ask">Винаги питай</string>
+    <string name="resume_mode_auto">Продължи от последната позиция</string>
+    <string name="resume_mode_start">Винаги от началото</string>
+    <string name="resume_mode_note">Важи за записите от сървъра и за изтеглените. Позицията се запазва при всеки избор.</string>
     <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
     <string name="dl_downloads">Изтеглени</string>
     <string name="dl_download">Изтегли</string>

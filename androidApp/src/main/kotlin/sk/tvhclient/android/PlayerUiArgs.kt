@@ -87,6 +87,9 @@ internal data class DvrSeekArgs(
     val resumeAnswer: Int = 0,
     val onAskResumeChange: (Boolean) -> Unit = {},
     val onResumeAnswerHandled: () -> Unit = {},
+    /** M918 (issue #112): no question - the recording continues from [resumeMs] by itself. */
+    val autoResume: Boolean = false,
+    val onResumeDecided: (Boolean) -> Unit = {},
     val onDoubleTapSeek: (Boolean) -> Unit = {},
     val onScrubSeek: (Int) -> Unit = {},
     val seekHint: Int = 0,

@@ -595,6 +595,12 @@
     <string name="comm_auto">Passer automatiquement</string>
     <string name="comm_skip">Passer la publicité</string>
     <string name="comm_skipped">Publicité passée</string>
+    <!-- M918 (issue #112): what opening a partly watched recording does -->
+    <string name="resume_mode_title">Reprise d\'un enregistrement</string>
+    <string name="resume_mode_ask">Toujours demander</string>
+    <string name="resume_mode_auto">Reprendre à la dernière position</string>
+    <string name="resume_mode_start">Toujours depuis le début</string>
+    <string name="resume_mode_note">S\'applique aux enregistrements du serveur et aux enregistrements téléchargés. La position est enregistrée quel que soit le choix.</string>
     <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
     <string name="dl_downloads">Téléchargés</string>
     <string name="dl_download">Télécharger</string>

@@ -595,6 +595,12 @@
     <string name="comm_auto">Αυτόματη παράλειψη</string>
     <string name="comm_skip">Παράλειψη διαφημίσεων</string>
     <string name="comm_skipped">Οι διαφημίσεις παραλείφθηκαν</string>
+    <!-- M918 (issue #112): what opening a partly watched recording does -->
+    <string name="resume_mode_title">Συνέχιση εγγραφής</string>
+    <string name="resume_mode_ask">Να γίνεται πάντα ερώτηση</string>
+    <string name="resume_mode_auto">Συνέχεια από την τελευταία θέση</string>
+    <string name="resume_mode_start">Πάντα από την αρχή</string>
+    <string name="resume_mode_note">Ισχύει για τις εγγραφές από τον διακομιστή και για τις ληφθείσες. Η θέση αποθηκεύεται με κάθε επιλογή.</string>
     <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
     <string name="dl_downloads">Ληφθέντα</string>
     <string name="dl_download">Λήψη</string>

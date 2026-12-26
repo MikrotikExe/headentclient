@@ -595,6 +595,12 @@
     <string name="comm_auto">تخطٍّ تلقائي</string>
     <string name="comm_skip">تخطي الإعلانات</string>
     <string name="comm_skipped">تم تخطي الإعلانات</string>
+    <!-- M918 (issue #112): what opening a partly watched recording does -->
+    <string name="resume_mode_title">متابعة التسجيل</string>
+    <string name="resume_mode_ask">اسأل دائمًا</string>
+    <string name="resume_mode_auto">المتابعة من آخر موضع</string>
+    <string name="resume_mode_start">دائمًا من البداية</string>
+    <string name="resume_mode_note">ينطبق على التسجيلات من الخادم وعلى التسجيلات المنزَّلة. يُحفظ الموضع مع كل خيار.</string>
     <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
     <string name="dl_downloads">تم التنزيل</string>
     <string name="dl_download">تنزيل</string>

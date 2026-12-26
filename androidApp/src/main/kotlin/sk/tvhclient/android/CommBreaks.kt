@@ -48,6 +48,24 @@ object CommSkipPref {
     }
 }
 
+/** M918 (issue #112): what opening a partly watched recording does - ask (default) / continue / from the start. */
+object ResumePref {
+    private const val PREFS = "app_prefs"
+    private const val KEY = "resume_mode"
+
+    const val ASK = "ask"
+    const val AUTO = "auto"
+    const val START = "start"
+    val options = listOf(ASK, AUTO, START)
+
+    fun get(c: Context): String =
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, ASK)?.takeIf { it in options } ?: ASK
+
+    fun set(c: Context, v: String) {
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, v).apply()
+    }
+}
+
 object CommBreaks {
     /** The breaks of the recording being played, sorted, in ms from the start of the file. */
     val ranges: MutableState<List<LongRange>> = mutableStateOf(emptyList())
@@ -86,12 +104,19 @@ object CommBreaks {
     }
 
     /** Cut points of the server -> breaks worth skipping: commercials and cuts, at least 5 s long. */
-    fun fromCutpoints(cuts: List<sk.tvhclient.shared.api.DvrCutpoint>, durationMs: Long): List<LongRange> =
+    /**
+     * M918 (issue #113): [offsetMs] = how much of the file lies before the start of the programme.
+     * The bar and the playhead of a recording in progress count from the programme's start, the cut
+     * points from the start of the file.
+     */
+    fun fromCutpoints(cuts: List<sk.tvhclient.shared.api.DvrCutpoint>, durationMs: Long, offsetMs: Long = 0L): List<LongRange> =
         cuts.asSequence()
             .filter { it.type == sk.tvhclient.shared.api.DvrCutpoint.COMM || it.type == sk.tvhclient.shared.api.DvrCutpoint.CUT }
             .filter { it.endMs - it.startMs >= 5_000L && it.startMs >= 0L }
-            .filter { durationMs <= 0L || it.startMs < durationMs }
-            .map { it.startMs..(if (durationMs > 0L) it.endMs.coerceAtMost(durationMs) else it.endMs) }
+            .map { (it.startMs - offsetMs).coerceAtLeast(0L) to (it.endMs - offsetMs) }
+            .filter { it.second - it.first >= 5_000L }
+            .filter { durationMs <= 0L || it.first < durationMs }
+            .map { it.first..(if (durationMs > 0L) it.second.coerceAtMost(durationMs) else it.second) }
             .sortedBy { it.first }
             .toList()
 }

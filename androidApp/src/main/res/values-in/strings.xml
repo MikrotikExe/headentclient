@@ -595,6 +595,12 @@
     <string name="comm_auto">Lewati otomatis</string>
     <string name="comm_skip">Lewati iklan</string>
     <string name="comm_skipped">Iklan dilewati</string>
+    <!-- M918 (issue #112): what opening a partly watched recording does -->
+    <string name="resume_mode_title">Melanjutkan rekaman</string>
+    <string name="resume_mode_ask">Selalu tanyakan</string>
+    <string name="resume_mode_auto">Lanjutkan dari posisi terakhir</string>
+    <string name="resume_mode_start">Selalu dari awal</string>
+    <string name="resume_mode_note">Berlaku untuk rekaman dari server dan yang diunduh. Posisi disimpan pada setiap pilihan.</string>
     <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
     <string name="dl_downloads">Diunduh</string>
     <string name="dl_download">Unduh</string>

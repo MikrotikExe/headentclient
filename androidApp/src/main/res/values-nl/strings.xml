@@ -595,6 +595,12 @@
     <string name="comm_auto">Automatisch overslaan</string>
     <string name="comm_skip">Reclame overslaan</string>
     <string name="comm_skipped">Reclame overgeslagen</string>
+    <!-- M918 (issue #112): what opening a partly watched recording does -->
+    <string name="resume_mode_title">Opname hervatten</string>
+    <string name="resume_mode_ask">Altijd vragen</string>
+    <string name="resume_mode_auto">Verdergaan vanaf de laatste positie</string>
+    <string name="resume_mode_start">Altijd vanaf het begin</string>
+    <string name="resume_mode_note">Geldt voor opnamen van de server en voor gedownloade opnamen. De positie wordt bij elke keuze opgeslagen.</string>
     <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
     <string name="dl_downloads">Gedownload</string>
     <string name="dl_download">Downloaden</string>

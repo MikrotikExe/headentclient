@@ -595,6 +595,12 @@
     <string name="comm_auto">Preskoči samodejno</string>
     <string name="comm_skip">Preskoči oglase</string>
     <string name="comm_skipped">Oglasi preskočeni</string>
+    <!-- M918 (issue #112): what opening a partly watched recording does -->
+    <string name="resume_mode_title">Nadaljevanje posnetka</string>
+    <string name="resume_mode_ask">Vedno vprašaj</string>
+    <string name="resume_mode_auto">Nadaljuj od zadnjega položaja</string>
+    <string name="resume_mode_start">Vedno od začetka</string>
+    <string name="resume_mode_note">Velja za posnetke s strežnika in za prenesene. Položaj se shrani pri vsaki izbiri.</string>
     <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
     <string name="dl_downloads">Preneseno</string>
     <string name="dl_download">Prenesi</string>

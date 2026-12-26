@@ -595,6 +595,12 @@
     <string name="comm_auto">رد کردن خودکار</string>
     <string name="comm_skip">رد کردن تبلیغات</string>
     <string name="comm_skipped">تبلیغات رد شد</string>
+    <!-- M918 (issue #112): what opening a partly watched recording does -->
+    <string name="resume_mode_title">ادامهٔ ضبط</string>
+    <string name="resume_mode_ask">همیشه بپرس</string>
+    <string name="resume_mode_auto">ادامه از آخرین موقعیت</string>
+    <string name="resume_mode_start">همیشه از ابتدا</string>
+    <string name="resume_mode_note">برای ضبط‌های روی سرور و ضبط‌های دانلودشده اعمال می‌شود. موقعیت با هر گزینه ذخیره می‌شود.</string>
     <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
     <string name="dl_downloads">بارگیری‌شده</string>
     <string name="dl_download">بارگیری</string>

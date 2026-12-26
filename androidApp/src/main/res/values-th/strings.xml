@@ -595,6 +595,12 @@
     <string name="comm_auto">ข้ามอัตโนมัติ</string>
     <string name="comm_skip">ข้ามโฆษณา</string>
     <string name="comm_skipped">ข้ามโฆษณาแล้ว</string>
+    <!-- M918 (issue #112): what opening a partly watched recording does -->
+    <string name="resume_mode_title">การเล่นรายการบันทึกต่อ</string>
+    <string name="resume_mode_ask">ถามทุกครั้ง</string>
+    <string name="resume_mode_auto">เล่นต่อจากตำแหน่งล่าสุด</string>
+    <string name="resume_mode_start">เริ่มจากต้นเสมอ</string>
+    <string name="resume_mode_note">ใช้กับรายการบันทึกจากเซิร์ฟเวอร์และที่ดาวน์โหลดไว้ ตำแหน่งจะถูกบันทึกในทุกตัวเลือก</string>
     <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
     <string name="dl_downloads">ดาวน์โหลดแล้ว</string>
     <string name="dl_download">ดาวน์โหลด</string>

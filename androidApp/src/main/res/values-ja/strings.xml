@@ -595,6 +595,12 @@
     <string name="comm_auto">自動でスキップ</string>
     <string name="comm_skip">CMをスキップ</string>
     <string name="comm_skipped">CMをスキップしました</string>
+    <!-- M918 (issue #112): what opening a partly watched recording does -->
+    <string name="resume_mode_title">録画の続きから再生</string>
+    <string name="resume_mode_ask">毎回確認する</string>
+    <string name="resume_mode_auto">前回の位置から続ける</string>
+    <string name="resume_mode_start">常に最初から</string>
+    <string name="resume_mode_note">サーバー上の録画とダウンロードした録画の両方に適用されます。どの設定でも位置は保存されます。</string>
     <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
     <string name="dl_downloads">ダウンロード済み</string>
     <string name="dl_download">ダウンロード</string>

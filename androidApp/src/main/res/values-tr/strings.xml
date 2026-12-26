@@ -595,6 +595,12 @@
     <string name="comm_auto">Otomatik atla</string>
     <string name="comm_skip">Reklamları atla</string>
     <string name="comm_skipped">Reklamlar atlandı</string>
+    <!-- M918 (issue #112): what opening a partly watched recording does -->
+    <string name="resume_mode_title">Kayda devam etme</string>
+    <string name="resume_mode_ask">Her zaman sor</string>
+    <string name="resume_mode_auto">Son konumdan devam et</string>
+    <string name="resume_mode_start">Her zaman baştan</string>
+    <string name="resume_mode_note">Sunucudaki ve indirilen kayıtlar için geçerlidir. Konum her seçenekte kaydedilir.</string>
     <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
     <string name="dl_downloads">İndirilenler</string>
     <string name="dl_download">İndir</string>

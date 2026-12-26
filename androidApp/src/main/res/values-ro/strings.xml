@@ -595,6 +595,12 @@
     <string name="comm_auto">Omite automat</string>
     <string name="comm_skip">Omite reclamele</string>
     <string name="comm_skipped">Reclame omise</string>
+    <!-- M918 (issue #112): what opening a partly watched recording does -->
+    <string name="resume_mode_title">Continuarea unei înregistrări</string>
+    <string name="resume_mode_ask">Întreabă mereu</string>
+    <string name="resume_mode_auto">Continuă de la ultima poziție</string>
+    <string name="resume_mode_start">Mereu de la început</string>
+    <string name="resume_mode_note">Se aplică înregistrărilor de pe server și celor descărcate. Poziția se salvează la orice opțiune.</string>
     <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
     <string name="dl_downloads">Descărcate</string>
     <string name="dl_download">Descarcă</string>

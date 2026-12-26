@@ -595,6 +595,12 @@
     <string name="comm_auto">अपने आप छोड़ें</string>
     <string name="comm_skip">विज्ञापन छोड़ें</string>
     <string name="comm_skipped">विज्ञापन छोड़े गए</string>
+    <!-- M918 (issue #112): what opening a partly watched recording does -->
+    <string name="resume_mode_title">रिकॉर्डिंग जारी रखना</string>
+    <string name="resume_mode_ask">हमेशा पूछें</string>
+    <string name="resume_mode_auto">पिछली स्थिति से जारी रखें</string>
+    <string name="resume_mode_start">हमेशा शुरू से</string>
+    <string name="resume_mode_note">सर्वर की और डाउनलोड की गई रिकॉर्डिंग पर लागू होता है। हर विकल्प में स्थिति सहेजी जाती है।</string>
     <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
     <string name="dl_downloads">डाउनलोड किए गए</string>
     <string name="dl_download">डाउनलोड करें</string>

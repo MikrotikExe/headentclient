@@ -595,6 +595,12 @@
     <string name="comm_auto">Tự động bỏ qua</string>
     <string name="comm_skip">Bỏ qua quảng cáo</string>
     <string name="comm_skipped">Đã bỏ qua quảng cáo</string>
+    <!-- M918 (issue #112): what opening a partly watched recording does -->
+    <string name="resume_mode_title">Tiếp tục bản ghi</string>
+    <string name="resume_mode_ask">Luôn hỏi</string>
+    <string name="resume_mode_auto">Tiếp tục từ vị trí cuối</string>
+    <string name="resume_mode_start">Luôn từ đầu</string>
+    <string name="resume_mode_note">Áp dụng cho bản ghi trên máy chủ và bản ghi đã tải xuống. Vị trí được lưu với mọi lựa chọn.</string>
     <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
     <string name="dl_downloads">Đã tải xuống</string>
     <string name="dl_download">Tải xuống</string>

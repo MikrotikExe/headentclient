@@ -519,7 +519,7 @@ class PlayerActivity : ComponentActivity() {
         coverVoutSeen = false
         videoCoverJob?.cancel()
         videoCoverJob = lifecycleScope.launch {
-            kotlinx.coroutines.delay(4000)   // safety: never longer than this
+            kotlinx.coroutines.delay(if (resumeSeekOwed) 7000 else 4000)   // safety: never longer than this (M918: the resume jump has its own 6 s)
             videoCoverState.value = false
         }
     }
@@ -543,8 +543,77 @@ class PlayerActivity : ComponentActivity() {
         uncoverVideoSoon(1500)
     }
 
+    // ---- M918 (issue #112): the resume of a partly watched recording ----
+    /** The question "resume?" has not been answered yet - the start waits in [resumeHold]. */
+    private var resumeAskFirst = false
+    private var resumeHold: (() -> Unit)? = null
+    /**
+     * The recording will jump to the saved position as soon as the player can seek. Until then its
+     * start stays behind the cover and silent, so it is not seen or heard first.
+     */
+    private var resumeSeekOwed = false
+    private var resumeMuted = false
+    private var resumeGuardJob: kotlinx.coroutines.Job? = null
+
+    private fun resumeDecided(yes: Boolean) {
+        resumeAskFirst = false
+        if (yes) resumeSeekOwed = true
+        resumeHold?.let { resumeHold = null; it() }
+    }
+
+    /** At the start of the playback: the jump may never come (no length, not seekable) - give up after a while. */
+    private fun resumeSeekGuard() {
+        if (!resumeSeekOwed) return
+        resumeGuardJob?.cancel()
+        resumeGuardJob = lifecycleScope.launch {
+            kotlinx.coroutines.delay(6000)
+            if (!resumeSeekOwed) return@launch
+            resumeSeekOwed = false
+            resumeUnmute()
+            uncoverVideoSoon(300)
+        }
+    }
+
+    private fun resumeMute() {
+        if (!resumeSeekOwed || resumeMuted) return
+        resumeMuted = true
+        if (exoActive) exoEngine?.volume = 0f
+        else if (engine.ready && !engine.tornDown) runCatching {
+            resumeVolume = engine.player.volume.takeIf { it > 0 } ?: 100
+            engine.player.setVolume(0)
+        }
+    }
+    private var resumeVolume = 100
+
+    private fun resumeUnmute() {
+        if (!resumeMuted) return
+        resumeMuted = false
+        if (carMutedVolume >= 0) return   // muted for the car meanwhile: that mute gives the sound back
+        exoEngine?.volume = 1f
+        if (engine.ready && !engine.tornDown) runCatching { engine.player.setVolume(resumeVolume) }
+    }
+
+    /**
+     * The position clock asked for a seek. The first one after "resume" is the jump to the saved
+     * position: from then on the cover follows the new picture as after any seek (a seek that
+     * rebuilds the stream raised it again), the sound comes back a moment later.
+     */
+    private fun seekFromClock(ms: Long) {
+        val owed = resumeSeekOwed
+        resumeSeekOwed = false
+        dvrSeek.seekAbsolute(ms)
+        if (!owed) return
+        resumeGuardJob?.cancel()
+        if (videoCoverState.value && (exoActive || coverVoutSeen)) uncoverVideoSoon(700)
+        lifecycleScope.launch {
+            kotlinx.coroutines.delay(400)
+            resumeUnmute()
+        }
+    }
+
     private fun uncoverVideoSoon(delayMs: Long) {
         if (!videoCoverState.value) return
+        if (resumeSeekOwed) return   // M918: the start of the recording stays covered until the jump
         videoCoverJob?.cancel()
         videoCoverJob = lifecycleScope.launch {
             kotlinx.coroutines.delay(delayMs)
@@ -1110,6 +1179,7 @@ class PlayerActivity : ComponentActivity() {
     private fun hideSeekSpinner() {
         if (seekingState.value) TsSeekLog.event(this, "libVLC playing again")   // timeshift jump timing log
         seekSpinnerJob?.cancel(); seekingState.value = false; uncoverVideoAfterPlaying()   // M756, M756-fix
+        resumeMute()   // M918: playing, but the jump to the saved position is still to come
     }
 
     /** The spinner in the middle during a resync; a Playing/Buffering event turns it off, fallback after 4 s. */
@@ -2072,9 +2142,15 @@ class PlayerActivity : ComponentActivity() {
         // Saved position: offer to resume if it has not been watched to the end and is not
         // right at the start/end
         val saved = dvr.uuid?.let { WatchProgress.get(this, server.id, it) }
-        val resumeMs = if (saved != null && !saved.completed && saved.posMs > 30_000 &&
+        val savedPosMs = if (saved != null && !saved.completed && saved.posMs > 30_000 &&
             (durationMs <= 0 || durationMs - saved.posMs > 60_000)
         ) saved.posMs else 0L
+        // M918 (issue #112): ask (as before) / continue without asking / always from the start
+        val resumeMode = ResumePref.get(this)
+        val resumeMs = if (resumeMode == ResumePref.START) 0L else savedPosMs
+        val autoResume = resumeMs > 0 && resumeMode == ResumePref.AUTO
+        resumeAskFirst = resumeMs > 0 && !autoResume
+        if (autoResume) resumeSeekOwed = true
 
         if (HtspHttpBridgePref.get(this)) LiveHttpBridge.warmUp()   // M754: bind the loopback server off the main thread
         PlayerLogCapture.start(this, this)   // M730: the verbose player log into diag/player.log (only with the setting on); M736: owned by this instance
@@ -2182,7 +2258,9 @@ class PlayerActivity : ComponentActivity() {
                     },
                     seekSeedMs = dvr.seekSeedState.value,
                     onSeekSeedHandled = { dvr.seekSeedState.value = -1L },
-                    onSeekToMs = { ms -> dvrSeek.seekAbsolute(ms) },
+                    onSeekToMs = { ms -> seekFromClock(ms) },
+                    autoResume = autoResume,
+                    onResumeDecided = { yes -> resumeDecided(yes) },
                     resumeSel = resumeSelState.value,
                     resumeAnswer = resumeAnswerState.value,
                     onAskResumeChange = {
@@ -2217,7 +2295,10 @@ class PlayerActivity : ComponentActivity() {
                     onAttach = { layout -> attachVideo(layout) },
                     onStart = {
                         // M658: the HTSP/HTTP/DVR branching of the first start — ChannelSwitcher.playInitial
-                        val doPlay: () -> Unit = { coverVideo(); switcher.playInitial(server, channelUuid, directUrl, streamUrl) }   // M756: cover a recording's start
+                        val play: () -> Unit = { coverVideo(); resumeSeekGuard(); switcher.playInitial(server, channelUuid, directUrl, streamUrl) }   // M756: cover a recording's start
+                        // M918 (issue #112): with the question "resume?" on the screen the recording
+                        // waits for the answer - it used to play from the start behind the dialog
+                        val doPlay: () -> Unit = { if (resumeAskFirst) resumeHold = play else play() }
                         // parental lock: on EVERY opening of the player with a locked channel
                         // ask for the PIN (regardless of the grace window). The grace ("do not ask for X min") applies only
                         // when switching inside an open player (list / background / digits).
@@ -3243,13 +3324,30 @@ class PlayerActivity : ComponentActivity() {
         CommBreaks.claim(this)   // M829: reset + this instance owns them
         val mode = CommSkipPref.get(this)
         val id = dvr.commandId
-        if (mode == CommSkipPref.OFF || dvr.uuid == null || dvr.recording || id == null ||
+        if (mode == CommSkipPref.OFF || dvr.uuid == null || id == null ||
             server.connectionMode != "htsp") return
         CommBreaks.onSkip = { endMs -> if (engine.ready && seekablePlayback) dvrSeek.seekAbsolute(endMs) }
         lifecycleScope.launch {
-            val breaks = CommBreaks.fromCutpoints(DvrController.cutpoints(server, id), dvr.durationMs)
-            if (breaks.isEmpty()) return@launch
-            CommBreaks.ranges.value = breaks
+            var breaks = emptyList<LongRange>()
+            suspend fun load() {
+                val off = if (dvr.recording) dvrFileOffsetMs() else 0L
+                breaks = CommBreaks.fromCutpoints(DvrController.cutpoints(server, id), dvr.durationMs, off)
+                CommBreaks.ranges.value = breaks
+            }
+            load()
+            // M918 (issue #113): a recording still in progress - Comskip can mark it while it is
+            // being made, so the breaks are asked for again every 15 s (also when there were none
+            // at first). It stops a while after the programme's end; the last answer stays.
+            if (dvr.recording) launch {
+                val startedAt = android.os.SystemClock.elapsedRealtime()
+                while (true) {
+                    kotlinx.coroutines.delay(15_000L)
+                    load()
+                    val over = if (dvr.progStopSec > 0) System.currentTimeMillis() / 1000 > dvr.progStopSec + 600
+                        else android.os.SystemClock.elapsedRealtime() - startedAt > 6 * 3_600_000L
+                    if (over) break
+                }
+            } else if (breaks.isEmpty()) return@launch
             val skipped = HashSet<Long>()
             var offered = -1L
             var offeredAt = 0L
@@ -3257,7 +3355,10 @@ class PlayerActivity : ComponentActivity() {
                 kotlinx.coroutines.delay(500)
                 if (!engine.ready || engine.tornDown || !seekablePlayback) continue
                 val pos = dvr.playheadMsState.value
-                val br = breaks.firstOrNull { pos >= it.first && pos < it.last - 2_000L }
+                // M918: in a recording in progress only a break whose end is already recorded (the
+                // same margin before the live edge as a seek by hand)
+                val edge = if (dvr.recording) dvr.durationMs - 45_000L else Long.MAX_VALUE
+                val br = breaks.firstOrNull { pos >= it.first && pos < it.last - 2_000L && it.last <= edge }
                 if (br == null) { CommBreaks.offerEnd.value = null; offered = -1L; continue }
                 if (mode == CommSkipPref.AUTO) {
                     if (skipped.add(br.first)) {
@@ -3829,14 +3930,15 @@ private fun PlayerUi(
 
     // Position restore (DVR only): ask, and after confirmation seek once the
     // media is loaded
-    var askResume by remember { mutableStateOf(dvr.resumeMs > 0) }
-    var pendingResumeMs by remember { mutableStateOf(0L) }
+    var askResume by remember { mutableStateOf(dvr.resumeMs > 0 && !dvr.autoResume) }   // M918 (issue #112)
+    var pendingResumeMs by remember { mutableStateOf(if (dvr.autoResume) dvr.resumeMs else 0L) }
     // A bridge to the dialog's D-pad handling in the Activity: report visibility and react to the answer
     LaunchedEffect(askResume) { dvr.onAskResumeChange(askResume) }
     LaunchedEffect(dvr.resumeAnswer) {
         if (dvr.resumeAnswer != 0 && askResume) {
             if (dvr.resumeAnswer == 1) pendingResumeMs = dvr.resumeMs
             askResume = false
+            dvr.onResumeDecided(dvr.resumeAnswer == 1)   // M918
             dvr.onResumeAnswerHandled()
         }
     }
@@ -4287,8 +4389,8 @@ private fun PlayerUi(
         if (askResume) {
             ResumeDialog(
                 resumeMs = dvr.resumeMs, resumeSel = dvr.resumeSel,
-                onNo = { askResume = false },
-                onYes = { pendingResumeMs = dvr.resumeMs; askResume = false }
+                onNo = { askResume = false; dvr.onResumeDecided(false) },
+                onYes = { pendingResumeMs = dvr.resumeMs; askResume = false; dvr.onResumeDecided(true) }
             )
         }
 

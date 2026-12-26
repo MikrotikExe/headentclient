@@ -595,6 +595,12 @@
     <string name="comm_auto">Automatikus átugrás</string>
     <string name="comm_skip">Reklám átugrása</string>
     <string name="comm_skipped">Reklám átugorva</string>
+    <!-- M918 (issue #112): what opening a partly watched recording does -->
+    <string name="resume_mode_title">Felvétel folytatása</string>
+    <string name="resume_mode_ask">Mindig kérdezzen</string>
+    <string name="resume_mode_auto">Folytatás az utolsó pozíciótól</string>
+    <string name="resume_mode_start">Mindig az elejétől</string>
+    <string name="resume_mode_note">A szerveren lévő és a letöltött felvételekre is érvényes. A pozíció minden beállításnál mentésre kerül.</string>
     <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
     <string name="dl_downloads">Letöltve</string>
     <string name="dl_download">Letöltés</string>

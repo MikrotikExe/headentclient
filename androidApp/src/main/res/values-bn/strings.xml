@@ -595,6 +595,12 @@
     <string name="comm_auto">স্বয়ংক্রিয়ভাবে বাদ দিন</string>
     <string name="comm_skip">বিজ্ঞাপন বাদ দিন</string>
     <string name="comm_skipped">বিজ্ঞাপন বাদ দেওয়া হয়েছে</string>
+    <!-- M918 (issue #112): what opening a partly watched recording does -->
+    <string name="resume_mode_title">রেকর্ডিং চালিয়ে যাওয়া</string>
+    <string name="resume_mode_ask">সবসময় জিজ্ঞাসা করুন</string>
+    <string name="resume_mode_auto">শেষ অবস্থান থেকে চালিয়ে যান</string>
+    <string name="resume_mode_start">সবসময় শুরু থেকে</string>
+    <string name="resume_mode_note">সার্ভারের এবং ডাউনলোড করা রেকর্ডিংয়ের জন্য প্রযোজ্য। প্রতিটি পছন্দেই অবস্থান সংরক্ষিত হয়।</string>
     <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
     <string name="dl_downloads">ডাউনলোড করা</string>
     <string name="dl_download">ডাউনলোড</string>

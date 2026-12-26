@@ -595,6 +595,12 @@
     <string name="comm_auto">Přeskakovat automaticky</string>
     <string name="comm_skip">Přeskočit reklamu</string>
     <string name="comm_skipped">Reklama přeskočena</string>
+    <!-- M918 (issue #112): what opening a partly watched recording does -->
+    <string name="resume_mode_title">Pokračování v nahrávce</string>
+    <string name="resume_mode_ask">Vždy se zeptat</string>
+    <string name="resume_mode_auto">Pokračovat od poslední pozice</string>
+    <string name="resume_mode_start">Vždy od začátku</string>
+    <string name="resume_mode_note">Platí pro nahrávky ze serveru i stažené. Pozice se ukládá při každé volbě.</string>
     <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
     <string name="dl_downloads">Stažené</string>
     <string name="dl_download">Stáhnout</string>

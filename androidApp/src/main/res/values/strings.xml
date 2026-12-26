@@ -595,6 +595,12 @@
     <string name="comm_auto">Skip automatically</string>
     <string name="comm_skip">Skip commercials</string>
     <string name="comm_skipped">Commercials skipped</string>
+    <!-- M918 (issue #112): what opening a partly watched recording does -->
+    <string name="resume_mode_title">Continue a recording</string>
+    <string name="resume_mode_ask">Always ask</string>
+    <string name="resume_mode_auto">Continue from the last position</string>
+    <string name="resume_mode_start">Always from the start</string>
+    <string name="resume_mode_note">Applies to recordings from the server and to downloaded ones. The position is saved with every choice.</string>
     <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
     <string name="dl_downloads">Downloaded</string>
     <string name="dl_download">Download</string>

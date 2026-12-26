@@ -595,6 +595,12 @@
     <string name="comm_auto">자동으로 건너뛰기</string>
     <string name="comm_skip">광고 건너뛰기</string>
     <string name="comm_skipped">광고를 건너뛰었습니다</string>
+    <!-- M918 (issue #112): what opening a partly watched recording does -->
+    <string name="resume_mode_title">녹화 이어보기</string>
+    <string name="resume_mode_ask">항상 묻기</string>
+    <string name="resume_mode_auto">마지막 위치부터 이어보기</string>
+    <string name="resume_mode_start">항상 처음부터</string>
+    <string name="resume_mode_note">서버의 녹화와 다운로드한 녹화에 모두 적용됩니다. 어떤 설정에서도 위치는 저장됩니다.</string>
     <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
     <string name="dl_downloads">다운로드됨</string>
     <string name="dl_download">다운로드</string>

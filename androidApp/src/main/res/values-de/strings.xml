@@ -595,6 +595,12 @@
     <string name="comm_auto">Automatisch überspringen</string>
     <string name="comm_skip">Werbung überspringen</string>
     <string name="comm_skipped">Werbung übersprungen</string>
+    <!-- M918 (issue #112): what opening a partly watched recording does -->
+    <string name="resume_mode_title">Aufnahme fortsetzen</string>
+    <string name="resume_mode_ask">Immer fragen</string>
+    <string name="resume_mode_auto">Ab der letzten Position fortsetzen</string>
+    <string name="resume_mode_start">Immer von Anfang an</string>
+    <string name="resume_mode_note">Gilt für Aufnahmen vom Server und für heruntergeladene. Die Position wird bei jeder Auswahl gespeichert.</string>
     <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
     <string name="dl_downloads">Heruntergeladen</string>
     <string name="dl_download">Herunterladen</string>

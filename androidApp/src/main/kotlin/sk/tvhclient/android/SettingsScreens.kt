@@ -793,6 +793,27 @@ internal fun ArchiveSettings(ctx: android.content.Context) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
         )
+        // M918 (issue #112): what opening a partly watched recording does — see ResumePref
+        var resumeMode by remember { mutableStateOf(ResumePref.get(ctx)) }
+        DropdownField(
+            label = stringResource(R.string.resume_mode_title),
+            value = resumeMode,
+            options = ResumePref.options,
+            optionLabel = { v ->
+                when (v) {
+                    ResumePref.AUTO -> stringResource(R.string.resume_mode_auto)
+                    ResumePref.START -> stringResource(R.string.resume_mode_start)
+                    else -> stringResource(R.string.resume_mode_ask)
+                }
+            },
+            onSelect = { v -> resumeMode = v; ResumePref.set(ctx, v) }
+        )
+        Text(
+            stringResource(R.string.resume_mode_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+        )
         // M796 (issue #27): the resume position shared through the server — see PlayPosSync
         var posSync by remember { mutableStateOf(PlayPosSync.enabled(ctx)) }
         SettingsSwitchRow(

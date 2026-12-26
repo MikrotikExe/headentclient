@@ -595,6 +595,12 @@
     <string name="comm_auto">Пропускати автоматично</string>
     <string name="comm_skip">Пропустити рекламу</string>
     <string name="comm_skipped">Рекламу пропущено</string>
+    <!-- M918 (issue #112): what opening a partly watched recording does -->
+    <string name="resume_mode_title">Продовження запису</string>
+    <string name="resume_mode_ask">Завжди запитувати</string>
+    <string name="resume_mode_auto">Продовжувати з останньої позиції</string>
+    <string name="resume_mode_start">Завжди спочатку</string>
+    <string name="resume_mode_note">Діє для записів із сервера та для завантажених. Позиція зберігається за будь-якого вибору.</string>
     <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
     <string name="dl_downloads">Завантажені</string>
     <string name="dl_download">Завантажити</string>

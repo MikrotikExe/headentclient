@@ -595,6 +595,12 @@
     <string name="comm_auto">自动跳过</string>
     <string name="comm_skip">跳过广告</string>
     <string name="comm_skipped">已跳过广告</string>
+    <!-- M918 (issue #112): what opening a partly watched recording does -->
+    <string name="resume_mode_title">继续播放录像</string>
+    <string name="resume_mode_ask">每次询问</string>
+    <string name="resume_mode_auto">从上次位置继续</string>
+    <string name="resume_mode_start">始终从头播放</string>
+    <string name="resume_mode_note">适用于服务器上的录像和已下载的录像。无论选择哪一项，位置都会保存。</string>
     <!-- M802 (issue #36): recordings downloaded to the device; the Archive settings section -->
     <string name="dl_downloads">已下载</string>
     <string name="dl_download">下载</string>
