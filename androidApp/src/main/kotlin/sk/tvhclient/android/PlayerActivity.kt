@@ -2848,6 +2848,9 @@ class PlayerActivity : ComponentActivity() {
             if (!radioHandoffIfPossible()) finish()
             return
         }
+        // M922: the question "resume?" is still open and nothing plays yet - BACK closes the player.
+        // It used to shrink into a picture-in-picture window that showed only the question.
+        if (resumeAskFirst) { finish(); return }
         pip.enterIfPossible()
     }
 
@@ -3193,6 +3196,7 @@ class PlayerActivity : ComponentActivity() {
         // inside the app (BACK -> a thumbnail over the TV guide).
         // M431: HOME during radio — no PiP window; in modern mode a handoff to the background
         if (live.playKind == "radio") { radioHandoffIfPossible(); return }
+        if (resumeAskFirst) { finish(); return }   // M922: nothing plays yet, no window for the question alone
         // MXC2: TV (no PiP on leaving) — the picture and the sound stop now, not at the late onStop;
         // muted, so libVLC's buffered audio after the pause is not heard either (onResume restores
         // the volume). The stream itself is let go later (pauseForBackground / ConnSlotGuard).
