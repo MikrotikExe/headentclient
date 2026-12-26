@@ -37,6 +37,8 @@ internal class StreamOpener(
         fun tornDown(): Boolean
         fun ensureHealthyPlayer()          // M539
         fun startPlayback()                // M539-fix2
+        /** M916 (issue #99): the player is not seen - [open] is kept for the return and nothing starts now. */
+        fun deferWhileHidden(open: () -> Unit): Boolean = false
         fun resetTimeshift()
         /** A live HTSP start with timeshift -> engage it right away (TimeshiftTuningPref.autoStart). */
         fun engageTimeshiftAtStart()
@@ -133,6 +135,7 @@ internal class StreamOpener(
      *  as DVR), because libVLC cannot handle digest via the URL. No seek is needed for live. */
     fun playLiveViaFeeder(server: TvhServer, url: String) {
         if (hooks.tornDown()) return   // M737: closing — no stream on a torn-down player
+        if (hooks.deferWhileHidden { playLiveViaFeeder(server, url) }) return   // M916
         hooks.ensureHealthyPlayer()
         hooks.resetTeletext()
         stream.resetForHttp(keepHttpFeeder = true)
@@ -154,6 +157,7 @@ internal class StreamOpener(
      */
     private fun playLiveExoHttp(server: TvhServer, url: String) {
         if (hooks.tornDown()) return
+        if (hooks.deferWhileHidden { playLiveExoHttp(server, url) }) return   // M916
         hooks.resetTeletext()
         stream.resetForHttp(keepHttpFeeder = true)
         hooks.resetTimeshift()
@@ -240,6 +244,7 @@ internal class StreamOpener(
     /** Ordinary HTTP playback (stops any HTSP feed). */
     fun playHttp(url: String) {
         if (hooks.tornDown()) return   // M737: closing — no stream on a torn-down player
+        if (hooks.deferWhileHidden { playHttp(url) }) return   // M916
         hooks.ensureHealthyPlayer()
         hooks.resetTeletext()
         stream.resetForHttp(keepHttpFeeder = false)
@@ -269,6 +274,7 @@ internal class StreamOpener(
      */
     fun playDvrViaFeeder(server: TvhServer, url: String, startByte: Long = 0L) {
         if (hooks.tornDown()) return   // M737: closing — no stream on a torn-down player
+        if (hooks.deferWhileHidden { playDvrViaFeeder(server, url, startByte) }) return   // M916
         hooks.ensureHealthyPlayer()
         hooks.resetTeletext()   // archive: teletext for live only so far
         stream.resetForHttp(keepHttpFeeder = true)
@@ -298,6 +304,8 @@ internal class StreamOpener(
      */
     fun playHtspLive(server: TvhServer, channelId: Long, timeshift: Boolean): Boolean {
         if (hooks.tornDown()) return false   // M737
+        // M916: "started" for the caller, which then keeps the channel on HTSP
+        if (hooks.deferWhileHidden { playHtspLive(server, channelId, timeshift) }) return true
         return try {
             hooks.ensureHealthyPlayer()
             stream.htspFeeder?.stop()

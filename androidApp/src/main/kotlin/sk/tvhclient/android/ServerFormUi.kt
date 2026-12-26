@@ -120,7 +120,21 @@ fun ServerRow(
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { askDelete = false },
             title = { Text(stringResource(R.string.srv_delete_title, server.name)) },
-            text = { Text(stringResource(R.string.srv_delete_msg)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.srv_delete_msg))
+                    // M916 (issue #94): the downloads of this server go too - said with their size
+                    val ctx = androidx.compose.ui.platform.LocalContext.current
+                    val dl = remember(server.id) { runCatching { DownloadStore.init(ctx); DownloadStore.forServer(server.id) }.getOrDefault(emptyList()) }
+                    if (dl.isNotEmpty()) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            stringResource(R.string.dl_downloads) + ": " + dl.size + " \u00B7 " + DownloadStore.fmtSize(DownloadStore.totalBytes(dl)),
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+                        )
+                    }
+                }
+            },
             confirmButton = {
                 TextButton(onClick = { askDelete = false; onDelete() }) {
                     Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)

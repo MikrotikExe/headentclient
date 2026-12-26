@@ -98,6 +98,19 @@ class RadioPlayerService : Service() {
     private var refusalRetried = false
     /** The player whose refusal is being retried (libVLC may report both an error and the end). */
     private var retryingFor: MediaPlayer? = null
+    // M916 (issue #90): a station that played and lost its stream (the server or the network went away)
+    // is started again a few times instead of stopping the radio for good
+    private var dropRetries = 0
+    private var playingSince = 0L
+    private val dropRetry = Runnable {
+        val url = curUrl
+        if (url != null && RadioCenter.active.value && !streamDropped) startPlayback(url, curName, curUuid)
+    }
+    /** M916 (issue #95): the sleep timer handed over by the full player (RadioCenter.sleepAt). */
+    private val sleepStop = Runnable {
+        ConnSlotGuard.log(this, "radio: sleep timer -> stopped")
+        stopEverything()
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -109,6 +122,8 @@ class RadioPlayerService : Service() {
                 val uuid = intent.getStringExtra(EXTRA_UUID) ?: ""
                 curEpg = intent.getStringExtra(EXTRA_EPG) ?: ""
                 curServer = Tvh.store.active()
+                dropRetries = 0   // M916
+                armSleep()
                 startPlayback(url, name, uuid)
             }
             ACTION_TOGGLE -> togglePlayPause()
@@ -128,6 +143,7 @@ class RadioPlayerService : Service() {
         if (curUuid != uuid) { epgAskedAt = 0L; epgRetries = 0; epgJob?.cancel() }   // M886
         curUrl = url; curUuid = uuid; streamDropped = false   // MXC4
         dropHandler.removeCallbacks(pauseDrop)
+        dropHandler.removeCallbacks(dropRetry)   // M916
         createChannel()
         ensureSession()                       // M625
         if (artworkFor != uuid) {             // M625: a new station -> no picon yet
@@ -163,6 +179,7 @@ class RadioPlayerService : Service() {
                 when (ev.type) {
                     MediaPlayer.Event.Playing -> {
                         gotPlaying = true   // MXC3
+                        playingSince = android.os.SystemClock.elapsedRealtime()   // M916
                         dropHandler.removeCallbacks(pauseDrop)   // MXC4
                         RadioCenter.playing.value = true
                         acquireLocks()   // M623
@@ -189,7 +206,7 @@ class RadioPlayerService : Service() {
                             tunerWaited = false
                             ConnSlotGuard.log(this@RadioPlayerService, "radio: the tuner is back -> station started again")
                             startPlayback(again, curName, curUuid)
-                        } else if (!took) stopEverything()
+                        } else if (!took && !retryAfterDrop(p)) stopEverything()
                     }
                 }
             }
@@ -370,6 +387,37 @@ class RadioPlayerService : Service() {
         return true
     }
 
+    /**
+     * M916 (issue #90): the stream of a station that had played ended or failed, or a restart after
+     * that did not come up. The station is started again after a growing pause, at most [DROP_RETRIES]
+     * times in a row; a station that then plays for a minute gets all of them again. A first start
+     * that fails stops as before. Returns true when it took over. Main thread.
+     */
+    private fun retryAfterDrop(p: MediaPlayer): Boolean {
+        if (player !== p || curUrl == null) return false
+        if (!RadioCenter.playing.value) return false   // paused by the listener: it stops as before
+        if (httpFeeder?.connLimited == true || htspFeeder?.connLimited == true) return false
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (gotPlaying && now - playingSince > 60_000L) dropRetries = 0
+        if (!gotPlaying && dropRetries == 0) return false
+        if (dropRetries >= DROP_RETRIES) return false
+        dropRetries++
+        ConnSlotGuard.log(this, "radio: the stream ended -> starting the station again (#$dropRetries)")
+        releasePlayer()
+        RadioCenter.playing.value = false
+        updateNotification(playing = false)
+        dropHandler.removeCallbacks(dropRetry)
+        dropHandler.postDelayed(dropRetry, 3_000L * dropRetries)
+        return true
+    }
+
+    /** M916 (issue #95): the radio stops when the sleep timer set in the full player runs out. */
+    private fun armSleep() {
+        dropHandler.removeCallbacks(sleepStop)
+        val at = RadioCenter.sleepAt
+        if (at > 0L) dropHandler.postDelayed(sleepStop, (at - android.os.SystemClock.elapsedRealtime()).coerceAtLeast(0L))
+    }
+
     /** MXC3: the same message as the player shows for a connection-limit refusal (M694). */
     private fun showConnLimit() {
         runCatching { android.widget.Toast.makeText(this, getString(R.string.err_conn_limit), android.widget.Toast.LENGTH_LONG).show() }
@@ -398,6 +446,7 @@ class RadioPlayerService : Service() {
     private fun restartDropped() {
         val url = curUrl ?: return
         if (!streamDropped) return
+        dropRetries = 0   // M916
         startPlayback(url, curName, curUuid)
     }
 
@@ -419,6 +468,10 @@ class RadioPlayerService : Service() {
 
     private fun stopEverything() {
         dropHandler.removeCallbacks(pauseDrop)   // MXC4
+        dropHandler.removeCallbacks(dropRetry)   // M916
+        dropHandler.removeCallbacks(sleepStop)
+        RadioCenter.sleepAt = 0L
+        dropRetries = 0
         streamDropped = false
         RadioCenter.active.value = false
         RadioCenter.playing.value = false
@@ -810,6 +863,8 @@ class RadioPlayerService : Service() {
         const val ACTION_STOP = "sk.tvhclient.radio.STOP"
         const val ACTION_NEXT = "sk.tvhclient.radio.NEXT"     // M625
         const val ACTION_PREV = "sk.tvhclient.radio.PREV"     // M625
+        /** M916 (issue #90): restarts in a row after the stream of a playing station ended. */
+        private const val DROP_RETRIES = 5
         const val EXTRA_URL = "url"
         const val EXTRA_NAME = "name"
         const val EXTRA_UUID = "uuid"

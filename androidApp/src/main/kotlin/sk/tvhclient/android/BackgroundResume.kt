@@ -49,6 +49,8 @@ internal class BackgroundResume(
         /** M902 (issue #67): the wake / Wi-Fi locks of the player, let go and taken without touching playback. */
         fun releaseLocks()
         fun acquireLocks()
+        /** M916 (issue #99): the open that was put off while the player was not seen (once; null = none). */
+        fun takeDeferredOpen(): (() -> Unit)?
         /** M914: nothing is loaded any more - the next Play opens the live channel anew instead of resuming. */
         fun startAfreshOnPlay()
         /**
@@ -149,6 +151,7 @@ internal class BackgroundResume(
         val mp = engine.player
         hooks.acquireLocks()   // M902 (issue #67): back in front; a later Play must not run without them
         val replay = hooks.takeReconnectCut()   // M902 (issue #61)
+        val deferred = hooks.takeDeferredOpen()   // M916 (issue #99)
         val seekable = hooks.seekable()
         // M901 (issue #62): the channel that really plays. A channel opened from outside the selected
         // group has no place in the list (index -1), and the lock was then looked up for nothing.
@@ -189,6 +192,19 @@ internal class BackgroundResume(
         }
         // M766: with the subtitle surface (direct video output)
         hooks.videoLayout()?.let { runCatching { mp.attachViews(it, null, true, false) } }
+        // M916 (issue #99): the open that came while the player was not seen - now, after the PIN of a
+        // locked live channel as on any return. (After standby the replay above has opened the channel.)
+        if (deferred != null) {
+            when {
+                owedBehindPrompt -> { ParentalLock.clearGrace(activity); hooks.startAfreshOnPlay() }
+                locked -> {
+                    ParentalLock.clearGrace(activity)
+                    hooks.requestPin(onOk = deferred, onCancel = { activity.finish() }, channelIndex = live.index)
+                }
+                else -> deferred()
+            }
+            return
+        }
         // parental lock: if we are returning from the background to a locked LIVE channel,
         // ask for the PIN again (every return to the player = PIN, as at start).
         if (owedBehindPrompt) {   // M914 (issue #96)

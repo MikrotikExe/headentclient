@@ -609,6 +609,7 @@ class PlayerActivity : ComponentActivity() {
                 override fun tornDown(): Boolean = engine.tornDown   // M737
                 override fun ensureHealthyPlayer() { this@PlayerActivity.ensureHealthyPlayer() }
                 override fun startPlayback() { clearHttpPauseDrop(); engine.startPlayback() }   // a new medium ends a paused HTTP live (issue #32)
+                override fun deferWhileHidden(open: () -> Unit): Boolean = deferOpenWhileHidden(open)   // M916
                 override fun exoWanted(): Boolean = this@PlayerActivity.exoWanted()   // M867
                 override fun exoOpen(url: String) { this@PlayerActivity.exoOpen(url) }
                 override fun exoOpenPipe(fd: java.io.FileDescriptor, file: Boolean) { this@PlayerActivity.exoOpenPipe(fd, file) }   // M870
@@ -1266,6 +1267,8 @@ class PlayerActivity : ComponentActivity() {
         // worker) — the radio service's request used to arrive while our subscription still held the
         // account's only connection (a late 405, the radio stopped) or both played for a moment
         teardownPlayerAsync()
+        // M916 (issue #95): the sleep timer goes with the radio
+        RadioCenter.sleepAt = sleep.remainingMs().let { if (it > 0L) android.os.SystemClock.elapsedRealtime() + it else 0L }
         RadioCenter.play(
             this, server, uuid,
             ch?.name ?: "",
@@ -1977,8 +1980,11 @@ class PlayerActivity : ComponentActivity() {
         // M777 / M778: the chosen refresh rate for the player. M785: not for radio — there is no
         // picture to fit the display to, the switch would only black the screen out for a moment.
         if (intent.getStringExtra(EXTRA_KIND) != "radio") DisplayRatePref.apply(this)
+        // M916 (issue #95): the sleep timer the background radio has been running comes back with it
+        val radioSleepLeft = RadioCenter.sleepAt.let { if (it > 0L) it - android.os.SystemClock.elapsedRealtime() else 0L }
         // The mini radio (M340) must not play alongside the full player
         RadioPlayerService.stop(this)
+        if (intent.getStringExtra(EXTRA_KIND) == "radio" && radioSleepLeft > 0L) sleep.resume(radioSleepLeft)
         // Close the previous player instance (e.g. one hanging in PiP with the old channel),
         // so that an old PiP does not stay hanging when the channel is switched. The new one opens full screen.
         // M427: if the old instance hangs in PiP, a plain finish() closes the activity,
@@ -2857,6 +2863,7 @@ class PlayerActivity : ComponentActivity() {
             override fun releaseLocks() { streamLocks.release() }   // M902 (issue #67)
             override fun acquireLocks() { streamLocks.acquire() }
             override fun startAfreshOnPlay() { httpInputDropped = true }   // M914
+            override fun takeDeferredOpen(): (() -> Unit)? { val o = deferredOpen; deferredOpen = null; return o }   // M916
             override fun takeReconnectCut(): Boolean {              // M902 (issue #61)
                 val v = reconnectCutByHide
                 reconnectCutByHide = false
@@ -2887,6 +2894,7 @@ class PlayerActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        shownNow = true   // M916
         bg.onStart()
     }
 
@@ -3026,10 +3034,32 @@ class PlayerActivity : ComponentActivity() {
         // M688: closing the player — detach the video surface now, before super.onStop() hides the
         // window and the system destroys the surface (VlcEngine.detachSurface)
         if (isFinishing) engine.detachSurface()
+        shownNow = false   // M916
         if (bg.onStopBeforeSuper()) { super.onStop(); return }
         super.onStop()
         bg.onStopAfterSuper()
         if (isFinishing) releaseSlotOnExit("player closed")   // MXC1: after the feeders were stopped (teardownPlayerAsync)
+    }
+
+    /** M916 (issue #99): between onStart and onStop. */
+    private var shownNow = false
+    /** M916 (issue #99): an open that came while nobody could see the player; done on the return. */
+    private var deferredOpen: (() -> Unit)? = null
+
+    /**
+     * M916 (issue #99): a channel or recording whose opening waited for the network (the HTSP check,
+     * the login check, the container check) used to start after the player had been left - sound from
+     * a locked phone or a TV on its home screen, with a tuner in use. Nothing opens while the player
+     * is not seen; [open] runs when it is back. Picture-in-picture and the radio that plays on with
+     * the screen off are seen. True = kept for later.
+     */
+    private fun deferOpenWhileHidden(open: () -> Unit): Boolean {
+        if (shownNow || isFinishing || engine.tornDown) return false
+        if (inPipState.value || isInPictureInPictureMode) return false
+        if (live.playKind == "radio" && radioBackground()) return false
+        deferredOpen = open
+        ConnSlotGuard.log(this, "player not seen: the stream is opened on the return")
+        return true
     }
 
     /** MXC1: [releaseSlotOnExit] has run for this instance (onStop and onDestroy both lead to it). */

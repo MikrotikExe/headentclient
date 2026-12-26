@@ -31,6 +31,19 @@ class SleepTimer(private val ctx: Context, private val onExpire: () -> Unit) {
         Toast.makeText(ctx, ctx.getString(R.string.sleep_set, minutes), Toast.LENGTH_SHORT).show()
     }
 
+    /** M916 (issue #95): what is left of the timer (ms), 0 = none. */
+    fun remainingMs(): Long =
+        if (deadlineState.value > 0L) (deadlineState.value - System.currentTimeMillis()).coerceAtLeast(0L) else 0L
+
+    /** M916 (issue #95): goes on with a timer that ran elsewhere meanwhile (the background radio); no message. */
+    fun resume(leftMs: Long) {
+        if (leftMs <= 0L) return
+        handler.removeCallbacksAndMessages(null)
+        minutesState.value = ((leftMs + 59_999L) / 60_000L).toInt()
+        deadlineState.value = System.currentTimeMillis() + leftMs
+        handler.postDelayed({ onExpire() }, leftMs)
+    }
+
     /** Cancels a pending timer without notifying (onDestroy). */
     fun cancel() = handler.removeCallbacksAndMessages(null)
 }

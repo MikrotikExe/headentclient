@@ -98,6 +98,8 @@ class ChannelsViewModel(app: Application) : AndroidViewModel(app), MemStat.Holde
     // the HTTP client on the first (`api?.close()`), the first ended with the error "Parent job is
     // Completed" (in the diag log on every start) and the data was downloaded twice.
     private var loadJob: kotlinx.coroutines.Job? = null
+    /** M916 (issue #102): the server (with all its settings) the running load is for. */
+    private var loadingFor: sk.tvhclient.shared.model.TvhServer? = null
 
     fun setQuery(q: String) { _query.value = q }
 
@@ -118,10 +120,14 @@ class ChannelsViewModel(app: Application) : AndroidViewModel(app), MemStat.Holde
         }
         switchEpgServerIfNeeded(server.id)   // M738
         // M540: without force a running load is not interfered with; with force the old one is cancelled
+        // M916 (issue #102): a load for another server, or for this one before its address was
+        // corrected, is not what is wanted any more - the first load used to go on and showed the old
+        // server's channels (or its error) under the new one
         if (loadJob?.isActive == true) {
-            if (!force) return
+            if (!force && loadingFor == server) return
             loadJob?.cancel()
         }
+        loadingFor = server
         _state.value = ChannelsState.Loading
         if (force && server.connectionMode == "htsp") {
             sk.tvhclient.shared.htsp.HtspData.clear(server.id)

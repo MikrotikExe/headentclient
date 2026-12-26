@@ -36,6 +36,8 @@ class HtspClient(
     private var selector: SelectorManager? = null
     private var socket: Socket? = null
     private var read: ByteReadChannel? = null
+    /** M916 (issue #90): called when the header of a message has arrived (the body may still take a while). */
+    internal var onHeader: (() -> Unit)? = null
     private var write: ByteWriteChannel? = null
     private var seq = 0
     private val writeMutex = Mutex()
@@ -209,6 +211,7 @@ class HtspClient(
     internal suspend fun recv(): Map<String, Any?> {
         val r = read!!
         val hdr = r.readByteArray(4)
+        onHeader?.invoke()
         // length as a Long (unsigned 32-bit) — via Int the highest bit would give a negative number
         val len = (((hdr[0].toLong() and 0xFF) shl 24) or
                 ((hdr[1].toLong() and 0xFF) shl 16) or

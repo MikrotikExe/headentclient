@@ -30,6 +30,13 @@ object RadioCenter {
     )
     var stations: List<RadioStation> = emptyList()
 
+    /**
+     * M916 (issue #95): when the sleep timer set in the full radio player runs out (elapsedRealtime;
+     * 0 = none). It used to be lost when the radio went on in the background. Stays over a station
+     * change and is taken back by the full player when it is opened again.
+     */
+    @Volatile var sleepAt = 0L
+
     /** Switches to the next/previous station from the snapshot (wrap). */
     fun switchStation(context: Context, delta: Int) {
         if (stations.isEmpty()) return

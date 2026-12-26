@@ -36,6 +36,12 @@ object ServerDataReset {
         LastRadio.clear(app, serverId)
         DvrProfileAsk.clear(serverId)
         PiconImageLoader.invalidate()
+        // M916 (issue #94): its downloads too - a new entry of the same server gets a new id, so no
+        // screen listed them any more and they stayed on the device with no way to play or delete them
+        runCatching {
+            DownloadStore.init(app)
+            DownloadStore.forServer(serverId).forEach { DownloadStore.remove(app, it.key) }
+        }
         removeKeys(app, "app_prefs") { k ->
             k == "hidden_channels_$serverId" || k == "plock_channels_$serverId" ||
                 k == "lasttag_tv_$serverId" || k == "lasttag_radio_$serverId"

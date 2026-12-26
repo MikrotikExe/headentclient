@@ -174,8 +174,18 @@ class HtspSession internal constructor(
             // M408: keepalive. M715: the server answers it even without seq (htsp_reply); such a
             // reply has no seq and no subscriptionId, so the reader passes it to applyMetadata,
             // which ignores a message without a known method
+            // M916 (issue #90): a server that vanished without closing the connection (power, cable, a
+            // router that stopped forwarding) - the writes below go on succeeding until TCP gives up,
+            // about 15 minutes later, and live TV or radio stood frozen with no reconnect. The server
+            // answers every keepalive, so nothing at all for [SILENCE_SEC] means the connection is dead.
+            // Believed at the second look in a row: after the process was frozen the answer may only
+            // be waiting to be read.
+            client.onHeader = { lastRecvSec = monoSeconds() }
+            var silent = 0
             while (isActive && alive) {
                 delay(10_000)
+                silent = if (monoSeconds() - lastRecvSec >= SILENCE_SEC) silent + 1 else 0
+                if (silent >= 2) { die(IllegalStateException("no data for ${monoSeconds() - lastRecvSec} s")); break }
                 try { client.send("getDiskSpace", withSeq = false) }
                 catch (e: Throwable) { if (e !is kotlinx.coroutines.CancellationException) die(e) }
             }
@@ -679,6 +689,8 @@ class HtspSession internal constructor(
     companion object {
         /** No request and no stream for this long -> the connection is closed. */
         const val IDLE_CLOSE_SEC = 300L
+        /** M916 (issue #90): nothing received for this long (two keepalives unanswered) = a dead connection. */
+        const val SILENCE_SEC = 25L
         /** MXN3: the same for a server that is not the active one. Longer than the 30 s at which a
          *  player still open on that server marks its connection as used (PlayerEpgStore.startLive). */
         const val INACTIVE_CLOSE_SEC = 45L
