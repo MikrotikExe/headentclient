@@ -249,6 +249,7 @@ class PlayerActivity : ComponentActivity() {
         override fun onEnded() { exoDvrStopped(error = false, what = "end of the data") }   // M876
         override fun onFirstFrame() {
             vlcEvents.hasVideo.value = true
+            resumeFrameShown()   // M920
             AudioRouteDiag.log(this@PlayerActivity, "exo")   // M877
             // M869: the rate from the video track when the HTSP description did not state one
             exoEngine?.frameRate()?.let { if (it >= 10f) exoApplyAfr(it) }
@@ -519,7 +520,7 @@ class PlayerActivity : ComponentActivity() {
         coverVoutSeen = false
         videoCoverJob?.cancel()
         videoCoverJob = lifecycleScope.launch {
-            kotlinx.coroutines.delay(if (resumeSeekOwed) 7000 else 4000)   // safety: never longer than this (M918: the resume jump has its own 6 s)
+            kotlinx.coroutines.delay(if (resumeSeekOwed) 13000 else 4000)   // safety: never longer than this (M918: the resume jump has its own limits)
             videoCoverState.value = false
         }
     }
@@ -532,6 +533,7 @@ class PlayerActivity : ComponentActivity() {
      * correction follows within a few frames, 700 ms covers it on both paths.
      */
     private fun onVoutOpened() {
+        resumeFrameShown()   // M920
         if (!videoCoverState.value) return
         coverVoutSeen = true
         uncoverVideoSoon(700)
@@ -567,15 +569,12 @@ class PlayerActivity : ComponentActivity() {
         resumeGuardJob?.cancel()
         resumeGuardJob = lifecycleScope.launch {
             kotlinx.coroutines.delay(6000)
-            if (!resumeSeekOwed) return@launch
-            resumeSeekOwed = false
-            resumeUnmute()
-            uncoverVideoSoon(300)
+            resumeSeekEnd()
         }
     }
 
     private fun resumeMute() {
-        if (!resumeSeekOwed || resumeMuted) return
+        if (!resumeSeekOwed || resumeMuted || resumeAwaitFrame) return   // after the jump there is nothing to hide
         resumeMuted = true
         if (exoActive) exoEngine?.volume = 0f
         else if (engine.ready && !engine.tornDown) runCatching {
@@ -599,16 +598,34 @@ class PlayerActivity : ComponentActivity() {
      * rebuilds the stream raised it again), the sound comes back a moment later.
      */
     private fun seekFromClock(ms: Long) {
-        val owed = resumeSeekOwed
-        resumeSeekOwed = false
-        dvrSeek.seekAbsolute(ms)
-        if (!owed) return
+        if (!resumeSeekOwed) { dvrSeek.seekAbsolute(ms); return }
+        // M920: the jump is only asked for here. ExoPlayer keeps showing the old picture (the start
+        // of the recording) until the new position is ready - on the box that was several seconds.
+        // The cover and the silence therefore stay until the first picture after the jump.
         resumeGuardJob?.cancel()
-        if (videoCoverState.value && (exoActive || coverVoutSeen)) uncoverVideoSoon(700)
-        lifecycleScope.launch {
-            kotlinx.coroutines.delay(400)
-            resumeUnmute()
+        dvrSeek.seekAbsolute(ms)
+        resumeAwaitFrame = true
+        resumeGuardJob = lifecycleScope.launch {
+            kotlinx.coroutines.delay(6000)
+            resumeSeekEnd()
         }
+    }
+
+    /** M920: asked for the jump, waiting for the first picture from the new position. */
+    private var resumeAwaitFrame = false
+
+    /** A picture is on the screen (ExoPlayer's first frame, libVLC's video output). */
+    private fun resumeFrameShown() {
+        if (resumeAwaitFrame) resumeSeekEnd()
+    }
+
+    private fun resumeSeekEnd() {
+        if (!resumeSeekOwed) return
+        resumeSeekOwed = false
+        resumeAwaitFrame = false
+        resumeGuardJob?.cancel()
+        resumeUnmute()
+        if (videoCoverState.value) uncoverVideoSoon(300)
     }
 
     private fun uncoverVideoSoon(delayMs: Long) {
@@ -2051,7 +2068,8 @@ class PlayerActivity : ComponentActivity() {
         epg.applyCachedEpgToChannels()
         // M605-fix: the list first — the last channel starts normally (playing behind the list
         // as a preview) and the list opens straight away; originally nothing played, which the user did not want
-        listFirst = args.listFirst && live.uuids.size > 1
+        // M920: not again when Android recreated the player (it reopened the list over the picture)
+        listFirst = args.listFirst && live.uuids.size > 1 && !recreated
         live.indexState.value = live.index
         live.titleState.value = channelTitle
         live.uuidState.value = channelUuid
@@ -2092,6 +2110,7 @@ class PlayerActivity : ComponentActivity() {
         }
     }
 
+    private var recreated = false
     /** M917 (issue #100): the live channel that plays, for a recreation of the activity. */
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
@@ -2133,6 +2152,7 @@ class PlayerActivity : ComponentActivity() {
         // M917 (issue #100): Android recreated the player (font or display size, language, or the
         // app was ended in the background) - it continues with the channel that was playing, not
         // with the one it was first opened with. Everything below, the lock check included, uses it.
+        recreated = savedInstanceState != null
         val keptUuid = savedInstanceState?.getString(STATE_LIVE_UUID)
             ?.takeIf { directUrl == null && args.channelUuid != null && it != args.channelUuid }
         val keptCh = keptUuid?.let { u -> LivePlaylist.channels.firstOrNull { it.uuid == u } ?: LivePlaylist.allChannels.firstOrNull { it.uuid == u } }
