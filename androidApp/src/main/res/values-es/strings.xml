@@ -421,6 +421,7 @@
     <string name="dvr_config_default">Perfil predeterminado del servidor</string>
     <string name="load_error">Error al cargar</string>
     <string name="err_timeout">El servidor no respondió a tiempo</string>
+    <string name="err_unreachable">No se puede acceder al servidor</string>
     <string name="sub_dvb">Subtítulos DVB</string>
     <string name="sub_teletext">Subtítulos de teletexto (%1$s)</string>
     <string name="resume_last_enable">Iniciar con el último canal</string>

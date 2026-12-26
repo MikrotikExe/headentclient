@@ -421,6 +421,7 @@
     <string name="dvr_config_default">Predvolený profil servera</string>
     <string name="load_error">Chyba načítania</string>
     <string name="err_timeout">Server neodpovedal včas</string>
+    <string name="err_unreachable">Server nie je dostupný</string>
     <string name="sub_dvb">DVB titulky</string>
     <string name="sub_teletext">Teletextové titulky (%1$s)</string>
     <string name="resume_last_enable">Spustiť posledný kanál</string>

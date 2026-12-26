@@ -112,6 +112,25 @@ class ChannelsViewModel(app: Application) : AndroidViewModel(app), MemStat.Holde
         load(force = loadedOnce && changed)
     }
 
+    /**
+     * M923: the two everyday failures in the user's language. The screen used to show the system's
+     * own text ("Connection refused", "HTSP handshake timeout (…)") under "Connection error".
+     * Anything else (HTTP 401, the connection limit…) stays as it came.
+     */
+    private fun friendlyError(e: Throwable): String {
+        val app = getApplication<android.app.Application>()
+        val chain = generateSequence(e) { it.cause }.take(5).toList()
+        val text = chain.joinToString(" ") { it.message.orEmpty() }
+        return when {
+            chain.any { it is java.net.ConnectException || it is java.net.UnknownHostException || it is java.net.NoRouteToHostException } ||
+                text.contains("refused", true) || text.contains("unreachable", true) ||
+                text.contains("Unable to resolve host", true) -> app.getString(R.string.err_unreachable)
+            chain.any { it is java.net.SocketTimeoutException } ||
+                text.contains("timeout", true) || text.contains("timed out", true) -> app.getString(R.string.err_timeout)
+            else -> e.message ?: app.getString(R.string.load_error)   // M491
+        }
+    }
+
     fun load(force: Boolean = false) {
         val server = Tvh.store.active()
         if (server == null) {
@@ -158,10 +177,7 @@ class ChannelsViewModel(app: Application) : AndroidViewModel(app), MemStat.Holde
                 throw e   // M540: cancelled by a force reload — no error, the state is set by the new load
             } catch (e: Exception) {
                 CrashLogger.report(getApplication(), "ChannelsViewModel.load", e)
-                _state.value = ChannelsState.Error(
-                    e.message ?: getApplication<android.app.Application>()
-                        .getString(R.string.load_error)   // M491
-                )
+                _state.value = ChannelsState.Error(friendlyError(e))
             }
         }
     }

@@ -421,6 +421,7 @@
     <string name="dvr_config_default">Zadani profil poslužitelja</string>
     <string name="load_error">Greška pri učitavanju</string>
     <string name="err_timeout">Poslužitelj nije odgovorio na vrijeme</string>
+    <string name="err_unreachable">Poslužitelj nije dostupan</string>
     <string name="sub_dvb">DVB podnaslovi</string>
     <string name="sub_teletext">Teletekst podnaslovi (%1$s)</string>
     <string name="resume_last_enable">Pokreni s posljednjim kanalom</string>

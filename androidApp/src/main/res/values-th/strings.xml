@@ -421,6 +421,7 @@
     <string name="dvr_config_default">โปรไฟล์เริ่มต้นของเซิร์ฟเวอร์</string>
     <string name="load_error">โหลดไม่สำเร็จ</string>
     <string name="err_timeout">เซิร์ฟเวอร์ไม่ตอบกลับทันเวลา</string>
+    <string name="err_unreachable">ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้</string>
     <string name="sub_dvb">คำบรรยาย DVB</string>
     <string name="sub_teletext">คำบรรยายเทเลเท็กซ์ (%1$s)</string>
     <string name="resume_last_enable">เริ่มด้วยช่องล่าสุด</string>

@@ -421,6 +421,7 @@
     <string name="dvr_config_default">服务器默认配置</string>
     <string name="load_error">加载失败</string>
     <string name="err_timeout">服务器未及时响应</string>
+    <string name="err_unreachable">无法连接到服务器</string>
     <string name="sub_dvb">DVB 字幕</string>
     <string name="sub_teletext">图文电视字幕 (%1$s)</string>
     <string name="resume_last_enable">从上次的频道开始</string>

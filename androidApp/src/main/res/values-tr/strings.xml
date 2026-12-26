@@ -421,6 +421,7 @@
     <string name="dvr_config_default">Sunucunun varsayılan profili</string>
     <string name="load_error">Yükleme başarısız</string>
     <string name="err_timeout">Sunucu zamanında yanıt vermedi</string>
+    <string name="err_unreachable">Sunucuya ulaşılamıyor</string>
     <string name="sub_dvb">DVB altyazıları</string>
     <string name="sub_teletext">Teletekst altyazıları (%1$s)</string>
     <string name="resume_last_enable">Son kanalla başlat</string>

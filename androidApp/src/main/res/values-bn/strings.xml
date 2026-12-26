@@ -421,6 +421,7 @@
     <string name="dvr_config_default">সার্ভারের ডিফল্ট প্রোফাইল</string>
     <string name="load_error">লোড করতে সমস্যা</string>
     <string name="err_timeout">সার্ভার সময়মতো সাড়া দেয়নি</string>
+    <string name="err_unreachable">সার্ভারে পৌঁছানো যাচ্ছে না</string>
     <string name="sub_dvb">DVB সাবটাইটেল</string>
     <string name="sub_teletext">টেলিটেক্সট সাবটাইটেল (%1$s)</string>
     <string name="resume_last_enable">শেষ চ্যানেল দিয়ে শুরু</string>

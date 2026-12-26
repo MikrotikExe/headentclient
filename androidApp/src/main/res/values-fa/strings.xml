@@ -421,6 +421,7 @@
     <string name="dvr_config_default">نمایه پیش‌فرض سرور</string>
     <string name="load_error">بارگیری ناموفق بود</string>
     <string name="err_timeout">سرور به‌موقع پاسخ نداد</string>
+    <string name="err_unreachable">سرور در دسترس نیست</string>
     <string name="sub_dvb">زیرنویس DVB</string>
     <string name="sub_teletext">زیرنویس تله‌تکست (%1$s)</string>
     <string name="resume_last_enable">شروع با آخرین کانال</string>

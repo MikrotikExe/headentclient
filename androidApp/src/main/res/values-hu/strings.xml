@@ -421,6 +421,7 @@
     <string name="dvr_config_default">A kiszolgáló alapértelmezett profilja</string>
     <string name="load_error">A betöltés nem sikerült</string>
     <string name="err_timeout">A kiszolgáló nem válaszolt időben</string>
+    <string name="err_unreachable">A szerver nem érhető el</string>
     <string name="sub_dvb">DVB-feliratok</string>
     <string name="sub_teletext">Teletext-feliratok (%1$s)</string>
     <string name="resume_last_enable">Indítás az utolsó csatornával</string>

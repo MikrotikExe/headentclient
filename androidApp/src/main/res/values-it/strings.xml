@@ -421,6 +421,7 @@
     <string name="dvr_config_default">Profilo predefinito del server</string>
     <string name="load_error">Caricamento non riuscito</string>
     <string name="err_timeout">Il server non ha risposto in tempo</string>
+    <string name="err_unreachable">Il server non è raggiungibile</string>
     <string name="sub_dvb">Sottotitoli DVB</string>
     <string name="sub_teletext">Sottotitoli Televideo (%1$s)</string>
     <string name="resume_last_enable">Avvia con l\'ultimo canale</string>

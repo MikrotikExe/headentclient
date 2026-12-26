@@ -82,7 +82,11 @@ object PlayPosSync {
                 recentPush.remove(k)
             }
             (ed ?: sp.edit().also { ed = it }).putString(k, cur)
-            val durMs = e.realLengthSec * 1000
+            // M923: the length the player measured from the file is kept when it is longer than the
+            // planned one. The server's entry overwrote it, and "Continue watching" then counted the
+            // remaining time from the shorter length (18 min shown, 38 min really left).
+            val known = WatchProgress.get(c, serverId, e.uuid, e.dvrId)?.takeIf { !it.completed }?.durMs ?: 0L
+            val durMs = maxOf(e.realLengthSec * 1000, known)
             if (durMs <= 0) continue
             val posMs = (e.playPosition * 1000).coerceAtMost(durMs)
             val seen = parse(seenRaw)

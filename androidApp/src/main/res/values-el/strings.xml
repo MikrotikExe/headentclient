@@ -421,6 +421,7 @@
     <string name="dvr_config_default">Προεπιλεγμένο προφίλ διακομιστή</string>
     <string name="load_error">Αποτυχία φόρτωσης</string>
     <string name="err_timeout">Ο διακομιστής δεν απάντησε έγκαιρα</string>
+    <string name="err_unreachable">Δεν είναι δυνατή η σύνδεση με τον διακομιστή</string>
     <string name="sub_dvb">Υπότιτλοι DVB</string>
     <string name="sub_teletext">Υπότιτλοι Teletext (%1$s)</string>
     <string name="resume_last_enable">Εκκίνηση με το τελευταίο κανάλι</string>

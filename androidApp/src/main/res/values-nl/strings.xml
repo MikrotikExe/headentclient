@@ -421,6 +421,7 @@
     <string name="dvr_config_default">Standaardprofiel van de server</string>
     <string name="load_error">Laden mislukt</string>
     <string name="err_timeout">Server reageerde niet op tijd</string>
+    <string name="err_unreachable">De server is niet bereikbaar</string>
     <string name="sub_dvb">DVB-ondertitels</string>
     <string name="sub_teletext">Teletekst-ondertitels (%1$s)</string>
     <string name="resume_last_enable">Starten met de laatste zender</string>

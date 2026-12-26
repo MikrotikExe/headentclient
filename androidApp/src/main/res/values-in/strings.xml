@@ -421,6 +421,7 @@
     <string name="dvr_config_default">Profil bawaan server</string>
     <string name="load_error">Gagal memuat</string>
     <string name="err_timeout">Server tidak merespons tepat waktu</string>
+    <string name="err_unreachable">Server tidak dapat dijangkau</string>
     <string name="sub_dvb">Subtitel DVB</string>
     <string name="sub_teletext">Subtitel teleteks (%1$s)</string>
     <string name="resume_last_enable">Mulai dengan saluran terakhir</string>

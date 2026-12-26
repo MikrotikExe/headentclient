@@ -421,6 +421,7 @@
     <string name="dvr_config_default">सर्वर की डिफ़ॉल्ट प्रोफ़ाइल</string>
     <string name="load_error">लोड करने में त्रुटि</string>
     <string name="err_timeout">सर्वर ने समय पर जवाब नहीं दिया</string>
+    <string name="err_unreachable">सर्वर तक पहुँचा नहीं जा सका</string>
     <string name="sub_dvb">DVB उपशीर्षक</string>
     <string name="sub_teletext">टेलीटेक्स्ट उपशीर्षक (%1$s)</string>
     <string name="resume_last_enable">आखिरी चैनल से शुरू करें</string>

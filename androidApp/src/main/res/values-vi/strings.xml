@@ -421,6 +421,7 @@
     <string name="dvr_config_default">Hồ sơ mặc định của máy chủ</string>
     <string name="load_error">Tải thất bại</string>
     <string name="err_timeout">Máy chủ không phản hồi kịp thời</string>
+    <string name="err_unreachable">Không thể kết nối tới máy chủ</string>
     <string name="sub_dvb">Phụ đề DVB</string>
     <string name="sub_teletext">Phụ đề Teletext (%1$s)</string>
     <string name="resume_last_enable">Bắt đầu với kênh cuối cùng</string>

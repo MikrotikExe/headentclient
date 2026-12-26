@@ -421,6 +421,7 @@
     <string name="dvr_config_default">Подразбиращ се профил на сървъра</string>
     <string name="load_error">Грешка при зареждане</string>
     <string name="err_timeout">Сървърът не отговори навреме</string>
+    <string name="err_unreachable">Няма връзка със сървъра</string>
     <string name="sub_dvb">DVB субтитри</string>
     <string name="sub_teletext">Телетекст субтитри (%1$s)</string>
     <string name="resume_last_enable">Старт с последния канал</string>

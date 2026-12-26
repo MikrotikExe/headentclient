@@ -421,6 +421,7 @@
     <string name="dvr_config_default">Профіль сервера за замовчуванням</string>
     <string name="load_error">Помилка завантаження</string>
     <string name="err_timeout">Сервер не відповів вчасно</string>
+    <string name="err_unreachable">Сервер недоступний</string>
     <string name="sub_dvb">Субтитри DVB</string>
     <string name="sub_teletext">Субтитри телетексту (%1$s)</string>
     <string name="resume_last_enable">Запуск з останнього каналу</string>

@@ -421,6 +421,7 @@
     <string name="dvr_config_default">Server default profile</string>
     <string name="load_error">Loading failed</string>
     <string name="err_timeout">Server did not respond in time</string>
+    <string name="err_unreachable">The server cannot be reached</string>
     <string name="sub_dvb">DVB subtitles</string>
     <string name="sub_teletext">Teletext subtitles (%1$s)</string>
     <string name="resume_last_enable">Start with the last channel</string>

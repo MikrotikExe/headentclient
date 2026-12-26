@@ -421,6 +421,7 @@
     <string name="dvr_config_default">سرور کی ڈیفالٹ پروفائل</string>
     <string name="load_error">لوڈنگ ناکام</string>
     <string name="err_timeout">سرور نے بروقت جواب نہیں دیا</string>
+    <string name="err_unreachable">سرور تک رسائی ممکن نہیں</string>
     <string name="sub_dvb">DVB ذیلی عنوانات</string>
     <string name="sub_teletext">ٹیلی ٹیکسٹ ذیلی عنوانات (%1$s)</string>
     <string name="resume_last_enable">آخری چینل سے شروع کریں</string>

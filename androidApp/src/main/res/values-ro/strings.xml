@@ -421,6 +421,7 @@
     <string name="dvr_config_default">Profilul implicit al serverului</string>
     <string name="load_error">Eroare la încărcare</string>
     <string name="err_timeout">Serverul nu a răspuns la timp</string>
+    <string name="err_unreachable">Serverul nu este accesibil</string>
     <string name="sub_dvb">Subtitrări DVB</string>
     <string name="sub_teletext">Subtitrări teletext (%1$s)</string>
     <string name="resume_last_enable">Pornește cu ultimul canal</string>

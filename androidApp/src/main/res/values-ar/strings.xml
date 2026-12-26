@@ -421,6 +421,7 @@
     <string name="dvr_config_default">ملف الخادم الافتراضي</string>
     <string name="load_error">فشل التحميل</string>
     <string name="err_timeout">لم يستجب الخادم في الوقت المناسب</string>
+    <string name="err_unreachable">تعذّر الوصول إلى الخادم</string>
     <string name="sub_dvb">ترجمات DVB</string>
     <string name="sub_teletext">ترجمات التلتكست (%1$s)</string>
     <string name="resume_last_enable">البدء بآخر قناة</string>

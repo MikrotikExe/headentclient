@@ -421,6 +421,7 @@
     <string name="dvr_config_default">서버 기본 프로필</string>
     <string name="load_error">불러오기 실패</string>
     <string name="err_timeout">서버가 제시간에 응답하지 않았습니다</string>
+    <string name="err_unreachable">서버에 연결할 수 없습니다</string>
     <string name="sub_dvb">DVB 자막</string>
     <string name="sub_teletext">텔레텍스트 자막 (%1$s)</string>
     <string name="resume_last_enable">마지막 채널로 시작</string>

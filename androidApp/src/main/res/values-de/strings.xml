@@ -421,6 +421,7 @@
     <string name="dvr_config_default">Standardprofil des Servers</string>
     <string name="load_error">Laden fehlgeschlagen</string>
     <string name="err_timeout">Server hat nicht rechtzeitig geantwortet</string>
+    <string name="err_unreachable">Der Server ist nicht erreichbar</string>
     <string name="sub_dvb">DVB-Untertitel</string>
     <string name="sub_teletext">Teletext-Untertitel (%1$s)</string>
     <string name="resume_last_enable">Mit dem letzten Sender starten</string>

@@ -421,6 +421,7 @@
     <string name="dvr_config_default">Domyślny profil serwera</string>
     <string name="load_error">Błąd wczytywania</string>
     <string name="err_timeout">Serwer nie odpowiedział na czas</string>
+    <string name="err_unreachable">Serwer jest niedostępny</string>
     <string name="sub_dvb">Napisy DVB</string>
     <string name="sub_teletext">Napisy telegazety (%1$s)</string>
     <string name="resume_last_enable">Uruchom z ostatnim kanałem</string>
