@@ -14,10 +14,18 @@
         <!-- M736: the diagnostic logs (crash.log, player.log) are device-local and never backed up -->
         <exclude domain="file" path="diag" />
         <exclude domain="sharedpref" path="boot_receiver.xml" />
+        <!-- M915 (issue #93): downloaded recordings are far over the 25 MB limit, above which Android backs
+             up nothing at all; their list goes with them, without the files it would be of no use -->
+        <exclude domain="external" path="recordings" />
+        <exclude domain="file" path="recordings" />
+        <exclude domain="sharedpref" path="downloads.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="tvh_secure_prefs.xml" />
         <exclude domain="file" path="diag" />
         <exclude domain="sharedpref" path="boot_receiver.xml" />
+        <exclude domain="external" path="recordings" />
+        <exclude domain="file" path="recordings" />
+        <exclude domain="sharedpref" path="downloads.xml" />
     </device-transfer>
 </data-extraction-rules>

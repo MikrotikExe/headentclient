@@ -127,7 +127,11 @@ internal fun EpgSearchScreen(
             return@LaunchedEffect
         }
         val key = (if (state.fulltext) "f:" else "t:") + q
-        if (state.doneKey == key) return@LaunchedEffect
+        if (state.doneKey == key) {
+            // M915 (issue #107): back to the finished search - the one cancelled meanwhile left its circle on
+            state.loading = false; state.error = null
+            return@LaunchedEffect
+        }
         delay(600)
         val srv = server ?: return@LaunchedEffect
         state.loading = true

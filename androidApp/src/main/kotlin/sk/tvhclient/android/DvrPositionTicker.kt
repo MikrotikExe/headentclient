@@ -200,7 +200,8 @@ internal fun DvrPositionTicker(
                 sinceSave = 0
                 if (posNow > 1000L && posNow != lastSavedPosMs && curLen > 0 && dvrUuid != null && serverId != null) {
                     // M836: with a total that only follows the clock the position is always "at the end"
-                    WatchProgress.save(ctx, serverId, dvrUuid, posNow.coerceAtMost(curLen), curLen, openEnded = lengthOpen)
+                    WatchProgress.save(ctx, serverId, dvrUuid, posNow.coerceAtMost(curLen), curLen,
+                        openEnded = lengthOpen || recordingLive)   // M915 (issue #104): leaving the player decides
                     lastSavedPosMs = posNow
                 }
             }

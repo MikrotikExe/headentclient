@@ -114,7 +114,8 @@ internal class TimersViewModel : ViewModel() {
     private var loadedFor: String? = null
 
     fun loadIfNeeded(server: TvhServer) {
-        if (loadedFor == server.id && _data.value.loaded) return
+        // M915 (issue #97): opened again - the old lists stay on the screen and are refreshed behind it
+        if (loadedFor == server.id && _data.value.loaded && _busy.value) return
         refresh(server)
     }
 

@@ -84,6 +84,7 @@ internal fun DownloadButton(entry: DvrEntry) {
     val ctx = LocalContext.current
     if (!DownloadPref.enabledState(ctx).value || entry.uuid.isBlank()) return
     val item = downloadOf(entry.uuid)
+    if (item == null && entry.isRecordingNow) return   // M915 (issue #105): only a part exists yet
     var menu by remember { mutableStateOf(false) }
     val cs = MaterialTheme.colorScheme
     val askNotifications = rememberAskNotifications()   // M835

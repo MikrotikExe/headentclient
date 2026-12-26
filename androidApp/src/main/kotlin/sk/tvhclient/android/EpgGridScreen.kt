@@ -151,7 +151,9 @@ private fun collapseDvrOverlaps(
         val cluster = ArrayList<sk.tvhclient.shared.model.DvrEntry>()
         var clusterEnd = Long.MIN_VALUE
         for (e in sorted) {
-            if (cluster.isEmpty() || e.start < clusterEnd) {
+            // M915 (issue #89): copies share most of their time; episodes in a row may touch by a minute
+            if (cluster.isEmpty() || (clusterEnd - e.start) * 10 >= minOf(e.stop - e.start, clusterEnd - cluster.first().start) * 4 &&
+                e.start < clusterEnd) {
                 cluster.add(e)
                 if (e.stop > clusterEnd) clusterEnd = e.stop
             } else {
@@ -438,8 +440,11 @@ private fun mergeRecordings(
         val e = item.e
         val len = (e.stop - e.start).coerceAtLeast(1)
         val overlap = (minOf(cEnd, e.stop) - e.start).coerceAtLeast(0)
-        val joins = cluster.isNotEmpty() &&
-            (normRecTitle(e.title) in cTitles || overlap >= len * 4 / 10)
+        // M915 (issue #89): the same title alone is not enough - the news at noon and in the evening became
+        // one block over the whole afternoon. For the same title the shorter of the two decides.
+        val shorter = if (cluster.isEmpty()) len else minOf(len, (cEnd - cluster.first().e.start).coerceAtLeast(1))
+        val joins = cluster.isNotEmpty() && overlap > 0 &&
+            (overlap >= len * 4 / 10 || (normRecTitle(e.title) in cTitles && overlap >= shorter * 4 / 10))
         if (cluster.isEmpty() || joins) {
             cluster.add(item); cTitles.add(normRecTitle(e.title))
             if (e.stop > cEnd) cEnd = e.stop

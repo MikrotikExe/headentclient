@@ -5,4 +5,7 @@
     <exclude domain="file" path="epg_cache" />
     <exclude domain="file" path="diag" />
     <exclude domain="sharedpref" path="boot_receiver.xml" />
+    <exclude domain="external" path="recordings" />
+    <exclude domain="file" path="recordings" />
+    <exclude domain="sharedpref" path="downloads.xml" />
 </full-backup-content>

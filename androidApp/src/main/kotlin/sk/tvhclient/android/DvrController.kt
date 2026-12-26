@@ -129,11 +129,11 @@ object DvrController {
         }
     }
 
-    /** The same programme? Same channel and time overlap — a DVR entry has no eventId. */
+    /** The same programme? Same channel and mostly the same time (M915, [DvrMatch]) — a DVR entry has no eventId. */
     private fun sameSlot(
         a: sk.tvhclient.shared.model.DvrEntry, b: sk.tvhclient.shared.model.DvrEntry
     ): Boolean = a.channelUuid.isNotBlank() && a.channelUuid == b.channelUuid &&
-        a.start < b.stop && b.start < a.stop
+        sk.tvhclient.shared.model.DvrMatch.same(a.start, a.stop, b.start, b.stop)
 
     /**
      * What the server has already confirmed no longer needs overlaying.
@@ -220,13 +220,16 @@ object DvrController {
     /**
      * M475: the scheduled recording for a given programme (null = none). Returns the whole
      * entry so that it can be cancelled directly — that needs its id/uuid.
+     * M915 (issue #88): only a recording of this programme, not any that overlaps it by a second.
      */
     suspend fun scheduledFor(
         server: TvhServer, channelUuid: String, start: Long, stop: Long
-    ): sk.tvhclient.shared.model.DvrEntry? = scheduled(server).firstOrNull { r ->
-        val sameChannel = r.channelUuid.isNotBlank() && r.channelUuid == channelUuid
-        sameChannel && r.start < stop && start < r.stop
-    }
+    ): sk.tvhclient.shared.model.DvrEntry? = scheduled(server)
+        .filter { r ->
+            r.channelUuid.isNotBlank() && r.channelUuid == channelUuid &&
+                sk.tvhclient.shared.model.DvrMatch.same(r.start, r.stop, start, stop)
+        }
+        .maxByOrNull { r -> sk.tvhclient.shared.model.DvrMatch.share(r.start, r.stop, start, stop) }
 
     /** After scheduling a recording, invalidate the list so it shows in the UI immediately. */
     fun invalidateScheduled(serverId: String? = null) {
@@ -327,11 +330,19 @@ object DvrController {
      * (hex uuid) — `commandId` returns the right one. For finished HTSP recordings
      * `uuid` is hex (because of /dvrfile), so deleting via `uuid` would always fail.
      */
-    suspend fun cancel(server: TvhServer, entry: sk.tvhclient.shared.model.DvrEntry): DvrResult =
+    suspend fun cancel(server: TvhServer, entry: sk.tvhclient.shared.model.DvrEntry): DvrResult {
+        // M915 (issue #97): the entry may come from a list loaded before its recording started - its
+        // state is asked for again when it should be running by now
+        val due = !entry.isRecordingNow && entry.realStartSec <= System.currentTimeMillis() / 1000 + 60
+        val cur = if (!due) entry else {
+            invalidateScheduled(server.id)
+            scheduled(server).firstOrNull { it.commandId == entry.commandId } ?: entry
+        }
         // M710: a running recording is STOPPED (kept as a finished recording), only a scheduled
         // one is cancelled. Cancel on a running one ended it as "Aborted by user" (failed).
-        if (entry.isRecordingNow) stop(server, entry)
-        else cancel(server, entry.commandId).also { if (it.success) forgetEntry(server.id, entry) }
+        return if (cur.isRecordingNow) stop(server, cur)
+        else cancel(server, cur.commandId).also { if (it.success) forgetEntry(server.id, cur) }
+    }
 
     /** M710: stops a running recording gracefully (api/dvr/entry/stop, HTSP stopDvrEntry). */
     suspend fun stop(server: TvhServer, entry: sk.tvhclient.shared.model.DvrEntry): DvrResult =

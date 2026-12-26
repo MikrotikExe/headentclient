@@ -928,6 +928,7 @@ class PlayerActivity : ComponentActivity() {
             if (stream.htspLive) timeshift.onResumed()
             isPlayingState.value = true
             reconnect.resetDvrReopen()   // manual play -> allow new attempts to load newer data
+            if (seekablePlayback) dvr.reachedEnd = false   // M915 (issue #84): played again after its end
             corePlay()
         }
     }
@@ -1130,6 +1131,7 @@ class PlayerActivity : ComponentActivity() {
             (dvr.progStartSec - dvr.realStartSec) * 1000 else 0L
 
     private fun seekDvrTo(targetMs: Long, fromMs: Long, dur: Long) {
+        dvr.reachedEnd = false   // M915 (issue #84): rewound after the end - watched only when it ends again
         val url = stream.currentStreamUrl ?: return
         if (!engine.ready) return
         val offsetMs = dvrFileOffsetMs()
@@ -3087,7 +3089,11 @@ class PlayerActivity : ComponentActivity() {
                 override fun maybeReparseForTracks() { this@PlayerActivity.maybeReparseForTracks() }
                 override fun bumpTrackList() { tracks.bumpListVersion() }
                 override fun saveDvrProgress() { this@PlayerActivity.saveDvrProgress() }
-                override fun onReachedEnd() { if (!dvrReleased) dvr.reachedEnd = true }   // MXC4: our own stop is not the end
+                override fun onReachedEnd() {
+                    if (dvrReleased) return   // MXC4: our own stop is not the end
+                    // M915 (issue #84): cut off in the middle - not watched, Play opens it again at the playhead
+                    if (dvr.endIsReal()) dvr.reachedEnd = true else dvrReleased = true
+                }
                 override fun showPlaybackError() {
                     if (dvrReleased) return   // MXC4: stopped on purpose
                     if (stopOnConnLimit()) return   // M694

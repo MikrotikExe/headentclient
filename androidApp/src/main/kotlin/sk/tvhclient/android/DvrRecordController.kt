@@ -74,7 +74,17 @@ internal class DvrRecordController(
     /** M521-fix: the running recording on the currently watched channel from the map of red dots. */
     fun runningRecordingHere(): DvrEntry? {
         val ch = currentChannel() ?: return null
-        return recInProgressByChan.value.let { it[ch.uuid] ?: it[ch.name] }
+        return recInProgressByChan.value.let { it[ch.uuid] ?: it[ch.name] }?.takeIf { isOfCurrent(ch.uuid, it) }
+    }
+
+    /**
+     * M915 (issue #88): a recording of the previous programme that is still in its padding is not of the
+     * current one - Record stopped it and recorded nothing. Without a known programme any counts, as before.
+     */
+    private fun isOfCurrent(uuid: String, rec: DvrEntry): Boolean {
+        val nowSec = System.currentTimeMillis() / 1000
+        val ev = epgUpcoming.value[uuid]?.firstOrNull { it.start <= nowSec && nowSec < it.stop } ?: return true
+        return rec.stop <= rec.start || sk.tvhclient.shared.model.DvrMatch.coversRunning(rec.start, rec.stop, ev.start, ev.stop)
     }
 
     /** M475: the scheduled/running recording for the currently watched programme (null = none). */
@@ -109,10 +119,7 @@ internal class DvrRecordController(
         // whereas DvrController.scheduledFor() pulled the whole list of scheduled ones
         // (over a thousand entries on a large server) and while it ran, the button showed
         // the wrong state.
-        currentChannel()?.let { ch ->
-            recInProgressByChan.value.let { it[ch.uuid] ?: it[ch.name] }
-                ?.let { existingState.value = it }
-        }
+        runningRecordingHere()?.let { existingState.value = it }
         // M816: one load at a time, bound to the channel it was started for. Every call used to start
         // its own load and each wrote its result whenever the server answered — after a quick zap
         // A -> B the answer for A could land on B, and Record on B then recorded A's programme or

@@ -199,7 +199,7 @@ object DownloadStore {
 
     fun enqueue(c: Context, server: TvhServer, e: DvrEntry) {
         init(c)
-        if (e.uuid.isBlank() || get(server.id, e.uuid) != null) return
+        if (e.uuid.isBlank() || e.isRecordingNow || get(server.id, e.uuid) != null) return   // M915 (issue #105)
         val file = File(DownloadPref.dir(c), e.uuid.filter { it.isLetterOrDigit() || it == '-' } + ".ts")
         val item = DlItem(server.id, e.uuid, e.commandId, e.title, e.dispSubtitle, e.dispDescription, e.channelName,
             e.start, e.stop, e.startReal, e.stopReal, e.startExtra, e.stopExtra, e.fileSize, 0L, QUEUED, file.absolutePath, channelUuid = e.channelUuid)

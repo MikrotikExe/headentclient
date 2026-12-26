@@ -24,6 +24,20 @@ internal class DvrPlayback(private val ctx: Context) {
     var realStartSec: Long = 0
     val durationState = mutableStateOf(0L)
     var reachedEnd = false
+
+    /** M915 (issue #104): the programme is still on, so [durationMs] is only what has been broadcast so far. */
+    private val stillOn: Boolean get() = recording && progStopSec > 0 && System.currentTimeMillis() / 1000 < progStopSec
+
+    /**
+     * M915 (issue #84): libVLC reports a lost connection as the end of the recording too. The end is
+     * believed near the known length (it can be an estimate, hence the margin) or when nothing is known;
+     * otherwise the recording was cut off and its position must be kept.
+     */
+    fun endIsReal(): Boolean {
+        val at = playheadMsState.value
+        if (durationMs <= 0 || at <= 0) return true
+        return at >= durationMs * 9 / 10 || durationMs - at <= 180_000L
+    }
     /** M836: playback ran past [durationMs], which now only follows the playhead (the real length is not known). */
     var lengthOpen = false
     // The playhead in programme time (ms) mirrored from the wall-clock playback clock in PlayerUi -
@@ -59,7 +73,7 @@ internal class DvrPlayback(private val ctx: Context) {
             if (pos > 0.001f && pos <= 1f) (pos * dur).toLong() else return
         }
         if (posMs > 0) {
-            WatchProgress.save(ctx, sid, uuid, posMs, dur, openEnded = lengthOpen)   // M836
+            WatchProgress.save(ctx, sid, uuid, posMs, dur, openEnded = lengthOpen || stillOn)   // M836, M915
             // M796: a recording in progress has no final length yet, its position stays local
             if (!recording) PlayPosSync.push(ctx, sid, uuid, commandId, posMs, watched = false)
         }

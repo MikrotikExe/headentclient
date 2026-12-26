@@ -39,7 +39,8 @@ object DvrAuthProbe {
         if (server.authMode == "digest") return true
         // M903 (issue #74): "None" = no login at all, so nothing to feed
         if (server.authMode == "none") return false
-        cache[server.id]?.let { return it }
+        val key = server.id + "|" + server.baseUrl   // M915 (issue #91): another address = another answer
+        cache[key]?.let { return it }
         val probeUrl = server.baseUrl.trimEnd('/') + "/api/serverinfo"
         return try {
             val ok = TvhOkHttp.base.newBuilder()   // M762: the shared pool
@@ -51,13 +52,13 @@ object DvrAuthProbe {
                 .header("User-Agent", sk.tvhclient.shared.ClientIdent.userAgent)
                 .build()
             ok.newCall(req).execute().use { resp ->
-                if (resp.code != 401) return false.also { cache[server.id] = it }
+                if (resp.code != 401) return false.also { cache[key] = it }
                 val challenge = resp.headers("WWW-Authenticate")
                     .joinToString(" ").lowercase()
                 val hasDigest = challenge.contains("digest")
                 val hasBasic = challenge.contains("basic")
                 // feeder only if the server is purely digest (basic would be handled by libVLC via the URL)
-                (hasDigest && !hasBasic).also { cache[server.id] = it }
+                (hasDigest && !hasBasic).also { cache[key] = it }
             }
         } catch (_: Throwable) {
             null

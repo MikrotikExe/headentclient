@@ -279,7 +279,7 @@ object DvrProxy {
      */
     fun needsHtspFile(server: TvhServer, upstreamUrl: String): Boolean {
         if (server.connectionMode != "htsp") return false
-        val key = server.id + "|" + server.username + "|" + server.password.hashCode()
+        val key = server.id + "|" + server.baseUrl + "|" + server.username + "|" + server.password.hashCode()   // M915
         htspFileNeeded[key]?.let { return it }
         freeSlotForHttp(server, "the /dvrfile probe")   // MXC6
         val code = try {
@@ -424,7 +424,9 @@ object DvrProxy {
     }
 
     private fun client(server: TvhServer): OkHttpClient {
-        val key = server.id + "|" + server.username + "|" + server.password.hashCode() + "|" + server.authMode
+        // M915 (issue #91): with the address - since M901 a client sends the login only to the host it was
+        // made for, so after the server's address was changed recordings and downloads got 401
+        val key = server.id + "|" + server.baseUrl + "|" + server.username + "|" + server.password.hashCode() + "|" + server.authMode
         return clients.getOrPut(key) {
             // the same authentication as HttpTsFeeder (M253) — M762: TvhOkHttp.
             // No transparent gzip: it would drop Content-Length and break Range.
