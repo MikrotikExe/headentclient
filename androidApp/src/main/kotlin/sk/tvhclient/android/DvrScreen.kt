@@ -160,7 +160,7 @@ internal fun DvrDeleteDialog(vm: DvrViewModel) {
                             ),
                             android.widget.Toast.LENGTH_SHORT
                         ).show()
-                        if (r.success) vm.refresh()
+                        if (r.success) vm.refresh(byUser = true)
                     }
                 }
             ) {
@@ -339,7 +339,7 @@ fun DvrScreen(vm: DvrViewModel = viewModel(), resetSignal: Int = 0) {
                 }
             }
             androidx.compose.material3.IconButton(
-                onClick = { vm.refresh() },
+                onClick = { vm.refresh(byUser = true) },
                 enabled = !refreshing   // M589
             ) {
                 if (refreshing) {
@@ -1814,7 +1814,7 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
                     onPrev = { pagedFromHeader = true; goPage(pgIdx - 1) },
                     onNext = { pagedFromHeader = true; goPage(pgIdx + 1) })
             }
-            ArcReloadButton(loading = refreshingTv) { vm.refresh() }
+            ArcReloadButton(loading = refreshingTv) { vm.refresh(byUser = true) }
         }
         Row(Modifier.fillMaxSize()) {
             LazyColumn(
@@ -1963,13 +1963,20 @@ fun TvArchiveScreen(vm: DvrViewModel = viewModel(), onBack: () -> Unit) {
                                 loaded.channelPicons.keys.filter { it.isNotBlank() }
                                     .sortedWith(compareBy({ loaded.channelOrder[it] ?: Int.MAX_VALUE }, { it.lowercase() }))
                             }
-                            ArcChannelGrid(all, entries, loaded, loader, context, counts = false) { selChannel = it }
+                            // M917 (issue #108): opened again = loaded again (a recording finished meanwhile)
+                            ArcChannelGrid(all, entries, loaded, loader, context, counts = false) { selChannel = it; vm.loadChannel(it, force = true) }
                         } else ArcChannelGrid(channels, entries, loaded, loader, context) { selChannel = it }
                     }
                     selKey == "_channels" && partial && srvChannel?.key != selChannel -> {   // M801: the channel's recordings are on their way
                         LaunchedEffect(selChannel) { selChannel?.let { vm.loadChannel(it) } }
                         Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                             androidx.compose.material3.CircularProgressIndicator()
+                        }
+                    }
+                    selKey == "_channels" && partial && srvChannel?.failed == true -> {   // M917 (issue #108)
+                        ArcFolderHeader(selChannel ?: "")
+                        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                            Text(stringResource(R.string.load_error), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                     selKey == "_channels" && selChannelDate == null -> {

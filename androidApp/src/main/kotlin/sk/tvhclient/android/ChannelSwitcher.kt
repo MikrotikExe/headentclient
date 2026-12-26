@@ -89,12 +89,22 @@ internal class ChannelSwitcher(
     }
 
     /** M838: timeshift features only if the pref is on and the server supports it. */
-    private suspend fun timeshiftWanted(server: sk.tvhclient.shared.model.TvhServer): Boolean =
-        TimeshiftPref.get(ctx) && withContext(Dispatchers.IO) {
-            runCatching {
-                HtspData.timeshiftAvailable(server, System.currentTimeMillis() / 1000)
-            }.getOrDefault(false)
+    private suspend fun timeshiftWanted(server: sk.tvhclient.shared.model.TvhServer): Boolean {
+        if (!TimeshiftPref.get(ctx)) { tsUnknown = false; return false }
+        val (reachable, caps) = withContext(Dispatchers.IO) {
+            runCatching { HtspData.capabilities(server, System.currentTimeMillis() / 1000) }
+                .getOrDefault(false to emptyList())
         }
+        tsUnknown = !reachable
+        return reachable && caps.contains("timeshift")
+    }
+
+    /**
+     * M917 (issue #101): the server could not be asked whether it has timeshift (it was out of
+     * reach at that moment). The answer used to stay "no" for as long as the player was open; now
+     * the next channel asks again.
+     */
+    private var tsUnknown = false
 
     /** M838: the HTSP subscription, or the HTTP stream when it cannot be started. */
     private fun startHtspOrHttp(server: sk.tvhclient.shared.model.TvhServer, cid: Long, ts: Boolean, url: String) {
@@ -369,6 +379,15 @@ internal class ChannelSwitcher(
             scope.launch {
                 val ts = timeshiftWanted(srv)
                 if (live.index != i) return@launch   // M739 (audit B8): zapped on meanwhile
+                startHtspOrHttp(srv, cid, ts, url)
+                if (poke) actions.pokeControls()
+            }
+            return
+        }
+        if (stream.htspStream && cid != null && tsUnknown && !stream.htspLive) {   // M917 (issue #101)
+            scope.launch {
+                val ts = timeshiftWanted(srv)
+                if (live.index != i) return@launch
                 startHtspOrHttp(srv, cid, ts, url)
                 if (poke) actions.pokeControls()
             }

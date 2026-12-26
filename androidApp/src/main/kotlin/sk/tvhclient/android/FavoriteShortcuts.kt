@@ -294,9 +294,30 @@ object DeepLink {
         // M743: a link made for another server is ignored (the app just opens); links without the
         // parameter (older shortcuts, adb, other apps) keep working on the active server as before
         val srv = runCatching { d.getQueryParameter(PARAM_SERVER) }.getOrNull()
-        if (!srv.isNullOrBlank() && srv != sk.tvhclient.shared.Tvh.store.active()?.id) return true
-        pendingRadio = runCatching { d.getQueryParameter(PARAM_KIND) }.getOrNull() == KIND_RADIO   // M809
-        pending.value = uuid
+        val radio = runCatching { d.getQueryParameter(PARAM_KIND) }.getOrNull() == KIND_RADIO   // M809
+        // M917 (issue #98): the link names a server, and asking for the active one opens the
+        // encrypted store - on a cold start that was a wait on the main thread (the ANR M688 took
+        // out of the normal start). Until the store is open the link only waits here; it is kept in
+        // the process, so a recreation of the activity in the meantime does not lose it.
+        if (!sk.tvhclient.shared.Tvh.isStoreReady) { waiting = Waiting(uuid, srv, radio); return true }
+        accept(uuid, srv, radio)
         return true
+    }
+
+    private class Waiting(val uuid: String, val srv: String?, val radio: Boolean)
+    @Volatile private var waiting: Waiting? = null
+
+    /** M917 (issue #98): the store is open - the link that waited for it is taken over now. */
+    fun storeReady() {
+        val w = waiting ?: return
+        waiting = null
+        accept(w.uuid, w.srv, w.radio)
+    }
+
+    private fun accept(uuid: String, srv: String?, radio: Boolean) {
+        // a store that cannot be opened is left to the regular start (M512), the link is dropped
+        if (!srv.isNullOrBlank() && srv != runCatching { sk.tvhclient.shared.Tvh.store.active()?.id }.getOrNull()) return
+        pendingRadio = radio
+        pending.value = uuid
     }
 }

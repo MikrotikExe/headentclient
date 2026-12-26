@@ -1975,6 +1975,15 @@ class PlayerActivity : ComponentActivity() {
         }
     }
 
+    /** M917 (issue #100): the live channel that plays, for a recreation of the activity. */
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        if (dvr.uuid != null || intent.getStringExtra(EXTRA_URL) != null) return
+        val u = live.currentUuid() ?: return
+        outState.putString(STATE_LIVE_UUID, u)
+        outState.putString(STATE_LIVE_TITLE, live.titleState.value)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // M777 / M778: the chosen refresh rate for the player. M785: not for radio — there is no
@@ -2003,14 +2012,20 @@ class PlayerActivity : ComponentActivity() {
         setupWindow()
         registerNoisy()   // M904 (issue #64)
 
-        val channelUuid = args.channelUuid
-        val channelTitle = args.channelTitle
         val directUrl = args.directUrl
+        // M917 (issue #100): Android recreated the player (font or display size, language, or the
+        // app was ended in the background) - it continues with the channel that was playing, not
+        // with the one it was first opened with. Everything below, the lock check included, uses it.
+        val keptUuid = savedInstanceState?.getString(STATE_LIVE_UUID)
+            ?.takeIf { directUrl == null && args.channelUuid != null && it != args.channelUuid }
+        val keptCh = keptUuid?.let { u -> LivePlaylist.channels.firstOrNull { it.uuid == u } ?: LivePlaylist.allChannels.firstOrNull { it.uuid == u } }
+        val channelUuid = keptUuid ?: args.channelUuid
+        val channelTitle = if (keptUuid != null) savedInstanceState?.getString(STATE_LIVE_TITLE) ?: keptCh?.name ?: "" else args.channelTitle
         live.playKind = args.playKind
         val durationMs = args.durationMs
-        val progStart = args.progStart
-        val progStop = args.progStop
-        val progTitle = args.progTitle
+        val progStart = if (keptUuid != null) keptCh?.nowStart ?: 0L else args.progStart
+        val progStop = if (keptUuid != null) keptCh?.nowStop ?: 0L else args.progStop
+        val progTitle = if (keptUuid != null) keptCh?.nowTitle ?: "" else args.progTitle
         dvr.uuid = args.dvrUuid
         dvr.commandId = intent.getStringExtra(EXTRA_DVR_CMD_ID)   // M796
         val progStartFrac = args.progStartFrac
@@ -3311,6 +3326,8 @@ class PlayerActivity : ComponentActivity() {
         const val EXTRA_KIND = "play_kind"
         /** M605: open the player with the channel list and WITHOUT a stream — a channel starts only once it is picked. */
         const val EXTRA_LIST_FIRST = "list_first"
+        private const val STATE_LIVE_UUID = "live_uuid"     // M917 (issue #100)
+        private const val STATE_LIVE_TITLE = "live_title"
         const val EXTRA_DURATION_MS = "duration_ms"
         const val EXTRA_PROG_START = "prog_start"
         const val EXTRA_PROG_STOP = "prog_stop"

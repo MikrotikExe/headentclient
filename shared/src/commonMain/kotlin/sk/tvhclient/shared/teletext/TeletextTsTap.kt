@@ -37,6 +37,7 @@ class TeletextTsTap(private val decoder: TeletextDecoder) {
         val pusi = (d[o + 1].toInt() and 0x40) != 0
         val pid = ((d[o + 1].toInt() and 0x1F) shl 8) or (d[o + 2].toInt() and 0xFF)
         val afc = (d[o + 3].toInt() shr 4) and 0x3
+        val cc = d[o + 3].toInt() and 0x0F
         if (afc == 0 || afc == 2) return   // no payload
         var p = o + 4
         if (afc == 3) p += 1 + (d[o + 4].toInt() and 0xFF)
@@ -44,7 +45,7 @@ class TeletextTsTap(private val decoder: TeletextDecoder) {
         if (p >= end) return
         when {
             pid == 0 -> if (pusi) pat(d, p + 1 + (d[p].toInt() and 0xFF), end)
-            pid == pmtPid -> if (pusi) pmt(d, p + 1 + (d[p].toInt() and 0xFF), end)
+            pid == pmtPid -> pmtPacket(d, p, end, pusi, cc)
             pid == teletextPid -> pesData(d, p, end, pusi)
         }
     }
@@ -60,6 +61,37 @@ class TeletextTsTap(private val decoder: TeletextDecoder) {
             if (prog != 0) { pmtPid = pidv; return }
             p += 4
         }
+    }
+
+    // M917 (issue #106): the PMT section is collected over as many packets as it takes. Only its
+    // first packet used to be read: a channel with many tracks or long descriptors has a section
+    // over 183 bytes, the teletext entry behind that point was never seen and the channel was
+    // reported as having no teletext.
+    private val sec = ByteArrayBuilder()
+    private var secCc = -1   // the continuity counter of the last packet taken, -1 = no section open
+
+    private fun pmtPacket(d: ByteArray, p: Int, end: Int, pusi: Boolean, cc: Int) {
+        if (pusi) {
+            val s = p + 1 + (d[p].toInt() and 0xFF)   // pointer_field
+            sec.reset()
+            if (s >= end) { secCc = -1; return }
+            sec.append(d, s, end - s)
+            secCc = cc
+        } else {
+            if (secCc < 0 || cc == secCc) return          // nothing open / a repeated packet
+            if (cc != ((secCc + 1) and 0x0F)) {            // a packet was lost: wait for the next start
+                sec.reset(); secCc = -1
+                return
+            }
+            sec.append(d, p, end - p)
+            secCc = cc
+        }
+        if (sec.length < 3) return
+        val b = sec.toByteArray()
+        val need = 3 + (((b[1].toInt() and 0x0F) shl 8) or (b[2].toInt() and 0xFF))
+        if (b.size < need) return
+        sec.reset(); secCc = -1
+        pmt(b, 0, need)
     }
 
     private fun pmt(d: ByteArray, s: Int, end: Int) {
@@ -118,6 +150,7 @@ class TeletextTsTap(private val decoder: TeletextDecoder) {
             size += len
         }
         fun toByteArray(): ByteArray = buf.copyOf(size)
+        val length: Int get() = size
         fun reset() { size = 0 }
     }
 }

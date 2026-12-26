@@ -256,6 +256,7 @@ class MainActivity : ComponentActivity() {
 
     /** M688: the part of onCreate that needs the store (the UI and the resume of the last playback). */
     private fun showUi(savedInstanceState: Bundle?) {
+        DeepLink.storeReady()   // M917 (issue #98): a link that arrived before the store was open
         maybeResumeLastPlayback(savedInstanceState)   // M494
         setContent {
             val themeMode = ThemePref.stateOf(this).value

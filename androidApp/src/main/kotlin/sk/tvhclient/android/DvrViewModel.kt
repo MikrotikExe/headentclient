@@ -252,7 +252,9 @@ class DvrViewModel : ViewModel(), MemStat.Holder {
     // ---- M801: the search and "By channel" run by the server (archive paged over the HTTP API) ----
 
     /** A list the server filtered: [key] = the query / the channel it belongs to. */
-    data class ServerList(val key: String, val entries: List<DvrEntry>, val total: Int)
+    data class ServerList(val key: String, val entries: List<DvrEntry>, val total: Int,
+        /** M917 (issue #108): the load failed - not "no recordings". */
+        val failed: Boolean = false)
 
     private val _search = MutableStateFlow<ServerList?>(null)
     val search: StateFlow<ServerList?> = _search
@@ -260,6 +262,7 @@ class DvrViewModel : ViewModel(), MemStat.Holder {
     private val _channelList = MutableStateFlow<ServerList?>(null)
     val channelList: StateFlow<ServerList?> = _channelList
     private var channelJob: kotlinx.coroutines.Job? = null
+    private var loadingChannel: String? = null
 
     private suspend fun matching(field: String, regex: String, limit: Int): Pair<List<DvrEntry>, Int>? {
         val server = Tvh.store.active() ?: return null
@@ -294,10 +297,18 @@ class DvrViewModel : ViewModel(), MemStat.Holder {
     }
 
     /** Every finished recording of the channel [name] (for its date folders). */
-    fun loadChannel(name: String) {
-        if (_channelList.value?.key == name) return
+    /**
+     * M917 (issue #108): [force] loads the same channel again (it was opened again, Refresh, a
+     * deleted recording) and keeps the shown list until the new one arrives. A failed load is not
+     * kept as "this channel has nothing": it is its own state and the next call tries again.
+     */
+    fun loadChannel(name: String, force: Boolean = false) {
+        val cur = _channelList.value
+        if (cur?.key == name && !cur.failed && !force) return
+        if (!force && loadingChannel == name && channelJob?.isActive == true) return   // already on its way
+        loadingChannel = name
         channelJob?.cancel()
-        _channelList.value = null
+        if (cur?.key != name) _channelList.value = null
         channelJob = viewModelScope.launch {
             try {
                 val r = matching("channelname", sk.tvhclient.shared.api.DvrSearchRegex.exact(name), CHANNEL_LIMIT) ?: return@launch
@@ -307,7 +318,9 @@ class DvrViewModel : ViewModel(), MemStat.Holder {
                 throw e
             } catch (e: Exception) {
                 runCatching { CrashLogger.report(appCtx, "DvrViewModel.loadChannel", e) }
-                _channelList.value = ServerList(name, emptyList(), 0)
+                // a list that is shown stays (a failed refresh does not empty it)
+                if (_channelList.value?.key != name || _channelList.value?.failed == true)
+                    _channelList.value = ServerList(name, emptyList(), 0, failed = true)
             }
         }
     }
@@ -350,7 +363,10 @@ class DvrViewModel : ViewModel(), MemStat.Holder {
     }
 
     /** A forced refresh (e.g. the button) — without flicker, keeps the old data. */
-    fun refresh() {
+    fun refresh(byUser: Boolean = false) {
+        // M917 (issue #108): the open list of one channel as well - always after a failure, otherwise
+        // only when the user asked (the timed refresh would load a whole channel every time)
+        _channelList.value?.let { if (it.failed || byUser) loadChannel(it.key, force = true) }
         if (_refreshing.value) return   // M589: a double-click does not start a second load
         Tvh.store.active()?.let { sk.tvhclient.shared.htsp.HtspData.clear(it.id) }
         load(showLoading = false, refreshing = true)

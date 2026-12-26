@@ -194,6 +194,8 @@ object HtspData {
     private data class NowCache(val ts: Long, val map: Map<String, List<EpgEvent>>)
     private val nowCache = HashMap<String, NowCache>()
     private data class CapCache(val ts: Long, val reachable: Boolean, val caps: List<String>)
+    /** M917 (issue #101): how long a failed question for the capabilities is kept (s). */
+    private const val FAIL_TTL = 30L
     private val capCache = HashMap<String, CapCache>()
 
     /** M720: how long now/next waits for the pushed EPG window of a fresh connection. */
@@ -601,7 +603,9 @@ object HtspData {
      */
     suspend fun capabilities(server: TvhServer, nowSec: Long, ttl: Long = 600): Pair<Boolean, List<String>> {
         val c = locked { capCache[server.id] }
-        if (c != null && nowSec - c.ts < ttl) return c.reachable to c.caps
+        // M917 (issue #101): "could not be asked" is kept only briefly. It used to stay for the whole
+        // ttl, so one bad moment (a box just woken up) left the player without timeshift for 10 min
+        if (c != null && nowSec - c.ts < (if (c.reachable) ttl else minOf(ttl, FAIL_TTL))) return c.reachable to c.caps
         // M692: within a connlimit backoff keep the last known answer (or "unknown" without
         // caching it) instead of another refused connection
         if (connLimitActive(server)) return c?.let { it.reachable to it.caps } ?: (false to emptyList())
