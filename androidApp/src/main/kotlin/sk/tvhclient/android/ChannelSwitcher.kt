@@ -115,6 +115,7 @@ internal class ChannelSwitcher(
      */
     fun playInitial(server: sk.tvhclient.shared.model.TvhServer, channelUuid: String?, directUrl: String?, streamUrl: String) {
         if (directUrl == null && channelUuid != null) live.playingUuid = channelUuid   // M903 (issue #69)
+        live.firstStart = null   // M914
         val cid = channelUuid?.toLongOrNull()
         val htspMode = server.connectionMode == "htsp"
         if (cid != null && directUrl == null && htspMode) {
@@ -299,8 +300,12 @@ internal class ChannelSwitcher(
     /**
      * [restart] (M739, audit B3): reopen the CURRENT channel (a profile change). It used to set
      * live.index = -1 first — a cancelled PIN then left the index at -1 and CH+/CH- dead.
+     *
+     * [pinOkFor] (M914, issue #109): the channel the correct PIN was entered for just now. With
+     * "Always ask" there is no unlocked time, so the call after the PIN found the channel locked and
+     * asked again, forever.
      */
-    fun switchToIndex(i: Int, poke: Boolean = true, restart: Boolean = false) {
+    fun switchToIndex(i: Int, poke: Boolean = true, restart: Boolean = false, pinOkFor: String? = null) {
         if (i < 0 || i >= live.uuids.size) return
         // the same channel -> do not load it again. M903 (issue #69): only when it really plays - after a
         // group change the index can sit on a channel that was never opened, and a first channel whose
@@ -309,10 +314,14 @@ internal class ChannelSwitcher(
         val srv = live.server ?: return
         val uuid = live.uuids[i]
         // parental lock: a locked channel outside the 5-min window -> ask for the PIN
-        if (ParentalLock.channelNeedsPin(ctx, srv.id, uuid)) {
+        if (uuid != pinOkFor && ParentalLock.channelNeedsPin(ctx, srv.id, uuid)) {
             // M739 (audit B2): a cancelled PIN puts the screen back on the channel that keeps playing
             // (fast zapping had already shown the locked channel's title, EPG and record target)
-            actions.requestPin(onOk = { switchToIndex(i, poke, restart) }, onCancel = { restorePreview() }, channelIndex = i)
+            actions.requestPin(onOk = {
+                // M914: by the channel, the list may have changed while the prompt was open
+                val j = if (live.uuids.getOrNull(i) == uuid) i else live.uuids.indexOf(uuid)
+                if (j >= 0) switchToIndex(j, poke, restart, pinOkFor = uuid)
+            }, onCancel = { restorePreview() }, channelIndex = i)
             return
         }
         // M392-fix3: the subtitle choice applies only to the current channel — when switching to ANOTHER
@@ -335,6 +344,7 @@ internal class ChannelSwitcher(
         live.uuidState.value = uuid
         live.playingUuid = uuid   // M903 (issue #69)
         live.pinOwed = null       // M904 (issue #63): past the lock check above
+        live.firstStart = null    // M914
         saveLastLive(srv.id, uuid)
         // M494: restore after an app restart. M811: only here, once the index points to the NEW
         // channel — the call at the start of switchToIndex still read the old index, so after a

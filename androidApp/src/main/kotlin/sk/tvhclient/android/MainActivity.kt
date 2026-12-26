@@ -997,6 +997,25 @@ fun BackupControls(compact: Boolean = false, onImported: () -> Unit = {}) {
     // M749 (audit R1): the backup holds the server passwords and the parental PIN in plain text —
     // the user is told so before the file is created
     var exportAsk by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    // M914 (issue #92): the backup shows the PIN and an import can remove the lock, so both need the
+    // current PIN. Settings opened through their own PIN count as verified (as in ParentalSettings);
+    // the welcome screen ([compact]) is not behind it.
+    var pinAction by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<(() -> Unit)?>(null) }
+    val guarded: (() -> Unit) -> Unit = { action ->
+        if (ParentalLock.isEnabled(ctx) && ParentalLock.hasPin(ctx) && (compact || !ParentalLock.protectSettings(ctx)))
+            pinAction = action
+        else action()
+    }
+    val pa = pinAction
+    if (pa != null) {
+        PinDialog(
+            title = stringResource(R.string.plock_enter),
+            onDismiss = { pinAction = null },
+            onComplete = { pin ->
+                if (ParentalLock.checkPin(ctx, pin)) { pinAction = null; pa(); true } else false
+            }
+        )
+    }
     if (exportAsk) {
         val confirmFocus = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
         androidx.compose.runtime.LaunchedEffect(Unit) {
@@ -1026,14 +1045,14 @@ fun BackupControls(compact: Boolean = false, onImported: () -> Unit = {}) {
     }
     if (compact) {
         androidx.compose.material3.TextButton(
-            onClick = { runCatching { importLauncher.launch(arrayOf("*/*")) } }
+            onClick = { guarded { runCatching { importLauncher.launch(arrayOf("*/*")) } } }
         ) { Text(stringResource(R.string.backup_restore)) }
     } else {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { exportAsk = true }) {
+            OutlinedButton(onClick = { guarded { exportAsk = true } }) {
                 Text(stringResource(R.string.backup_export))
             }
-            OutlinedButton(onClick = { runCatching { importLauncher.launch(arrayOf("*/*")) } }) {
+            OutlinedButton(onClick = { guarded { runCatching { importLauncher.launch(arrayOf("*/*")) } } }) {
                 Text(stringResource(R.string.backup_import))
             }
         }

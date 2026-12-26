@@ -101,6 +101,7 @@ fun RadioScreen(vm: RadioViewModel = viewModel(), resetSignal: Int = 0, onGoToNa
     val loader = remember(server?.id) { PiconImageLoader.get(context, server) }
 
     var contextRow by remember { mutableStateOf<ChannelRow?>(null) }
+    var pinAction by remember { mutableStateOf<(() -> Unit)?>(null) }   // M914 (issue #85)
     var epgFor by remember { mutableStateOf<ChannelRow?>(null) }
     var showGrid by remember { mutableStateOf(false) }   // M587: the TV guide grid for radios
     var favTick by remember { mutableStateOf(0) }
@@ -496,15 +497,31 @@ fun RadioScreen(vm: RadioViewModel = viewModel(), resetSignal: Int = 0, onGoToNa
                 Favorites.toggle(context, serverId, cr.channel.uuid); favTick++; contextRow = null
             },
             onToggleLock = {
+                // M914 (issue #85): with the PIN, as in the channel list
                 val uuid = cr.channel.uuid
-                ParentalLock.setChannelLocked(context, serverId, uuid, !isLocked); lockTick++
+                val doToggle: () -> Unit = {
+                    ParentalLock.setChannelLocked(context, serverId, uuid, !isLocked); lockTick++
+                }
                 contextRow = null
+                if (ParentalLock.needsPin(context)) pinAction = doToggle else doToggle()
             },
             onToggleHide = {
                 HiddenChannels.setHidden(context, serverId, cr.channel.uuid, !isHidden)
                 hiddenTick++; contextRow = null
             },
             onDismiss = { contextRow = null }
+        )
+    }
+
+    // M914 (issue #85)
+    val pa = pinAction
+    if (pa != null) {
+        PinDialog(
+            title = stringResource(R.string.plock_enter),
+            onDismiss = { pinAction = null },
+            onComplete = { pin ->
+                if (ParentalLock.checkPin(context, pin)) { pinAction = null; pa(); true } else false
+            }
         )
     }
 }

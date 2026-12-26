@@ -49,6 +49,8 @@ internal class BackgroundResume(
         /** M902 (issue #67): the wake / Wi-Fi locks of the player, let go and taken without touching playback. */
         fun releaseLocks()
         fun acquireLocks()
+        /** M914: nothing is loaded any more - the next Play opens the live channel anew instead of resuming. */
+        fun startAfreshOnPlay()
         /**
          * M902 (issue #61): a reconnect was running when the player was hidden and it was cut off there
          * (true once, then cleared). The channel is started again on return, after the PIN where one applies.
@@ -154,8 +156,14 @@ internal class BackgroundResume(
         // M901 (issue #63): the lock does not depend on whether it was playing. A locked channel that
         // was paused before leaving came back with no question and Play started it.
         val resumeAfter = wasPlaying
-        val locked = !seekable && !hooks.pinPromptShown() &&
+        val lockedChannel = !seekable &&
             ParentalLock.channelLockedProtected(activity, live.server?.id ?: Tvh.store.active()?.id, curUuid)
+        val locked = lockedChannel && !hooks.pinPromptShown()
+        // M914 (issue #96): a prompt for something else (another channel, a lock change) is open. The
+        // channel that was playing used to go on behind it without its own PIN. The open prompt keeps
+        // its callbacks; the PIN of this channel is only marked as owed, Play asks for it.
+        val owedBehindPrompt = lockedChannel && !locked
+        if (owedBehindPrompt) live.pinOwed = curUuid
         // M540: return after standby (the screen went off while we were stopped) — on
         // Amlogic the old AudioTrack is dead after wake-up (M539). Instead of 5 s
         // waiting for the watchdog, go straight to a new player and retune; the PIN still applies.
@@ -164,7 +172,10 @@ internal class BackgroundResume(
         ) {
             CrashLogger.report(activity, "PlayerActivity.wake", "resume after standby -> new player")
             hooks.recreatePlayer()
-            if (locked) {
+            if (lockedChannel) hooks.startAfreshOnPlay()   // M914: the new player holds nothing to resume
+            if (owedBehindPrompt) {
+                ParentalLock.clearGrace(activity)
+            } else if (locked) {
                 ParentalLock.clearGrace(activity)
                 hooks.requestPin(
                     onOk = { hooks.replayCurrentLive() },
@@ -180,7 +191,11 @@ internal class BackgroundResume(
         hooks.videoLayout()?.let { runCatching { mp.attachViews(it, null, true, false) } }
         // parental lock: if we are returning from the background to a locked LIVE channel,
         // ask for the PIN again (every return to the player = PIN, as at start).
-        if (locked) {
+        if (owedBehindPrompt) {   // M914 (issue #96)
+            runCatching { if (hooks.playing()) hooks.pauseEngine() }
+            ParentalLock.clearGrace(activity)
+            if (replay) hooks.startAfreshOnPlay()
+        } else if (locked) {
             runCatching { if (hooks.playing()) hooks.pauseEngine() }
             ParentalLock.clearGrace(activity)   // M263: same as at start
             hooks.requestPin(

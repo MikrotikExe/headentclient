@@ -1245,11 +1245,19 @@ class PlayerActivity : ComponentActivity() {
         if (live.playKind != "radio") return false
         if (isAutomotive(this)) return false   // parked app: no playback outside the player
         if (UiModePref.get(this) != UiModePref.MODERN && isTvDevice()) return false
-        val uuid = live.uuids.getOrNull(live.indexState.value) ?: return false
+        // M914 (issue #86): the station that plays, not the one on the screen - that one can be a preview,
+        // wait for its PIN, or be the first of a group switched in the list. The service cannot ask for a PIN.
+        val uuid = live.currentUuid() ?: return false
+        if (live.isPinOwed()) return false
         val server = live.server ?: sk.tvhclient.shared.Tvh.store.active() ?: return false
         if (!engine.ready || !corePlaying()) return false
-        val ch = LivePlaylist.channels.firstOrNull { it.uuid == uuid }
-        RadioCenter.stations = LivePlaylist.channels.map {
+        zap.cancel()
+        // the list for next / previous has to contain the station
+        val list = LivePlaylist.channels.takeIf { l -> l.any { it.uuid == uuid } }
+            ?: LivePlaylist.allChannels.takeIf { l -> l.any { it.uuid == uuid } }
+            ?: (LivePlaylist.hiddenChannels.filter { it.uuid == uuid } + LivePlaylist.channels)
+        val ch = list.firstOrNull { it.uuid == uuid }
+        RadioCenter.stations = list.map {
             RadioCenter.RadioStation(it.uuid, it.name, it.piconUrl, it.nowTitle, it.nowStart, it.nowStop)
         }
         // M739 (audit B9): this player lets go of its stream FIRST (feeders closed, libVLC stopped on a
@@ -1398,7 +1406,34 @@ class PlayerActivity : ComponentActivity() {
      */
     private fun requestReturnPin(onOk: () -> Unit, onCancel: () -> Unit) {
         live.pinOwed = live.currentUuid()
-        requestPin(onOk = { live.pinOwed = null; onOk() }, onCancel = onCancel, channelIndex = live.index)
+        requestPin(onOk = {
+            live.pinOwed = null
+            // M914 (issue #87): the channel was never opened - this is its first start, not a resume
+            val first = live.firstStart
+            if (first != null) { live.firstStart = null; first() } else onOk()
+        }, onCancel = onCancel, channelIndex = live.index)
+    }
+
+    /**
+     * M914 (issues #81, #87): the PIN before the first start of a live channel. The channel owes its PIN
+     * by its uuid from the first moment: leaving the prompt through the list and switching the group
+     * does not make Play free, and the correct PIN really clears the debt (the first onStart marks the
+     * channel as owed too, and nothing cleared that - no reconnect, and Play asked again).
+     */
+    private fun requestFirstPin(channelUuid: String, doPlay: () -> Unit) {
+        live.playingUuid = channelUuid
+        live.pinOwed = channelUuid
+        // nothing plays yet: "playing" is the state the player starts with, so the first press of
+        // Play/Pause counted as a pause and the second one started the channel
+        isPlayingState.value = false
+        val start: () -> Unit = {
+            live.pinOwed = null
+            live.firstStart = null
+            isPlayingState.value = true
+            doPlay()
+        }
+        live.firstStart = start
+        requestPin(onOk = start, onCancel = { finish() }, channelIndex = live.index)
     }
     // The "Resume playback" dialog — D-pad handling in dispatchKeyEvent (on a box it had no focus)
     private val resumePromptState = androidx.compose.runtime.mutableStateOf(false)
@@ -1631,8 +1666,14 @@ class PlayerActivity : ComponentActivity() {
                 override fun subtitleReset() { resetSubtitles() }
                 override fun selectTeletextSub(page: Int) { teletext.selectSubPage(page) }   // M808
                 override fun restartCurrentChannel() {
-                    val i = live.index
-                    if (i >= 0) switcher.switchToIndex(i, poke = false, restart = true)   // M739 (audit B3)
+                    // M914 (issue #103): the channel that plays - after a group change the index points at
+                    // another one, and a channel outside the list has no index at all
+                    val cur = live.currentUuid() ?: return
+                    val i = live.uuids.indexOf(cur)
+                    if (i >= 0) { switcher.switchToIndex(i, poke = false, restart = true); return }   // M739 (audit B3)
+                    val srv = live.server ?: return
+                    stream.currentStreamUrl = sk.tvhclient.shared.Tvh.liveUrl(srv, cur, "", srv.profile.ifBlank { "pass" })
+                    opener.replayCurrentLive()
                 }
             })
     }
@@ -2168,7 +2209,8 @@ class PlayerActivity : ComponentActivity() {
                             // M263: cancel the old grace window so that in this session a locked channel
                             // really does require the PIN (even if the user switched away through the prompt and came back).
                             ParentalLock.clearGrace(this)
-                            requestPin(onOk = doPlay, onCancel = { finish() }, channelIndex = live.index)
+                            if (channelUuid != null && directUrl == null) requestFirstPin(channelUuid, doPlay)   // M914
+                            else requestPin(onOk = doPlay, onCancel = { finish() }, channelIndex = live.index)
                         } else doPlay()
                     },
                     onOpenEpg = { openEpgInApp() },
@@ -2812,6 +2854,7 @@ class PlayerActivity : ComponentActivity() {
             override fun pauseEngine() { corePause() }
             override fun releaseLocks() { streamLocks.release() }   // M902 (issue #67)
             override fun acquireLocks() { streamLocks.acquire() }
+            override fun startAfreshOnPlay() { httpInputDropped = true }   // M914
             override fun takeReconnectCut(): Boolean {              // M902 (issue #61)
                 val v = reconnectCutByHide
                 reconnectCutByHide = false

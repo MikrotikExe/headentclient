@@ -37,6 +37,13 @@ internal class LiveSession {
     @Volatile var pinOwed: String? = null
     /** The channel that is open waits for its PIN. */
     fun isPinOwed(): Boolean = pinOwed != null && pinOwed == currentUuid()
+    /**
+     * M914 (issues #81, #87): the first start of the channel the player was opened with, while it waits
+     * for its PIN. The prompt can be left through the channel list and the PIN entered later through
+     * Play - nothing is open then, so this has to run instead of a resume. null = started, or another
+     * channel was opened.
+     */
+    var firstStart: (() -> Unit)? = null
     var playKind: String = "tv"
     var server: TvhServer? = null
 
