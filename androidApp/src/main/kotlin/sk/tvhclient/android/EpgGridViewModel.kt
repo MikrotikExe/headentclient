@@ -8,8 +8,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import sk.tvhclient.shared.Tvh
 import sk.tvhclient.shared.model.EpgEvent
@@ -81,7 +79,7 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app), MemStat.Holder
                 diskLoads--
                 // MXN2: the "loading" shown for the read of a reopened grid ends with it, unless a
                 // load from the server is running
-                if (reopen && htspJob?.isActive != true && inFlight.isEmpty()) _loading.value = false
+                if (reopen && htspJob?.isActive != true && rowLoads.idle) _loading.value = false
                 val p = persistAfterDisk
                 if (diskLoads == 0 && p != null) { persistAfterDisk = null; persist(p) }
             }
@@ -108,7 +106,6 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app), MemStat.Holder
             // they are shown — the same as opening the guide in a fresh process, without a second
             // full download when the last one is recent.
             released = false
-            inFlight.clear()
             resetHttp()
             _loading.value = true
             loadDiskAsync(replace = true, reopen = true)
@@ -119,7 +116,6 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app), MemStat.Holder
         dataServerId = Tvh.store.active()?.id   // MXM5
         _epg.value = emptyMap()
         freshUuids.clear()   // M830
-        inFlight.clear()
         resetHttp()   // M830
         closeHttpApi()
         resetHtsp()   // M830
@@ -134,7 +130,6 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app), MemStat.Holder
     private val _gen = MutableStateFlow(0)
     val gen: StateFlow<Int> = _gen
 
-    private val inFlight = HashSet<String>()
     private var htspStarted = false
     // M830: htspStarted used to stay true for the life of the activity — after a failed load (server
     // unreachable, connlimit backoff) the grid showed only now/next until a manual refresh, and on a
@@ -162,8 +157,8 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app), MemStat.Holder
     // Now: a channel loaded less than 10 min ago is skipped, one TvhApi serves the server, and at most
     // two downloads run at a time. All of this is touched on the main thread only.
     private val loadedAt = HashMap<String, Long>()   // uuid -> elapsedRealtime of the last full load
-    private var loadEpoch = 0                        // bumped by refresh() / a server change
-    private val httpGate = Semaphore(2)
+    // issue #118: the queue of the rows - a channel whose row has scrolled away is not downloaded
+    private val rowLoads = sk.tvhclient.shared.epg.GuideRowLoads(parallel = 2)
     private var httpApi: sk.tvhclient.shared.api.TvhApi? = null
     private var httpApiServer: sk.tvhclient.shared.model.TvhServer? = null
     private fun httpApiFor(server: sk.tvhclient.shared.model.TvhServer): sk.tvhclient.shared.api.TvhApi {
@@ -184,7 +179,7 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app), MemStat.Holder
     /** M830: a manual refresh / a new server — every row loads again, as before. */
     private fun resetHttp() {
         loadedAt.clear()
-        loadEpoch++
+        rowLoads.reset()
     }
 
     /** HTTP: loads the EPG for a single channel if we do not have it yet (called when the row is shown). */
@@ -193,19 +188,17 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app), MemStat.Holder
         ensureServer()
         val server = Tvh.store.active() ?: return
         if (server.connectionMode == "htsp") return   // HTSP goes through loadHtsp()
-        if (inFlight.contains(uuid)) return
         // M830: loaded a moment ago (the row only scrolled out and back)
         val at = loadedAt[uuid]
-        if (at != null && android.os.SystemClock.elapsedRealtime() - at < HTTP_FRESH_MS) return
-        inFlight.add(uuid)
+        val fresh = at != null && android.os.SystemClock.elapsedRealtime() - at < HTTP_FRESH_MS
+        if (!rowLoads.request(uuid, fresh)) return
         _loading.value = true
-        val epoch = loadEpoch
+        val epoch = rowLoads.epoch
         val api = httpApiFor(server)
         viewModelScope.launch {
             try {
-                httpGate.withPermit {
-                    // M830: queued before a refresh / server change — the new round loads it itself
-                    if (epoch != loadEpoch) return@withPermit
+                // M830: not run when queued before a refresh / server change — the new round loads it itself
+                rowLoads.load(uuid) {
                     // MXM6: kept compact (EpgCacheCodec.compact)
                     val evs = withContext(Dispatchers.IO) { EpgCacheCodec.compact(Tvh.fetchEpgForChannel(server, api, uuid)) }
                     if (Tvh.store.active()?.id == server.id) {
@@ -216,7 +209,7 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app), MemStat.Holder
                         // result — so only an event starting beyond that window proves it. A channel
                         // with a shorter EPG is simply asked again next time, as before.
                         val far = nowSec() + sk.tvhclient.shared.epg.LiveEpg.WINDOW_SEC + 1200
-                        if (epoch == loadEpoch && evs.any { it.start >= far }) {
+                        if (epoch == rowLoads.epoch && evs.any { it.start >= far }) {
                             loadedAt[uuid] = android.os.SystemClock.elapsedRealtime()
                         }
                     }
@@ -224,15 +217,16 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app), MemStat.Holder
             } catch (e: Exception) {
                 CrashLogger.report(getApplication(), "EpgGridViewModel", e)
             } finally {
-                // M830: after a refresh the entry belongs to the new round's request
-                if (epoch == loadEpoch) inFlight.remove(uuid)
-                if (inFlight.isEmpty()) {
+                if (rowLoads.idle) {
                     _loading.value = false
                     schedulePersist(server.id)   // M750
                 }
             }
         }
     }
+
+    /** Issue #118: the row of the channel left the screen — it is not downloaded if it still waits for its turn. */
+    fun rowGone(uuid: String) = rowLoads.gone(uuid)
 
     /** HTSP: one connection, all channels progressively (events arrive channel by channel). */
     fun loadHtsp() {
@@ -400,7 +394,6 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app), MemStat.Holder
         if (released) ensureServer()   // MXN2: a released grid is read back first
         freshUuids.clear()   // M830
         loadDiskAsync(replace = true)   // M611
-        inFlight.clear()
         resetHttp()   // M830
         resetHtsp()   // M830
         _gen.value = _gen.value + 1
@@ -468,7 +461,7 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app), MemStat.Holder
             while (true) {
                 kotlinx.coroutines.delay(IDLE_CHECK_MS)
                 val idle = android.os.SystemClock.elapsedRealtime() - lastSeenMs
-                if (!released && idle >= IDLE_RELEASE_MS && htspJob?.isActive != true && inFlight.isEmpty()) release()
+                if (!released && idle >= IDLE_RELEASE_MS && htspJob?.isActive != true && rowLoads.idle) release()
             }
         }
     }
