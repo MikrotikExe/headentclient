@@ -7,6 +7,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
 import sk.tvhclient.shared.htsp.HtspSessions
 import sk.tvhclient.shared.htsp.HtspSubscription
+import sk.tvhclient.shared.htsp.TimeshiftStart
 import sk.tvhclient.shared.model.TvhServer
 import java.io.FileDescriptor
 import java.io.OutputStream
@@ -19,7 +20,10 @@ import java.io.OutputStream
  */
 class HtspTsFeeder(
     private val server: TvhServer,
-    private val timeshiftPeriodSec: Int = 0
+    timeshiftPeriodSec: Int = 0,
+    /** Issue #120: false = timeshift is wanted, but the server could not be asked whether it has it —
+     *  the stream's own connection decides ([onTimeshiftKnown]); [timeshiftPeriodSec] is then 0. */
+    private val timeshiftAsked: Boolean = true
 ) {
 
     private var job: Job? = null
@@ -83,6 +87,12 @@ class HtspTsFeeder(
      */
     @Volatile var discarding: Boolean = false
         private set
+
+    /** The timeshift buffer of the subscription (s), 0 = none. */
+    @Volatile private var timeshiftPeriodSec: Int = timeshiftPeriodSec
+    /** Issue #120: called (on the feeder's thread) before the subscription, when the open connection
+     *  told whether the server has timeshift. */
+    @Volatile var onTimeshiftKnown: ((Boolean) -> Unit)? = null
 
     /** M715: called (on the feeder's thread) when the stream starts waiting for a tuner. */
     @Volatile var onWaitingForTuner: (() -> Unit)? = null
@@ -318,12 +328,18 @@ class HtspTsFeeder(
                 // MXC6: refused with connlimit while our own connection to the server is alive (it may
                 // hold the slot from an earlier stream) -> that connection is closed and the start is
                 // tried once more on a fresh one; a second refusal is reported as before
-                suspend fun open(): HtspSubscription =
-                    HtspSessions.get(server, ignoreBackoff = true).subscribe(
+                suspend fun open(): HtspSubscription {
+                    val session = HtspSessions.get(server, ignoreBackoff = true)
+                    TimeshiftStart.fromConnection(timeshiftAsked, discarding, session.serverCapabilities)?.let { has ->
+                        timeshiftPeriodSec = if (has) TimeshiftStart.PERIOD_SEC else 0
+                        onTimeshiftKnown?.invoke(has)
+                    }
+                    return session.subscribe(
                         channelId = channelId,
                         timeshiftPeriodSec = timeshiftPeriodSec,
                         profile = profile?.takeIf { it.isNotBlank() }
                     )
+                }
                 val subscription = try {
                     open()
                 } catch (e: sk.tvhclient.shared.htsp.HtspConnLimitException) {
