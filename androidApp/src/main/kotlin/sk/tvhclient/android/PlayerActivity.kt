@@ -717,12 +717,14 @@ class PlayerActivity : ComponentActivity() {
                 override fun exoStop() { this@PlayerActivity.exoStop() }
                 override fun resetTimeshift() { this@PlayerActivity.resetTimeshift() }
                 override fun engageTimeshiftAtStart() { timeshift.engageAtStart() }
-                override fun engageTimeshiftLate() {
-                    // issue #120: the controls may be on screen: the seek buttons move the others, the focus stays
+                override fun keepControlFocus(change: () -> Unit) {
+                    // issue #120: the classic bar and the modern overlay each have their own index
                     val focused = currentControlOrder().getOrNull(controlNavState.value)
-                    timeshift.engageAtStart()
-                    val at = currentControlOrder().indexOf(focused)
-                    if (at >= 0) controlNavState.value = at
+                    val stripFocused = modernOv.focusedStripId()
+                    change()
+                    val order = currentControlOrder()
+                    controlNavState.value = order.indexOf(if (focused in order) focused else "play").coerceAtLeast(0)
+                    modernOv.focusStrip(stripFocused)
                 }
                 override fun resetTeletext() { closeTeletext(); teletext.reset() }   // M552/M553
                 override fun teletextSetHtspAvailable(available: Boolean) { teletext.setHtspAvailable(available) }

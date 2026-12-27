@@ -43,8 +43,8 @@ internal class StreamOpener(
         fun resetTimeshift()
         /** A live HTSP start with timeshift -> engage it right away (TimeshiftTuningPref.autoStart). */
         fun engageTimeshiftAtStart()
-        /** Issue #120: the same, once the open connection told that the server has timeshift. */
-        fun engageTimeshiftLate()
+        /** Issue #120: [change] adds or takes away buttons of the controls, which may be on screen: the focus stays on its button. */
+        fun keepControlFocus(change: () -> Unit)
         /** closeTeletext() + teletext.reset() (M552/M553). */
         fun resetTeletext()
         fun teletextSetHtspAvailable(available: Boolean)
@@ -308,7 +308,12 @@ internal class StreamOpener(
     fun playHtspLive(server: TvhServer, channelId: Long, timeshift: Boolean): Boolean {
         if (hooks.tornDown()) return false   // M737
         // M916: "started" for the caller, which then keeps the channel on HTSP
-        if (hooks.deferWhileHidden { playHtspLive(server, channelId, timeshift) }) return true
+        if (hooks.deferWhileHidden { playHtspLive(server, channelId, timeshift) }) {
+            // issue #120: the stream before may still wait for its answer - it must not change what the
+            // waiting opening goes by (that one asks on its own connection)
+            stream.htspFeeder?.onTimeshiftKnown = null
+            return true
+        }
         return try {
             hooks.ensureHealthyPlayer()
             stream.htspFeeder?.stop()
@@ -389,8 +394,10 @@ internal class StreamOpener(
     private fun timeshiftKnown(feeder: HtspTsFeeder, has: Boolean) {
         if (hooks.tornDown() || stream.htspFeeder !== feeder) return   // another channel meanwhile
         stream.tsUnknown = false
-        stream.htspLive = has
-        if (has && TimeshiftTuningPref.autoStart(ctx)) hooks.engageTimeshiftLate()
+        hooks.keepControlFocus {
+            stream.htspLive = has
+            if (has && TimeshiftTuningPref.autoStart(ctx)) hooks.engageTimeshiftAtStart()
+        }
     }
 
     /**

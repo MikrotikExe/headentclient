@@ -355,7 +355,8 @@ class HtspTsFeeder(
                 }
                 sub = subscription
                 // issue #120: paused between the decision and here - the server has not heard of it yet
-                if (paused && timeshiftPeriodSec > 0) scope.launch { runCatching { subscription.setSpeed(0) } }
+                // (looked at on the main thread, like [pause] and [resume]: Play may have come meanwhile)
+                if (timeshiftPeriodSec > 0) scope.launch { if (paused) runCatching { subscription.setSpeed(0) } }
                 subscription.dropOnSkip = flushOnSeek
                 subscription.onSkipEvent = { e -> onSkipEvent?.invoke(e) }
                 if (pendingSubEs >= 0) subscription.selectSubtitle(pendingSubEs)
