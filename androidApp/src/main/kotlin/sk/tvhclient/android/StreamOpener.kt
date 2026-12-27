@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.videolan.libvlc.MediaPlayer
 import sk.tvhclient.shared.Tvh
+import sk.tvhclient.shared.htsp.TimeshiftStart
 import sk.tvhclient.shared.model.TvhServer
 
 /**
@@ -42,6 +43,8 @@ internal class StreamOpener(
         fun resetTimeshift()
         /** A live HTSP start with timeshift -> engage it right away (TimeshiftTuningPref.autoStart). */
         fun engageTimeshiftAtStart()
+        /** Issue #120: [change] adds or takes away buttons of the controls, which may be on screen: the focus stays on its button. */
+        fun keepControlFocus(change: () -> Unit)
         /** closeTeletext() + teletext.reset() (M552/M553). */
         fun resetTeletext()
         fun teletextSetHtspAvailable(available: Boolean)
@@ -305,15 +308,25 @@ internal class StreamOpener(
     fun playHtspLive(server: TvhServer, channelId: Long, timeshift: Boolean): Boolean {
         if (hooks.tornDown()) return false   // M737
         // M916: "started" for the caller, which then keeps the channel on HTSP
-        if (hooks.deferWhileHidden { playHtspLive(server, channelId, timeshift) }) return true
+        if (hooks.deferWhileHidden { playHtspLive(server, channelId, timeshift) }) {
+            // issue #120: the stream before may still wait for its answer - it must not change what the
+            // waiting opening goes by (that one asks on its own connection)
+            stream.htspFeeder?.onTimeshiftKnown = null
+            return true
+        }
         return try {
             hooks.ensureHealthyPlayer()
             stream.htspFeeder?.stop()
             stream.httpFeeder?.stop(); stream.httpFeeder = null
             // M867: live TV in ExoPlayer (M869: with our own subtitles, M872: with timeshift)
             val useExo = hooks.exoWanted()
-            val feeder = HtspTsFeeder(server, if (timeshift) 3600 else 0)
+            // issue #120: the server could not be asked about timeshift — the stream's own connection
+            // tells, so the medium is opened in a way that suits both answers
+            val late = !timeshift && stream.tsUnknown && TimeshiftPref.get(ctx)
+            val mayShift = timeshift || late
+            val feeder = HtspTsFeeder(server, if (timeshift) TimeshiftStart.PERIOD_SEC else 0, timeshiftAsked = !late)
             stream.htspFeeder = feeder
+            if (late) feeder.onTimeshiftKnown = { has -> timeshiftKnown(feeder, has) }
             // our own subtitles: send the decoded page to the overlay (it syncs on time)
             feeder.onSubtitlePage = { page, ms -> hooks.subtitlePage(page, ms) }
             hooks.subtitleReset()
@@ -345,7 +358,7 @@ internal class StreamOpener(
                 // libVLC lets go of whatever it played (a recording, the previous channel) and idles.
                 // M872: with timeshift the stream goes through the feeder's pipe instead — a jump
                 // swaps in a new pipe (the clean jump), which the bridge cannot do.
-                val pipe = if (timeshift) feeder.start(channelId, scope, live.server?.profile) else null
+                val pipe = if (mayShift) feeder.start(channelId, scope, live.server?.profile) else null
                 val url = if (pipe == null) feeder.startHttp(channelId, scope, live.server?.profile) else null
                 mediaGen++   // a libVLC medium still waiting for its stop is dropped
                 val mp = player()
@@ -355,12 +368,12 @@ internal class StreamOpener(
                 if (pipe != null) hooks.exoOpenPipe(pipe) else hooks.exoOpen(url!!)
                 return true
             }
-            val cachingMs = if (timeshift) TimeshiftTuningPref.htspLiveCachingMs(ctx) else BufferPref.htspMs(ctx)
+            val cachingMs = if (mayShift) TimeshiftTuningPref.htspLiveCachingMs(ctx) else BufferPref.htspMs(ctx)
             val m = if (HtspHttpBridgePref.get(ctx)) {
                 // M754: libVLC reads the stream over loopback HTTP as a live network stream — the
                 // network buffer of the HTTP path applies (per medium, the global value may differ)
                 val url = feeder.startHttp(channelId, scope, live.server?.profile)
-                val netMs = if (timeshift && TimeshiftTuningPref.playerBuffer(ctx) != TimeshiftTuningPref.BUF_AUTO)
+                val netMs = if (mayShift && TimeshiftTuningPref.playerBuffer(ctx) != TimeshiftTuningPref.BUF_AUTO)
                     cachingMs else BufferPref.ms(ctx)
                 media.forUrl(url, "ts", liveCodec()).also { it.addOption(":network-caching=$netMs") }
             } else {
@@ -374,6 +387,16 @@ internal class StreamOpener(
             stream.htspFeeder = null
             hooks.exoStop()   // M867
             false
+        }
+    }
+
+    /** Issue #120: the open connection of [feeder] told whether the server has timeshift. */
+    private fun timeshiftKnown(feeder: HtspTsFeeder, has: Boolean) {
+        if (hooks.tornDown() || stream.htspFeeder !== feeder) return   // another channel meanwhile
+        stream.tsUnknown = false
+        hooks.keepControlFocus {
+            stream.htspLive = has
+            if (has && TimeshiftTuningPref.autoStart(ctx)) hooks.engageTimeshiftAtStart()
         }
     }
 

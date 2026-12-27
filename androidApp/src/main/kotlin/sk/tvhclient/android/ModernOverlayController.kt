@@ -107,6 +107,15 @@ internal class ModernOverlayController(
         add("subs"); add("more")
     }
 
+    /** Issue #120: the focused button of the bar, to be found again ([focusStrip]) once [stripIds] has changed. */
+    fun focusedStripId(): String? = stripIds().getOrNull(strip.value)
+
+    /** Focuses the button [id] of the bar, play/pause when it is gone. */
+    fun focusStrip(id: String?) {
+        val ids = stripIds()
+        strip.value = ids.indexOf(if (id in ids) id else "play").coerceAtLeast(0)
+    }
+
     // M383: "profile" is added only when the switcher is available (HTTP live)
     fun moreIds(): List<String> = buildList {
         add("list"); add("sleep"); add("info")
