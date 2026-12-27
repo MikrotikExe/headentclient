@@ -1,0 +1,38 @@
+Headent Client is a client for the Tvheadend TV server, made for Android TV boxes, phones and tablets. It plays live TV and radio from your own Tvheadend server, shows the programme guide and manages recordings.
+
+The app contains no channels and no media. It only connects to a Tvheadend server that you run or have access to; a server address and, if the server asks for them, a user name and password are required. It is an independent project and not an official product of the Tvheadend project.
+
+<b>Live TV and radio</b>
+• Connection over HTSP or the HTTP API, chosen per server; several servers can be saved
+• Channel list with tags, favourites, hidden channels and channel numbers
+• Timeshift over HTSP: pause and skip within the server's buffer
+• Radio with its own player that keeps playing in the background, with a sleep timer
+• Audio tracks named by language, DVB and teletext subtitles, teletext pages
+• Two players to choose from: libVLC and ExoPlayer
+• Picture-in-picture on phones and tablets
+
+<b>Programme guide</b>
+• Grid guide for TV and radio with search
+• Programme details, now and next in the channel list
+• Guide kept on the device, so it opens at once
+
+<b>Recordings</b>
+• Record from the guide, the programme detail or the player; record a whole series
+• Timers by time and rules by the guide
+• Archive sorted by series, genre, channel or server folder, with search
+• Playback with resume; the position can be shared through the server with other devices
+• Download recordings to the device and play them without a connection
+• Commercial breaks marked by Comskip on the server can be skipped (HTSP)
+
+<b>Made for the remote and for touch</b>
+• Android TV interface for the D-pad, with channel tiles on the TV home screen
+• Phone and tablet interface with gestures
+• Parental lock with a PIN for channels, recordings and settings
+• Send a saved server from a phone to a TV with a QR code on the local network
+• Backup and restore of the settings
+• 31 languages, light and dark theme
+
+<b>Privacy</b>
+No ads, no analytics, no account. The app talks only to the servers you enter. Saved logins are kept encrypted on the device.
+
+Source code and issue tracker: https://github.com/MikrotikExe/headentclient

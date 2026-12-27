@@ -1,0 +1,7 @@
+• ExoPlayer as a second player next to libVLC
+• TV guide on Android TV, guide search
+• Send a server from a phone to a TV with a QR code
+• New setting for continuing a recording: ask, continue, or start from the beginning
+• Commercial breaks also in recordings still in progress (HTSP, Comskip)
+• Connection errors shown in the app's language
+• Many fixes in the parental lock, recordings, timeshift and the guide

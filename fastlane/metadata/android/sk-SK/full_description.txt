@@ -1,0 +1,38 @@
+Headent Client je klient pre TV server Tvheadend, určený pre Android TV boxy, telefóny a tablety. Prehráva živú TV a rádio z vášho vlastného servera Tvheadend, zobrazuje TV program a spravuje nahrávky.
+
+Aplikácia neobsahuje žiadne kanály ani médiá. Pripája sa len k serveru Tvheadend, ktorý prevádzkujete alebo ku ktorému máte prístup; potrebná je adresa servera a, ak ich server vyžaduje, meno a heslo. Je to nezávislý projekt, nie oficiálny produkt projektu Tvheadend.
+
+<b>Živá TV a rádio</b>
+• Pripojenie cez HTSP alebo HTTP API, voliteľné pre každý server; uložiť sa dá viac serverov
+• Zoznam kanálov so skupinami, obľúbenými, skrytými kanálmi a číslami kanálov
+• Timeshift cez HTSP: pauza a posun v rámci vyrovnávacej pamäte servera
+• Rádio s vlastným prehrávačom, ktorý hrá aj na pozadí, s časovačom uspatia
+• Zvukové stopy pomenované podľa jazyka, DVB a teletextové titulky, teletext
+• Dva prehrávače na výber: libVLC a ExoPlayer
+• Obraz v obraze na telefónoch a tabletoch
+
+<b>TV program</b>
+• Mriežka programu pre TV aj rádio s vyhľadávaním
+• Detail relácie, teraz a ďalej v zozname kanálov
+• Program uložený v zariadení, takže sa otvorí hneď
+
+<b>Nahrávky</b>
+• Nahrávanie z programu, z detailu relácie alebo z prehrávača; nahrávanie celého seriálu
+• Časovače podľa času a pravidlá podľa programu
+• Archív podľa seriálov, žánrov, kanálov alebo priečinkov servera, s vyhľadávaním
+• Prehrávanie s pokračovaním; pozíciu možno cez server zdieľať s inými zariadeniami
+• Stiahnutie nahrávok do zariadenia a prehrávanie bez pripojenia
+• Reklamné bloky označené Comskipom na serveri sa dajú preskočiť (HTSP)
+
+<b>Pre diaľkový ovládač aj dotyk</b>
+• Rozhranie pre Android TV ovládané šípkami, s dlaždicami kanálov na domovskej obrazovke TV
+• Rozhranie pre telefón a tablet s gestami
+• Rodičovský zámok s PIN-om pre kanály, nahrávky a nastavenia
+• Poslanie uloženého servera z telefónu do TV QR kódom v miestnej sieti
+• Záloha a obnova nastavení
+• 31 jazykov, svetlá a tmavá téma
+
+<b>Súkromie</b>
+Žiadne reklamy, žiadna analytika, žiadny účet. Aplikácia komunikuje len so servermi, ktoré zadáte. Uložené prihlasovacie údaje sú v zariadení šifrované.
+
+Zdrojový kód a hlásenie chýb: https://github.com/MikrotikExe/headentclient
