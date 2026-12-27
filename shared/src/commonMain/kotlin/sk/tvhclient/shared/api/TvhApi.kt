@@ -477,10 +477,10 @@ class TvhApi(
     suspend fun epgForChannel(channelUuid: String, limit: Int = 500): List<EpgEvent> =
         epgForChannelLoad(channelUuid, limit).events
 
-    /** Issue #119: the programmes of a channel, and whether they are all there ([complete] = no page failed). */
+    /** Issue #119: the programmes of a channel, and whether no page failed ([complete]; the page limit may still cut them short). */
     class EpgLoad(val events: List<EpgEvent>, val complete: Boolean)
 
-    /** [epgForChannel] that also tells a failed (or cut short) load from a channel without a guide. */
+    /** [epgForChannel] that also tells a load with a failed page from a channel without a guide. */
     suspend fun epgForChannelLoad(channelUuid: String, limit: Int = 500): EpgLoad {
         // M711: paged — a long EPG (two weeks of short programmes) has more than one page; the
         // grid reports the total as totalCount (api_epg.c). At most 8 pages as a safety net.

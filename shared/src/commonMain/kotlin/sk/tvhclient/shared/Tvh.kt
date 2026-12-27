@@ -243,7 +243,7 @@ object Tvh {
         return withLiveWindow(server, channelUuid, list, now)
     }
 
-    /** Issue #119: [fetchEpgForChannel] over HTTP that also says whether the whole guide of the channel arrived. */
+    /** Issue #119: [fetchEpgForChannel] over HTTP that also says whether no page failed. */
     suspend fun fetchEpgForChannelLoad(server: TvhServer, api: TvhApi, channelUuid: String): TvhApi.EpgLoad {
         val now = currentTimeSeconds()
         val load = api.epgForChannelLoad(channelUuid)

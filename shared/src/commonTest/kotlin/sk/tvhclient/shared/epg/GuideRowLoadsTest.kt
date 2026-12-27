@@ -25,8 +25,8 @@ class GuideRowLoadsTest {
         }
 
         /** The row asks again without coming on screen again (a refresh). */
-        fun ask(uuid: String, isFresh: Boolean = false) {
-            if (!loads.request(uuid, isFresh)) return
+        fun ask(uuid: String, isFresh: Boolean = false, silent: Boolean = false) {
+            if (!loads.request(uuid, isFresh, silent)) return
             scope.launch {
                 loads.load(uuid) {
                     started.add(uuid)
@@ -135,6 +135,51 @@ class GuideRowLoadsTest {
         assertEquals(listOf("a", "b", "a", "b"), g.started)
         g.finish("a"); g.finish("b"); runCurrent()
         assertEquals(listOf("a", "b", "a", "b", "c"), g.started)
+    }
+
+    /** Issue #119: the loading indicator is for what the rows asked for, not for the automatic reloads. */
+    @Test
+    fun automaticReloadsDoNotCountAsAsking() = runTest {
+        val g = guide()
+        listOf("a", "b", "c").forEach { g.show(it) }
+        runCurrent()
+        g.finish("a"); g.finish("b"); runCurrent()
+        g.ask("a", silent = true); g.ask("b", silent = true); runCurrent()
+        assertTrue(g.loads.asking)    // c
+        g.finish("c"); runCurrent()
+        assertFalse(g.loads.asking)   // a and b are loaded again
+        assertFalse(g.loads.idle)
+    }
+
+    @Test
+    fun aRowThatAsksWhileItsReloadWaitsCounts() = runTest {
+        val g = guide()
+        listOf("a", "b", "c").forEach { g.loads.shown(it); g.ask(it, silent = true) }
+        runCurrent()
+        assertFalse(g.loads.asking)
+        g.loads.gone("c")
+        g.show("c", isFresh = true)
+        assertFalse(g.loads.asking)
+        g.ask("c")
+        assertTrue(g.loads.asking)
+        g.finish("a"); g.finish("b"); runCurrent()
+        assertEquals(listOf("a", "b", "c"), g.started)   // once
+        assertTrue(g.loads.asking)
+        g.finish("c"); runCurrent()
+        assertFalse(g.loads.asking)
+    }
+
+    @Test
+    fun afterAResetOnlyTheNewRoundCounts() = runTest {
+        val g = guide()
+        g.show("a"); g.show("b"); runCurrent()
+        g.loads.reset()
+        assertFalse(g.loads.asking)   // nothing of the old round holds the indicator on
+        g.ask("a"); runCurrent()
+        g.finish("a"); g.finish("b"); runCurrent()   // the old round's
+        assertTrue(g.loads.asking)
+        g.finish("a"); runCurrent()
+        assertFalse(g.loads.asking)
     }
 
     @Test

@@ -79,7 +79,7 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app), MemStat.Holder
                 diskLoads--
                 // MXN2: the "loading" shown for the read of a reopened grid ends with it, unless a
                 // load from the server is running
-                if (reopen && htspJob?.isActive != true && rowLoads.idle) _loading.value = false
+                if (reopen && htspJob?.isActive != true && !rowLoads.asking) _loading.value = false
                 val p = persistAfterDisk
                 if (diskLoads == 0 && p != null) { persistAfterDisk = null; persist(p) }
             }
@@ -191,9 +191,10 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app), MemStat.Holder
         if (server.connectionMode == "htsp") return   // HTSP goes through loadHtsp()
         // M830: not when it was loaded a moment ago (the row only scrolled out and back)
         val due = reload.dueOnShow(uuid, android.os.SystemClock.elapsedRealtime())
-        if (!rowLoads.request(uuid, isFresh = !due)) return
-        _loading.value = true
-        loadRow(server, uuid)
+        val start = rowLoads.request(uuid, isFresh = !due)
+        // issue #119: also when an automatic reload of the row is waiting already - now somebody asked for it
+        if (rowLoads.asking) _loading.value = true
+        if (start) loadRow(server, uuid)
     }
 
     /**
@@ -209,7 +210,7 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app), MemStat.Holder
         val day = today()
         for (uuid in rowLoads.shownNow()) {
             if (!reload.dueWhileShown(uuid, nowMs, day)) continue
-            if (rowLoads.request(uuid, isFresh = false)) loadRow(server, uuid)
+            if (rowLoads.request(uuid, isFresh = false, silent = true)) loadRow(server, uuid)
         }
     }
 
@@ -233,7 +234,7 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app), MemStat.Holder
                         val before = _epg.value[uuid]
                         _epg.update { EpgCacheCodec.mergeChannel(it, uuid, evs) }
                         if (_epg.value[uuid] != before) rowsToSave = true
-                        // M830 / issue #119: only a load that really got the whole guide counts as good
+                        // M830 / issue #119: only a load without a failed page counts as good
                         if (epoch == rowLoads.epoch) {
                             val at = android.os.SystemClock.elapsedRealtime()
                             // the live window (M720) is merged into evs, so only an event beyond it
@@ -247,8 +248,9 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app), MemStat.Holder
             } catch (e: Exception) {
                 CrashLogger.report(getApplication(), "EpgGridViewModel", e)
             } finally {
-                if (rowLoads.idle) {
-                    _loading.value = false
+                // issue #119: the automatic reloads still in the queue hold up neither the indicator nor the save
+                if (!rowLoads.asking) {
+                    if (htspJob?.isActive != true) _loading.value = false   // the HTSP load ends its own
                     // M750; issue #119: not after failed loads only — retries during an outage would
                     // write the whole guide again and again without anything new in it
                     if (rowsToSave) { rowsToSave = false; schedulePersist(server.id) }
