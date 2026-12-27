@@ -474,11 +474,19 @@ class TvhApi(
      * can filter by channel uuid directly on the server (more efficient than
      * filtering the whole grid on the client as the plugin did). Sorted by start.
      */
-    suspend fun epgForChannel(channelUuid: String, limit: Int = 500): List<EpgEvent> {
+    suspend fun epgForChannel(channelUuid: String, limit: Int = 500): List<EpgEvent> =
+        epgForChannelLoad(channelUuid, limit).events
+
+    /** Issue #119: the programmes of a channel, and whether they are all there ([complete] = no page failed). */
+    class EpgLoad(val events: List<EpgEvent>, val complete: Boolean)
+
+    /** [epgForChannel] that also tells a failed (or cut short) load from a channel without a guide. */
+    suspend fun epgForChannelLoad(channelUuid: String, limit: Int = 500): EpgLoad {
         // M711: paged — a long EPG (two weeks of short programmes) has more than one page; the
         // grid reports the total as totalCount (api_epg.c). At most 8 pages as a safety net.
         val all = ArrayList<EpgEvent>()
         var start = 0
+        var complete = true
         for (page in 0 until 8) {
             val p = runCatching {
                 gridPage(EpgEvent.serializer(), "api/epg/events/grid", epgArgs(   // M832
@@ -488,14 +496,15 @@ class TvhApi(
                     "sort" to "start",
                     "dir" to "ASC"
                 ))
-            }.onFailure { rethrowIfCancelled(it) }.getOrNull() ?: if (page == 0) return emptyList() else break   // M832
-            if (!p.hasEntries) break
+            }.onFailure { rethrowIfCancelled(it) }.getOrNull()   // M832
+            // a failed page, or an answer that is not a grid: what has arrived so far is kept
+            if (p == null || !p.hasEntries) { complete = false; break }
             all.addAll(p.items)
             val total = p.totalCount ?: 0
             start += p.rawCount
             if (p.rawCount < limit || start >= total) break
         }
-        return all
+        val events = all
             // M398-fix: some Tvheadend builds (e.g. 4.3~dev) ignore
             // the channel parameter and return the global grid — every channel would then
             // have an identical merged list with overlaps. We therefore always
@@ -504,6 +513,7 @@ class TvhApi(
             .filter { it.channelUuid.isNullOrBlank() || it.channelUuid == channelUuid }
             .distinctBy { it.eventId ?: "${it.start}-${it.title}" }   // M738 (audit B16): was a literal key
             .sortedBy { it.start }
+        return EpgLoad(events, complete)
     }
 
     /**

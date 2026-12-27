@@ -36,6 +36,9 @@ class GuideRowLoads(parallel: Int = 2) {
         if (left > 0) shown[uuid] = left else shown.remove(uuid)
     }
 
+    /** The channels whose rows are on screen now. */
+    fun shownNow(): List<String> = shown.keys.toList()
+
     /**
      * The row of [uuid], which is on screen, wants its channel. True = the caller starts [load] for it
      * now. False = it is not needed: the channel is loading or waiting already, or it [isFresh].

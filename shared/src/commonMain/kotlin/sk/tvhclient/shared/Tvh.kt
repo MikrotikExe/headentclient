@@ -243,6 +243,13 @@ object Tvh {
         return withLiveWindow(server, channelUuid, list, now)
     }
 
+    /** Issue #119: [fetchEpgForChannel] over HTTP that also says whether the whole guide of the channel arrived. */
+    suspend fun fetchEpgForChannelLoad(server: TvhServer, api: TvhApi, channelUuid: String): TvhApi.EpgLoad {
+        val now = currentTimeSeconds()
+        val load = api.epgForChannelLoad(channelUuid)
+        return TvhApi.EpgLoad(withLiveWindow(server, channelUuid, load.events, now), load.complete)
+    }
+
     /**
      * What runs on a channel now — for the background radio's regular question (M895), which only
      * needs the running programme: HTSP getEvents an hour ahead or one HTTP grid page of the

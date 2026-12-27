@@ -612,6 +612,9 @@ fun EpgGridScreen(
     // M830: also on every opening from the player and about once a minute while the guide is shown —
     // the ViewModel then retries a failed load / reloads a stale one (a no-op otherwise)
     LaunchedEffect(epgGen, openToken, now / 60) { epgVm.loadHtsp() }
+    // issue #119: the same for the rows on screen over HTTP (a no-op for HTSP), on every tick of the
+    // clock (30 s), so that a retry that is due does not wait up to a minute more
+    LaunchedEffect(epgGen, openToken, now) { epgVm.reloadShownRows() }
     // M837: the now/next seed is republished every few seconds while programmes change. Once the
     // full EPG covers a channel, its seed entry is overwritten here anyway — the merged map then has
     // the same content as the previous one, but as a NEW map it dropped the D-pad cell cache
