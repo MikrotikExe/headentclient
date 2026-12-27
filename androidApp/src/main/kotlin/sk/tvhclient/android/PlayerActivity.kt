@@ -717,6 +717,15 @@ class PlayerActivity : ComponentActivity() {
                 override fun exoStop() { this@PlayerActivity.exoStop() }
                 override fun resetTimeshift() { this@PlayerActivity.resetTimeshift() }
                 override fun engageTimeshiftAtStart() { timeshift.engageAtStart() }
+                override fun keepControlFocus(change: () -> Unit) {
+                    // issue #120: the classic bar and the modern overlay each have their own index
+                    val focused = currentControlOrder().getOrNull(controlNavState.value)
+                    val stripFocused = modernOv.focusedStripId()
+                    change()
+                    val order = currentControlOrder()
+                    controlNavState.value = order.indexOf(if (focused in order) focused else "play").coerceAtLeast(0)
+                    modernOv.focusStrip(stripFocused)
+                }
                 override fun resetTeletext() { closeTeletext(); teletext.reset() }   // M552/M553
                 override fun teletextSetHtspAvailable(available: Boolean) { teletext.setHtspAvailable(available) }
                 override fun teletextFeedHtsp(es: ByteArray, off: Int, len: Int, targetMs: Long) { teletext.feedHtsp(es, off, len, targetMs) }   // M808: + the time

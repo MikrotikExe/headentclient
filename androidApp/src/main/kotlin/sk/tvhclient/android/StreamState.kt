@@ -23,6 +23,12 @@ internal class StreamState {
     var htspLive: Boolean
         get() = htspLiveState.value
         set(v) { htspLiveState.value = v }
+    /**
+     * M917 (issue #101): timeshift is on in the settings, but the server could not be asked whether
+     * it has it (it was out of reach at that moment). Issue #120: the stream then asks on its own
+     * connection ([HtspTsFeeder.onTimeshiftKnown]); until it has, the next channel asks again too.
+     */
+    var tsUnknown = false
     /** M867: the live HTSP stream plays in ExoPlayer ([ExoEngine]) — libVLC is idle; never with timeshift. */
     var exoLive = false
     var currentStreamUrl: String? = null
