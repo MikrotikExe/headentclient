@@ -21,6 +21,11 @@ class GuideRowLoadsTest {
 
         fun show(uuid: String, isFresh: Boolean = false) {
             loads.shown(uuid)
+            ask(uuid, isFresh)
+        }
+
+        /** The row asks again without coming on screen again (a refresh). */
+        fun ask(uuid: String, isFresh: Boolean = false) {
             if (!loads.request(uuid, isFresh)) return
             scope.launch {
                 loads.load(uuid) {
@@ -116,6 +121,20 @@ class GuideRowLoadsTest {
         assertFalse(g.loads.idle)   // the old round's a and b do not end the new round's c
         g.finish("c"); runCurrent()
         assertTrue(g.loads.idle)
+    }
+
+    @Test
+    fun aResetKeepsTheRowsShown() = runTest {
+        val g = guide()
+        listOf("a", "b", "c").forEach { g.show(it) }
+        runCurrent()
+        g.loads.reset()
+        // a refresh only asks again, the rows have not left the screen
+        listOf("a", "b", "c").forEach { g.ask(it) }
+        g.finish("a"); g.finish("b"); runCurrent()   // the downloads of the old round
+        assertEquals(listOf("a", "b", "a", "b"), g.started)
+        g.finish("a"); g.finish("b"); runCurrent()
+        assertEquals(listOf("a", "b", "a", "b", "c"), g.started)
     }
 
     @Test
