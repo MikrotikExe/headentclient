@@ -717,6 +717,13 @@ class PlayerActivity : ComponentActivity() {
                 override fun exoStop() { this@PlayerActivity.exoStop() }
                 override fun resetTimeshift() { this@PlayerActivity.resetTimeshift() }
                 override fun engageTimeshiftAtStart() { timeshift.engageAtStart() }
+                override fun engageTimeshiftLate() {
+                    // issue #120: the controls may be on screen: the seek buttons move the others, the focus stays
+                    val focused = currentControlOrder().getOrNull(controlNavState.value)
+                    timeshift.engageAtStart()
+                    val at = currentControlOrder().indexOf(focused)
+                    if (at >= 0) controlNavState.value = at
+                }
                 override fun resetTeletext() { closeTeletext(); teletext.reset() }   // M552/M553
                 override fun teletextSetHtspAvailable(available: Boolean) { teletext.setHtspAvailable(available) }
                 override fun teletextFeedHtsp(es: ByteArray, off: Int, len: Int, targetMs: Long) { teletext.feedHtsp(es, off, len, targetMs) }   // M808: + the time

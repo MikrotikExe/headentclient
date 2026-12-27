@@ -43,6 +43,8 @@ internal class StreamOpener(
         fun resetTimeshift()
         /** A live HTSP start with timeshift -> engage it right away (TimeshiftTuningPref.autoStart). */
         fun engageTimeshiftAtStart()
+        /** Issue #120: the same, once the open connection told that the server has timeshift. */
+        fun engageTimeshiftLate()
         /** closeTeletext() + teletext.reset() (M552/M553). */
         fun resetTeletext()
         fun teletextSetHtspAvailable(available: Boolean)
@@ -319,7 +321,7 @@ internal class StreamOpener(
             val mayShift = timeshift || late
             val feeder = HtspTsFeeder(server, if (timeshift) TimeshiftStart.PERIOD_SEC else 0, timeshiftAsked = !late)
             stream.htspFeeder = feeder
-            if (late) feeder.onTimeshiftKnown = { has -> scope.launch(Dispatchers.Main) { timeshiftKnown(feeder, has) } }
+            if (late) feeder.onTimeshiftKnown = { has -> timeshiftKnown(feeder, has) }
             // our own subtitles: send the decoded page to the overlay (it syncs on time)
             feeder.onSubtitlePage = { page, ms -> hooks.subtitlePage(page, ms) }
             hooks.subtitleReset()
@@ -388,7 +390,7 @@ internal class StreamOpener(
         if (hooks.tornDown() || stream.htspFeeder !== feeder) return   // another channel meanwhile
         stream.tsUnknown = false
         stream.htspLive = has
-        if (has && TimeshiftTuningPref.autoStart(ctx)) hooks.engageTimeshiftAtStart()
+        if (has && TimeshiftTuningPref.autoStart(ctx)) hooks.engageTimeshiftLate()
     }
 
     /**

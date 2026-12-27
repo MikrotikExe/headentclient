@@ -5,6 +5,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.withContext
 import sk.tvhclient.shared.htsp.HtspSessions
 import sk.tvhclient.shared.htsp.HtspSubscription
 import sk.tvhclient.shared.htsp.TimeshiftStart
@@ -90,7 +91,7 @@ class HtspTsFeeder(
 
     /** The timeshift buffer of the subscription (s), 0 = none. */
     @Volatile private var timeshiftPeriodSec: Int = timeshiftPeriodSec
-    /** Issue #120: called (on the feeder's thread) before the subscription, when the open connection
+    /** Issue #120: called (on the main thread) before the subscription, when the open connection
      *  told whether the server has timeshift. */
     @Volatile var onTimeshiftKnown: ((Boolean) -> Unit)? = null
 
@@ -330,9 +331,13 @@ class HtspTsFeeder(
                 // tried once more on a fresh one; a second refusal is reported as before
                 suspend fun open(): HtspSubscription {
                     val session = HtspSessions.get(server, ignoreBackoff = true)
-                    TimeshiftStart.fromConnection(timeshiftAsked, discarding, session.serverCapabilities)?.let { has ->
-                        timeshiftPeriodSec = if (has) TimeshiftStart.PERIOD_SEC else 0
-                        onTimeshiftKnown?.invoke(has)
+                    // on the main thread, like [pause]: a pause comes either before the decision (the
+                    // stream is dropped, Play starts it afresh) or after it (a real timeshift pause)
+                    if (!timeshiftAsked) withContext(Dispatchers.Main) {
+                        TimeshiftStart.fromConnection(asked = false, discarding, session.serverCapabilities)?.let { has ->
+                            timeshiftPeriodSec = if (has) TimeshiftStart.PERIOD_SEC else 0
+                            onTimeshiftKnown?.invoke(has)
+                        }
                     }
                     return session.subscribe(
                         channelId = channelId,
@@ -349,6 +354,8 @@ class HtspTsFeeder(
                     open()
                 }
                 sub = subscription
+                // issue #120: paused between the decision and here - the server has not heard of it yet
+                if (paused && timeshiftPeriodSec > 0) scope.launch { runCatching { subscription.setSpeed(0) } }
                 subscription.dropOnSkip = flushOnSeek
                 subscription.onSkipEvent = { e -> onSkipEvent?.invoke(e) }
                 if (pendingSubEs >= 0) subscription.selectSubtitle(pendingSubEs)
@@ -431,8 +438,12 @@ class HtspTsFeeder(
         sub?.selectSubtitle(esIndex)
     }
 
+    /** Paused by the player; a subscription made meanwhile starts paused (with timeshift). */
+    @Volatile private var paused = false
+
     /** Pause of live playback (the server holds the buffer). */
     fun pause() {
+        paused = true
         if (timeshiftPeriodSec <= 0) discarding = true   // M715: nothing holds the stream -> drop it
         val c = sub ?: return
         scope?.launch { runCatching { c.setSpeed(0) } }
@@ -440,6 +451,7 @@ class HtspTsFeeder(
 
     /** Resume playback from the point of the pause (timeshift). */
     fun resume() {
+        paused = false
         val c = sub ?: return
         scope?.launch { runCatching { c.setSpeed(100) } }
     }
