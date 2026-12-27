@@ -20,6 +20,7 @@ class GuideRowLoadsTest {
         private val running = HashMap<String, CompletableDeferred<Unit>>()
 
         fun show(uuid: String, isFresh: Boolean = false) {
+            loads.shown(uuid)
             if (!loads.request(uuid, isFresh)) return
             scope.launch {
                 loads.load(uuid) {
@@ -71,6 +72,16 @@ class GuideRowLoadsTest {
     }
 
     @Test
+    fun aChannelShownByTwoGuidesStaysUntilBothAreGone() = runTest {
+        val g = guide()
+        listOf("a", "b", "c").forEach { g.show(it) }
+        g.show("c"); runCurrent()   // the new guide asks before the old one is gone
+        g.loads.gone("c")
+        g.finish("a"); g.finish("b"); runCurrent()
+        assertEquals(listOf("a", "b", "c"), g.started)
+    }
+
+    @Test
     fun aDroppedRowIsLoadedWhenItIsShownAgain() = runTest {
         val g = guide()
         listOf("a", "b", "c").forEach { g.show(it) }
@@ -110,6 +121,7 @@ class GuideRowLoadsTest {
     @Test
     fun aFailedLoadFreesItsPlace() = runTest {
         val loads = GuideRowLoads(parallel = 1)
+        loads.shown("a"); loads.shown("b")
         assertTrue(loads.request("a", isFresh = false))
         val failed = runCatching { loads.load("a") { throw IllegalStateException("boom") } }
         assertTrue(failed.isFailure)

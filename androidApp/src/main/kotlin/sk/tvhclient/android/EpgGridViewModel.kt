@@ -225,6 +225,9 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app), MemStat.Holder
         }
     }
 
+    /** Issue #118: a row of the channel is on screen (until [rowGone]). */
+    fun rowShown(uuid: String) = rowLoads.shown(uuid)
+
     /** Issue #118: the row of the channel left the screen — it is not downloaded if it still waits for its turn. */
     fun rowGone(uuid: String) = rowLoads.gone(uuid)
 

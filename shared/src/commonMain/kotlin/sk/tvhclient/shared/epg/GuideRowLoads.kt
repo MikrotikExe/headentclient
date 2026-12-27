@@ -16,7 +16,8 @@ import kotlinx.coroutines.sync.withPermit
  */
 class GuideRowLoads(parallel: Int = 2) {
     private val gate = Semaphore(parallel)
-    private val shown = HashSet<String>()
+    // how many rows show the channel: two guides can be composed for a moment (a tab change)
+    private val shown = HashMap<String, Int>()
     private val inFlight = HashSet<String>()
 
     /** Bumped by [reset]; a load that was waiting before it is dropped (the new round asks itself). */
@@ -26,20 +27,24 @@ class GuideRowLoads(parallel: Int = 2) {
     /** No channel is loading or waiting. */
     val idle: Boolean get() = inFlight.isEmpty()
 
+    /** A row of [uuid] came on screen (every call is ended by one of [gone]). */
+    fun shown(uuid: String) { shown[uuid] = (shown[uuid] ?: 0) + 1 }
+
+    /** A row of [uuid] left the screen. */
+    fun gone(uuid: String) {
+        val left = (shown[uuid] ?: return) - 1
+        if (left > 0) shown[uuid] = left else shown.remove(uuid)
+    }
+
     /**
-     * The row of [uuid] is on screen. True = the caller starts [load] for it now. False = it is not
-     * needed: the channel is loading or waiting already, or it [isFresh]. Even then the row counts as
-     * shown, so a row that comes back while its channel waits is loaded.
+     * The row of [uuid], which is on screen, wants its channel. True = the caller starts [load] for it
+     * now. False = it is not needed: the channel is loading or waiting already, or it [isFresh].
      */
     fun request(uuid: String, isFresh: Boolean): Boolean {
-        shown.add(uuid)
         if (uuid in inFlight || isFresh) return false
         inFlight.add(uuid)
         return true
     }
-
-    /** The row of [uuid] left the screen. */
-    fun gone(uuid: String) { shown.remove(uuid) }
 
     /** A refresh / another server: every row asks again, what waits is dropped. The rows stay shown. */
     fun reset() {

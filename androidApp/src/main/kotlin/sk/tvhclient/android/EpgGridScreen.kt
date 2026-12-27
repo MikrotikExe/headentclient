@@ -1433,7 +1433,10 @@ fun EpgGridScreen(
                         epgVm.ensureChannel(uuid)
                     }
                     // issue #118: a row that has scrolled away no longer waits before the rows on screen
-                    androidx.compose.runtime.DisposableEffect(uuid) { onDispose { epgVm.rowGone(uuid) } }
+                    androidx.compose.runtime.DisposableEffect(uuid) {
+                        epgVm.rowShown(uuid)
+                        onDispose { epgVm.rowGone(uuid) }
+                    }
                     val rowDvr = remember(uuid, dvrByChannel, dayStart, dayEnd) {
                         (dvrByChannel[row.channel.uuid] ?: dvrByChannel[row.channel.name] ?: emptyList())
                             .filter { it.stop > dayStart && it.start < dayEnd }
