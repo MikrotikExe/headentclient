@@ -1,0 +1,38 @@
+Headent Client, Tvheadend TV sunucusu için Android TV kutuları, telefonlar ve tabletler için yapılmış bir istemcidir. Kendi Tvheadend sunucunuzdan canlı TV ve radyo oynatır, program rehberini gösterir ve kayıtları yönetir.
+
+Uygulama hiçbir kanal ve medya içermez. Yalnızca sizin işlettiğiniz veya erişiminiz olan bir Tvheadend sunucusuna bağlanır; sunucu adresi ve sunucu isterse kullanıcı adı ile parola gerekir. Bağımsız bir projedir, Tvheadend projesinin resmi ürünü değildir.
+
+<b>Canlı TV ve radyo</b>
+• HTSP veya HTTP API üzerinden bağlantı, her sunucu için ayrı seçilir; birden çok sunucu kaydedilebilir
+• Etiketler, favoriler, gizli kanallar ve kanal numaralarıyla kanal listesi
+• HTSP üzerinden timeshift: sunucunun arabelleği içinde duraklatma ve atlama
+• Arka planda çalmaya devam eden kendi oynatıcısı ve uyku zamanlayıcısı olan radyo
+• Dile göre adlandırılmış ses parçaları, DVB ve teletekst altyazıları, teletekst sayfaları
+• Seçilebilir iki oynatıcı: libVLC ve ExoPlayer
+• Telefon ve tabletlerde pencere içinde pencere
+
+<b>Program rehberi</b>
+• TV ve radyo için aramalı ızgara rehber
+• Program ayrıntıları, kanal listesinde şimdi ve sonraki
+• Rehber cihazda saklanır, bu yüzden hemen açılır
+
+<b>Kayıtlar</b>
+• Rehberden, program ayrıntısından veya oynatıcıdan kayıt; bütün bir diziyi kaydetme
+• Saate göre zamanlayıcılar ve rehbere göre kurallar
+• Diziye, türe, kanala veya sunucu klasörüne göre aramalı arşiv
+• Kaldığı yerden devam eden oynatma; konum sunucu üzerinden diğer cihazlarla paylaşılabilir
+• Kayıtları cihaza indirme ve bağlantı olmadan oynatma
+• Sunucuda Comskip'in işaretlediği reklam araları atlanabilir (HTSP)
+
+<b>Kumanda ve dokunmatik için yapıldı</b>
+• Yön tuşları için Android TV arayüzü, TV ana ekranında kanal kutucukları
+• Hareketlerle telefon ve tablet arayüzü
+• Kanallar, kayıtlar ve ayarlar için PIN'li ebeveyn kilidi
+• Kayıtlı bir sunucuyu yerel ağda QR koduyla telefondan TV'ye gönderme
+• Ayarların yedeklenmesi ve geri yüklenmesi
+• 31 dil, açık ve koyu tema
+
+<b>Gizlilik</b>
+Reklam yok, analiz yok, hesap yok. Uygulama yalnızca girdiğiniz sunucularla iletişim kurar. Kayıtlı oturum bilgileri cihazda şifrelenir.
+
+Kaynak kodu ve hata bildirimi: https://github.com/MikrotikExe/headentclient

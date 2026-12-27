@@ -1,0 +1,38 @@
+Headent Client è un client per il server TV Tvheadend, pensato per box Android TV, telefoni e tablet. Riproduce TV in diretta e radio dal tuo server Tvheadend, mostra la guida ai programmi e gestisce le registrazioni.
+
+L'app non contiene canali né contenuti. Si collega solo a un server Tvheadend che gestisci o a cui hai accesso; servono l'indirizzo del server e, se il server li richiede, nome utente e password. È un progetto indipendente, non un prodotto ufficiale del progetto Tvheadend.
+
+<b>TV in diretta e radio</b>
+• Connessione tramite HTSP o API HTTP, a scelta per ogni server; si possono salvare più server
+• Elenco canali con tag, preferiti, canali nascosti e numeri di canale
+• Timeshift tramite HTSP: pausa e salto all'interno del buffer del server
+• Radio con un proprio lettore che continua in background, con timer di spegnimento
+• Tracce audio con il nome della lingua, sottotitoli DVB e teletext, pagine teletext
+• Due lettori a scelta: libVLC ed ExoPlayer
+• Picture-in-picture su telefoni e tablet
+
+<b>Guida ai programmi</b>
+• Guida a griglia per TV e radio, con ricerca
+• Dettagli del programma, ora e dopo nell'elenco canali
+• Guida salvata sul dispositivo, quindi si apre subito
+
+<b>Registrazioni</b>
+• Registra dalla guida, dal dettaglio del programma o dal lettore; registra un'intera serie
+• Timer a orario e regole in base alla guida
+• Archivio per serie, genere, canale o cartella del server, con ricerca
+• Riproduzione con ripresa; la posizione può essere condivisa con altri dispositivi tramite il server
+• Scarica le registrazioni sul dispositivo e riproducile senza connessione
+• Le pause pubblicitarie segnate da Comskip sul server possono essere saltate (HTSP)
+
+<b>Fatto per il telecomando e per il tocco</b>
+• Interfaccia Android TV per i tasti direzionali, con riquadri dei canali nella schermata Home del televisore
+• Interfaccia per telefono e tablet con gesti
+• Controllo parentale con PIN per canali, registrazioni e impostazioni
+• Invia un server salvato dal telefono al televisore con un codice QR sulla rete locale
+• Backup e ripristino delle impostazioni
+• 31 lingue, tema chiaro e scuro
+
+<b>Privacy</b>
+Niente pubblicità, niente analisi, nessun account. L'app comunica solo con i server che inserisci. Le credenziali salvate sono cifrate sul dispositivo.
+
+Codice sorgente e segnalazione dei problemi: https://github.com/MikrotikExe/headentclient

@@ -1,0 +1,7 @@
+• ExoPlayer come secondo lettore accanto a libVLC
+• Guida TV su Android TV, ricerca nella guida
+• Invio di un server dal telefono al televisore con un codice QR
+• Nuova impostazione per riprendere una registrazione: chiedi, riprendi o dall'inizio
+• Pause pubblicitarie anche nelle registrazioni ancora in corso (HTSP, Comskip)
+• Errori di connessione nella lingua dell'app
+• Molte correzioni a controllo parentale, registrazioni, timeshift e guida

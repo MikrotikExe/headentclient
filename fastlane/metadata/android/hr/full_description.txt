@@ -1,0 +1,38 @@
+Headent Client je klijent za TV poslužitelj Tvheadend, namijenjen Android TV uređajima, telefonima i tabletima. Reproducira TV uživo i radio s vašeg vlastitog Tvheadend poslužitelja, prikazuje TV vodič i upravlja snimkama.
+
+Aplikacija ne sadrži kanale ni medije. Povezuje se samo s Tvheadend poslužiteljem koji vodite ili kojem imate pristup; potrebna je adresa poslužitelja te, ako ih poslužitelj traži, korisničko ime i lozinka. To je neovisan projekt, a ne službeni proizvod projekta Tvheadend.
+
+<b>TV uživo i radio</b>
+• Veza preko HTSP-a ili HTTP API-ja, odabire se za svaki poslužitelj; može se spremiti više poslužitelja
+• Popis kanala s oznakama, favoritima, skrivenim kanalima i brojevima kanala
+• Timeshift preko HTSP-a: pauza i pomicanje unutar međuspremnika poslužitelja
+• Radio s vlastitim playerom koji svira i u pozadini, s tajmerom za spavanje
+• Zvučni zapisi imenovani po jeziku, DVB i teletekst titlovi, teletekst
+• Dva playera na izbor: libVLC i ExoPlayer
+• Slika u slici na telefonima i tabletima
+
+<b>TV vodič</b>
+• Mreža vodiča za TV i radio s pretraživanjem
+• Detalji emisije, sada i sljedeće na popisu kanala
+• Vodič spremljen na uređaju pa se otvara odmah
+
+<b>Snimke</b>
+• Snimanje iz vodiča, iz detalja emisije ili iz playera; snimanje cijele serije
+• Tajmeri po vremenu i pravila po vodiču
+• Arhiva po serijama, žanru, kanalu ili mapi poslužitelja, s pretraživanjem
+• Reprodukcija s nastavkom; položaj se preko poslužitelja može dijeliti s drugim uređajima
+• Preuzimanje snimki na uređaj i reprodukcija bez veze
+• Reklamni blokovi koje je Comskip označio na poslužitelju mogu se preskočiti (HTSP)
+
+<b>Za daljinski upravljač i za dodir</b>
+• Android TV sučelje za tipke sa strelicama, s pločicama kanala na početnom zaslonu TV-a
+• Sučelje za telefon i tablet s gestama
+• Roditeljska zaštita s PIN-om za kanale, snimke i postavke
+• Slanje spremljenog poslužitelja s telefona na TV QR kodom u lokalnoj mreži
+• Sigurnosna kopija i vraćanje postavki
+• 31 jezik, svijetla i tamna tema
+
+<b>Privatnost</b>
+Bez oglasa, bez analitike, bez računa. Aplikacija komunicira samo s poslužiteljima koje unesete. Spremljeni podaci za prijavu šifrirani su na uređaju.
+
+Izvorni kod i prijava pogrešaka: https://github.com/MikrotikExe/headentclient

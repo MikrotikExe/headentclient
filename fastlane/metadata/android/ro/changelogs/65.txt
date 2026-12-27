@@ -1,0 +1,7 @@
+• ExoPlayer ca al doilea player, alături de libVLC
+• Ghid TV pe Android TV, căutare în ghid
+• Trimiterea unui server de pe telefon pe televizor cu un cod QR
+• Setare nouă pentru continuarea unei înregistrări: întreabă, continuă sau de la început
+• Pauze publicitare și în înregistrările aflate încă în desfășurare (HTSP, Comskip)
+• Erori de conexiune în limba aplicației
+• Multe corecturi la controlul parental, înregistrări, timeshift și ghid

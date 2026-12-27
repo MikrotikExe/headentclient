@@ -1,0 +1,7 @@
+• ExoPlayer kao drugi player uz libVLC
+• TV vodič na Android TV-u, pretraživanje vodiča
+• Slanje poslužitelja s telefona na TV QR kodom
+• Nova postavka za nastavak snimke: pitaj, nastavi ili od početka
+• Reklamni blokovi i u snimkama koje još traju (HTSP, Comskip)
+• Pogreške veze na jeziku aplikacije
+• Mnogo ispravaka u roditeljskoj zaštiti, snimkama, timeshiftu i vodiču

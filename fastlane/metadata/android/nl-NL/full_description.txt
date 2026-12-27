@@ -1,0 +1,38 @@
+Headent Client is een client voor de tv-server Tvheadend, gemaakt voor Android TV-boxen, telefoons en tablets. Hij speelt live-tv en radio af van je eigen Tvheadend-server, toont de programmagids en beheert opnames.
+
+De app bevat geen zenders en geen media. Hij maakt alleen verbinding met een Tvheadend-server die je zelf beheert of waartoe je toegang hebt; nodig zijn het serveradres en, als de server erom vraagt, een gebruikersnaam en wachtwoord. Het is een onafhankelijk project en geen officieel product van het Tvheadend-project.
+
+<b>Live-tv en radio</b>
+• Verbinding via HTSP of de HTTP-API, per server te kiezen; er kunnen meerdere servers worden opgeslagen
+• Zenderlijst met tags, favorieten, verborgen zenders en zendernummers
+• Timeshift via HTSP: pauzeren en springen binnen de buffer van de server
+• Radio met een eigen speler die op de achtergrond doorspeelt, met slaaptimer
+• Audiosporen met de naam van de taal, DVB- en teletekstondertitels, teletekstpagina's
+• Twee spelers om uit te kiezen: libVLC en ExoPlayer
+• Picture-in-picture op telefoons en tablets
+
+<b>Programmagids</b>
+• Rastergids voor tv en radio, met zoeken
+• Programmadetails, nu en straks in de zenderlijst
+• Gids opgeslagen op het apparaat, dus hij opent meteen
+
+<b>Opnames</b>
+• Opnemen vanuit de gids, de programmadetails of de speler; een hele serie opnemen
+• Timers op tijd en regels op basis van de gids
+• Archief op serie, genre, zender of servermap, met zoeken
+• Afspelen met hervatten; de positie kan via de server met andere apparaten worden gedeeld
+• Opnames naar het apparaat downloaden en zonder verbinding afspelen
+• Reclameblokken die Comskip op de server heeft gemarkeerd, kunnen worden overgeslagen (HTSP)
+
+<b>Gemaakt voor de afstandsbediening en voor aanraking</b>
+• Android TV-interface voor de pijltjestoetsen, met zendertegels op het startscherm van de tv
+• Interface voor telefoon en tablet met gebaren
+• Kinderslot met pincode voor zenders, opnames en instellingen
+• Een opgeslagen server van de telefoon naar de tv sturen met een QR-code op het lokale netwerk
+• Back-up en herstel van de instellingen
+• 31 talen, licht en donker thema
+
+<b>Privacy</b>
+Geen advertenties, geen analyse, geen account. De app communiceert alleen met de servers die je invoert. Opgeslagen inloggegevens worden versleuteld op het apparaat bewaard.
+
+Broncode en probleemmeldingen: https://github.com/MikrotikExe/headentclient

@@ -1,0 +1,1 @@
+Android TV ve telefonlar için Tvheadend istemcisi: TV, rehber, kayıtlar, radyo

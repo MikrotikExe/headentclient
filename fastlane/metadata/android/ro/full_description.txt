@@ -1,0 +1,38 @@
+Headent Client este un client pentru serverul TV Tvheadend, făcut pentru dispozitive Android TV, telefoane și tablete. Redă TV în direct și radio de pe propriul server Tvheadend, afișează ghidul de programe și gestionează înregistrările.
+
+Aplicația nu conține canale și nici conținut media. Se conectează doar la un server Tvheadend pe care îl administrați sau la care aveți acces; sunt necesare adresa serverului și, dacă serverul le cere, numele de utilizator și parola. Este un proiect independent, nu un produs oficial al proiectului Tvheadend.
+
+<b>TV în direct și radio</b>
+• Conexiune prin HTSP sau prin API-ul HTTP, la alegere pentru fiecare server; se pot salva mai multe servere
+• Listă de canale cu etichete, favorite, canale ascunse și numere de canal
+• Timeshift prin HTSP: pauză și salt în limita bufferului serverului
+• Radio cu player propriu care continuă în fundal, cu temporizator de oprire
+• Piste audio denumite după limbă, subtitrări DVB și teletext, pagini de teletext
+• Două playere la alegere: libVLC și ExoPlayer
+• Imagine în imagine pe telefoane și tablete
+
+<b>Ghid de programe</b>
+• Ghid tip grilă pentru TV și radio, cu căutare
+• Detaliile emisiunii, acum și urmează în lista de canale
+• Ghid păstrat pe dispozitiv, așa că se deschide imediat
+
+<b>Înregistrări</b>
+• Înregistrare din ghid, din detaliile emisiunii sau din player; înregistrarea unui serial întreg
+• Temporizatoare după oră și reguli după ghid
+• Arhivă după seriale, gen, canal sau dosarul de pe server, cu căutare
+• Redare cu reluare; poziția poate fi partajată prin server cu alte dispozitive
+• Descărcarea înregistrărilor pe dispozitiv și redarea lor fără conexiune
+• Pauzele publicitare marcate de Comskip pe server pot fi sărite (HTSP)
+
+<b>Făcut pentru telecomandă și pentru atingere</b>
+• Interfață Android TV pentru tastele direcționale, cu dale de canale pe ecranul de pornire al televizorului
+• Interfață pentru telefon și tabletă cu gesturi
+• Control parental cu PIN pentru canale, înregistrări și setări
+• Trimiterea unui server salvat de pe telefon pe televizor cu un cod QR în rețeaua locală
+• Copie de rezervă și restaurare a setărilor
+• 31 de limbi, temă deschisă și întunecată
+
+<b>Confidențialitate</b>
+Fără reclame, fără analiză, fără cont. Aplicația comunică doar cu serverele pe care le introduceți. Datele de autentificare salvate sunt criptate pe dispozitiv.
+
+Cod sursă și raportarea problemelor: https://github.com/MikrotikExe/headentclient

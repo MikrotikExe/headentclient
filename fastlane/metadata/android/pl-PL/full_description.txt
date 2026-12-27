@@ -1,0 +1,38 @@
+Headent Client to klient serwera TV Tvheadend, przeznaczony dla przystawek Android TV, telefonów i tabletów. Odtwarza telewizję na żywo i radio z twojego własnego serwera Tvheadend, pokazuje program TV i zarządza nagraniami.
+
+Aplikacja nie zawiera żadnych kanałów ani mediów. Łączy się tylko z serwerem Tvheadend, który prowadzisz lub do którego masz dostęp; potrzebny jest adres serwera oraz, jeśli serwer ich wymaga, nazwa użytkownika i hasło. To niezależny projekt, a nie oficjalny produkt projektu Tvheadend.
+
+<b>Telewizja na żywo i radio</b>
+• Połączenie przez HTSP lub HTTP API, wybierane dla każdego serwera; można zapisać kilka serwerów
+• Lista kanałów z grupami, ulubionymi, ukrytymi kanałami i numerami kanałów
+• Timeshift przez HTSP: pauza i przewijanie w obrębie bufora serwera
+• Radio z własnym odtwarzaczem, który gra także w tle, z wyłącznikiem czasowym
+• Ścieżki dźwiękowe nazwane według języka, napisy DVB i teletekstowe, teletekst
+• Dwa odtwarzacze do wyboru: libVLC i ExoPlayer
+• Obraz w obrazie na telefonach i tabletach
+
+<b>Program TV</b>
+• Siatka programu dla TV i radia z wyszukiwaniem
+• Szczegóły audycji, teraz i następnie na liście kanałów
+• Program zapisany na urządzeniu, więc otwiera się od razu
+
+<b>Nagrania</b>
+• Nagrywanie z programu, ze szczegółów audycji lub z odtwarzacza; nagrywanie całego serialu
+• Timery według czasu i reguły według programu
+• Archiwum według seriali, gatunków, kanałów lub folderów serwera, z wyszukiwaniem
+• Odtwarzanie ze wznawianiem; pozycję można przez serwer udostępnić innym urządzeniom
+• Pobieranie nagrań na urządzenie i odtwarzanie bez połączenia
+• Bloki reklamowe oznaczone przez Comskip na serwerze można pominąć (HTSP)
+
+<b>Dla pilota i dla dotyku</b>
+• Interfejs Android TV obsługiwany strzałkami, z kafelkami kanałów na ekranie głównym TV
+• Interfejs dla telefonu i tabletu z gestami
+• Blokada rodzicielska z kodem PIN dla kanałów, nagrań i ustawień
+• Wysłanie zapisanego serwera z telefonu do TV kodem QR w sieci lokalnej
+• Kopia zapasowa i przywracanie ustawień
+• 31 języków, jasny i ciemny motyw
+
+<b>Prywatność</b>
+Bez reklam, bez analityki, bez konta. Aplikacja komunikuje się tylko z serwerami, które podasz. Zapisane dane logowania są na urządzeniu szyfrowane.
+
+Kod źródłowy i zgłaszanie błędów: https://github.com/MikrotikExe/headentclient

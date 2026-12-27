@@ -1,0 +1,38 @@
+Headent Client ist ein Client für den TV-Server Tvheadend, gemacht für Android-TV-Boxen, Handys und Tablets. Er spielt Live-TV und Radio von Ihrem eigenen Tvheadend-Server ab, zeigt den Programmführer und verwaltet Aufnahmen.
+
+Die App enthält keine Sender und keine Medien. Sie verbindet sich nur mit einem Tvheadend-Server, den Sie betreiben oder auf den Sie Zugriff haben; nötig sind die Serveradresse und, falls der Server sie verlangt, Benutzername und Passwort. Sie ist ein unabhängiges Projekt und kein offizielles Produkt des Tvheadend-Projekts.
+
+<b>Live-TV und Radio</b>
+• Verbindung über HTSP oder die HTTP-API, je Server wählbar; mehrere Server können gespeichert werden
+• Senderliste mit Tags, Favoriten, ausgeblendeten Sendern und Sendernummern
+• Timeshift über HTSP: Pause und Springen innerhalb des Puffers des Servers
+• Radio mit eigenem Player, der im Hintergrund weiterspielt, mit Sleep-Timer
+• Tonspuren nach Sprache benannt, DVB- und Teletext-Untertitel, Teletextseiten
+• Zwei Player zur Auswahl: libVLC und ExoPlayer
+• Bild-in-Bild auf Handys und Tablets
+
+<b>Programmführer</b>
+• EPG-Raster für TV und Radio mit Suche
+• Sendungsdetails, jetzt und danach in der Senderliste
+• Programmführer auf dem Gerät gespeichert, öffnet sich daher sofort
+
+<b>Aufnahmen</b>
+• Aufnehmen aus dem Programmführer, den Sendungsdetails oder dem Player; ganze Serien aufnehmen
+• Timer nach Zeit und Regeln nach dem Programmführer
+• Archiv nach Serien, Genre, Sender oder Serverordner, mit Suche
+• Wiedergabe mit Fortsetzen; die Position kann über den Server mit anderen Geräten geteilt werden
+• Aufnahmen auf das Gerät herunterladen und ohne Verbindung abspielen
+• Von Comskip auf dem Server markierte Werbeblöcke können übersprungen werden (HTSP)
+
+<b>Für Fernbedienung und Touch</b>
+• Android-TV-Oberfläche für das Steuerkreuz, mit Senderkacheln auf dem TV-Startbildschirm
+• Oberfläche für Handy und Tablet mit Gesten
+• Kindersicherung mit PIN für Sender, Aufnahmen und Einstellungen
+• Einen gespeicherten Server per QR-Code im lokalen Netz vom Handy an den Fernseher senden
+• Sicherung und Wiederherstellung der Einstellungen
+• 31 Sprachen, helles und dunkles Design
+
+<b>Datenschutz</b>
+Keine Werbung, keine Analyse, kein Konto. Die App spricht nur mit den Servern, die Sie eingeben. Gespeicherte Anmeldedaten werden auf dem Gerät verschlüsselt abgelegt.
+
+Quellcode und Fehlermeldungen: https://github.com/MikrotikExe/headentclient

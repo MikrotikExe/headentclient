@@ -1,0 +1,7 @@
+• ExoPlayer kot drugi predvajalnik poleg libVLC
+• TV spored na Android TV, iskanje po sporedu
+• Pošiljanje strežnika s telefona na TV s kodo QR
+• Nova nastavitev za nadaljevanje posnetka: vprašaj, nadaljuj ali od začetka
+• Oglasni bloki tudi v posnetkih, ki se še snemajo (HTSP, Comskip)
+• Napake povezave v jeziku aplikacije
+• Veliko popravkov v starševski zaščiti, posnetkih, časovnem zamiku in sporedu

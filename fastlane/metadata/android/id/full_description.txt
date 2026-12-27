@@ -1,0 +1,38 @@
+Headent Client adalah klien untuk server TV Tvheadend, dibuat untuk perangkat Android TV, ponsel, dan tablet. Aplikasi ini memutar siaran TV langsung dan radio dari server Tvheadend milik Anda, menampilkan panduan acara, dan mengelola rekaman.
+
+Aplikasi ini tidak berisi saluran maupun media. Aplikasi hanya terhubung ke server Tvheadend yang Anda kelola atau yang dapat Anda akses; diperlukan alamat server dan, jika server memintanya, nama pengguna dan kata sandi. Ini proyek independen, bukan produk resmi proyek Tvheadend.
+
+<b>TV langsung dan radio</b>
+• Koneksi melalui HTSP atau API HTTP, dipilih untuk tiap server; beberapa server dapat disimpan
+• Daftar saluran dengan tag, favorit, saluran tersembunyi, dan nomor saluran
+• Timeshift melalui HTSP: jeda dan lompat di dalam buffer server
+• Radio dengan pemutar sendiri yang tetap berjalan di latar belakang, dengan timer tidur
+• Trek audio diberi nama sesuai bahasa, subtitle DVB dan teleteks, halaman teleteks
+• Dua pemutar untuk dipilih: libVLC dan ExoPlayer
+• Gambar dalam gambar di ponsel dan tablet
+
+<b>Panduan acara</b>
+• Panduan berbentuk kisi untuk TV dan radio, dengan pencarian
+• Detail acara, sekarang dan berikutnya di daftar saluran
+• Panduan disimpan di perangkat sehingga langsung terbuka
+
+<b>Rekaman</b>
+• Rekam dari panduan, detail acara, atau pemutar; rekam seluruh seri
+• Timer berdasarkan waktu dan aturan berdasarkan panduan
+• Arsip menurut seri, genre, saluran, atau folder server, dengan pencarian
+• Pemutaran dengan lanjutkan; posisi dapat dibagikan ke perangkat lain melalui server
+• Unduh rekaman ke perangkat dan putar tanpa koneksi
+• Jeda iklan yang ditandai Comskip di server dapat dilewati (HTSP)
+
+<b>Dibuat untuk remote dan layar sentuh</b>
+• Antarmuka Android TV untuk tombol arah, dengan ubin saluran di layar utama TV
+• Antarmuka ponsel dan tablet dengan gestur
+• Kunci orang tua dengan PIN untuk saluran, rekaman, dan pengaturan
+• Kirim server tersimpan dari ponsel ke TV dengan kode QR di jaringan lokal
+• Pencadangan dan pemulihan pengaturan
+• 31 bahasa, tema terang dan gelap
+
+<b>Privasi</b>
+Tanpa iklan, tanpa analitik, tanpa akun. Aplikasi hanya berkomunikasi dengan server yang Anda masukkan. Data login yang disimpan dienkripsi di perangkat.
+
+Kode sumber dan pelaporan masalah: https://github.com/MikrotikExe/headentclient

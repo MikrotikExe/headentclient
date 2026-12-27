@@ -1,0 +1,38 @@
+O Headent Client é um cliente para o servidor de TV Tvheadend, feito para boxes Android TV, telemóveis e tablets. Reproduz TV em direto e rádio a partir do seu próprio servidor Tvheadend, mostra o guia de programação e gere as gravações.
+
+A aplicação não contém canais nem conteúdos. Liga-se apenas a um servidor Tvheadend que gere ou ao qual tem acesso; é preciso o endereço do servidor e, se o servidor os pedir, nome de utilizador e palavra-passe. É um projeto independente, não um produto oficial do projeto Tvheadend.
+
+<b>TV em direto e rádio</b>
+• Ligação por HTSP ou pela API HTTP, à escolha para cada servidor; podem ser guardados vários servidores
+• Lista de canais com etiquetas, favoritos, canais ocultos e números de canal
+• Timeshift por HTSP: pausa e salto dentro do buffer do servidor
+• Rádio com leitor próprio que continua a tocar em segundo plano, com temporizador de suspensão
+• Faixas de áudio com o nome do idioma, legendas DVB e de teletexto, páginas de teletexto
+• Dois leitores à escolha: libVLC e ExoPlayer
+• Imagem na imagem em telemóveis e tablets
+
+<b>Guia de programação</b>
+• Guia em grelha para TV e rádio, com pesquisa
+• Detalhes do programa, agora e a seguir na lista de canais
+• Guia guardado no dispositivo, por isso abre de imediato
+
+<b>Gravações</b>
+• Gravar a partir do guia, do detalhe do programa ou do leitor; gravar uma série inteira
+• Temporizadores por hora e regras pelo guia
+• Arquivo por séries, género, canal ou pasta do servidor, com pesquisa
+• Reprodução com retoma; a posição pode ser partilhada com outros dispositivos através do servidor
+• Transferir gravações para o dispositivo e reproduzi-las sem ligação
+• Os intervalos publicitários marcados pelo Comskip no servidor podem ser saltados (HTSP)
+
+<b>Feito para o comando e para o toque</b>
+• Interface Android TV para as teclas direcionais, com mosaicos de canais no ecrã inicial da TV
+• Interface para telemóvel e tablet com gestos
+• Controlo parental com PIN para canais, gravações e definições
+• Enviar um servidor guardado do telemóvel para a TV com um código QR na rede local
+• Cópia de segurança e restauro das definições
+• 31 idiomas, tema claro e escuro
+
+<b>Privacidade</b>
+Sem anúncios, sem análise, sem conta. A aplicação comunica apenas com os servidores que introduzir. Os dados de acesso guardados são cifrados no dispositivo.
+
+Código-fonte e registo de problemas: https://github.com/MikrotikExe/headentclient

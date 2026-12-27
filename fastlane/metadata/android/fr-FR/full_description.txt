@@ -1,0 +1,38 @@
+Headent Client est un client pour le serveur TV Tvheadend, conçu pour les boîtiers Android TV, les téléphones et les tablettes. Il lit la TV en direct et la radio depuis votre propre serveur Tvheadend, affiche le guide des programmes et gère les enregistrements.
+
+L'application ne contient ni chaînes ni médias. Elle se connecte uniquement à un serveur Tvheadend que vous exploitez ou auquel vous avez accès ; il faut l'adresse du serveur et, si le serveur les demande, un nom d'utilisateur et un mot de passe. C'est un projet indépendant, pas un produit officiel du projet Tvheadend.
+
+<b>TV en direct et radio</b>
+• Connexion par HTSP ou par l'API HTTP, au choix pour chaque serveur ; plusieurs serveurs peuvent être enregistrés
+• Liste des chaînes avec étiquettes, favoris, chaînes masquées et numéros de chaîne
+• Timeshift par HTSP : pause et déplacement dans le tampon du serveur
+• Radio avec son propre lecteur qui continue en arrière-plan, avec minuterie de sommeil
+• Pistes audio nommées par langue, sous-titres DVB et télétexte, pages télétexte
+• Deux lecteurs au choix : libVLC et ExoPlayer
+• Image dans l'image sur téléphones et tablettes
+
+<b>Guide des programmes</b>
+• Grille du guide pour la TV et la radio, avec recherche
+• Détails du programme, en cours et à suivre dans la liste des chaînes
+• Guide conservé sur l'appareil, il s'ouvre donc tout de suite
+
+<b>Enregistrements</b>
+• Enregistrer depuis le guide, le détail du programme ou le lecteur ; enregistrer une série entière
+• Minuteries par horaire et règles selon le guide
+• Archive par série, genre, chaîne ou dossier du serveur, avec recherche
+• Lecture avec reprise ; la position peut être partagée avec d'autres appareils via le serveur
+• Télécharger des enregistrements sur l'appareil et les lire sans connexion
+• Les coupures publicitaires marquées par Comskip sur le serveur peuvent être sautées (HTSP)
+
+<b>Pensé pour la télécommande et le tactile</b>
+• Interface Android TV pour les touches directionnelles, avec tuiles de chaînes sur l'écran d'accueil du téléviseur
+• Interface pour téléphone et tablette avec gestes
+• Contrôle parental avec code PIN pour les chaînes, les enregistrements et les réglages
+• Envoyer un serveur enregistré du téléphone au téléviseur par code QR sur le réseau local
+• Sauvegarde et restauration des réglages
+• 31 langues, thème clair et sombre
+
+<b>Confidentialité</b>
+Pas de publicité, pas d'analyse, pas de compte. L'application ne communique qu'avec les serveurs que vous saisissez. Les identifiants enregistrés sont chiffrés sur l'appareil.
+
+Code source et signalement des problèmes : https://github.com/MikrotikExe/headentclient

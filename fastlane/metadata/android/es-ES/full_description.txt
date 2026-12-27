@@ -1,0 +1,38 @@
+Headent Client es un cliente para el servidor de TV Tvheadend, hecho para dispositivos Android TV, móviles y tabletas. Reproduce TV en directo y radio desde tu propio servidor Tvheadend, muestra la guía de programación y gestiona las grabaciones.
+
+La aplicación no contiene canales ni contenidos. Solo se conecta a un servidor Tvheadend que tú gestionas o al que tienes acceso; hace falta la dirección del servidor y, si el servidor los pide, usuario y contraseña. Es un proyecto independiente, no un producto oficial del proyecto Tvheadend.
+
+<b>TV en directo y radio</b>
+• Conexión por HTSP o por la API HTTP, a elegir para cada servidor; se pueden guardar varios servidores
+• Lista de canales con etiquetas, favoritos, canales ocultos y números de canal
+• Timeshift por HTSP: pausa y salto dentro del búfer del servidor
+• Radio con su propio reproductor que sigue sonando en segundo plano, con temporizador de apagado
+• Pistas de audio nombradas por idioma, subtítulos DVB y de teletexto, páginas de teletexto
+• Dos reproductores a elegir: libVLC y ExoPlayer
+• Imagen en imagen en móviles y tabletas
+
+<b>Guía de programación</b>
+• Guía en cuadrícula para TV y radio, con búsqueda
+• Detalles del programa, ahora y después en la lista de canales
+• Guía guardada en el dispositivo, así que se abre al instante
+
+<b>Grabaciones</b>
+• Grabar desde la guía, el detalle del programa o el reproductor; grabar una serie entera
+• Temporizadores por hora y reglas según la guía
+• Archivo por series, género, canal o carpeta del servidor, con búsqueda
+• Reproducción con reanudación; la posición se puede compartir con otros dispositivos a través del servidor
+• Descargar grabaciones al dispositivo y reproducirlas sin conexión
+• Los cortes publicitarios marcados por Comskip en el servidor se pueden saltar (HTSP)
+
+<b>Hecho para el mando y para la pantalla táctil</b>
+• Interfaz de Android TV para las teclas de dirección, con mosaicos de canales en la pantalla de inicio del televisor
+• Interfaz para móvil y tableta con gestos
+• Control parental con PIN para canales, grabaciones y ajustes
+• Enviar un servidor guardado del móvil al televisor con un código QR en la red local
+• Copia de seguridad y restauración de los ajustes
+• 31 idiomas, tema claro y oscuro
+
+<b>Privacidad</b>
+Sin anuncios, sin analítica, sin cuenta. La aplicación solo se comunica con los servidores que introduces. Los datos de acceso guardados se cifran en el dispositivo.
+
+Código fuente y registro de incidencias: https://github.com/MikrotikExe/headentclient

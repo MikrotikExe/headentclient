@@ -1,0 +1,38 @@
+Headent Client je odjemalec za TV strežnik Tvheadend, namenjen napravam Android TV, telefonom in tablicam. Predvaja TV v živo in radio z vašega lastnega strežnika Tvheadend, prikazuje TV spored in upravlja posnetke.
+
+Aplikacija ne vsebuje kanalov ali medijev. Poveže se samo s strežnikom Tvheadend, ki ga upravljate ali do katerega imate dostop; potreben je naslov strežnika in, če ju strežnik zahteva, uporabniško ime in geslo. Je neodvisen projekt in ni uradni izdelek projekta Tvheadend.
+
+<b>TV v živo in radio</b>
+• Povezava prek HTSP ali HTTP API, izbira za vsak strežnik; shranite lahko več strežnikov
+• Seznam kanalov z oznakami, priljubljenimi, skritimi kanali in številkami kanalov
+• Časovni zamik prek HTSP: premor in premikanje znotraj medpomnilnika strežnika
+• Radio z lastnim predvajalnikom, ki igra tudi v ozadju, s časovnikom spanja
+• Zvočne sledi, poimenovane po jeziku, podnapisi DVB in teletekst, teletekst
+• Dva predvajalnika na izbiro: libVLC in ExoPlayer
+• Slika v sliki na telefonih in tablicah
+
+<b>TV spored</b>
+• Mreža sporeda za TV in radio z iskanjem
+• Podrobnosti oddaje, zdaj in naslednje na seznamu kanalov
+• Spored je shranjen v napravi, zato se odpre takoj
+
+<b>Posnetki</b>
+• Snemanje iz sporeda, iz podrobnosti oddaje ali iz predvajalnika; snemanje cele serije
+• Časovniki po času in pravila po sporedu
+• Arhiv po serijah, žanru, kanalu ali mapi strežnika, z iskanjem
+• Predvajanje z nadaljevanjem; položaj je mogoče prek strežnika deliti z drugimi napravami
+• Prenos posnetkov v napravo in predvajanje brez povezave
+• Oglasne bloke, ki jih na strežniku označi Comskip, je mogoče preskočiti (HTSP)
+
+<b>Za daljinski upravljalnik in dotik</b>
+• Vmesnik Android TV za smerne tipke, s ploščicami kanalov na začetnem zaslonu TV
+• Vmesnik za telefon in tablico s potezami
+• Starševska zaščita s kodo PIN za kanale, posnetke in nastavitve
+• Pošiljanje shranjenega strežnika s telefona na TV s kodo QR v lokalnem omrežju
+• Varnostna kopija in obnovitev nastavitev
+• 31 jezikov, svetla in temna tema
+
+<b>Zasebnost</b>
+Brez oglasov, brez analitike, brez računa. Aplikacija komunicira samo s strežniki, ki jih vnesete. Shranjeni podatki za prijavo so v napravi šifrirani.
+
+Izvorna koda in prijava napak: https://github.com/MikrotikExe/headentclient
