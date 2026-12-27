@@ -19,6 +19,8 @@ class GuideRowLoads(parallel: Int = 2) {
     // how many rows show the channel: two guides can be composed for a moment (a tab change)
     private val shown = HashMap<String, Int>()
     private val inFlight = HashSet<String>()
+    // those of [inFlight] a row has asked for itself, not only an automatic reload (issue #119)
+    private val asked = HashSet<String>()
 
     /** Bumped by [reset]; a load that was waiting before it is dropped (the new round asks itself). */
     var epoch = 0
@@ -26,6 +28,9 @@ class GuideRowLoads(parallel: Int = 2) {
 
     /** No channel is loading or waiting. */
     val idle: Boolean get() = inFlight.isEmpty()
+
+    /** A channel that a row asked for itself is loading or waiting: what the loading indicator shows (issue #119). */
+    val asking: Boolean get() = asked.isNotEmpty()
 
     /** A row of [uuid] came on screen (every call is ended by one of [gone]). */
     fun shown(uuid: String) { shown[uuid] = (shown[uuid] ?: 0) + 1 }
@@ -36,20 +41,26 @@ class GuideRowLoads(parallel: Int = 2) {
         if (left > 0) shown[uuid] = left else shown.remove(uuid)
     }
 
+    /** The channels whose rows are on screen now. */
+    fun shownNow(): List<String> = shown.keys.toList()
+
     /**
      * The row of [uuid], which is on screen, wants its channel. True = the caller starts [load] for it
      * now. False = it is not needed: the channel is loading or waiting already, or it [isFresh].
+     * [silent] = an automatic reload, which does not count as [asking]; a row that asks while such
+     * a reload is waiting does.
      */
-    fun request(uuid: String, isFresh: Boolean): Boolean {
-        if (uuid in inFlight || isFresh) return false
-        inFlight.add(uuid)
-        return true
+    fun request(uuid: String, isFresh: Boolean, silent: Boolean = false): Boolean {
+        if (isFresh) return false
+        if (!silent) asked.add(uuid)
+        return inFlight.add(uuid)
     }
 
     /** A refresh / another server: every row asks again, what waits is dropped. The rows stay shown. */
     fun reset() {
         epoch++
         inFlight.clear()
+        asked.clear()
     }
 
     /** Waits for its turn, then runs [block] — unless the row has gone or [reset] was called meanwhile. */
@@ -61,7 +72,7 @@ class GuideRowLoads(parallel: Int = 2) {
             }
         } finally {
             // after a reset the entry belongs to the new round
-            if (started == epoch) inFlight.remove(uuid)
+            if (started == epoch) { inFlight.remove(uuid); asked.remove(uuid) }
         }
     }
 }

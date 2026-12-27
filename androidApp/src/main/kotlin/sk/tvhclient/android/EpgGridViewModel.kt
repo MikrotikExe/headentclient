@@ -79,7 +79,7 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app), MemStat.Holder
                 diskLoads--
                 // MXN2: the "loading" shown for the read of a reopened grid ends with it, unless a
                 // load from the server is running
-                if (reopen && htspJob?.isActive != true && rowLoads.idle) _loading.value = false
+                if (reopen && htspJob?.isActive != true && !rowLoads.asking) _loading.value = false
                 val p = persistAfterDisk
                 if (diskLoads == 0 && p != null) { persistAfterDisk = null; persist(p) }
             }
@@ -156,7 +156,8 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app), MemStat.Holder
     // 8 pages of 500 events), each time through a NEW TvhApi (its own HTTP client), all rows at once.
     // Now: a channel loaded less than 10 min ago is skipped, one TvhApi serves the server, and at most
     // two downloads run at a time. All of this is touched on the main thread only.
-    private val loadedAt = HashMap<String, Long>()   // uuid -> elapsedRealtime of the last full load
+    // issue #119: how the last load of each channel went and when the next one is due
+    private val reload = sk.tvhclient.shared.epg.GuideReload()
     // issue #118: the queue of the rows - a channel whose row has scrolled away is not downloaded
     private val rowLoads = sk.tvhclient.shared.epg.GuideRowLoads(parallel = 2)
     private var httpApi: sk.tvhclient.shared.api.TvhApi? = null
@@ -178,7 +179,7 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app), MemStat.Holder
     }
     /** M830: a manual refresh / a new server — every row loads again, as before. */
     private fun resetHttp() {
-        loadedAt.clear()
+        reload.clear()
         rowLoads.reset()
     }
 
@@ -188,38 +189,71 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app), MemStat.Holder
         ensureServer()
         val server = Tvh.store.active() ?: return
         if (server.connectionMode == "htsp") return   // HTSP goes through loadHtsp()
-        // M830: loaded a moment ago (the row only scrolled out and back)
-        val at = loadedAt[uuid]
-        val fresh = at != null && android.os.SystemClock.elapsedRealtime() - at < HTTP_FRESH_MS
-        if (!rowLoads.request(uuid, fresh)) return
-        _loading.value = true
+        // M830: not when it was loaded a moment ago (the row only scrolled out and back)
+        val due = reload.dueOnShow(uuid, android.os.SystemClock.elapsedRealtime())
+        val start = rowLoads.request(uuid, isFresh = !due)
+        // issue #119: also when an automatic reload of the row is waiting already - now somebody asked for it
+        if (rowLoads.asking) _loading.value = true
+        if (start) loadRow(server, uuid)
+    }
+
+    /**
+     * Issue #119: HTTP — the rows that stay on screen. A row asks only when it is shown, so one whose
+     * load failed stayed as it was, and a guide left open got old. Called every 30 s while the
+     * guide is shown, like [loadHtsp]; without the loading indicator, nobody asked for these.
+     */
+    fun reloadShownRows() {
+        ensureServer()
+        val server = Tvh.store.active() ?: return
+        if (server.connectionMode == "htsp") return
+        val nowMs = android.os.SystemClock.elapsedRealtime()
+        val day = today()
+        for (uuid in rowLoads.shownNow()) {
+            if (!reload.dueWhileShown(uuid, nowMs, day)) continue
+            if (rowLoads.request(uuid, isFresh = false, silent = true)) loadRow(server, uuid)
+        }
+    }
+
+    /** Issue #119: the guide has changed since the last save was scheduled. */
+    private var rowsToSave = false
+
+    /** Downloads the EPG of one channel when its turn comes ([rowLoads]). */
+    private fun loadRow(server: sk.tvhclient.shared.model.TvhServer, uuid: String) {
         val epoch = rowLoads.epoch
         val api = httpApiFor(server)
         viewModelScope.launch {
             try {
                 // M830: not run when queued before a refresh / server change — the new round loads it itself
                 rowLoads.load(uuid) {
-                    // MXM6: kept compact (EpgCacheCodec.compact)
-                    val evs = withContext(Dispatchers.IO) { EpgCacheCodec.compact(Tvh.fetchEpgForChannel(server, api, uuid)) }
+                    val (evs, complete) = withContext(Dispatchers.IO) {
+                        val load = Tvh.fetchEpgForChannelLoad(server, api, uuid)
+                        EpgCacheCodec.compact(load.events) to load.complete   // MXM6: kept compact
+                    }
                     if (Tvh.store.active()?.id == server.id) {
                         freshUuids.add(uuid)   // M830
+                        val before = _epg.value[uuid]
                         _epg.update { EpgCacheCodec.mergeChannel(it, uuid, evs) }
-                        // M830: remembered only when the download itself delivered programmes. A failed
-                        // one returns an empty list, and the live window (M720) is merged into the
-                        // result — so only an event starting beyond that window proves it. A channel
-                        // with a shorter EPG is simply asked again next time, as before.
-                        val far = nowSec() + sk.tvhclient.shared.epg.LiveEpg.WINDOW_SEC + 1200
-                        if (epoch == rowLoads.epoch && evs.any { it.start >= far }) {
-                            loadedAt[uuid] = android.os.SystemClock.elapsedRealtime()
+                        if (_epg.value[uuid] != before) rowsToSave = true
+                        // M830 / issue #119: only a load without a failed page counts as good
+                        if (epoch == rowLoads.epoch) {
+                            val at = android.os.SystemClock.elapsedRealtime()
+                            // the live window (M720) is merged into evs, so only an event beyond it
+                            // proves that the server's own guide of the channel is a long one
+                            val far = nowSec() + sk.tvhclient.shared.epg.LiveEpg.WINDOW_SEC + 1200
+                            if (complete) reload.loaded(uuid, at, today(), short = evs.none { it.start >= far })
+                            else reload.failed(uuid, at, today())
                         }
                     }
                 }
             } catch (e: Exception) {
                 CrashLogger.report(getApplication(), "EpgGridViewModel", e)
             } finally {
-                if (rowLoads.idle) {
-                    _loading.value = false
-                    schedulePersist(server.id)   // M750
+                // issue #119: the automatic reloads still in the queue hold up neither the indicator nor the save
+                if (!rowLoads.asking) {
+                    if (htspJob?.isActive != true) _loading.value = false   // the HTSP load ends its own
+                    // M750; issue #119: not after failed loads only — retries during an outage would
+                    // write the whole guide again and again without anything new in it
+                    if (rowsToSave) { rowsToSave = false; schedulePersist(server.id) }
                 }
             }
         }
@@ -471,7 +505,6 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app), MemStat.Holder
 
     private companion object {
         const val HTSP_RELOAD_MS = 3 * 3600_000L   // M830
-        const val HTTP_FRESH_MS = 10 * 60_000L     // M830
         const val IDLE_RELEASE_MS = 5 * 60_000L    // MXN2
         const val IDLE_CHECK_MS = 60_000L          // MXN2
         const val PERSIST_GAP_MS = 3 * 60_000L     // M906
