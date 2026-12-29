@@ -27,6 +27,17 @@ class NowPlayingTest {
     }
 
     @Test
+    fun sameStartTheNewerEventWins() {
+        // issue #52: a placeholder and the entry that replaced it start at the same moment
+        val events = listOf(ev(7, now - 30, now + 270, "Station"), ev(8, now - 30, now + 180, "Artist - Song"))
+        assertEquals(8L, NowPlaying.pick(events, now)?.eventId)
+        assertEquals(8L, NowPlaying.pick(events.reversed(), now)?.eventId)
+        // without event ids the result is still one of them, not a crash
+        val noIds = events.map { it.copy(eventId = null) }
+        assertEquals(now - 30, NowPlaying.pick(noIds, now)?.start)
+    }
+
+    @Test
     fun startsNowCountsEndsNowDoesNot() {
         assertEquals(2L, NowPlaying.pick(listOf(ev(1, now - 100, now), ev(2, now, now + 100)), now)?.eventId)
         assertNull(NowPlaying.pick(listOf(ev(1, now - 100, now)), now))
