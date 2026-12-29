@@ -4,7 +4,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/platform-Android%20%7C%20Android%20TV-3ddc84" alt="Platform">
-  <img src="https://img.shields.io/badge/built%20with-Kotlin%20%C2%B7%20Compose%20%C2%B7%20libVLC-7f52ff" alt="Built with">
+  <img src="https://img.shields.io/badge/built%20with-Kotlin%20%C2%B7%20Compose%20%C2%B7%20libVLC%20%C2%B7%20ExoPlayer-7f52ff" alt="Built with">
   <img src="https://img.shields.io/badge/languages-31-1d9e75" alt="Languages">
   <img src="https://img.shields.io/badge/license-MIT-blue" alt="License">
 </p>
@@ -13,7 +13,7 @@
 
 Android client for [Tvheadend](https://tvheadend.org/) — live TV, EPG, recordings (DVR)
 and radio, built for **Android TV boxes and phones**. Written in Kotlin Multiplatform with
-Jetpack Compose and libVLC.
+Jetpack Compose, libVLC and ExoPlayer.
 
 > **Disclaimer:** Headent Client is an independent client application and is **not** an
 > official product of the Tvheadend project. The app contains **no** TV channels or
@@ -23,8 +23,13 @@ Jetpack Compose and libVLC.
 ## Features
 
 - Live TV from your Tvheadend server (HTTP and HTSP)
+- **Two players** — VLC (the default) and, as an experimental choice, ExoPlayer, which uses
+  the device's own decoders; chosen separately for live TV and for recordings, and VLC takes
+  over by itself when ExoPlayer cannot play something
 - EPG grid (TV guide) with fast scrolling and instant now/next from cache; the guide is
   kept current by the server while the app runs
+- **Search in the TV guide** — the whole guide on the server, in titles or in descriptions
+  too, ignoring case and diacritics
 - **Recording (DVR):** schedule and cancel from the guide, a programme detail or
   the player; stop running recordings and delete finished ones from the archive
 - **Recording timers** (optional) — scheduled recordings, rules by programme guide and
@@ -33,7 +38,8 @@ Jetpack Compose and libVLC.
   dot on channels currently being recorded
 - **DVR profile per server** — choose which recording profile the server uses,
   or leave it to the server
-- Recording playback with resume and a categorized archive — series, genre groups, an
+- Recording playback with resume (ask, continue without asking, or always from the
+  beginning) and a categorized archive — series, genre groups, an
   optional *By profile* view, and *Recording now* that plays from the start while the
   recording is still running
 - **Large archives** — recordings by pages (50 / 100 / 200 / All); over the HTTP API the
@@ -44,7 +50,7 @@ Jetpack Compose and libVLC.
 - **Download recordings** to the device and play them without a connection to the
   server (Wi-Fi only by default; on TV boxes optionally to an external disk)
 - **Commercial breaks** from Comskip marked on the seek bar, with an offer to skip or
-  automatic skipping (HTSP)
+  automatic skipping, also in a recording that is still being made (HTSP)
 - Optional **archive by server folders**, and a red **REC** mark with a progress line on
   recordings in progress
 - **Server connection limit** — the app closes its connection as soon as playback ends and
@@ -104,6 +110,9 @@ Jetpack Compose and libVLC.
   rate when the stream does not state it), 50 Hz, 60 Hz, 24 Hz or unchanged
 - Optional modern UI mode (home screen, player and navy/teal theme) — classic look remains the default
 - Multiple servers, backup & restore of settings
+- **Add a server to a TV from a phone** — the TV shows a QR code, the phone that already
+  has the server scans it and sends the entry over the local network
+- Optional clock in the corner of the picture while watching
 - Optimized for Android TV / set-top boxes (D-pad remote) and phones, including
   recovery from standby on Amlogic boxes (sound comes back, no freezes)
 - Runs on Android Automotive OS as a parked video app
