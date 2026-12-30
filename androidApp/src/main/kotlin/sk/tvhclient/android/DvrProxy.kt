@@ -109,6 +109,8 @@ object DvrProxy {
     private const val SLOT_SETTLE_MS = 500L
     /** MXC6: after a connlimit refusal and closing our HTSP connection, before the one retry. */
     private const val REFUSAL_RETRY_DELAY_MS = 1_000L
+    /** M932: after a connlimit refusal of a seek's request, before the one retry. */
+    private const val SEEK_RETRY_DELAY_MS = 500L
 
     @Synchronized
     private fun ensureStarted(): Int {
@@ -356,7 +358,8 @@ object DvrProxy {
      * M727 (issue #28): a Range reader of the recording for [TsTimeIndex] — the same authentication
      * as [container] (OkHttp with digest/basic), or fileRead over HTSP for an HTSP-only account
      * ([viaHtsp], M715). Returns null on any failure; a refusal because of the account's connection
-     * limit also returns null (the index then switches itself off). Call off the main thread.
+     * limit also returns null (the index then switches itself off) and is not counted as a refused
+     * stream (M932). Call off the main thread.
      */
     internal fun rangeReader(server: TvhServer, upstreamUrl: String, viaHtsp: Boolean): suspend (Long, Int) -> TsTimeIndex.RangeRead? {
         localFile(server, upstreamUrl)?.let { f ->   // M802: a downloaded recording
@@ -402,8 +405,11 @@ object DvrProxy {
                     val req = Request.Builder().url(url).header("Range", "bytes=$from-${from + len - 1}").build()
                     val sentAt = android.os.SystemClock.elapsedRealtime()
                     http.newCall(req).execute().use { resp ->
+                        // M932: on an account limited to one connection this probe is always refused while
+                        // the recording plays over the other one. It is an extra read, the stream itself
+                        // goes on - so it must not be reported as the limit: the next seek reopened the
+                        // stream, the player found the fresh refusal time and closed with "connection limit".
                         if (HttpTsFeeder.isConnLimitResponse(resp.code, android.os.SystemClock.elapsedRealtime() - sentAt)) {
-                            lastConnLimitAt = android.os.SystemClock.elapsedRealtime()
                             return@use null
                         }
                         if (resp.code != 206 && resp.code != 200) return@use null
@@ -573,6 +579,18 @@ object DvrProxy {
         ) {
             runCatching { first.close() }
             runCatching { Thread.sleep(REFUSAL_RETRY_DELAY_MS) }
+            sent = SystemClock.elapsedRealtime()
+            first = client(server).newCall(req).execute()
+        }
+        // M932: a seek in a recording that already plays reopens it at a new position. The server holds
+        // the new request while the account's slot is still taken (the old connection of this seek, a
+        // probe of the time index) and then refuses it. One more try a moment later, before the player
+        // is told about the limit - nothing of ours is closed for it, unlike at the start.
+        if (!atStart && method == "GET" &&
+            HttpTsFeeder.isConnLimitResponse(first.code, SystemClock.elapsedRealtime() - sent)
+        ) {
+            runCatching { first.close() }
+            runCatching { Thread.sleep(SEEK_RETRY_DELAY_MS) }
             sent = SystemClock.elapsedRealtime()
             first = client(server).newCall(req).execute()
         }
