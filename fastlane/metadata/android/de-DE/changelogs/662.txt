@@ -1,0 +1,7 @@
+• ExoPlayer als zweiter Player neben libVLC
+• Programmführer auf Android TV, Suche im Programmführer
+• Server per QR-Code vom Handy an den Fernseher senden
+• Neue Einstellung zum Fortsetzen einer Aufnahme: fragen, fortsetzen oder von vorn
+• Werbeblöcke auch in noch laufenden Aufnahmen (HTSP, Comskip)
+• Verbindungsfehler in der Sprache der App
+• Viele Korrekturen bei Kindersicherung, Aufnahmen, Timeshift und Programmführer

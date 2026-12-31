@@ -1,0 +1,7 @@
+• ExoPlayer là trình phát thứ hai bên cạnh libVLC
+• Lịch TV trên Android TV, tìm kiếm trong lịch
+• Gửi máy chủ từ điện thoại sang TV bằng mã QR
+• Cài đặt mới khi phát tiếp bản ghi: hỏi, phát tiếp hoặc từ đầu
+• Đoạn quảng cáo cả trong bản ghi vẫn đang ghi (HTSP, Comskip)
+• Lỗi kết nối hiển thị bằng ngôn ngữ của ứng dụng
+• Nhiều sửa lỗi ở khóa trẻ em, bản ghi, timeshift và lịch

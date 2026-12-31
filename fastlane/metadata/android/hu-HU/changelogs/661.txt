@@ -1,0 +1,7 @@
+• ExoPlayer második lejátszóként a libVLC mellett
+• Műsorújság Android TV-n, keresés a műsorújságban
+• Szerver küldése telefonról TV-re QR-kóddal
+• Új beállítás a felvétel folytatásához: kérdezzen, folytassa vagy elölről
+• Reklámblokkok a még folyamatban lévő felvételekben is (HTSP, Comskip)
+• Kapcsolódási hibák az alkalmazás nyelvén
+• Sok javítás a szülői zárban, a felvételekben, a timeshiftben és a műsorújságban

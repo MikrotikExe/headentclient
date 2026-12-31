@@ -1,0 +1,7 @@
+• ExoPlayer als tweede speler naast libVLC
+• Tv-gids op Android TV, zoeken in de gids
+• Een server van de telefoon naar de tv sturen met een QR-code
+• Nieuwe instelling voor het hervatten van een opname: vragen, hervatten of vanaf het begin
+• Reclameblokken ook in opnames die nog lopen (HTSP, Comskip)
+• Verbindingsfouten in de taal van de app
+• Veel verbeteringen in het kinderslot, opnames, timeshift en de gids

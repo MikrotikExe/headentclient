@@ -49,6 +49,17 @@ android {
     // The regular splits contain only ARM, so the APK could not be installed on the emulator.
     // libVLC also ships x86_64 libraries, it is enough to let them into the split.
     val emulatorRequested = project.hasProperty("emulatorAbi")
+    // M934: the F-Droid build - one APK per ABI, each from its own run:
+    //   gradle :androidApp:assembleRelease -PfdroidAbi=arm64-v8a
+    // The splits are off, the APK holds the libraries of that one ABI, its version code is the
+    // regular one times ten plus the number of the ABI (F-Droid needs a code of its own for every
+    // APK) and the native libraries are stored compressed (useLegacyPackaging), as F-Droid asks.
+    // Without the property nothing changes: Play (AAB), the GitHub release and CI build as before.
+    val fdroidAbi = (project.findProperty("fdroidAbi") as String?)?.takeIf { it.isNotBlank() }
+    val fdroidAbiCodes = mapOf("armeabi-v7a" to 1, "arm64-v8a" to 2)
+    if (fdroidAbi != null && fdroidAbi !in fdroidAbiCodes) {
+        throw GradleException("fdroidAbi must be one of " + fdroidAbiCodes.keys)
+    }
 
     defaultConfig {
         applicationId = "sk.tvhclient"
@@ -60,10 +71,14 @@ android {
         // The universal build has splits disabled and without the filter it would take all
         // ABIs from libVLC including x86/x86_64 (212 MB instead of ~104 MB).
         // The AAB for Play has no filter — Play splits the ABIs itself.
-        if (universalRequested && !buildingBundle) {
+        if (fdroidAbi != null) {
+            ndk { abiFilters += fdroidAbi }
+        } else if (universalRequested && !buildingBundle) {
             ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
         }
-        versionCode = 65
+        versionCode = 66
+        // M934: F-Droid, one APK per ABI - 661 (armeabi-v7a), 662 (arm64-v8a)
+        if (fdroidAbi != null) versionCode = 66 * 10 + fdroidAbiCodes.getValue(fdroidAbi)
         versionName = "1.0.9"
         buildConfigField(
             "String",
@@ -86,12 +101,17 @@ android {
     // itself from the App Bundle. The condition is based on the gradle task name.
     splits {
         abi {
-            isEnable = !buildingBundle && !universalRequested
+            isEnable = !buildingBundle && !universalRequested && fdroidAbi == null
             reset()
             if (emulatorRequested) include("armeabi-v7a", "arm64-v8a", "x86_64")
             else include("armeabi-v7a", "arm64-v8a")
             isUniversalApk = false
         }
+    }
+
+    // M934: F-Droid only - the native libraries compressed inside the APK (a much smaller download)
+    if (fdroidAbi != null) {
+        packaging { jniLibs { useLegacyPackaging = true } }
     }
 
     compileOptions {

@@ -1,0 +1,7 @@
+• ExoPlayer jako drugi odtwarzacz obok libVLC
+• Program TV na Android TV, wyszukiwanie w programie
+• Wysłanie serwera z telefonu do TV kodem QR
+• Nowe ustawienie wznawiania nagrania: zapytaj, wznów lub od początku
+• Bloki reklamowe także w nagraniach, które jeszcze trwają (HTSP, Comskip)
+• Błędy połączenia w języku aplikacji
+• Wiele poprawek w blokadzie rodzicielskiej, nagraniach, timeshifcie i programie

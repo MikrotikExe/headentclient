@@ -1,0 +1,7 @@
+• ExoPlayer como segundo leitor ao lado do libVLC
+• Guia de TV no Android TV, pesquisa no guia
+• Envio de um servidor do telemóvel para a TV com um código QR
+• Nova definição para continuar uma gravação: perguntar, continuar ou do início
+• Intervalos publicitários também em gravações ainda a decorrer (HTSP, Comskip)
+• Erros de ligação no idioma da aplicação
+• Muitas correções no controlo parental, nas gravações, no timeshift e no guia

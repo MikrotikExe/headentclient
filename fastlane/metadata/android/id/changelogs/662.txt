@@ -1,0 +1,7 @@
+• ExoPlayer sebagai pemutar kedua di samping libVLC
+• Panduan TV di Android TV, pencarian di panduan
+• Kirim server dari ponsel ke TV dengan kode QR
+• Pengaturan baru untuk melanjutkan rekaman: tanya, lanjutkan, atau dari awal
+• Jeda iklan juga pada rekaman yang masih berlangsung (HTSP, Comskip)
+• Galat koneksi dalam bahasa aplikasi
+• Banyak perbaikan pada kunci orang tua, rekaman, timeshift, dan panduan

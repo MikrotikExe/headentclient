@@ -1,0 +1,7 @@
+• ExoPlayer ako druhý prehrávač popri libVLC
+• TV program na Android TV, vyhľadávanie v programe
+• Poslanie servera z telefónu do TV QR kódom
+• Nové nastavenie pokračovania v nahrávke: opýtať sa, pokračovať alebo od začiatku
+• Reklamné bloky aj v nahrávkach, ktoré sa ešte nahrávajú (HTSP, Comskip)
+• Chyby pripojenia v jazyku aplikácie
+• Veľa opráv v rodičovskom zámku, nahrávkach, timeshifte a programe

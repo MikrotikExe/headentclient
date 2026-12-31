@@ -1,0 +1,7 @@
+• libVLC'nin yanında ikinci oynatıcı olarak ExoPlayer
+• Android TV'de TV rehberi, rehberde arama
+• Sunucuyu QR koduyla telefondan TV'ye gönderme
+• Kayda devam etmek için yeni ayar: sor, devam et veya baştan başla
+• Hâlâ süren kayıtlarda da reklam araları (HTSP, Comskip)
+• Bağlantı hataları uygulamanın dilinde
+• Ebeveyn kilidi, kayıtlar, timeshift ve rehberde birçok düzeltme

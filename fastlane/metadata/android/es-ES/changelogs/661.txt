@@ -1,0 +1,7 @@
+• ExoPlayer como segundo reproductor junto a libVLC
+• Guía de TV en Android TV, búsqueda en la guía
+• Envío de un servidor del móvil al televisor con un código QR
+• Nuevo ajuste para continuar una grabación: preguntar, continuar o desde el principio
+• Cortes publicitarios también en grabaciones aún en curso (HTSP, Comskip)
+• Errores de conexión en el idioma de la aplicación
+• Muchas correcciones en el control parental, las grabaciones, el timeshift y la guía
