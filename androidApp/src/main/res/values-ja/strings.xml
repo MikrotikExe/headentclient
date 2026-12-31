@@ -658,8 +658,6 @@
     <!-- M828: optional "Search on ČSFD / IMDb" buttons in the detail of a programme and of a recording -->
     <string name="set_search_links_title">番組の検索リンク（ČSFD、IMDb）</string>
     <string name="set_search_links_note">番組と録画の詳細に、ブラウザでタイトルを検索するボタンを追加します。</string>
-    <string name="set_imdb_genres_title">IMDb の映画ジャンル（オンライン）</string>
-    <string name="set_imdb_genres_note">既定ではオフです。オンにすると、アーカイブは映画またはシリーズに分類された録画のタイトルを IMDb (imdb.com) に送信してジャンルを調べます。それ以外は送信されません。</string>
     <string name="search_links_heading">番組についてもっと見る</string>
     <string name="search_on_csfd">ČSFDで検索</string>
     <string name="search_on_imdb">IMDbで検索</string>

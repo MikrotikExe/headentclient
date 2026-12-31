@@ -33,6 +33,6 @@ Headent Client là ứng dụng khách cho máy chủ TV Tvheadend, dành cho đ
 • 31 ngôn ngữ, giao diện sáng và tối
 
 <b>Quyền riêng tư</b>
-Không quảng cáo, không phân tích, không tài khoản. Ứng dụng chỉ liên lạc với các máy chủ bạn nhập. Thông tin đăng nhập đã lưu được mã hóa trên thiết bị. Một cài đặt tùy chọn, mặc định tắt, tra cứu thể loại phim trên IMDb.
+Không quảng cáo, không phân tích, không tài khoản. Ứng dụng chỉ liên lạc với các máy chủ bạn nhập. Thông tin đăng nhập đã lưu được mã hóa trên thiết bị.
 
 Mã nguồn và báo lỗi: https://github.com/MikrotikExe/headentclient

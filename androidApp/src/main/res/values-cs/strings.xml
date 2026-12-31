@@ -658,8 +658,6 @@
     <!-- M828: optional "Search on ČSFD / IMDb" buttons in the detail of a programme and of a recording -->
     <string name="set_search_links_title">Odkazy pro vyhledání pořadů (ČSFD, IMDb)</string>
     <string name="set_search_links_note">Do detailu pořadu a nahrávky přidá tlačítka, která otevřou prohlížeč s vyhledáním názvu.</string>
-    <string name="set_imdb_genres_title">Žánry filmů z IMDb (online)</string>
-    <string name="set_imdb_genres_note">Ve výchozím stavu vypnuto. Po zapnutí Archiv posílá názvy nahrávek zařazených jako filmy nebo seriály na IMDb (imdb.com), aby zjistil jejich žánr. Nic jiného se neposílá.</string>
     <string name="search_links_heading">Více o pořadu</string>
     <string name="search_on_csfd">Hledat na ČSFD</string>
     <string name="search_on_imdb">Hledat na IMDb</string>

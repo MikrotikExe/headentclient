@@ -33,6 +33,6 @@ Aplikacja nie zawiera żadnych kanałów ani mediów. Łączy się tylko z serwe
 • 31 języków, jasny i ciemny motyw
 
 <b>Prywatność</b>
-Bez reklam, bez analityki, bez konta. Aplikacja komunikuje się tylko z serwerami, które podasz. Zapisane dane logowania są na urządzeniu szyfrowane. Jedno opcjonalne ustawienie, domyślnie wyłączone, wyszukuje gatunki filmów w IMDb.
+Bez reklam, bez analityki, bez konta. Aplikacja komunikuje się tylko z serwerami, które podasz. Zapisane dane logowania są na urządzeniu szyfrowane.
 
 Kod źródłowy i zgłaszanie błędów: https://github.com/MikrotikExe/headentclient

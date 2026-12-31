@@ -76,9 +76,9 @@ android {
         } else if (universalRequested && !buildingBundle) {
             ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
         }
-        versionCode = 67
-        // M934: F-Droid, one APK per ABI - 671 (armeabi-v7a), 672 (arm64-v8a)
-        if (fdroidAbi != null) versionCode = 67 * 10 + fdroidAbiCodes.getValue(fdroidAbi)
+        versionCode = 68
+        // M934: F-Droid, one APK per ABI - 681 (armeabi-v7a), 682 (arm64-v8a)
+        if (fdroidAbi != null) versionCode = 68 * 10 + fdroidAbiCodes.getValue(fdroidAbi)
         versionName = "1.0.9"
         buildConfigField(
             "String",

@@ -129,7 +129,7 @@ object LegalText {
 
     private val PRIVACY_SK = LegalDoc(
         title = "Zásady ochrany osobných údajov",
-        meta = "Účinné od: 31.12.2026 • Prevádzkovateľ: Juraj Chudý • Kontakt: support@headentclient.com",
+        meta = "Účinné od: 17.6.2026 • Prevádzkovateľ: Juraj Chudý • Kontakt: support@headentclient.com",
         intro = "Headent Client je klientská aplikácia pre Tvheadend — open-source server na živé TV " +
             "vysielanie a nahrávanie. Aplikácia sa pripája k Tvheadend serveru, ku ktorému má " +
             "používateľ prístup a ktorý si sám nakonfiguruje. Aplikácia neposkytuje žiadny " +
@@ -152,9 +152,6 @@ object LegalText {
                 "stranám.\n• Nepristupuje ku kontaktom, polohe ani fotografiám.",
             "Sieťová komunikácia" to
                 "Aplikácia komunikuje iba so serverom (servermi), ktoré používateľ nakonfiguruje. " +
-                "Jediná výnimka je voliteľná a predvolene vypnutá: keď používateľ v nastaveniach " +
-                "zapne „Žánre filmov z IMDb“, Archív posiela názvy nahrávok zaradených ako filmy " +
-                "alebo seriály na IMDb (imdb.com), aby zistil ich žáner. " +
                 "Keďže Tvheadend servery v lokálnej sieti často nemajú TLS, aplikácia umožňuje aj " +
                 "nešifrované (HTTP) spojenie — voľbu protokolu určuje používateľ.",
             "Povolenia" to
@@ -174,7 +171,7 @@ object LegalText {
 
     private val PRIVACY_EN = LegalDoc(
         title = "Privacy Policy",
-        meta = "Effective date: 31 December 2026 • Operator: Juraj Chudý • Contact: support@headentclient.com",
+        meta = "Effective date: 17 June 2026 • Operator: Juraj Chudý • Contact: support@headentclient.com",
         intro = "Headent Client is a client application for Tvheadend — an open-source server for live " +
             "TV and recording. The app connects to a Tvheadend server that the user has access " +
             "to and configures themselves. The app does not provide any TV content or channels.",
@@ -194,10 +191,7 @@ object LegalText {
                 "SDKs.\n• No data sent to the developer or third parties.\n• No access to " +
                 "contacts, location or photos.",
             "Network" to
-                "The app communicates only with the server(s) the user configures. One " +
-                "exception is optional and off by default: when the user turns on \"Film genres " +
-                "from IMDb\" in the settings, the Archive sends the titles of recordings sorted " +
-                "as films or series to IMDb (imdb.com) to find their genre. Because " +
+                "The app communicates only with the server(s) the user configures. Because " +
                 "Tvheadend servers on a local network often lack TLS, the app also allows " +
                 "unencrypted (HTTP) connections — the protocol is chosen by the user.",
             "Permissions" to

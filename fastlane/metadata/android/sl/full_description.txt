@@ -33,6 +33,6 @@ Aplikacija ne vsebuje kanalov ali medijev. Poveže se samo s strežnikom Tvheade
 • 31 jezikov, svetla in temna tema
 
 <b>Zasebnost</b>
-Brez oglasov, brez analitike, brez računa. Aplikacija komunicira samo s strežniki, ki jih vnesete. Shranjeni podatki za prijavo so v napravi šifrirani. Ena izbirna nastavitev, privzeto izklopljena, poišče žanre filmov na IMDb.
+Brez oglasov, brez analitike, brez računa. Aplikacija komunicira samo s strežniki, ki jih vnesete. Shranjeni podatki za prijavo so v napravi šifrirani.
 
 Izvorna koda in prijava napak: https://github.com/MikrotikExe/headentclient

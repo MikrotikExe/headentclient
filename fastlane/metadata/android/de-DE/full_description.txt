@@ -33,6 +33,6 @@ Die App enthält keine Sender und keine Medien. Sie verbindet sich nur mit einem
 • 31 Sprachen, helles und dunkles Design
 
 <b>Datenschutz</b>
-Keine Werbung, keine Analyse, kein Konto. Die App spricht nur mit den Servern, die Sie eingeben. Gespeicherte Anmeldedaten werden auf dem Gerät verschlüsselt abgelegt. Eine optionale, standardmäßig ausgeschaltete Einstellung schlägt Filmgenres bei IMDb nach.
+Keine Werbung, keine Analyse, kein Konto. Die App spricht nur mit den Servern, die Sie eingeben. Gespeicherte Anmeldedaten werden auf dem Gerät verschlüsselt abgelegt.
 
 Quellcode und Fehlermeldungen: https://github.com/MikrotikExe/headentclient

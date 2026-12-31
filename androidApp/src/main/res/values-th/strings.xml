@@ -658,8 +658,6 @@
     <!-- M828: optional "Search on ČSFD / IMDb" buttons in the detail of a programme and of a recording -->
     <string name="set_search_links_title">ลิงก์ค้นหาสำหรับรายการ (ČSFD, IMDb)</string>
     <string name="set_search_links_note">เพิ่มปุ่มในรายละเอียดของรายการและการบันทึก ซึ่งจะเปิดเบราว์เซอร์เพื่อค้นหาชื่อเรื่อง</string>
-    <string name="set_imdb_genres_title">ประเภทภาพยนตร์จาก IMDb (ออนไลน์)</string>
-    <string name="set_imdb_genres_note">ปิดอยู่ตามค่าเริ่มต้น เมื่อเปิด คลังรายการจะส่งชื่อรายการที่บันทึกซึ่งจัดเป็นภาพยนตร์หรือซีรีส์ไปยัง IMDb (imdb.com) เพื่อค้นหาประเภท ไม่มีการส่งข้อมูลอื่น</string>
     <string name="search_links_heading">ข้อมูลเพิ่มเติมเกี่ยวกับรายการ</string>
     <string name="search_on_csfd">ค้นหาใน ČSFD</string>
     <string name="search_on_imdb">ค้นหาใน IMDb</string>

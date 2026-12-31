@@ -757,14 +757,6 @@ internal fun ArchiveSettings(ctx: android.content.Context) {
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
             )
         }
-        // M935: genres of films and series looked up on IMDb — off by default, see ImdbGenresPref
-        val imdbGenres = ImdbGenresPref.stateOf(ctx)
-        SettingsSwitchRow(
-            label = stringResource(R.string.set_imdb_genres_title),
-            note = stringResource(R.string.set_imdb_genres_note),
-            checked = imdbGenres.value,
-            onChange = { v -> ImdbGenresPref.set(ctx, v) }
-        )
         // M792: the archive by pages — "All" by default, see ArchivePagePref
         val perPage = ArchivePagePref.stateOf(ctx)
         DropdownField(

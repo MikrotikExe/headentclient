@@ -658,9 +658,6 @@
     <!-- M828: optional "Search on ČSFD / IMDb" buttons in the detail of a programme and of a recording -->
     <string name="set_search_links_title">Search links for programmes (ČSFD, IMDb)</string>
     <string name="set_search_links_note">Adds buttons to the detail of a programme and of a recording that open the browser with a search for the title.</string>
-    <!-- M935: the online genre lookup of the Archive is a setting, off by default -->
-    <string name="set_imdb_genres_title">Film genres from IMDb (online)</string>
-    <string name="set_imdb_genres_note">Off by default. When on, the Archive sends the titles of recordings sorted as films or series to IMDb (imdb.com) to find their genre. Nothing else is sent.</string>
     <string name="search_links_heading">More about the programme</string>
     <string name="search_on_csfd">Search on ČSFD</string>
     <string name="search_on_imdb">Search on IMDb</string>

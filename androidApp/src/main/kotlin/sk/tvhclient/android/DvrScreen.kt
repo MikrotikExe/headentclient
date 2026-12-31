@@ -82,7 +82,7 @@ import sk.tvhclient.shared.model.DvrEntry
 import sk.tvhclient.shared.model.DvrFolder
 import sk.tvhclient.shared.model.DvrFolderTree
 import sk.tvhclient.shared.model.DvrFolders
-import sk.tvhclient.shared.model.ImdbLookup
+import sk.tvhclient.shared.model.StoredGenres
 import androidx.compose.foundation.lazy.grid.items as gridItems
 
 // Navigation in the archive (read-only folders)
@@ -246,48 +246,10 @@ fun DvrScreen(vm: DvrViewModel = viewModel(), resetSignal: Int = 0) {
     // (the first resume is the screen opening)
     LaunchedEffect(progressTick) { if (progressTick > 1 && serverPaged && (state as? DvrState.Loaded)?.partial == true) vm.refresh() }
 
-    // IMDb online lookup: load the cache from disk + fill in uncached
-    // films/series in the background (Slovak/Czech titles the corpus does not know).
-    var imdbTick by remember { mutableStateOf(0) }
-    LaunchedEffect(state) {
-        val s = state
-        if (s !is DvrState.Loaded) return@LaunchedEffect
-        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            loadImdbCache(context)
-        }
-        imdbTick++
-        // the titles of films/series that need looking up — M740 (audit B12): classified off the main
-        // thread (thousands of recordings made the phone stutter)
-        // M831: the categories come from the ViewModel (classified once, in the background) — this
-        // waits for the ones of this very list; a newer list restarts the effect
-        val cats = vm.catsFor(s.entries)
-        // M935: titles go to IMDb only when the user has turned the lookup on (off by default)
-        if (!ImdbGenresPref.get(context)) return@LaunchedEffect
-        val pending = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-            val p = LinkedHashSet<String>()
-            for ((i, e) in s.entries.withIndex()) {
-                val cat = cats.catOf.getOrNull(i) ?: continue
-                if (cat != DvrClassifier.FILM && cat != DvrClassifier.SERIAL) continue
-                val title = e.title
-                if (ImdbLookup.isCached(title) || !ImdbLookup.worthSearching(title)) continue
-                p.add(title)
-            }
-            p
-        }
-        var done = 0
-        for (title in pending) {
-            if (ImdbLookup.fetch(title)) {
-                done++
-                // M740 (audit B12): saved every 20, but the list is redrawn only at the end — every
-                // redraw rebuilt the whole Archive (key below): the list jumped to the top every ~22 s
-                if (done % 20 == 0) {
-                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { saveImdbCache(context) }
-                }
-                kotlinx.coroutines.delay(1100)  // IMDb rate-limit
-            }
-        }
-        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { saveImdbCache(context) }
-        imdbTick++
+    // M936: genres stored by older versions (the online lookup is gone) - read once from the disk
+    var genresTick by remember { mutableStateOf(0) }
+    LaunchedEffect(Unit) {
+        if (kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { loadStoredGenres(context) }) genresTick++
     }
 
     // Back: if we are searching, cancel the search; otherwise, if we are not at the root, go up
@@ -464,9 +426,9 @@ fun DvrScreen(vm: DvrViewModel = viewModel(), resetSignal: Int = 0) {
                         // M831: the genre categories are classified by the ViewModel in the background;
                         // null = not ready yet (the previous ones are kept over a refresh)
                         val byCat = dvrCats?.takeIf { it.partial == s.partial }?.byCat
-                        androidx.compose.runtime.key(corpusReady, imdbTick) {
-                            // M907 (issue #80): the sub-genres depend on the title corpus and the IMDb data
-                            DvrContent(Triple(subsToken, corpusReady, imdbTick), s.entries, s.channelOrder, s.channelPicons, nav, context, progressTick, viewMode = viewMode, onNav = { nav = it },
+                        androidx.compose.runtime.key(corpusReady, genresTick) {
+                            // M907 (issue #80): the sub-genres depend on the title corpus and the stored genres
+                            DvrContent(Triple(subsToken, corpusReady, genresTick), s.entries, s.channelOrder, s.channelPicons, nav, context, progressTick, viewMode = viewMode, onNav = { nav = it },
                                 recording = s.recording,   // M728
                                 partial = s.partial && serverPaged, pager = pager, byCatOrNull = byCat,
                                 // MXD1: offered unless the loaded recordings prove the server sends no file paths
@@ -3111,22 +3073,18 @@ private fun loadCorpusFromAssets(context: Context) {
     }
 }
 
-/** Loads the IMDb cache from filesDir/imdb_cache.json into ImdbLookup. */
-private fun loadImdbCache(context: Context) {
-    try {
+/** M936: reads filesDir/imdb_cache.json written by older versions; true = there was one. */
+private fun loadStoredGenres(context: Context): Boolean {
+    return try {
         val f = java.io.File(context.filesDir, "imdb_cache.json")
-        if (f.exists()) ImdbLookup.importJson(f.readText())
+        if (!f.exists()) return false
+        StoredGenres.importJson(f.readText())
+        true
     } catch (_: Exception) {
+        false
     }
 }
 
-/** Saves the IMDb cache to disk. */
-private fun saveImdbCache(context: Context) {
-    try {
-        java.io.File(context.filesDir, "imdb_cache.json").writeText(ImdbLookup.exportJson())
-    } catch (_: Exception) {
-    }
-}
 /** M707: profile uuid -> name (the server's default profile has an empty name); loaded while the pref is on. */
 @Composable
 private fun rememberProfileNames(server: sk.tvhclient.shared.model.TvhServer?, enabled: Boolean): Map<String, String> {

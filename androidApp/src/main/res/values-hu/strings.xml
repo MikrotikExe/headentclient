@@ -658,8 +658,6 @@
     <!-- M828: optional "Search on ČSFD / IMDb" buttons in the detail of a programme and of a recording -->
     <string name="set_search_links_title">Keresőhivatkozások a műsorokhoz (ČSFD, IMDb)</string>
     <string name="set_search_links_note">A műsor és a felvétel részleteihez gombokat ad, amelyek a böngészőben rákeresnek a címre.</string>
-    <string name="set_imdb_genres_title">Filmműfajok az IMDb-ről (online)</string>
-    <string name="set_imdb_genres_note">Alapból kikapcsolva. Bekapcsolva az Archívum a filmként vagy sorozatként besorolt felvételek címét elküldi az IMDb-nek (imdb.com), hogy megtudja a műfajukat. Más adat nem megy el.</string>
     <string name="search_links_heading">Bővebben a műsorról</string>
     <string name="search_on_csfd">Keresés a ČSFD-n</string>
     <string name="search_on_imdb">Keresés az IMDb-n</string>

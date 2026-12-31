@@ -658,8 +658,6 @@
     <!-- M828: optional "Search on ČSFD / IMDb" buttons in the detail of a programme and of a recording -->
     <string name="set_search_links_title">Liên kết tìm kiếm cho chương trình (ČSFD, IMDb)</string>
     <string name="set_search_links_note">Thêm vào phần chi tiết của chương trình và bản ghi các nút mở trình duyệt để tìm kiếm tiêu đề.</string>
-    <string name="set_imdb_genres_title">Thể loại phim từ IMDb (trực tuyến)</string>
-    <string name="set_imdb_genres_note">Mặc định tắt. Khi bật, Kho lưu trữ gửi tên các bản ghi được xếp là phim hoặc phim bộ tới IMDb (imdb.com) để tìm thể loại. Không gửi gì khác.</string>
     <string name="search_links_heading">Thêm về chương trình</string>
     <string name="search_on_csfd">Tìm trên ČSFD</string>
     <string name="search_on_imdb">Tìm trên IMDb</string>

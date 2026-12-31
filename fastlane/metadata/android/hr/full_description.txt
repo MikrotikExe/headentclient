@@ -33,6 +33,6 @@ Aplikacija ne sadrži kanale ni medije. Povezuje se samo s Tvheadend poslužitel
 • 31 jezik, svijetla i tamna tema
 
 <b>Privatnost</b>
-Bez oglasa, bez analitike, bez računa. Aplikacija komunicira samo s poslužiteljima koje unesete. Spremljeni podaci za prijavu šifrirani su na uređaju. Jedna neobavezna postavka, zadano isključena, traži žanrove filmova na IMDb-u.
+Bez oglasa, bez analitike, bez računa. Aplikacija komunicira samo s poslužiteljima koje unesete. Spremljeni podaci za prijavu šifrirani su na uređaju.
 
 Izvorni kod i prijava pogrešaka: https://github.com/MikrotikExe/headentclient

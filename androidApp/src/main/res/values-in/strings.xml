@@ -658,8 +658,6 @@
     <!-- M828: optional "Search on ČSFD / IMDb" buttons in the detail of a programme and of a recording -->
     <string name="set_search_links_title">Tautan pencarian untuk program (ČSFD, IMDb)</string>
     <string name="set_search_links_note">Menambahkan tombol ke detail program dan rekaman yang membuka browser dengan pencarian judulnya.</string>
-    <string name="set_imdb_genres_title">Genre film dari IMDb (online)</string>
-    <string name="set_imdb_genres_note">Nonaktif secara default. Jika aktif, Arsip mengirim judul rekaman yang digolongkan sebagai film atau serial ke IMDb (imdb.com) untuk mencari genrenya. Tidak ada hal lain yang dikirim.</string>
     <string name="search_links_heading">Selengkapnya tentang program</string>
     <string name="search_on_csfd">Cari di ČSFD</string>
     <string name="search_on_imdb">Cari di IMDb</string>

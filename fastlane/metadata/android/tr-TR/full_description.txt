@@ -33,6 +33,6 @@ Uygulama hiçbir kanal ve medya içermez. Yalnızca sizin işlettiğiniz veya er
 • 31 dil, açık ve koyu tema
 
 <b>Gizlilik</b>
-Reklam yok, analiz yok, hesap yok. Uygulama yalnızca girdiğiniz sunucularla iletişim kurar. Kayıtlı oturum bilgileri cihazda şifrelenir. Varsayılan olarak kapalı olan isteğe bağlı bir ayar, film türlerini IMDb’de arar.
+Reklam yok, analiz yok, hesap yok. Uygulama yalnızca girdiğiniz sunucularla iletişim kurar. Kayıtlı oturum bilgileri cihazda şifrelenir.
 
 Kaynak kodu ve hata bildirimi: https://github.com/MikrotikExe/headentclient

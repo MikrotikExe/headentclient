@@ -658,8 +658,6 @@
     <!-- M828: optional "Search on ČSFD / IMDb" buttons in the detail of a programme and of a recording -->
     <string name="set_search_links_title">节目搜索链接（ČSFD、IMDb）</string>
     <string name="set_search_links_note">在节目和录制的详情中添加按钮，可打开浏览器搜索其标题。</string>
-    <string name="set_imdb_genres_title">来自 IMDb 的电影类型（在线）</string>
-    <string name="set_imdb_genres_note">默认关闭。开启后，录像库会把归类为电影或剧集的录像标题发送到 IMDb (imdb.com) 以查询其类型。不会发送其他任何内容。</string>
     <string name="search_links_heading">关于节目的更多信息</string>
     <string name="search_on_csfd">在 ČSFD 上搜索</string>
     <string name="search_on_imdb">在 IMDb 上搜索</string>

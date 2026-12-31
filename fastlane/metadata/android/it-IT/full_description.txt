@@ -33,6 +33,6 @@ L'app non contiene canali né contenuti. Si collega solo a un server Tvheadend c
 • 31 lingue, tema chiaro e scuro
 
 <b>Privacy</b>
-Niente pubblicità, niente analisi, nessun account. L'app comunica solo con i server che inserisci. Le credenziali salvate sono cifrate sul dispositivo. Un’impostazione facoltativa, disattivata per impostazione predefinita, cerca i generi dei film su IMDb.
+Niente pubblicità, niente analisi, nessun account. L'app comunica solo con i server che inserisci. Le credenziali salvate sono cifrate sul dispositivo.
 
 Codice sorgente e segnalazione dei problemi: https://github.com/MikrotikExe/headentclient

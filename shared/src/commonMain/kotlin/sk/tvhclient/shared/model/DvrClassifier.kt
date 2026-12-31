@@ -612,8 +612,8 @@ object DvrClassifier {
                     if (base != key && base.isNotEmpty()) corpus[base]?.let { return it }
                 }
             }
-            // 3) IMDb online lookup (from the cache; filled in the background)
-            ImdbLookup.cachedSub(entry.dispTitle)?.let { return it }
+            // 3) genres stored by older versions of the app (M936: no online lookup any more)
+            StoredGenres.genreOf(entry.dispTitle)?.let { return it }
         }
         val text = stripAccentsLower(
             listOf(entry.dispTitle, entry.dispSubtitle, entry.dispDescription, entry.channelName)
