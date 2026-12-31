@@ -78,6 +78,22 @@ fun EpgScreen(channelUuid: String, channelName: String, onBack: () -> Unit) {
                 try { Tvh.fetchEpgForChannel(server, api, channelUuid) } finally { api.close() }
             }
             state = EpgState.Loaded(events)
+            val loadedAt = currentTimeSeconds()
+            // M937 (issue #52): while the screen is open, what the server changes in the next hours
+            // shows at once - the list used to stay as it was when it was opened
+            val live = sk.tvhclient.shared.epg.LiveEpg.store(server.id)
+            live.revision.collect {
+                // a window without a push feed may be older than what was just loaded
+                if (live.syncedAt == 0L || (!live.feedAlive && live.syncedAt < loadedAt)) return@collect
+                val cur = (state as? EpgState.Loaded)?.events ?: return@collect
+                val win = live.snapshot[channelUuid] ?: return@collect
+                val upd = withContext(Dispatchers.Default) {
+                    sk.tvhclient.shared.epg.GuideLiveMerge.merge(cur, win, live.windowEnd())
+                }
+                if (upd != null) state = EpgState.Loaded(upd.distinctBy { it.eventId ?: it.start })
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e   // the screen was left
         } catch (e: Exception) {
             state = EpgState.Error(ConnLimitText.of(context, e.message) ?: e.message ?: context.getString(R.string.load_error))   // M692 / M740
         }
@@ -126,7 +142,11 @@ private fun EpgList(events: List<EpgEvent>, onClick: (EpgEvent) -> Unit) {
         }
         return
     }
-    val now = currentTimeSeconds()
+    // M937: the running programme moves on while the list is open
+    var now by remember { mutableStateOf(currentTimeSeconds()) }
+    LaunchedEffect(events) { while (true) { now = currentTimeSeconds(); kotlinx.coroutines.delay(30_000) } }
+    // the running programme takes the focus once, when the list opens - not again when it changes
+    val focused = remember { booleanArrayOf(false) }
 
     // Grouping by days (label taken from the start)
     val grouped = events.groupBy { formatDayLabel(it.start) }
@@ -145,18 +165,20 @@ private fun EpgList(events: List<EpgEvent>, onClick: (EpgEvent) -> Unit) {
                 )
             }
             items(dayEvents, key = { it.eventId ?: it.start }) { ev ->
-                EpgRow(ev, isNow = ev.start <= now && now < ev.stop, onClick = { onClick(ev) })
+                EpgRow(ev, isNow = ev.start <= now && now < ev.stop, focused = focused, onClick = { onClick(ev) })
             }
         }
     }
 }
 
 @Composable
-private fun EpgRow(ev: EpgEvent, isNow: Boolean, onClick: () -> Unit) {
+private fun EpgRow(ev: EpgEvent, isNow: Boolean, focused: BooleanArray, onClick: () -> Unit) {
     // M740 (audit F16): the D-pad focus ring like every other list, and the running programme takes
     // the focus when the screen opens (on TV nothing was focused and no row showed where the focus was)
     val fr = remember { androidx.compose.ui.focus.FocusRequester() }
-    if (isNow) LaunchedEffect(Unit) { runCatching { fr.requestFocus() } }
+    if (isNow) LaunchedEffect(Unit) {
+        if (!focused[0]) { focused[0] = true; runCatching { fr.requestFocus() } }
+    }
     Row(
         Modifier
             .fillMaxWidth()

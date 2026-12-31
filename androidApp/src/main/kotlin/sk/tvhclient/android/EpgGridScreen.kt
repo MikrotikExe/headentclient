@@ -663,6 +663,10 @@ fun EpgGridScreen(
         dvrLifecycle.lifecycle.addObserver(obs)
         onDispose { dvrLifecycle.lifecycle.removeObserver(obs); epgVm.guideShown(false) }
     }
+    // M937 (issue #52): entries the server rewrites show in the open guide (not under the player)
+    LaunchedEffect(dvrLifecycle, epgGen) {
+        dvrLifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) { epgVm.followLive() }
+    }
     val dvrRefreshedAt = remember { longArrayOf(android.os.SystemClock.elapsedRealtime()) }
     LaunchedEffect(dvrLifecycle) {
         dvrLifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {

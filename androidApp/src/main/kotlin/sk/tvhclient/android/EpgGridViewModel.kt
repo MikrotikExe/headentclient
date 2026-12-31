@@ -115,6 +115,7 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app), MemStat.Holder
         forKey = key
         dataServerId = Tvh.store.active()?.id   // MXM5
         _epg.value = emptyMap()
+        liveSeen.clear()   // M937
         freshUuids.clear()   // M830
         resetHttp()   // M830
         closeHttpApi()
@@ -231,6 +232,7 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app), MemStat.Holder
                     }
                     if (Tvh.store.active()?.id == server.id) {
                         freshUuids.add(uuid)   // M830
+                        rowAt[uuid] = nowSec()       // M937
                         val before = _epg.value[uuid]
                         _epg.update { EpgCacheCodec.mergeChannel(it, uuid, evs) }
                         if (_epg.value[uuid] != before) rowsToSave = true
@@ -264,6 +266,52 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app), MemStat.Holder
 
     /** Issue #118: the row of the channel left the screen — it is not downloaded if it still waits for its turn. */
     fun rowGone(uuid: String) = rowLoads.gone(uuid)
+
+    // M937: channel -> the guide list and the live window it was last checked against
+    // M937: when a row came from the server (epoch s) - a window without a push feed may be older
+    private val rowAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private val liveSeen = java.util.concurrent.ConcurrentHashMap<String, Pair<List<EpgEvent>, List<EpgEvent>>>()
+
+    /**
+     * M937 (issue #52): the loaded guide follows the changes the server pushes for the next hours.
+     * Over HTSP it was loaded once and then again after 3 hours, so an entry rewritten meanwhile
+     * stayed old, while the search (which asks the server) found the new one. Runs while the guide is
+     * on screen; a channel is touched only when its programmes really changed.
+     */
+    suspend fun followLive() {
+        val server = Tvh.store.active() ?: return
+        val live = sk.tvhclient.shared.epg.LiveEpg.store(server.id)
+        var last = 0L
+        live.revision.collect {
+            val since = android.os.SystemClock.elapsedRealtime() - last
+            if (since < LIVE_GAP_MS) kotlinx.coroutines.delay(LIVE_GAP_MS - since)
+            last = android.os.SystemClock.elapsedRealtime()
+            if (live.syncedAt == 0L || released || dataServerId != server.id || serverId() != server.id) return@collect
+            val cur = _epg.value
+            val win = live.snapshot
+            val end = live.windowEnd(nowSec())
+            val changed = withContext(Dispatchers.Default) {
+                val out = HashMap<String, List<EpgEvent>>()
+                for ((u, w) in win) {
+                    if (!live.feedAlive && live.syncedAt < (rowAt[u] ?: 0L)) continue
+                    val have = cur[u] ?: continue   // not loaded yet: the guide shows the live now/next there
+                    val seen = liveSeen[u]
+                    if (seen != null && seen.first === have && seen.second == w) continue
+                    val m = sk.tvhclient.shared.epg.GuideLiveMerge.merge(have, w, end)
+                    if (m != null) out[u] = m
+                    liveSeen[u] = (m ?: have) to w
+                }
+                out
+            }
+            if (changed.isEmpty() || released || dataServerId != server.id) return@collect
+            _epg.update { now ->
+                val m = HashMap(now)
+                // a list loaded from the server in between is newer - it is checked in the next round
+                for ((u, l) in changed) if (now[u] === cur[u]) m[u] = l
+                m
+            }
+        }
+    }
 
     /** HTSP: one connection, all channels progressively (events arrive channel by channel). */
     fun loadHtsp() {
@@ -473,6 +521,7 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app), MemStat.Holder
         persistJob?.cancel()
         pendingPersist = null
         freshUuids.clear()
+        liveSeen.clear()   // M937
         _epg.value = emptyMap()
         _gen.value = _gen.value + 1
     }
@@ -507,6 +556,7 @@ class EpgGridViewModel(app: Application) : AndroidViewModel(app), MemStat.Holder
         const val HTSP_RELOAD_MS = 3 * 3600_000L   // M830
         const val IDLE_RELEASE_MS = 5 * 60_000L    // MXN2
         const val IDLE_CHECK_MS = 60_000L          // MXN2
+        const val LIVE_GAP_MS = 3_000L             // M937
         const val PERSIST_GAP_MS = 3 * 60_000L     // M906
     }
 

@@ -285,8 +285,7 @@ class PlayerEpgStore(
         val nowS = System.currentTimeMillis() / 1000
         val recMap = recInProgress.value
         val updated = cur.map { ch ->
-            val ev = map[ch.uuid]?.firstOrNull { it.isCurrentAt(nowS) }
-            val b = if (ev != null) ch.copy(nowTitle = ev.title, nowStart = ev.start, nowStop = ev.stop) else ch
+            val b = ch.withProgramme(map[ch.uuid], nowS)   // M937
             if (recMap.isEmpty()) b else b.copy(recording = (b.uuid in recMap || b.name in recMap))
         }
         liveChannels.value = updated
@@ -416,5 +415,19 @@ class PlayerEpgStore(
         applyCachedEpgToChannels()
         onDvrStateChanged()   // the recording button follows the programme on air
         persistEpg(m)         // M275/M456: coalesced, so a wave of eventUpdate costs one write
+    }
+}
+
+/**
+ * M937: the channel with the programme on air according to its cached guide. When nothing runs now but
+ * the guide goes on later (a gap), a programme that has ended is taken away - it used to stay under the
+ * channel until the next one began. Without a usable guide the channel stays as it is.
+ */
+internal fun LivePlaylist.LiveChannel.withProgramme(guide: List<EpgEvent>?, nowSec: Long): LivePlaylist.LiveChannel {
+    val ev = guide?.firstOrNull { it.isCurrentAt(nowSec) }
+    return when {
+        ev != null -> copy(nowTitle = ev.title, nowStart = ev.start, nowStop = ev.stop)
+        nowStop in 1..nowSec && guide?.any { it.start > nowSec } == true -> copy(nowTitle = "", nowStart = 0L, nowStop = 0L)
+        else -> this
     }
 }

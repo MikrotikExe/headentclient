@@ -17,4 +17,12 @@ object NowPlaying {
     fun pick(events: List<EpgEvent>?, nowSec: Long): EpgEvent? =
         events?.filter { it.title.isNotBlank() && it.start <= nowSec && it.stop > nowSec }
             ?.maxWithOrNull(compareBy<EpgEvent> { it.start }.thenBy { it.eventId ?: Long.MIN_VALUE })
+
+    /**
+     * M937 (issue #52): what a station's row shows - the same choice as the mini player ([pick]), so
+     * the two never name different songs from the same guide; otherwise a programme the server still
+     * reports as running past its end (M715).
+     */
+    fun forRow(events: List<EpgEvent>?, nowSec: Long): EpgEvent? =
+        pick(events, nowSec) ?: events?.firstOrNull { it.isCurrentAt(nowSec) }
 }

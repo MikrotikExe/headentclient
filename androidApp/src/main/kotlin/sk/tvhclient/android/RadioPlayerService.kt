@@ -187,6 +187,7 @@ class RadioPlayerService : Service() {
                         if (currentEpgLine().isBlank()) refreshEpg()   // M886
                         epgHandler.removeCallbacks(epgPoll)            // M895
                         epgHandler.postDelayed(epgPoll, 30_000L)
+                        followLiveEpg()                                // M937
                     }
                     MediaPlayer.Event.Paused -> {
                         RadioCenter.playing.value = false
@@ -696,19 +697,51 @@ class RadioPlayerService : Service() {
                 return@launch
             }
             epgRetries = 0
-            // M895: the regular question mostly finds the same programme - nothing to redraw then
-            if (ev.title == RadioCenter.nowTitle.value && ev.start == RadioCenter.nowStart.value &&
-                ev.stop == RadioCenter.nowStop.value) return@launch
-            curEpg = ev.title
-            RadioCenter.nowTitle.value = ev.title
-            RadioCenter.nowStart.value = ev.start
-            RadioCenter.nowStop.value = ev.stop
-            RadioCenter.stations = RadioCenter.stations.map {
-                if (it.uuid == uuid) it.copy(nowTitle = ev.title, nowStart = ev.start, nowStop = ev.stop) else it
-            }
-            updateSessionMetadata()
-            updateNotification(player?.isPlaying == true)
+            showProgramme(uuid, ev)
         }
+    }
+
+    // M937 (issue #52): the guide the server pushes changes the station list at once, the bar and the
+    // notification waited for the next 30 s question - for a while the two named different songs.
+    private var liveEpgJob: kotlinx.coroutines.Job? = null
+    private var liveEpgOf: String? = null
+
+    /**
+     * Follows the live guide of the server while the station plays. Only reads what another part of the
+     * app keeps current (or the station's own HTSP connection): it opens no connection and keeps none
+     * alive. Without a live feed the 30 s question goes on as before.
+     */
+    private fun followLiveEpg() {
+        val server = curServer ?: return
+        if (liveEpgJob?.isActive == true && liveEpgOf == server.id) return
+        liveEpgJob?.cancel()
+        liveEpgOf = server.id
+        val live = sk.tvhclient.shared.epg.LiveEpg.store(server.id)
+        liveEpgJob = scope.launch {
+            live.revision.collect {
+                if (!live.feedAlive || player == null || curServer?.id != server.id) return@collect
+                val uuid = curUuid
+                val ev = sk.tvhclient.shared.epg.NowPlaying.pick(live.snapshot[uuid], System.currentTimeMillis() / 1000L)
+                    ?: return@collect
+                showProgramme(uuid, ev)
+            }
+        }
+    }
+
+    /** Puts the running programme into the bar, the notification and the station list of the bar. */
+    private fun showProgramme(uuid: String, ev: sk.tvhclient.shared.model.EpgEvent) {
+        // M895: the regular question mostly finds the same programme - nothing to redraw then
+        if (ev.title == RadioCenter.nowTitle.value && ev.start == RadioCenter.nowStart.value &&
+            ev.stop == RadioCenter.nowStop.value) return
+        curEpg = ev.title
+        RadioCenter.nowTitle.value = ev.title
+        RadioCenter.nowStart.value = ev.start
+        RadioCenter.nowStop.value = ev.stop
+        RadioCenter.stations = RadioCenter.stations.map {
+            if (it.uuid == uuid) it.copy(nowTitle = ev.title, nowStart = ev.start, nowStop = ev.stop) else it
+        }
+        updateSessionMetadata()
+        updateNotification(player?.isPlaying == true)
     }
 
     // ---- M625: MediaSession ----
@@ -735,6 +768,8 @@ class RadioPlayerService : Service() {
     private fun releaseSession() {
         epgHandler.removeCallbacks(epgExpired)
         epgHandler.removeCallbacks(epgPoll)
+        liveEpgJob?.cancel()   // M937
+        liveEpgJob = null
         runCatching { session?.isActive = false; session?.release() }
         session = null
         artwork = null

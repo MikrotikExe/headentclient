@@ -85,8 +85,10 @@ fun RadioScreen(vm: RadioViewModel = viewModel(), resetSignal: Int = 0, onGoToNa
     val chVm: ChannelsViewModel = viewModel()
     val radioEpg by chVm.epgMap.collectAsState()
     var nowTick by remember { mutableStateOf(System.currentTimeMillis() / 1000) }
-    LaunchedEffect(Unit) {
-        while (true) { kotlinx.coroutines.delay(60_000); nowTick = System.currentTimeMillis() / 1000 }
+    // M937: also with every change of the guide - an entry pushed a moment ago starts after the last
+    // tick, so the row went on showing the previous one for up to a minute
+    LaunchedEffect(radioEpg) {
+        while (true) { nowTick = System.currentTimeMillis() / 1000; kotlinx.coroutines.delay(30_000) }
     }
     val context = LocalContext.current
     val server = remember { Tvh.store.active() }
@@ -547,7 +549,7 @@ private fun RadioRow(
     if (isModernUi()) {
         // modern row: a card with "what is playing now", progress and minutes;
         // the last listened station has a teal highlight. The classic one below is untouched.
-        val ev = epgList?.firstOrNull { it.isCurrentAt(nowSec) }   /* M715 */
+        val ev = sk.tvhclient.shared.epg.NowPlaying.forRow(epgList, nowSec)   // M937: as the mini player
         val nt = ev?.title?.takeIf { it.isNotBlank() } ?: row.nowTitle
         val ns = ev?.start ?: row.nowStart
         val ne = ev?.stop ?: row.nowStop
@@ -578,7 +580,7 @@ private fun RadioRow(
     }
     // M609: the classic radio row — "now playing" and progress as in the channel list.
     // M586 added now/next only into the modern row, the classic one was left with just the name.
-    val cEv = epgList?.firstOrNull { it.isCurrentAt(nowSec) }   /* M715 */
+    val cEv = sk.tvhclient.shared.epg.NowPlaying.forRow(epgList, nowSec)   // M937
     val cTitle = cEv?.title?.takeIf { it.isNotBlank() } ?: row.nowTitle?.takeIf { it.isNotBlank() }
     val cStart = cEv?.start ?: row.nowStart
     val cStop = cEv?.stop ?: row.nowStop

@@ -66,11 +66,9 @@ internal class LiveGroups(
         val nowSec = System.currentTimeMillis() / 1000
         val epg = epgUpcoming()
         val filtered = filteredRaw.map { ch ->
-            if (ch.nowTitle.isNotBlank()) ch
-            else {
-                val ev = epg[ch.uuid]?.firstOrNull { it.isCurrentAt(nowSec) }
-                if (ev != null) ch.copy(nowTitle = ev.title, nowStart = ev.start, nowStop = ev.stop) else ch
-            }
+            // M937: the cache first - the names stored with the whole list are from when it was loaded,
+            // and switching the group brought old programmes back until the next round
+            ch.withProgramme(epg[ch.uuid], nowSec)
         }
         LivePlaylist.activeGroupKey = key
         // M506: remember the group choice — it is restored after the app restarts. "All" is

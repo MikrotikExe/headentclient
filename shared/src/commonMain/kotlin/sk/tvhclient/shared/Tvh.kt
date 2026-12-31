@@ -280,6 +280,10 @@ object Tvh {
         val live = sk.tvhclient.shared.epg.LiveEpg.store(server.id)
         if (!live.isFresh(now)) return list
         val window = live.snapshot[channelUuid] ?: return list
+        // M937: no push feed (HTTP without the "Web interface" right: the window is reloaded every
+        // 10 min) - [list] has just come from the server and is the newer one, the window used to
+        // put its old titles back. Only a programme running past its end is known from the window.
+        if (!live.feedAlive) return sk.tvhclient.shared.epg.GuideLiveMerge.withOverrun(list, window)
         return sk.tvhclient.shared.epg.LiveEpg.mergeWindow(list, window, live.windowEnd(now))
     }
 

@@ -76,7 +76,7 @@ fun ModernPhoneHomeScreen(
     val fgDim = cs.onSurfaceVariant
 
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(epgMap) {   // M937: and with every change of the guide
         while (true) { now = System.currentTimeMillis(); kotlinx.coroutines.delay(30_000) }
     }
     val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()

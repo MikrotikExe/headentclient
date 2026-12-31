@@ -240,10 +240,11 @@ fun ChannelsScreen(vm: ChannelsViewModel = viewModel(), resetSignal: Int = 0, on
 
     // a ticking clock for the live progress line (redraw every 30s)
     var nowTick by remember { mutableStateOf(System.currentTimeMillis() / 1000) }
-    LaunchedEffect(Unit) {
+    // M937: and with every change of the guide (a programme pushed just now starts after the last tick)
+    LaunchedEffect(epgMap) {
         while (true) {
-            kotlinx.coroutines.delay(30_000)
             nowTick = System.currentTimeMillis() / 1000
+            kotlinx.coroutines.delay(30_000)
         }
     }
 

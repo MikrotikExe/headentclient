@@ -69,4 +69,13 @@ class NowPlayingTest {
         val nowOnly = guide.filter { it.start <= now }
         assertEquals(NowPlaying.pick(guide, now), NowPlaying.pick(nowOnly, now))
     }
+
+    @Test
+    fun theRowNamesTheSameSongAsTheMiniPlayer() {
+        val events = listOf(ev(1, now - 200, now + 100), ev(2, now - 10, now + 180))
+        assertEquals(NowPlaying.pick(events, now), NowPlaying.forRow(events, now))
+        // an overrunning programme is still shown in the row (M715)
+        val over = ev(3, now - 600, now - 60).copy(running = true, runningAt = now)
+        assertEquals(3L, NowPlaying.forRow(listOf(over), now)?.eventId)
+    }
 }

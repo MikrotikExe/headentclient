@@ -103,9 +103,14 @@ internal fun TvChannelListOverlay(
     var epgT by remember { mutableStateOf<List<sk.tvhclient.shared.model.EpgEvent>>(emptyList()) }
     // M370-fix: key on the UUID (not the index) — on a tag change the channel stays the same,
     // so the EPG is not needlessly reloaded.
-    LaunchedEffect(detUuid) {
+    // M937: and again when the programme of that channel changes in the list (moved on, or rewritten on
+    // the server) - the panel kept the guide from the moment the list was opened
+    val detRow = liveChannels.getOrNull(detT)
+    val epgTOf = remember { arrayOfNulls<String>(1) }
+    LaunchedEffect(detUuid, detRow?.nowTitle, detRow?.nowStart) {
         val uuid = detUuid ?: return@LaunchedEffect
-        epgT = emptyList()
+        if (epgTOf[0] != uuid) epgT = emptyList()
+        epgTOf[0] = uuid
         onLoadChannelEpg(uuid) { list -> epgT = list }
     }
     // M833: the one-second tick is read only inside derived states, so the overlay recomposes when a
