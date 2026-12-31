@@ -109,8 +109,12 @@ object DvrProxy {
     private const val SLOT_SETTLE_MS = 500L
     /** MXC6: after a connlimit refusal and closing our HTSP connection, before the one retry. */
     private const val REFUSAL_RETRY_DELAY_MS = 1_000L
-    /** M932: after a connlimit refusal of a seek's request, before the one retry. */
-    private const val SEEK_RETRY_DELAY_MS = 500L
+    /** M933: how long a seek waits for the superseded stream of the same recording to close. */
+    private const val SUPERSEDE_WAIT_MS = 1_500L
+    /** M933: after the superseded stream has closed, before the new request asks for the slot. */
+    private const val SUPERSEDE_SETTLE_MS = 150L
+    /** M933: marks a request of DownloadService - a download is never closed for a player's seek. */
+    const val DOWNLOAD_HEADER = "X-Headent-Download"
 
     @Synchronized
     private fun ensureStarted(): Int {
@@ -401,6 +405,9 @@ object DvrProxy {
         val http = client(server).newBuilder().callTimeout(6, TimeUnit.SECONDS).build()
         return { from, len ->
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                // M933: a limited account has no second connection for these probes - each would be
+                // held by the server for seconds and refused
+                if (sk.tvhclient.shared.htsp.HtspSessions.knownLimited(server.id)) return@withContext null
                 runCatching {
                     val req = Request.Builder().url(url).header("Range", "bytes=$from-${from + len - 1}").build()
                     val sentAt = android.os.SystemClock.elapsedRealtime()
@@ -536,11 +543,13 @@ object DvrProxy {
         val method = parts[0].uppercase()
         val target = parts[1]
         var range: String? = null
+        var download = false   // M933: a request of DownloadService, not of a player
         while (true) {
             val h = LoopbackHttp.readLine(input) ?: break
             if (h.isEmpty()) break
             val i = h.indexOf(':')
             if (i > 0 && h.substring(0, i).trim().equals("Range", ignoreCase = true)) range = h.substring(i + 1).trim()
+            if (i > 0 && h.substring(0, i).trim().equals(DOWNLOAD_HEADER, ignoreCase = true)) download = true
         }
         if (method != "GET" && method != "HEAD") { simple(405, "Method Not Allowed"); return }
         val path = target.removePrefix("/")
@@ -568,8 +577,18 @@ object DvrProxy {
         // the slot, and only when the container probe has not just done it. A seek's Range request of
         // a recording that already plays goes straight to the server, as before M855.
         if (atStart) freeSlotForHttp(server, "a recording over HTTP (/dvrfile)")   // MXC6
+        // M933: libVLC seeks in a recording by asking for the new position on a second connection and
+        // lets go of the old one only after the answer has come. On an account limited to one
+        // connection the server holds that request until the old stream ends - which waits for the
+        // answer: after 5 s the server refuses and libVLC reports "cannot seek". The old stream of the
+        // same recording is therefore closed here first. On an account known to be limited before the
+        // request is sent; otherwise after the first such refusal, which is remembered for the server.
+        val playKey = if (method == "GET" && !download) server.id + rest.substringBefore('?') else null
+        if (playKey != null && !atStart && sk.tvhclient.shared.htsp.HtspSessions.knownLimited(server.id)) supersede(playKey, null)
         var sent = SystemClock.elapsedRealtime()
-        var first = client(server).newCall(req).execute()
+        var tracked = startCall(playKey, client(server).newCall(req))
+        try {
+        var first = tracked.call.execute()
         // MXC6: refused with the connection limit while our HTSP connection to the server is alive ->
         // that connection is closed and the request is sent once more. MXA1: at the start only, and
         // never the connection this proxy reads a recording over.
@@ -580,19 +599,23 @@ object DvrProxy {
             runCatching { first.close() }
             runCatching { Thread.sleep(REFUSAL_RETRY_DELAY_MS) }
             sent = SystemClock.elapsedRealtime()
-            first = client(server).newCall(req).execute()
+            endCall(playKey, tracked)
+            tracked = startCall(playKey, client(server).newCall(req))
+            first = tracked.call.execute()
         }
-        // M932: a seek in a recording that already plays reopens it at a new position. The server holds
-        // the new request while the account's slot is still taken (the old connection of this seek, a
-        // probe of the time index) and then refuses it. One more try a moment later, before the player
-        // is told about the limit - nothing of ours is closed for it, unlike at the start.
-        if (!atStart && method == "GET" &&
+        // M933 (was M932): a seek's request refused with the connection limit - the account is limited
+        // and it was not known. Remembered, the old stream of this recording is closed and the request
+        // is sent once more.
+        if (playKey != null && !atStart &&
             HttpTsFeeder.isConnLimitResponse(first.code, SystemClock.elapsedRealtime() - sent)
         ) {
             runCatching { first.close() }
-            runCatching { Thread.sleep(SEEK_RETRY_DELAY_MS) }
+            sk.tvhclient.shared.htsp.HtspSessions.markLimited(server.id)
+            supersede(playKey, tracked)
             sent = SystemClock.elapsedRealtime()
-            first = client(server).newCall(req).execute()
+            endCall(playKey, tracked)
+            tracked = startCall(playKey, client(server).newCall(req))
+            first = tracked.call.execute()
         }
         first.use { resp ->
             // M694: a late 405 = the account's connection limit; the player reports it
@@ -620,5 +643,36 @@ object DvrProxy {
             }
             out.flush()
         }
+        } finally { endCall(playKey, tracked) }
+    }
+
+    // ---- M933: the upstream streams of the players, one recording at a time ----
+
+    private class PlayCall(val call: okhttp3.Call) { val done = java.util.concurrent.CountDownLatch(1) }
+    private val playCalls = ConcurrentHashMap<String, MutableSet<PlayCall>>()
+
+    private fun startCall(key: String?, call: okhttp3.Call): PlayCall {
+        val t = PlayCall(call)
+        if (key != null) playCalls.getOrPut(key) { ConcurrentHashMap.newKeySet<PlayCall>() }.add(t)
+        return t
+    }
+
+    private fun endCall(key: String?, t: PlayCall) {
+        if (key != null) playCalls[key]?.remove(t)
+        t.done.countDown()
+    }
+
+    /** Cancels the other streams of the recording [key] and waits a moment for their connections to close. */
+    private fun supersede(key: String, keep: PlayCall?) {
+        val others = playCalls[key]?.filter { it !== keep } ?: return
+        if (others.isEmpty()) return
+        for (o in others) runCatching { o.call.cancel() }
+        val until = SystemClock.elapsedRealtime() + SUPERSEDE_WAIT_MS
+        for (o in others) {
+            val left = until - SystemClock.elapsedRealtime()
+            if (left <= 0) break
+            runCatching { o.done.await(left, TimeUnit.MILLISECONDS) }
+        }
+        runCatching { Thread.sleep(SUPERSEDE_SETTLE_MS) }   // the server notices the closed socket a moment later
     }
 }

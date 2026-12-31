@@ -201,6 +201,7 @@ class DownloadService : Service() {
                 connectTimeout = 15_000
                 readTimeout = 40_000
                 if (from > 0) setRequestProperty("Range", "bytes=$from-")
+                setRequestProperty(DvrProxy.DOWNLOAD_HEADER, "1")   // M933: not a player's stream
             }
             val code = conn.responseCode
             if (code == 416 && have > 0) {
