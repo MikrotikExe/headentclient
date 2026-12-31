@@ -33,6 +33,6 @@ La aplicación no contiene canales ni contenidos. Solo se conecta a un servidor 
 • 31 idiomas, tema claro y oscuro
 
 <b>Privacidad</b>
-Sin anuncios, sin analítica, sin cuenta. La aplicación solo se comunica con los servidores que introduces. Los datos de acceso guardados se cifran en el dispositivo.
+Sin anuncios, sin analítica, sin cuenta. La aplicación solo se comunica con los servidores que introduces. Los datos de acceso guardados se cifran en el dispositivo. Un ajuste opcional, desactivado de forma predeterminada, busca los géneros de las películas en IMDb.
 
 Código fuente y registro de incidencias: https://github.com/MikrotikExe/headentclient

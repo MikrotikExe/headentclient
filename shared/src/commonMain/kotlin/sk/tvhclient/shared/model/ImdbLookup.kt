@@ -28,8 +28,8 @@ import kotlinx.serialization.json.putJsonObject
  */
 object ImdbLookup {
     private const val GRAPHQL_URL = "https://caching.graphql.imdb.com/"
-    private const val UA =
-        "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
+    // M935: the app says who it is (it used to send a crawler's user agent)
+    private val UA get() = sk.tvhclient.shared.ClientIdent.userAgent
     private const val QUERY =
         "query Search(\$q: String!) { mainSearch(first: 5, options: { " +
         "searchTerm: \$q type: TITLE titleSearchOptions: { type: [MOVIE, TV] } }) { " +

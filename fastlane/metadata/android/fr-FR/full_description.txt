@@ -33,6 +33,6 @@ L'application ne contient ni chaînes ni médias. Elle se connecte uniquement à
 • 31 langues, thème clair et sombre
 
 <b>Confidentialité</b>
-Pas de publicité, pas d'analyse, pas de compte. L'application ne communique qu'avec les serveurs que vous saisissez. Les identifiants enregistrés sont chiffrés sur l'appareil.
+Pas de publicité, pas d'analyse, pas de compte. L'application ne communique qu'avec les serveurs que vous saisissez. Les identifiants enregistrés sont chiffrés sur l'appareil. Un réglage facultatif, désactivé par défaut, recherche les genres de films sur IMDb.
 
 Code source et signalement des problèmes : https://github.com/MikrotikExe/headentclient

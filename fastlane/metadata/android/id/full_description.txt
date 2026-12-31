@@ -33,6 +33,6 @@ Aplikasi ini tidak berisi saluran maupun media. Aplikasi hanya terhubung ke serv
 • 31 bahasa, tema terang dan gelap
 
 <b>Privasi</b>
-Tanpa iklan, tanpa analitik, tanpa akun. Aplikasi hanya berkomunikasi dengan server yang Anda masukkan. Data login yang disimpan dienkripsi di perangkat.
+Tanpa iklan, tanpa analitik, tanpa akun. Aplikasi hanya berkomunikasi dengan server yang Anda masukkan. Data login yang disimpan dienkripsi di perangkat. Satu setelan opsional, nonaktif secara default, mencari genre film di IMDb.
 
 Kode sumber dan pelaporan masalah: https://github.com/MikrotikExe/headentclient

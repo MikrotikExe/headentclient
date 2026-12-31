@@ -658,6 +658,8 @@
     <!-- M828: optional "Search on ČSFD / IMDb" buttons in the detail of a programme and of a recording -->
     <string name="set_search_links_title">कार्यक्रमों के लिए खोज लिंक (ČSFD, IMDb)</string>
     <string name="set_search_links_note">कार्यक्रम और रिकॉर्डिंग के विवरण में ऐसे बटन जोड़ता है जो ब्राउज़र में शीर्षक की खोज खोलते हैं।</string>
+    <string name="set_imdb_genres_title">IMDb से फ़िल्मों की विधाएँ (ऑनलाइन)</string>
+    <string name="set_imdb_genres_note">डिफ़ॉल्ट रूप से बंद। चालू करने पर आर्काइव फ़िल्म या सीरीज़ के रूप में रखी गई रिकॉर्डिंग के शीर्षक उनकी विधा जानने के लिए IMDb (imdb.com) को भेजता है। इसके अलावा कुछ नहीं भेजा जाता।</string>
     <string name="search_links_heading">कार्यक्रम के बारे में और</string>
     <string name="search_on_csfd">ČSFD पर खोजें</string>
     <string name="search_on_imdb">IMDb पर खोजें</string>

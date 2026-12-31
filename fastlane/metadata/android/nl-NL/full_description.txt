@@ -33,6 +33,6 @@ De app bevat geen zenders en geen media. Hij maakt alleen verbinding met een Tvh
 • 31 talen, licht en donker thema
 
 <b>Privacy</b>
-Geen advertenties, geen analyse, geen account. De app communiceert alleen met de servers die je invoert. Opgeslagen inloggegevens worden versleuteld op het apparaat bewaard.
+Geen advertenties, geen analyse, geen account. De app communiceert alleen met de servers die je invoert. Opgeslagen inloggegevens worden versleuteld op het apparaat bewaard. Eén optionele instelling, standaard uit, zoekt filmgenres op bij IMDb.
 
 Broncode en probleemmeldingen: https://github.com/MikrotikExe/headentclient

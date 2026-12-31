@@ -33,6 +33,6 @@ Az alkalmazás nem tartalmaz csatornákat és médiát. Csak ahhoz a Tvheadend s
 • 31 nyelv, világos és sötét téma
 
 <b>Adatvédelem</b>
-Nincs reklám, nincs analitika, nincs fiók. Az alkalmazás csak a megadott szerverekkel kommunikál. A mentett bejelentkezési adatok titkosítva vannak az eszközön.
+Nincs reklám, nincs analitika, nincs fiók. Az alkalmazás csak a megadott szerverekkel kommunikál. A mentett bejelentkezési adatok titkosítva vannak az eszközön. Egy választható, alapból kikapcsolt beállítás az IMDb-n keresi ki a filmek műfaját.
 
 Forráskód és hibajelentés: https://github.com/MikrotikExe/headentclient

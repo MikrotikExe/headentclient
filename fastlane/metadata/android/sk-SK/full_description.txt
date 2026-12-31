@@ -33,6 +33,6 @@ Aplikácia neobsahuje žiadne kanály ani médiá. Pripája sa len k serveru Tvh
 • 31 jazykov, svetlá a tmavá téma
 
 <b>Súkromie</b>
-Žiadne reklamy, žiadna analytika, žiadny účet. Aplikácia komunikuje len so servermi, ktoré zadáte. Uložené prihlasovacie údaje sú v zariadení šifrované.
+Žiadne reklamy, žiadna analytika, žiadny účet. Aplikácia komunikuje len so servermi, ktoré zadáte. Uložené prihlasovacie údaje sú v zariadení šifrované. Jedno voliteľné nastavenie, predvolene vypnuté, vyhľadáva žánre filmov na IMDb.
 
 Zdrojový kód a hlásenie chýb: https://github.com/MikrotikExe/headentclient

@@ -658,6 +658,8 @@
     <!-- M828: optional "Search on ČSFD / IMDb" buttons in the detail of a programme and of a recording -->
     <string name="set_search_links_title">Linkuri de căutare pentru programe (ČSFD, IMDb)</string>
     <string name="set_search_links_note">Adaugă în detaliile unui program și ale unei înregistrări butoane care deschid browserul cu o căutare a titlului.</string>
+    <string name="set_imdb_genres_title">Genuri de filme de la IMDb (online)</string>
+    <string name="set_imdb_genres_note">Dezactivat implicit. Când este activat, Arhiva trimite către IMDb (imdb.com) titlurile înregistrărilor clasate ca filme sau seriale pentru a le afla genul. Nu se trimite nimic altceva.</string>
     <string name="search_links_heading">Mai multe despre program</string>
     <string name="search_on_csfd">Caută pe ČSFD</string>
     <string name="search_on_imdb">Caută pe IMDb</string>

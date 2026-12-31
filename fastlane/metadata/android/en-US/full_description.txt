@@ -33,6 +33,6 @@ The app contains no channels and no media. It only connects to a Tvheadend serve
 • 31 languages, light and dark theme
 
 <b>Privacy</b>
-No ads, no analytics, no account. The app talks only to the servers you enter. Saved logins are kept encrypted on the device.
+No ads, no analytics, no account. The app talks only to the servers you enter. Saved logins are kept encrypted on the device. One optional setting, off by default, looks up film genres on IMDb.
 
 Source code and issue tracker: https://github.com/MikrotikExe/headentclient

@@ -33,6 +33,6 @@ Aplicația nu conține canale și nici conținut media. Se conectează doar la u
 • 31 de limbi, temă deschisă și întunecată
 
 <b>Confidențialitate</b>
-Fără reclame, fără analiză, fără cont. Aplicația comunică doar cu serverele pe care le introduceți. Datele de autentificare salvate sunt criptate pe dispozitiv.
+Fără reclame, fără analiză, fără cont. Aplicația comunică doar cu serverele pe care le introduceți. Datele de autentificare salvate sunt criptate pe dispozitiv. O setare opțională, dezactivată implicit, caută genurile filmelor pe IMDb.
 
 Cod sursă și raportarea problemelor: https://github.com/MikrotikExe/headentclient

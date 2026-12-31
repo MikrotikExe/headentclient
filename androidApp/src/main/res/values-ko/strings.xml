@@ -658,6 +658,8 @@
     <!-- M828: optional "Search on ČSFD / IMDb" buttons in the detail of a programme and of a recording -->
     <string name="set_search_links_title">프로그램 검색 링크 (ČSFD, IMDb)</string>
     <string name="set_search_links_note">프로그램과 녹화의 상세 정보에 브라우저에서 제목을 검색하는 버튼을 추가합니다.</string>
+    <string name="set_imdb_genres_title">IMDb 영화 장르 (온라인)</string>
+    <string name="set_imdb_genres_note">기본값은 꺼짐입니다. 켜면 보관함이 영화나 시리즈로 분류된 녹화의 제목을 IMDb(imdb.com)로 보내 장르를 찾습니다. 그 밖의 것은 보내지 않습니다.</string>
     <string name="search_links_heading">프로그램 정보 더 보기</string>
     <string name="search_on_csfd">ČSFD에서 검색</string>
     <string name="search_on_imdb">IMDb에서 검색</string>

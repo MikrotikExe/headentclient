@@ -658,6 +658,8 @@
     <!-- M828: optional "Search on ČSFD / IMDb" buttons in the detail of a programme and of a recording -->
     <string name="set_search_links_title">Enlaces de búsqueda para programas (ČSFD, IMDb)</string>
     <string name="set_search_links_note">Añade a los detalles de un programa y de una grabación botones que abren el navegador con una búsqueda del título.</string>
+    <string name="set_imdb_genres_title">Géneros de películas de IMDb (en línea)</string>
+    <string name="set_imdb_genres_note">Desactivado de forma predeterminada. Al activarlo, el Archivo envía a IMDb (imdb.com) los títulos de las grabaciones clasificadas como películas o series para averiguar su género. No se envía nada más.</string>
     <string name="search_links_heading">Más sobre el programa</string>
     <string name="search_on_csfd">Buscar en ČSFD</string>
     <string name="search_on_imdb">Buscar en IMDb</string>

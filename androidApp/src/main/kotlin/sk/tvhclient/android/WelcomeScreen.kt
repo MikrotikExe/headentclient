@@ -119,7 +119,8 @@ fun WelcomeScreen(vm: ServersViewModel) {
     val gapForm = if (compact) 20.dp else 36.dp
     val vPad = if (compact) 8.dp else 16.dp
     // M401: versioning is semver only now — the build number is not shown
-    val versionLabel = "v${BuildConfig.VERSION_NAME} \u2022 ${BuildConfig.BUILD_DATE}"
+    val versionLabel = "v${BuildConfig.VERSION_NAME}" +
+        (if (BuildConfig.BUILD_DATE.isNotBlank()) " \u2022 ${BuildConfig.BUILD_DATE}" else "")   // M935
 
     // Branding (logo + name + description) - shared by both layouts
     val modernUi = isModernUi()

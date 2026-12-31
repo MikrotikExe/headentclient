@@ -757,6 +757,14 @@ internal fun ArchiveSettings(ctx: android.content.Context) {
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
             )
         }
+        // M935: genres of films and series looked up on IMDb — off by default, see ImdbGenresPref
+        val imdbGenres = ImdbGenresPref.stateOf(ctx)
+        SettingsSwitchRow(
+            label = stringResource(R.string.set_imdb_genres_title),
+            note = stringResource(R.string.set_imdb_genres_note),
+            checked = imdbGenres.value,
+            onChange = { v -> ImdbGenresPref.set(ctx, v) }
+        )
         // M792: the archive by pages — "All" by default, see ArchivePagePref
         val perPage = ArchivePagePref.stateOf(ctx)
         DropdownField(
@@ -1470,7 +1478,7 @@ internal fun InfoSettings(
     Text(
         // M401: versioning is now semver only (1.0.0) — the build number is not shown
         stringResource(R.string.info_app_version) + ": " + version +
-            " \u2022 " + BuildConfig.BUILD_DATE,
+            (if (BuildConfig.BUILD_DATE.isNotBlank()) " \u2022 " + BuildConfig.BUILD_DATE else ""),   // M935
         style = MaterialTheme.typography.bodyLarge
     )
     Spacer(Modifier.height(12.dp))

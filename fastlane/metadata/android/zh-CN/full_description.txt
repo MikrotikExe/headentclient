@@ -33,6 +33,6 @@ Headent Client 是电视服务器 Tvheadend 的客户端,为 Android TV 盒子�
 • 31 种语言,浅色和深色主题
 
 <b>隐私</b>
-无广告、无统计、无需账号。应用只与您输入的服务器通信。保存的登录信息在设备上加密。
+无广告、无统计、无需账号。应用只与您输入的服务器通信。保存的登录信息在设备上加密。 有一项默认关闭的可选设置，会在 IMDb 上查询电影类型。
 
 源代码和问题反馈: https://github.com/MikrotikExe/headentclient

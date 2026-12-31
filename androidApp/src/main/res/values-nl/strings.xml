@@ -658,6 +658,8 @@
     <!-- M828: optional "Search on ČSFD / IMDb" buttons in the detail of a programme and of a recording -->
     <string name="set_search_links_title">Zoeklinks voor programma\'s (ČSFD, IMDb)</string>
     <string name="set_search_links_note">Voegt aan de details van een programma en een opname knoppen toe die de browser openen met een zoekopdracht naar de titel.</string>
+    <string name="set_imdb_genres_title">Filmgenres van IMDb (online)</string>
+    <string name="set_imdb_genres_note">Standaard uit. Indien aan, stuurt het Archief de titels van opnames die als film of serie zijn ingedeeld naar IMDb (imdb.com) om het genre te vinden. Verder wordt niets verzonden.</string>
     <string name="search_links_heading">Meer over het programma</string>
     <string name="search_on_csfd">Zoeken op ČSFD</string>
     <string name="search_on_imdb">Zoeken op IMDb</string>

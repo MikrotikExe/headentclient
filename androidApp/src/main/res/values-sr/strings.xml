@@ -658,6 +658,8 @@
     <!-- M828: optional "Search on ČSFD / IMDb" buttons in the detail of a programme and of a recording -->
     <string name="set_search_links_title">Везе за претрагу програма (ČSFD, IMDb)</string>
     <string name="set_search_links_note">У детаље програма и снимка додаје дугмад која отварају прегледач са претрагом наслова.</string>
+    <string name="set_imdb_genres_title">Жанрови филмова са IMDb-а (онлајн)</string>
+    <string name="set_imdb_genres_note">Подразумевано искључено. Када је укључено, Архива шаље наслове снимака сврстаних у филмове или серије на IMDb (imdb.com) да би сазнала њихов жанр. Ништа друго се не шаље.</string>
     <string name="search_links_heading">Више о програму</string>
     <string name="search_on_csfd">Тражи на ČSFD</string>
     <string name="search_on_imdb">Тражи на IMDb</string>

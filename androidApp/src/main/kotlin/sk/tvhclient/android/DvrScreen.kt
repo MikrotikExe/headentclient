@@ -261,6 +261,8 @@ fun DvrScreen(vm: DvrViewModel = viewModel(), resetSignal: Int = 0) {
         // M831: the categories come from the ViewModel (classified once, in the background) — this
         // waits for the ones of this very list; a newer list restarts the effect
         val cats = vm.catsFor(s.entries)
+        // M935: titles go to IMDb only when the user has turned the lookup on (off by default)
+        if (!ImdbGenresPref.get(context)) return@LaunchedEffect
         val pending = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
             val p = LinkedHashSet<String>()
             for ((i, e) in s.entries.withIndex()) {

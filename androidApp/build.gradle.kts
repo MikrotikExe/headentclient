@@ -76,14 +76,16 @@ android {
         } else if (universalRequested && !buildingBundle) {
             ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
         }
-        versionCode = 66
-        // M934: F-Droid, one APK per ABI - 661 (armeabi-v7a), 662 (arm64-v8a)
-        if (fdroidAbi != null) versionCode = 66 * 10 + fdroidAbiCodes.getValue(fdroidAbi)
+        versionCode = 67
+        // M934: F-Droid, one APK per ABI - 671 (armeabi-v7a), 672 (arm64-v8a)
+        if (fdroidAbi != null) versionCode = 67 * 10 + fdroidAbiCodes.getValue(fdroidAbi)
         versionName = "1.0.9"
         buildConfigField(
             "String",
             "BUILD_DATE",
-            "\"" + SimpleDateFormat("dd.MM.yyyy").format(Date()) + "\""
+            // M935: the F-Droid build carries no build date - the APK must come out the same on
+            // every build of the same commit (reproducible builds)
+            if (fdroidAbi != null) "\"\"" else "\"" + SimpleDateFormat("dd.MM.yyyy").format(Date()) + "\""
         )
     }
 
