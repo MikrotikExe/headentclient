@@ -1278,6 +1278,7 @@ class PlayerActivity : ComponentActivity() {
             (dvr.progStartSec - dvr.realStartSec) * 1000 else 0L
 
     private fun seekDvrTo(targetMs: Long, fromMs: Long, dur: Long) {
+        if (!opener.opened) return   // M940: still being opened - the opening would undo the seek
         dvr.reachedEnd = false   // M915 (issue #84): rewound after the end - watched only when it ends again
         val url = stream.currentStreamUrl ?: return
         if (!engine.ready) return
@@ -1526,6 +1527,9 @@ class PlayerActivity : ComponentActivity() {
 
     /** M939: the recording has been played to its end (the position clock must not save over "watched"). */
     internal fun dvrAtEnd(): Boolean = dvr.reachedEnd
+
+    /** M940: the recording's stream has been given to the player (see DvrPositionTicker). */
+    internal fun dvrOpened(): Boolean = engine.ready && opener.opened
 
     /** M737: the channel uuid whose parental lock guards the recording being opened (null = not a recording). */
     private fun dvrLockUuid(): String? {
@@ -4091,6 +4095,7 @@ private fun PlayerUi(
             player = player,
             busy = { dvrActivity?.engineQuiet() == true },   // M737
             atEnd = { dvrActivity?.dvrAtEnd() == true },     // M939
+            opened = { dvrActivity?.dvrOpened() != false },  // M940
             ctx = ctx,
             lengthMsLive = lengthMsLive,
             offsetMsLive = offsetMsLive,

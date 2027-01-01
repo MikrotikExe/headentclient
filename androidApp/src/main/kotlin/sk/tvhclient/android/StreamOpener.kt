@@ -144,6 +144,7 @@ internal class StreamOpener(
         stream.resetForHttp(keepHttpFeeder = true)
         hooks.resetTimeshift()
         stream.currentStreamUrl = url
+        opened = true   // M940: a server without a login opens its recordings this way too
         hooks.onSourceInfo(null)   // M724
         val feeder = HttpTsFeeder(server, MediaFactory.stripCreds(url), 0L)
         stream.httpFeeder = feeder
@@ -165,6 +166,7 @@ internal class StreamOpener(
         stream.resetForHttp(keepHttpFeeder = true)
         hooks.resetTimeshift()
         stream.currentStreamUrl = url
+        opened = true   // M940: a server without a login opens its recordings this way too
         hooks.onSourceInfo(null)
         val feeder = HttpTsFeeder(server, MediaFactory.stripCreds(url), 0L)
         stream.httpFeeder = feeder
@@ -244,6 +246,14 @@ internal class StreamOpener(
         }
     }
 
+    /**
+     * M940: a recording has been handed to the player. Its first opening checks the login and the
+     * container over the network first; a seek made before that ended opened the stream by itself
+     * and was then replaced by the opening - from the beginning.
+     */
+    var opened = false
+        private set
+
     /** Ordinary HTTP playback (stops any HTSP feed). */
     fun playHttp(url: String) {
         if (hooks.tornDown()) return   // M737: closing — no stream on a torn-down player
@@ -253,6 +263,7 @@ internal class StreamOpener(
         stream.resetForHttp(keepHttpFeeder = false)
         hooks.resetTimeshift()
         stream.currentStreamUrl = url
+        opened = true   // M940
         hooks.onSourceInfo(null)   // M724: HTTP has no source info
         if (exoFile(url)) {   // M876: the recording plays in ExoPlayer (its own Range requests, native seeking)
             idleVlc()
@@ -283,6 +294,7 @@ internal class StreamOpener(
         stream.resetForHttp(keepHttpFeeder = true)
         hooks.resetTimeshift()
         stream.currentStreamUrl = url
+        opened = true   // M940
         val feeder = HttpTsFeeder(server, MediaFactory.stripCreds(url), startByte)
         stream.httpFeeder = feeder
         val fd = feeder.start(scope)

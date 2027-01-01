@@ -43,6 +43,8 @@ internal fun DvrPositionTicker(
     busy: () -> Boolean = { false },
     /** M939: played to the end - "watched" has been saved, the position must not replace it. */
     atEnd: () -> Boolean = { false },
+    /** M940: the recording has been handed to the player - before that a seek has nothing to work on. */
+    opened: () -> Boolean = { true },
     /** M836: a FINISHED recording keeps playing past its assumed total — the new total (ms). */
     onLengthOverrun: (Long) -> Unit = {},
 ) {
@@ -91,7 +93,11 @@ internal fun DvrPositionTicker(
             // played from the beginning) — use the same path as a user
             // seek (onSeekToMs -> seekDvrAbsolute: restart with :start-time,
             // the playhead clock adopts the seed).
-            if (pendingResumeMs() > 0 && curLen > 0) {
+            // M940: only once the recording has been opened. The length is known at once (from the
+            // entry), while the first opening still checks the login and the container over the network:
+            // a jump made before that ended was undone by the opening, and the recording played from
+            // the beginning with the bar at the saved position.
+            if (pendingResumeMs() > 0 && curLen > 0 && opened()) {
                 val tgt = pendingResumeMs().coerceIn(0L, curBar)
                 onSeekToMs(tgt)
                 onPosTimeMsSet(tgt)
