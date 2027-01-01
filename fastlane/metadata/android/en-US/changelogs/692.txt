@@ -1,0 +1,3 @@
+• Programme changes on the server show at once in the lists, the player, the radio and the TV guide
+• Continuing a recording starts at the right place, without a broken picture
+• Play after the end of a recording starts it again; recordings watched to the end are marked as watched

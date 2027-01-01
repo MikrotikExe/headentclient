@@ -1,0 +1,3 @@
+• Zmiany programu na serwerze od razu widać na listach, w odtwarzaczu, w radiu i w programie TV
+• Wznowienie nagrania zaczyna się we właściwym miejscu, bez uszkodzonego obrazu
+• Odtwarzanie po końcu nagrania uruchamia je od nowa; nagrania obejrzane do końca są oznaczane jako obejrzane

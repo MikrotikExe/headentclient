@@ -1,0 +1,3 @@
+• Le modifiche dei programmi sul server appaiono subito negli elenchi, nel lettore, nella radio e nella guida TV
+• La ripresa di una registrazione parte dal punto giusto, senza immagine disturbata
+• Play dopo la fine di una registrazione la riavvia; le registrazioni viste fino alla fine sono segnate come viste

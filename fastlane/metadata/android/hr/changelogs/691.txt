@@ -1,0 +1,3 @@
+• Promjene programa na poslužitelju odmah se vide na popisima, u playeru, na radiju i u TV vodiču
+• Nastavak snimke počinje na pravom mjestu, bez iskrivljene slike
+• Reprodukcija nakon kraja snimke pokreće je ponovno; snimke pogledane do kraja označavaju se kao pogledane

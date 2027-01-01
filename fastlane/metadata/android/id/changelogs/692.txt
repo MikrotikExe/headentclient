@@ -1,0 +1,3 @@
+• Perubahan acara di server langsung tampil di daftar, pemutar, radio, dan panduan TV
+• Melanjutkan rekaman dimulai di tempat yang benar, tanpa gambar rusak
+• Putar setelah akhir rekaman memulainya lagi; rekaman yang ditonton sampai selesai ditandai sudah ditonton

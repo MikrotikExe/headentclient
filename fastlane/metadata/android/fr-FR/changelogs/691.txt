@@ -1,0 +1,3 @@
+• Les changements de programme sur le serveur s’affichent aussitôt dans les listes, le lecteur, la radio et le guide TV
+• La reprise d’un enregistrement commence au bon endroit, sans image brouillée
+• Lecture après la fin d’un enregistrement le relance ; les enregistrements vus jusqu’au bout sont marqués comme vus

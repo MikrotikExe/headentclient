@@ -44,6 +44,9 @@ internal class PlaybackKeys(
         /** Timeshift navigation mode, classic UI: one timeshift step (TimeshiftTuningPref.stepSec) in [dir]. */
         fun timeshiftStep(dir: Int)
         fun showControlsFocused()
+        /** M941: the control bar with the highlight on the "Skip commercials" button above it. */
+        fun showControlsOnSkip()
+        fun isPlaying(): Boolean
         fun pokeControls()
         fun activateControl(id: String?)
         fun togglePlayPause()
@@ -98,6 +101,31 @@ internal class PlaybackKeys(
         if (DialogKeys.isOk(kc) && seekablePlayback && !controlsShown() && CommBreaks.offerEnd.value != null) {
             if (!down) CommBreaks.skipNow()
             return true
+        }
+        // M941 (issue #124): the button that came with the control bar
+        if (seekablePlayback && controlsShown() && CommBreaks.withBar) {
+            val onSkip = CommBreaks.focused.value
+            when (kc) {
+                KeyEvent.KEYCODE_DPAD_UP -> {
+                    if (down) {
+                        scrub.cancelAuto()
+                        CommBreaks.focused.value = true
+                        actions.pokeControls()
+                    }
+                    return true
+                }
+                KeyEvent.KEYCODE_DPAD_DOWN -> if (onSkip) {
+                    // back to the item of the bar that was highlighted before
+                    if (down) { CommBreaks.focused.value = false; actions.pokeControls() }
+                    return true
+                }
+                // left / right: back in the bar, moving from the item highlighted before
+                KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> if (down) CommBreaks.focused.value = false
+                KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> if (onSkip) {
+                    if (down && event.repeatCount == 0) { CommBreaks.skipNow(); actions.pokeControls() }
+                    return true
+                }
+            }
         }
         if (down && !DialogKeys.isOk(kc)) okListArmed = false
         // M598-fix2: releasing the arrow ends the smooth seeking and schedules the jump
@@ -210,6 +238,12 @@ internal class PlaybackKeys(
         when (kc) {
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
                 if (seekablePlayback) {
+                    // M941 (issue #124): during a break OK brings the skip button back instead of pausing
+                    // (the next OK skips); a paused recording is started again by OK as always
+                    if (CommBreaks.inside.value && actions.isPlaying()) {
+                        if (down && event.repeatCount == 0) actions.showControlsOnSkip()
+                        return true
+                    }
                     if (down && event.repeatCount == 0) { actions.togglePlayPause(); actions.showControlsFocused() }
                     return true
                 }

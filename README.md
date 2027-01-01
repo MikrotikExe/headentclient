@@ -50,7 +50,8 @@ Jetpack Compose, libVLC and ExoPlayer.
 - **Download recordings** to the device and play them without a connection to the
   server (Wi-Fi only by default; on TV boxes optionally to an external disk)
 - **Commercial breaks** from Comskip marked on the seek bar, with an offer to skip or
-  automatic skipping, also in a recording that is still being made (HTSP)
+  automatic skipping, also in a recording that is still being made (HTSP); the skip button
+  comes back with the control bar during a break and shortly before it
 - Optional **archive by server folders**, and a red **REC** mark with a progress line on
   recordings in progress
 - **Server connection limit** — the app closes its connection as soon as playback ends and

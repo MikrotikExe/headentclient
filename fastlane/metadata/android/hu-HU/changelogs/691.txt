@@ -1,0 +1,3 @@
+• A műsor szerveren történt változásai azonnal megjelennek a listákban, a lejátszóban, a rádióban és a műsorújságban
+• Egy felvétel folytatása a megfelelő helyen indul, torz kép nélkül
+• A lejátszás a felvétel vége után újraindítja; a végignézett felvételek megtekintettként jelennek meg

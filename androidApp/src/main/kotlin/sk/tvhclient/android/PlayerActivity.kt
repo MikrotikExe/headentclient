@@ -1007,6 +1007,7 @@ class PlayerActivity : ComponentActivity() {
         profileSwitchAvailable(), dvrRecordVisible(), teletextVisible())
 
     private fun showControlsFocused() {
+        CommBreaks.focused.value = false   // M941
         zapBar.hide()  // M446
         val order = currentControlOrder()
         controlNavState.value = order.indexOf("play").coerceAtLeast(0)
@@ -1638,6 +1639,11 @@ class PlayerActivity : ComponentActivity() {
                     timeshift.skip(dir * TimeshiftTuningPref.stepSec(this@PlayerActivity))
                 }
                 override fun showControlsFocused() { this@PlayerActivity.showControlsFocused() }
+                override fun showControlsOnSkip() {
+                    this@PlayerActivity.showControlsFocused()
+                    CommBreaks.focused.value = true
+                }
+                override fun isPlaying(): Boolean = isPlayingState.value
                 override fun pokeControls() { this@PlayerActivity.pokeControls() }
                 override fun activateControl(id: String?) { this@PlayerActivity.activateControl(id) }
                 override fun togglePlayPause() { this@PlayerActivity.togglePlayPause() }
@@ -1666,6 +1672,7 @@ class PlayerActivity : ComponentActivity() {
         if (seekIdx < 0) { showControlsFocused(); return }
         val wasOnSeek = controlsShown && controlNavState.value == seekIdx
         controlNavState.value = seekIdx
+        CommBreaks.focused.value = false   // M941
         if (!wasOnSeek) scrub.init()
         scrub.step(dir)
         scrub.scheduleAuto()
@@ -2470,6 +2477,7 @@ class PlayerActivity : ComponentActivity() {
                     onOptionsChange = { optionsOpen = it },
                     onControlsVisibleChange = { shown ->
                         controlsShown = shown
+                        if (!shown) CommBreaks.focused.value = false   // M941
                         // M789 (issue #43): once the panel of a recording is gone, the focus returns to
                         // play/pause. Left on "seek", the bar showed the seek cursor instead of the
                         // running position the next time PLAY/PAUSE brought the panel back.
@@ -2582,7 +2590,8 @@ class PlayerActivity : ComponentActivity() {
                     openOptions = openOptionsState.value,
                     closeOptions = closeOptionsState.value,
                     optionsNavIndex = optionsNavState.value,
-                    controlNavIndex = controlNavState.value,
+                    // M941: nothing in the bar is highlighted while the skip button is
+                    controlNavIndex = if (CommBreaks.withBar && CommBreaks.focused.value) -1 else controlNavState.value,
                     trackNavIndex = tracks.navIndex.value,
                     trackListVersion = tracks.listVersion.value,
                     closeMenu = tracks.closeMenuSignal.value,
@@ -3503,7 +3512,11 @@ class PlayerActivity : ComponentActivity() {
                 // M918: in a recording in progress only a break whose end is already recorded (the
                 // same margin before the live edge as a seek by hand)
                 val edge = if (dvr.recording) dvr.durationMs - 45_000L else Long.MAX_VALUE
-                val br = breaks.firstOrNull { pos >= it.first && pos < it.last - 2_000L && it.last <= edge }
+                val br = CommBreaks.breakAt(breaks, pos, edge)
+                // M941 (issue #124): the button that comes with the control bar
+                CommBreaks.near.value = CommBreaks.breakNear(breaks, pos, edge)
+                CommBreaks.inside.value = br != null
+                if (CommBreaks.near.value == null) CommBreaks.focused.value = false
                 if (br == null) { CommBreaks.offerEnd.value = null; offered = -1L; continue }
                 if (mode == CommSkipPref.AUTO) {
                     if (skipped.add(br.first)) {
@@ -3969,6 +3982,11 @@ private fun PlayerUi(
     var pinned by remember { mutableStateOf(!isTvGest && ControlsPinPref.get(ctxTvGest)) }
     val barVisible = controlsVisible || (pinned && !flags.inPip &&
         !(showChannelList || listFrac > 0.001f || showMoreSheet || menu != null || showOptions || showInfo))
+
+    // M941: the "Skip commercials" button comes and goes with the bar, not over a menu or a window
+    val skipWithBar = barVisible && !flags.inPip && !showChannelList && listFrac <= 0.001f && !showMoreSheet &&
+        menu == null && !showOptions && !showInfo
+    LaunchedEffect(skipWithBar) { CommBreaks.barShown.value = skipWithBar }
 
     // the D-pad / remote sent a signal -> show the controls (panel navigation is handled by the Activity)
     LaunchedEffect(signals.controlsPoke) {

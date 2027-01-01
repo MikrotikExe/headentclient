@@ -1,0 +1,3 @@
+• Thay đổi chương trình trên máy chủ hiện ngay trong danh sách, trình phát, radio và lịch phát sóng
+• Xem tiếp bản ghi bắt đầu đúng vị trí, không bị vỡ hình
+• Phát sau khi bản ghi kết thúc sẽ chạy lại từ đầu; bản ghi đã xem hết được đánh dấu là đã xem

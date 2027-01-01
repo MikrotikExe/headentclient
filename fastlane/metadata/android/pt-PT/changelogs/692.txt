@@ -1,0 +1,3 @@
+• As alterações de programação no servidor aparecem de imediato nas listas, no leitor, no rádio e no guia de TV
+• Continuar uma gravação começa no ponto certo, sem imagem corrompida
+• Reproduzir após o fim de uma gravação inicia-a de novo; as gravações vistas até ao fim são marcadas como vistas

@@ -1,0 +1,3 @@
+• Zmeny programu na serveri sa hneď ukážu v zoznamoch, v prehrávači, v rádiu aj v TV programe
+• Pokračovanie v nahrávke začne na správnom mieste a bez rozsypaného obrazu
+• Play po konci nahrávky ju spustí znova; dopozerané nahrávky sa označia ako videné

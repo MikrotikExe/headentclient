@@ -1,0 +1,3 @@
+• Programmänderungen auf dem Server erscheinen sofort in den Listen, im Player, im Radio und in der Programmzeitschrift
+• Das Fortsetzen einer Aufnahme beginnt an der richtigen Stelle, ohne gestörtes Bild
+• Play nach dem Ende einer Aufnahme startet sie neu; zu Ende gesehene Aufnahmen werden als gesehen markiert

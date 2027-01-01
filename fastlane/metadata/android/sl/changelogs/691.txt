@@ -1,0 +1,3 @@
+• Spremembe sporeda na strežniku se takoj pokažejo na seznamih, v predvajalniku, v radiu in v TV-sporedu
+• Nadaljevanje posnetka se začne na pravem mestu, brez popačene slike
+• Predvajanje po koncu posnetka ga zažene znova; do konca ogledani posnetki so označeni kot ogledani

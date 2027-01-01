@@ -51,6 +51,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -171,6 +173,8 @@ internal fun PlayerControlsOverlay(
                 Column(
                     Modifier
                         .fillMaxWidth()
+                        // M941: the "Skip commercials" button sits right above the bar
+                        .onGloballyPositioned { CommBreaks.barTopPx.value = it.positionInRoot().y }
                         .background(playerScrim())
                         .padding(horizontal = 16.dp, vertical = 8.dp)
                 ) {

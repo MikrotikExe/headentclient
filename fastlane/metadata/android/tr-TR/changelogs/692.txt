@@ -1,0 +1,3 @@
+• Sunucudaki program değişiklikleri listelerde, oynatıcıda, radyoda ve TV rehberinde hemen görünür
+• Bir kayda devam etmek doğru yerden, bozuk görüntü olmadan başlar
+• Kaydın sonundan sonra Oynat onu yeniden başlatır; sonuna kadar izlenen kayıtlar izlendi olarak işaretlenir

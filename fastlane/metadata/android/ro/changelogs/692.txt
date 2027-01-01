@@ -1,0 +1,3 @@
+• Modificările de program de pe server apar imediat în liste, în player, la radio și în ghidul TV
+• Continuarea unei înregistrări începe în locul corect, fără imagine deteriorată
+• Redarea după sfârșitul unei înregistrări o pornește din nou; înregistrările văzute până la capăt sunt marcate ca văzute

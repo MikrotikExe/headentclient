@@ -1,0 +1,3 @@
+• Programmawijzigingen op de server verschijnen direct in de lijsten, de speler, de radio en de tv-gids
+• Verdergaan met een opname begint op de juiste plek, zonder verstoord beeld
+• Afspelen na het einde van een opname start die opnieuw; uitgekeken opnamen worden als bekeken gemarkeerd
