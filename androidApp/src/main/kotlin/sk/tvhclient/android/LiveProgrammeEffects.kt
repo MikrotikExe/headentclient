@@ -106,5 +106,13 @@ internal fun LiveProgrammeEffects(
                 kotlinx.coroutines.delay(1000)
             }
         }
+    } else {
+        // M938: a recording too - the date and time in its control bar stood still at the moment it was opened
+        LaunchedEffect(Unit) {
+            while (true) {
+                onTick(System.currentTimeMillis() / 1000)
+                kotlinx.coroutines.delay(1000)
+            }
+        }
     }
 }

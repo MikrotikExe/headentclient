@@ -96,8 +96,7 @@ class PlayerEpgStore(
                     scheduleEpgRetry()
                 } else epgRetries = 0
                 val enrichHtsp: (LivePlaylist.LiveChannel) -> LivePlaylist.LiveChannel = { ch ->
-                    val ev = map[ch.uuid]?.firstOrNull { it.isCurrentAt(nowS) }
-                    val b = if (ev != null) ch.copy(nowTitle = ev.title, nowStart = ev.start, nowStop = ev.stop) else ch
+                    val b = ch.withProgramme(map[ch.uuid], nowS)   // M938
                     b.copy(recording = (b.uuid in recMap || b.name in recMap))
                 }
                 // M818: enrich the list as it is NOW, by uuid — [cur] was read before the network calls;
@@ -129,7 +128,7 @@ class PlayerEpgStore(
                         nowTitle = r.nowTitle ?: "",
                         nowStart = r.nowStart,
                         nowStop = r.nowStop
-                    ) else ch
+                    ).withNext(null, r.nowStop) else ch   // M938
                     b.copy(recording = (b.uuid in recMap || b.name in recMap))
                 }
                 val updated = liveChannels.value.map(enrichHttp)   // M818: the current list (see above)
@@ -425,9 +424,19 @@ class PlayerEpgStore(
  */
 internal fun LivePlaylist.LiveChannel.withProgramme(guide: List<EpgEvent>?, nowSec: Long): LivePlaylist.LiveChannel {
     val ev = guide?.firstOrNull { it.isCurrentAt(nowSec) }
-    return when {
-        ev != null -> copy(nowTitle = ev.title, nowStart = ev.start, nowStop = ev.stop)
-        nowStop in 1..nowSec && guide?.any { it.start > nowSec } == true -> copy(nowTitle = "", nowStart = 0L, nowStop = 0L)
-        else -> this
+    // M938: "Next" goes with it - it was filled in only when the list was made, so after a change it
+    // named the programme that was already on
+    if (ev != null) {
+        val nx = guide.firstOrNull { it.start >= ev.stop && it.eventId != ev.eventId }
+        return copy(nowTitle = ev.title, nowStart = ev.start, nowStop = ev.stop).withNext(nx, ev.stop)
     }
+    val later = guide?.firstOrNull { it.start > nowSec } ?: return this
+    return if (nowStop in 1..nowSec) copy(nowTitle = "", nowStart = 0L, nowStop = 0L).withNext(later, nowSec) else this
+}
+
+/** M938: the following programme; when none is known, one that starts before [from] is out of date and goes. */
+private fun LivePlaylist.LiveChannel.withNext(nx: EpgEvent?, from: Long): LivePlaylist.LiveChannel = when {
+    nx != null -> copy(nextTitle = nx.title, nextStart = nx.start, nextStop = nx.stop)
+    nextStart < from -> copy(nextTitle = "", nextStart = 0L, nextStop = 0L)
+    else -> this
 }

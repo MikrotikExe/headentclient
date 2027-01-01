@@ -4102,6 +4102,9 @@ private fun PlayerUi(
             progImage = cur.image   // M728
             if (nx != null) {
                 nextTitle = nx.title; nextStart = nx.start; nextStop = nx.stop
+            } else if (nextStart < cur.stop) {
+                // M938: nothing is known after it - the old "next" is the programme that runs now
+                nextTitle = ""; nextStart = 0L; nextStop = 0L
             }
         }
     )
