@@ -63,6 +63,7 @@ object RadioCenter {
     ) {
         // M383: the profile is uniform for the whole server
         val url = Tvh.liveUrl(server, uuid, name, server.profile.ifBlank { "pass" })
+        LastRadio.set(context, server.id, uuid)   // M939: also when switched from the bar or the notification
         piconUrl.value = picon
         nowTitle.value = epgTitle
         nowStart.value = epgStart

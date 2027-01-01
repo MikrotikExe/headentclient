@@ -99,7 +99,19 @@ fun RadioScreen(vm: RadioViewModel = viewModel(), resetSignal: Int = 0, onGoToNa
     val savedTag = remember(serverId) { LastTag.get(context, serverId, radio = true) }
     var selectedTag by remember(serverId) { mutableStateOf(savedTag?.takeIf { it != LastTag.FAV }) }
     var favOnly by remember(serverId) { mutableStateOf(savedTag == LastTag.FAV) }
-    val lastRadioUuid = remember(state) { LastRadio.get(context, server?.id) }
+    // M939: the station that plays (or played last) - the mark stayed on the one from when the list was
+    // loaded. Read again on the return from the full player, where the station may have been changed.
+    var backTick by remember { mutableStateOf(0) }
+    val radioLifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(radioLifecycle) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) backTick++
+        }
+        radioLifecycle.lifecycle.addObserver(obs)
+        onDispose { radioLifecycle.lifecycle.removeObserver(obs) }
+    }
+    val barUuid = if (RadioCenter.active.value) RadioCenter.stationUuid.value else ""
+    val lastRadioUuid = remember(state, backTick, barUuid) { barUuid.ifBlank { LastRadio.get(context, server?.id) } }
     val loader = remember(server?.id) { PiconImageLoader.get(context, server) }
 
     var contextRow by remember { mutableStateOf<ChannelRow?>(null) }

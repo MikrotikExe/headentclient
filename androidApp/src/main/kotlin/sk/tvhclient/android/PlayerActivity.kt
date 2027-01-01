@@ -521,7 +521,40 @@ class PlayerActivity : ComponentActivity() {
         videoCoverJob?.cancel()
         videoCoverJob = lifecycleScope.launch {
             kotlinx.coroutines.delay(if (resumeSeekOwed) 16000 else 4000)   // safety: never longer than this (M918: the resume jump has its own limits)
+            while (startJump) kotlinx.coroutines.delay(200)   // M939: bounded by the opener (15 s) and by startJumpJob
             videoCoverState.value = false
+        }
+    }
+
+    // ---- M939: the start position of a TS recording ----
+    /**
+     * libVLC opens the recording at its beginning and jumps to the position a moment later. Its video
+     * output opens for the first pictures of the beginning, and right after the jump the decoder still
+     * mixes them with the new ones until the next key frame - the scene from the start and the broken
+     * picture seen for the first seconds after "resume". The cover therefore stays until the new
+     * position has been buffered and a key frame has had time to come.
+     */
+    private var startJump = false
+    private var startJumpApplied = false
+    private var startJumpJob: kotlinx.coroutines.Job? = null
+
+    private fun onStartPosition(p: StreamOpener.StartPosition) {
+        startJumpJob?.cancel()
+        startJump = p != StreamOpener.StartPosition.NONE
+        startJumpApplied = p == StreamOpener.StartPosition.APPLIED
+        when (p) {
+            StreamOpener.StartPosition.APPLIED -> endStartJump(4000)   // no buffering report: not for ever
+            else -> Unit
+        }
+    }
+
+    private fun endStartJump(delayMs: Long) {
+        startJumpJob?.cancel()
+        startJumpJob = lifecycleScope.launch {
+            kotlinx.coroutines.delay(delayMs)
+            startJump = false
+            startJumpApplied = false
+            if (resumeAwaitFrame) resumeSeekEnd() else uncoverVideoSoon(100)
         }
     }
 
@@ -541,6 +574,8 @@ class PlayerActivity : ComponentActivity() {
 
     /** Playing / buffered without a Vout yet: a fallback only (e.g. an output reused without a new Vout). */
     private fun uncoverVideoAfterPlaying() {
+        // M939: buffered again after the jump to the start position
+        if (startJumpApplied) { startJumpApplied = false; endStartJump(1200); return }
         if (!videoCoverState.value || coverVoutSeen) return
         uncoverVideoSoon(1500)
     }
@@ -627,7 +662,7 @@ class PlayerActivity : ComponentActivity() {
 
     /** A picture is on the screen (ExoPlayer's first frame, libVLC's video output). */
     private fun resumeFrameShown() {
-        if (resumeAwaitFrame) resumeSeekEnd()
+        if (resumeAwaitFrame && !startJump) resumeSeekEnd()   // M939
     }
 
     private fun resumeSeekEnd() {
@@ -642,7 +677,7 @@ class PlayerActivity : ComponentActivity() {
 
     private fun uncoverVideoSoon(delayMs: Long) {
         if (!videoCoverState.value) return
-        if (resumeSeekOwed) return   // M918: the start of the recording stays covered until the jump
+        if (resumeSeekOwed || startJump) return   // M918: the start of the recording stays covered until the jump; M939
         videoCoverJob?.cancel()
         videoCoverJob = lifecycleScope.launch {
             kotlinx.coroutines.delay(delayMs)
@@ -754,7 +789,7 @@ class PlayerActivity : ComponentActivity() {
                 override fun restoreHtspSub(subs: List<sk.tvhclient.shared.htsp.TsMuxer.SubtitleInfo>) {
                     runOnUiThread { if (!engine.quiet) trackMenu.applyAutoHtsp() }
                 }
-            })
+            }).also { it.onStartPosition = { p -> onStartPosition(p) } }   // M939
     }
 
     // ---- M722 (issue #23): the decoder follows the channel's codec ----
@@ -1010,9 +1045,12 @@ class PlayerActivity : ComponentActivity() {
                 return
             }
             // M878: a recording ExoPlayer played to its end — Play starts it again from the beginning
-            // (libVLC does that by itself; ExoPlayer stays at the end)
-            if (seekablePlayback && exoActive && exoEngine?.ended == true) {
+            // M939: libVLC too: its play() after the end does nothing for a stream that came over the
+            // proxy, the player then counted as playing with a dead picture (and Back made a black
+            // picture-in-picture window of it)
+            if (seekablePlayback && (dvr.reachedEnd || (exoActive && exoEngine?.ended == true))) {
                 dvr.reachedEnd = false
+                dvrReleased = false
                 isPlayingState.value = true
                 reconnect.resetDvrReopen()
                 seekDvrTo(0L, dvr.playheadMsState.value, dvr.durationMs)
@@ -1485,6 +1523,9 @@ class PlayerActivity : ComponentActivity() {
     @Volatile private var lastSubClock = 0L
     /** M737: the player must not be asked anything right now (a stop() runs on another thread). */
     internal fun engineQuiet(): Boolean = engine.quiet
+
+    /** M939: the recording has been played to its end (the position clock must not save over "watched"). */
+    internal fun dvrAtEnd(): Boolean = dvr.reachedEnd
 
     /** M737: the channel uuid whose parental lock guards the recording being opened (null = not a recording). */
     private fun dvrLockUuid(): String? {
@@ -3317,6 +3358,13 @@ class PlayerActivity : ComponentActivity() {
                     if (dvrReleased) return   // MXC4: stopped on purpose
                     if (stopOnConnLimit()) return   // M694
                     Toast.makeText(this@PlayerActivity, getString(R.string.playback_error, "VLC"), Toast.LENGTH_LONG).show()
+                    // M939: a recording that failed is not playing (no window made of it on Back, no screen
+                    // kept on); Play opens it again where it was
+                    if (seekablePlayback) {
+                        isPlayingState.value = false
+                        keepScreenOn(false)
+                        dvrReleased = true
+                    }
                 }
                 override fun onStreamActivity() { liveStartGen++ }   // M714: disarms the start watchdog
                 override fun onNoPictureFromHardware() { this@PlayerActivity.onNoPictureFromHardware() }   // M730 (issue #37)
@@ -4042,6 +4090,7 @@ private fun PlayerUi(
         DvrPositionTicker(
             player = player,
             busy = { dvrActivity?.engineQuiet() == true },   // M737
+            atEnd = { dvrActivity?.dvrAtEnd() == true },     // M939
             ctx = ctx,
             lengthMsLive = lengthMsLive,
             offsetMsLive = offsetMsLive,

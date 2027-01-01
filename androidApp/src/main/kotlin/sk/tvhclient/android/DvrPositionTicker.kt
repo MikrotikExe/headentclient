@@ -41,6 +41,8 @@ internal fun DvrPositionTicker(
     onPlayheadMs: (Long) -> Unit,
     /** M737: true = a stop() of the player runs on another thread — do not read position/isSeekable now. */
     busy: () -> Boolean = { false },
+    /** M939: played to the end - "watched" has been saved, the position must not replace it. */
+    atEnd: () -> Boolean = { false },
     /** M836: a FINISHED recording keeps playing past its assumed total — the new total (ms). */
     onLengthOverrun: (Long) -> Unit = {},
 ) {
@@ -196,7 +198,7 @@ internal fun DvrPositionTicker(
             val posNow = posTimeMs()
             val jumped = !dragging() && lastTickPosMs >= 0L && kotlin.math.abs(posNow - lastTickPosMs) > 5000L
             if (!dragging()) lastTickPosMs = posNow
-            if ((sinceSave >= 20 || pausedNow || jumped) && !askResume()) {
+            if ((sinceSave >= 20 || pausedNow || jumped) && !askResume() && !atEnd()) {
                 sinceSave = 0
                 if (posNow > 1000L && posNow != lastSavedPosMs && curLen > 0 && dvrUuid != null && serverId != null) {
                     // M836: with a total that only follows the clock the position is always "at the end"

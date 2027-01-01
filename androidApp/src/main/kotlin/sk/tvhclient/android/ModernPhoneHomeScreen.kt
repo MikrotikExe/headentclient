@@ -90,7 +90,18 @@ fun ModernPhoneHomeScreen(
     val piconLoader = remember(server?.id) { PiconImageLoader.get(ctx, server) }
     val favRev by Favorites.revision.collectAsState()   // M723: refresh in place
     val favUuids = remember(rows, favRev) { Favorites.all(ctx, sid) }
-    val lastUuid = remember(rows) { LastChannel.get(ctx, sid) }
+    // M939: read again on every return from the player, as on TV (M820) - the card stayed on the channel
+    // that was started, not on the one switched to
+    var lastTick by remember { mutableStateOf(0) }
+    val homeLifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(homeLifecycle) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) lastTick++
+        }
+        homeLifecycle.lifecycle.addObserver(obs)
+        onDispose { homeLifecycle.lifecycle.removeObserver(obs) }
+    }
+    val lastUuid = remember(rows, lastTick) { LastChannel.get(ctx, sid) }
 
     val hero: ChannelRow? = remember(rows, lastUuid) {
         rows.firstOrNull { it.channel.uuid == lastUuid }

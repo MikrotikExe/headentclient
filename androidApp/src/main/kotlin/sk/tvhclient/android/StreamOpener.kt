@@ -425,6 +425,7 @@ internal class StreamOpener(
     private fun playUrlDirect(url: String, startTimeSec: Long?, startFraction: Float? = null) {
         if (hooks.tornDown()) return   // M737: closing — no stream on a torn-down player
         startPositionJob?.cancel(); startPositionJob = null
+        onStartPosition?.invoke(StartPosition.NONE)   // M939
         if (exoFile(url)) {   // M876: ExoPlayer starts at the time (it finds the place by the file's own clock)
             idleVlc()
             val ms = startTimeSec?.let { it * 1000L } ?: 0L
@@ -441,10 +442,18 @@ internal class StreamOpener(
         // M727: the position is a BYTE fraction. Without this libVLC's TS demuxer maps it onto its own
         // time span (pcr first .. the last dts seen so far — near the start right after opening).
         if (byPosition) m.addOption(":ts-seek-percent")
+        if (byPosition) onStartPosition?.invoke(StartPosition.PENDING)   // M939
         setMediaAndPlay(m) {   // M747; M539-fix2
             if (byPosition) applyStartPosition(url, startFraction!!)
         }
     }
+
+    /**
+     * M939: a TS recording opened at a position starts at its beginning and jumps once libVLC can seek
+     * ([applyStartPosition]) - the activity keeps the picture covered until that has happened.
+     */
+    enum class StartPosition { NONE, PENDING, APPLIED }
+    var onStartPosition: ((StartPosition) -> Unit)? = null
 
     private var startPositionJob: Job? = null
     /** M727: the pending TS seek (locate + restart); a newer seek cancels it. */
@@ -460,10 +469,12 @@ internal class StreamOpener(
                 if (player() !== p || stream.currentStreamUrl != url) return@launch   // rebuilt / another stream
                 if (p.isSeekable) {
                     p.position = f
+                    onStartPosition?.invoke(StartPosition.APPLIED)   // M939
                     return@launch
                 }
                 delay(100)
             }
+            onStartPosition?.invoke(StartPosition.APPLIED)   // M939: no jump any more, it plays from where it is
             CrashLogger.report(ctx, "StreamOpener.tsSeek", "stream not seekable, start position $f skipped")
         }
     }
